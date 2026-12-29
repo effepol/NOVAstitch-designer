@@ -1,7 +1,7 @@
 // Module r, contract rev 2058: what strada A leaves as it is.
 // f.1 a locked satin stays as drawn (not cut into visits), its object unchanged
 // f.2 a satin over 3D foam (module j) the same; rev 2060: bisatin and multi-column too (the engine cannot cut them)
-// f.3 a satin of one line (no two rails): rev 2058 kept it as it was; contract rev 2164–2165 (Signor Poletti, case 19)
+// f.3 a satin of one line (no two rails): rev 2058 kept it as it was; contract rev 2164–2165 (the human decision-maker, case 19)
 //     takes it into the route like the others: it is cut into visits too, and A and C still go by the route
 // f.4 a hidden object stays in the design, unchanged, right after what the object before it became
 // f.5 with none of these the route is the same as without the new rules (the other columns still cut into visits)
@@ -12,13 +12,14 @@ import { check, done } from "../core/testkit";
 import type { DesignObject, StitchDocument } from "../../types";
 import { emptyDoc } from "../../store";
 import { satin } from "../font-creator/fontkit";
-import { StitchEngine } from "../../wasm/pkg/filum_wasm";
-import { stradaAAnswer, type StradaAEngine } from "./stradaAEngine";
+import { optimizerEngine } from "./optimizerEngine";
+import { stradaAAnswer } from "./stradaAEngine";
+import { PROGRAM_SEARCH } from "./params";
 
-const eng = new StitchEngine() as unknown as StradaAEngine;
+const eng = optimizerEngine();
 const RED = { id: "k1", name: "Rosso", color: "#cc0000", brand: "", code: "" };
 const base = (): DesignObject[] => [satin("A", 0, 0, 10, 0, 2), satin("B", 10, 0, 10, 10, 2), satin("C", 0, 0, 0, 10, 2)].map((o) => ({ ...o, thread: "k1" }));
-const P = { rounds: 150, tries: 400 };
+const P = PROGRAM_SEARCH;
 const of = (o: DesignObject) => (o as { visitOf?: string }).visitOf ?? o.id;
 const run = (f: (o: DesignObject) => DesignObject) => {
   const doc: StitchDocument = { ...emptyDoc(), threads: [RED], objects: base().map((o) => (o.id === "B" ? f(o) : o)) };
@@ -66,6 +67,7 @@ for (const [n, what, f] of [
   const line: DesignObject = { ...base()[0], id: "L", name: "L", stitch: { type: "running", length: 2.5, tolerance: 0.2, repeats: 1, beanRepeats: 0 } as DesignObject["stitch"], paths: [{ closed: false, nodes: [{ p: [2, 5] }, { p: [8, 5] }] }] };
   const doc: StitchDocument = { ...emptyDoc(), threads: [RED], objects: [...base(), line] };
   const o2 = (stradaAAnswer(eng, { doc, params: P }) as unknown as { doc: StitchDocument }).doc.objects;
-  check(o2[o2.length - 1]?.id === "L" && o2.filter((o) => (o as { span?: unknown }).span).length >= 3, `f.6 a straight-stitch line drawn after the columns stays after them (${list(o2)})`);
+  // rev 2457: L lies on none of the columns, the route may sew it first (in sight 0.80 mm, last 1.02)
+  check([o2[0]?.id, o2[o2.length - 1]?.id].includes("L") && o2.filter((o) => (o as { span?: unknown }).span).length >= 3, `f.6 a straight-stitch line off the columns is whole, at one end of the route (${list(o2)})`);
 }
 done("r fixed and hidden objects (rev 2058)");

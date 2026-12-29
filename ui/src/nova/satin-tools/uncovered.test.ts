@@ -2,7 +2,7 @@
 // 01/12; since the rails rule of 02/12 on the «a» cut along its stem's flank).
 // When a piece is joined to the side of another and, with the chosen start and
 // end, a link would cross a satin already sewn (the «a» ending on its belly),
-// since the branches (Signor Poletti, 04/12) the program parts the column at the
+// since the branches (the human decision-maker, 04/12) the program parts the column at the
 // joint by itself, with the T it offered in grey before; the T is not one of the
 // group's lines. Covered: under a satin sewn after, or along the last stitch of
 // the satin sewn just before (c); stretches under 0.3 mm do not count. A T drawn
@@ -104,7 +104,7 @@ const start = (objects: DesignObject[]) => {
 };
 
 // --- m.20: the «a» ending on its belly ------------------------------------------------
-// Since the branches (Signor Poletti, 04/12) the program parts the stem at the joint by itself:
+// Since the branches (the human decision-maker, 04/12) the program parts the stem at the joint by itself:
 // nothing left uncovered, nothing offered, and the T is not one of the group's lines.
 const S: Vec2 = [9, 0.5];
 const E: Vec2 = [3, 3.5];
@@ -112,7 +112,7 @@ const docA = (): StitchDocument => ({ ...emptyDoc(), threads: [{ id: "T1", name:
 const plan = planSplit(docA(), { id: "a", cuts: A_CUTS, directions: [], start: S, end: E })!;
 check(uncovered(plan.doc) < 0.3 && plan.uncovered === 0 && plan.proposals.length === 0, `m.20: the «a» ending on its belly: every link under a satin sewn after or along the last stitch of the satin just sewn (${uncovered(plan.doc).toFixed(2)} mm left), nothing offered`);
 check(!splitWarnings(plan, "studio").includes("m.split.uncovered"), "m.20: …and no warning");
-// (and the belly cut at E, which lies in its middle: Signor Poletti, 04/12)
+// (and the belly cut at E, which lies in its middle: the human decision-maker, 04/12)
 check(plan.parts === 4, `m.20: the stem parted at the joint, the belly at E (${plan.parts} columns)`);
 check(groups(plan.doc)[0].cuts.length === A_CUTS.length, "m.20: the program's T is not one of the group's lines");
 const c = commands(plan.doc);

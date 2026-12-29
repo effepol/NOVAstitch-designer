@@ -100,7 +100,7 @@ fn along(path: &[Point], d: f64) -> Point {
     path[path.len() - 1]
 }
 
-/// NOVAstitch (Signor Poletti, rev 1988 point 1, rev 2146): the longest back-and-forth step (mm) of the
+/// NOVAstitch (the human decision-maker, rev 1988 point 1, rev 2146): the longest back-and-forth step (mm) of the
 /// general setting (the machine section, its base and the presets). An object's own lock is sewn as written.
 pub const MAX_BACK_FORTH: f64 = 1.0;
 

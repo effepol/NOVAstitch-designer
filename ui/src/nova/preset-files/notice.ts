@@ -36,5 +36,5 @@ export class NotADesignError extends Error {
 /** Refuses a document that says it holds something else than a design. */
 export function refuseOther(file: string, doc: Data): void {
   const content = contentOf(doc);
-  if (content !== "design") throw new NotADesignError(file, content, content === "presets" ? presetFileNotice(file, doc) : t("q.read.content", { name: file, content }));
+  if (content !== "design") throw new NotADesignError(file, content, content === "presets" ? presetFileNotice(file, doc) : content === "font" ? t("q.read.font", { name: file }) : t("q.read.content", { name: file, content }));
 }

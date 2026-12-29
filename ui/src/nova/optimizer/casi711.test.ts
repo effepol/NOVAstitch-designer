@@ -1,4 +1,4 @@
-// Module r: cases 7–11 of rule 1980 (Signor Poletti, rev 2046), with the three corrections of rev 2016. Small designs, no
+// Module r: cases 7–11 of rule 1980 (the human decision-maker, rev 2046), with the three corrections of rev 2016. Small designs, no
 // engine; the counters stradaA keeps in its timing.
 // - k.1 the knot: visits cut where two columns' rails come nearest (6 cuts), two of them near a node: the node moved
 //   instead (correction 2), seven pairs with a passage within the limit already: no cut (correction 1);

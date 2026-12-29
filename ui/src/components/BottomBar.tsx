@@ -1,3 +1,4 @@
+import { useDrafts } from "../nova/core/writing";
 import { Ellipsis, Focus, Video } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Hoop, Spool, StitchOut } from "../icons/stitch";
@@ -33,6 +34,8 @@ export function BottomBar() {
   usePlayback();
 
   const stats = plan?.stats;
+  // NOVAstitch (module q, data, Architect, B69): a lettering being edited: the counts are of the design before it
+  const writing = useDrafts().length > 0;
   // threads in sew order (first use), with how many colour blocks each has
   const usage = threadUsage(doc, plan);
   const seq = colorSequence(doc, plan);
@@ -47,11 +50,11 @@ export function BottomBar() {
   for (const t of doc.threads) if (!sewOrder.some((x) => x.t.id === t.id) && doc.objects.some((o) => o.thread === t.id)) sewOrder.push({ t, n: 0 });
   // NOVAstitch (03/12): the threads no object uses yet (a thread just added), at once, after the ones in sewing order
   for (const t of doc.threads) if (!sewOrder.some((x) => x.t.id === t.id)) sewOrder.push({ t, n: 0 });
-  // NOVAstitch (Signor Poletti, 18/11): 0.5×, 1×, 2×, 4×, 6× (no 3×); 1× from the screen
+  // NOVAstitch (the human decision-maker, 18/11): 0.5×, 1×, 2×, 4×, 6× (no 3×); 1× from the screen
   // calibration a module registers (module c), else 96/25.4
   const zooms = [0.5, 1, 2, 4, 6];
   const actual = oneToOneScale();
-  // NOVAstitch (Signor Poletti, 25/11): every button stays reachable; without room the least used go into «More»
+  // NOVAstitch (the human decision-maker, 25/11): every button stays reachable; without room the least used go into «More»
   // the modules' buttons are in the title bar (02/12, i3.5); here only the zoom's notes (negative order)
   const registered = bottomBarButtons();
   const order = overflowOrder(Array.from(zooms, (z) => `zoom:${z}`), registered.map((b) => b.id));
@@ -96,7 +99,7 @@ export function BottomBar() {
           return (
             <button
               key={th.id}
-              title={`${i + 1}. ${threadTitle(th)}${u && u.stitches ? `${t("filum.barre.thread_stats", { stitches: u.stitches.toLocaleString(), metres: u.metres.toFixed(1) })}${n > 1 ? t("filum.barre.sewn_in_n_blocks", { n }) : ""}` : ""}${t("filum.barre.thread_click")}${colorFocus ? t("filum.barre.and_show_only_this_colour") : ""}${t("filum.barre.thread_double_click")}`}
+              title={`${i + 1}. ${threadTitle(th)}${writing ? t("filum.barre.computing") : u && u.stitches ? `${t("filum.barre.thread_stats", { stitches: u.stitches.toLocaleString(), metres: u.metres.toFixed(1) })}${n > 1 ? t("filum.barre.sewn_in_n_blocks", { n }) : ""}` : ""}${t("filum.barre.thread_click")}${colorFocus ? t("filum.barre.and_show_only_this_colour") : ""}${t("filum.barre.thread_double_click")}`}
               className={`${shownActive === th.id ? "active" : ""} ${colorFocus && activeThread !== th.id ? "dim" : ""}`}
               style={{ background: th.color }}
               // NOVAstitch (02/12, i3.6): with a selection, recolour it (one undo); always: the active colour
@@ -143,8 +146,8 @@ export function BottomBar() {
       {registered.filter((b) => shown(b.id)).map((b) => registeredButton(b))}
       <div className="vsep" />
       <span className="stat">
-        {(stats?.stitches ?? 0).toLocaleString()}{t("filum.barre.stitches")}
-        {stats && <span className="bb-more">{t("filum.barre.v1_v2_mm_v3", { v1: stats.width.toFixed(0), v2: stats.height.toFixed(0), v3: fmtTime(stats.seconds) })}</span>}
+        {writing ? t("filum.barre.generating_stitches") : <>{(stats?.stitches ?? 0).toLocaleString()}{t("filum.barre.stitches")}</>}
+        {stats && !writing && <span className="bb-more">{t("filum.barre.v1_v2_mm_v3", { v1: stats.width.toFixed(0), v2: stats.height.toFixed(0), v3: fmtTime(stats.seconds) })}</span>}
       </span>
       <div className="spacer" />
       <button
@@ -173,7 +176,8 @@ function useBarOverflow(order: string[], content: string) {
   useLayoutEffect(() => {
     const bar = barRef.current;
     if (!measuring || !bar) return;
-    const gap = parseFloat(getComputedStyle(bar).columnGap) || 0;
+    // a narrow bar has its buttons closer by a negative margin (styles.css)
+    const gap = (parseFloat(getComputedStyle(bar).columnGap) || 0) + (bar.firstElementChild ? parseFloat(getComputedStyle(bar.firstElementChild).marginRight) || 0 : 0);
     const widths = new Map<string, number>();
     for (const el of bar.querySelectorAll<HTMLElement>("[data-bar-key]")) widths.set(el.dataset.barKey!, el.getBoundingClientRect().width + gap);
     const extra = [...widths.values()].reduce((a, b) => a + b, 0);

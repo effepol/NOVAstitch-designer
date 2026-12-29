@@ -2,6 +2,7 @@
 // when it is done; the worker is ended after each run (a second run starts a new one).
 
 import type { StitchDocument } from "../../types";
+import { authorLettersOf } from "./lettereAutoreFont";
 import type { StradaAParams, StradaAProgress } from "./stradaA";
 import type { NovaTechReport } from "../core/techReport";
 import { t } from "./texts";
@@ -33,12 +34,14 @@ export interface StradaAReport {
 
 /** The whole design on strada A, off the main thread, with the engine's rows and the candidates on the real plan.
  *  NOVAstitch (module 0, rev 1971): `signal` aborted (Stop in the progress window) ends the worker at once. */
-export function optimizeDesignAInWorker(
+export async function optimizeDesignAInWorker(
   doc: StitchDocument,
   params: StradaAParams = {},
   signal?: AbortSignal,
   onProgress?: (p: StradaAProgress) => void,
 ): Promise<{ doc: StitchDocument; report: StradaAReport }> {
+  // rev 2597: the letters as their fonts' authors made them: read here, where the fonts are
+  const authors = await authorLettersOf(doc);
   const w = new Worker(new URL("./stradaA.worker.ts", import.meta.url), { type: "module" });
   // rev 2209: the callbacks stay here (a function cannot go to the worker); the progress comes back as { progress }
   const { onProgress: given, roundsDone: _rounds, ...plain } = params;
@@ -58,7 +61,7 @@ export function optimizeDesignAInWorker(
     };
     w.onerror = (e) => reject(new Error(e.message || "strada A: the worker stopped"));
     // the names of the objects it makes (« · passage») in the user's language: the worker has its own i18n
-    w.postMessage({ doc, params: plain, lang: getLanguage() });
+    w.postMessage({ doc, params: plain, authors, lang: getLanguage() });
   }).finally(() => w.terminate());
 }
 
@@ -86,6 +89,8 @@ export function stradaAText(r: StradaAReport): string {
   const list = ch.join(" · ");
   const first = list ? list[0].toUpperCase() + list.slice(1) : "";
   const v = r.verdict;
+  if (v.order) return t("r.net.order", { changes: list || t("r.net.none") });
+  if (v.letters && !v.by) return t("r.net.letters", { changes: list || t("r.net.none") });
   if (v.keep === "after") return t("r.net.applied", { changes: first });
   if (v.why === "red") return t("r.net.kept.red", { names: v.reds.join(", "), changes: list || t("r.net.none") });
   if (v.why === "worse") return t("r.net.kept.worse", { what: t(`r.net.name.${v.by}`, { n, m }), changes: list });

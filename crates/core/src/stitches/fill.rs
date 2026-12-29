@@ -148,13 +148,21 @@ fn build_grating_ramp(rr: &[Ring], spacing: f64, end_spacing: f64, density_gradi
     let mut y = (b.min_y / spacing).floor() * spacing + spacing * 0.5;
     let h = b.height().max(1e-9);
     let mut guard = 0usize;
+    // NOVAstitch (module 0, board B96): the rows are counted. They lie halfway between two multiples of the row distance:
+    // rounded, a floating point error chose the number, and the stagger repeated or skipped a step now and then (and
+    // always across 0); with a density ramp the number was the distance from 0
+    let mut row_num = (b.min_y / spacing).floor() as i64;
     while y < b.max_y && guard < 200_000 {
         guard += 1;
-        let row_num = (y / spacing).round() as i64;
+        row_num += 1;
         let pct = PULL_PCT.with(|c| c.get());
-        let spans: Vec<(f64, f64)> = scanline(rr, y).into_iter().map(|(a, c)| (a - pull - pct * (c - a), c + pull + pct * (c - a))).collect();
+        // NOVAstitch (module 0, board B184, rev 2690): which rows follow one another is told by the drawn rows. Lengthened
+        // by the pull compensation, the two sides of a notch met and split the fill into parts, with a trim at each
+        let drawn = scanline(rr, y);
+        let long: Vec<(f64, f64)> = drawn.iter().map(|&(a, c)| (a - pull - pct * (c - a), c + pull + pct * (c - a))).collect();
+        let spans = if pull + pct > 0.0 { &drawn } else { &long };
         let mut cur: Vec<(f64, f64, usize)> = Vec::with_capacity(spans.len());
-        for &(x0, x1) in &spans {
+        for (&(x0, x1), &(l0, l1)) in spans.iter().zip(&long) {
             let overl: Vec<usize> = prev.iter().enumerate().filter(|(_, p)| p.0 < x1 && x0 < p.1).map(|(i, _)| i).collect();
             let mut target = None;
             if overl.len() == 1 {
@@ -171,7 +179,7 @@ fn build_grating_ramp(rr: &[Ring], spacing: f64, end_spacing: f64, density_gradi
                     sections.len() - 1
                 }
             };
-            sections[idx].rows.push((y, x0, x1, row_num));
+            sections[idx].rows.push((y, l0, l1, row_num));
             cur.push((x0, x1, idx));
         }
         prev = cur;
@@ -188,6 +196,19 @@ fn build_grating_ramp(rr: &[Ring], spacing: f64, end_spacing: f64, density_gradi
         };
     }
     Grating { sections }
+}
+
+/// NOVAstitch (module 0, board B184, rev 2690): the drawn ends of a row that the pull compensation has lengthened
+/// (`build_grating_ramp`). Travel is looked for between these: they lie on the outline the travel network is made on,
+/// while the lengthened ends lie outside it, where no way began, and the thread was cut. A row not lengthened: its ends.
+fn drawn_row(x0: f64, x1: f64, pull: f64) -> (f64, f64) {
+    let pct = PULL_PCT.with(|c| c.get());
+    if pull <= 0.0 && pct <= 0.0 {
+        return (x0, x1);
+    }
+    let len = ((x1 - x0 - 2.0 * pull) / (1.0 + 2.0 * pct)).max(0.0);
+    let ext = pull + pct * len;
+    if ext > 0.0 { (x0 + ext, x1 - ext) } else { (x0, x1) }
 }
 
 /// A carved pattern in the rotated frame (pattern, size, centre).
@@ -440,7 +461,7 @@ pub fn tatami_ramp(
                 .filter_map(|s| s.rows.first())
                 .filter(|r| (r.0 - ymid).abs() <= spacing * 1.5)
                 .max_by(|a, b| (a.2 - a.1).partial_cmp(&(b.2 - b.1)).unwrap())
-                .map(|r| pt(r.1, r.0));
+                .map(|r| pt(drawn_row(r.1, r.2, pull).0, r.0));
             grating.sections = secs;
         }
     }
@@ -464,7 +485,7 @@ pub fn tatami_ramp(
         // grows the shape itself, `adjust_shape_for_pull_compensation`)
         let grown = if pull > 1e-6 { offset_rings(&rr, pull, 0.0) } else { Vec::new() };
         let shape = if grown.is_empty() { &rr } else { &grown };
-        let mut runs = tatami_path(shape, &grating, spacing, max_len, staggers, travel_len, start.map(|p| p.rotate(a)), end.map(|p| p.rotate(a)), frame, no_underpath, f);
+        let mut runs = tatami_path(shape, &grating, spacing, max_len, staggers, pull, travel_len, start.map(|p| p.rotate(a)), end.map(|p| p.rotate(a)), frame, no_underpath, f);
         for r in runs.iter_mut() {
             for (p, _) in r.iter_mut() {
                 *p = p.rotate(-a);
@@ -472,6 +493,9 @@ pub fn tatami_ramp(
         }
         return runs;
     }
+    // NOVAstitch (module 0, board B184, rev 2690): the order of the parts and the travel between them are chosen on the
+    // drawn rows, so they are the same with every pull compensation, which lengthens the rows and no more
+    let drawn: Vec<Section> = grating.sections.iter().map(|s| Section { rows: s.rows.iter().map(|&(y, x0, x1, rn)| { let (d0, d1) = drawn_row(x0, x1, pull); (y, d0, d1, rn) }).collect() }).collect();
     let mut remaining: Vec<usize> = (0..grating.sections.len()).filter(|i| !grating.sections[*i].rows.is_empty()).collect();
     // the frame's rows run down the screen (vertical rows: left to right);
     // an end point nearer the top turns it round, so it ends there
@@ -488,8 +512,8 @@ pub fn tatami_ramp(
     // rows go on down from them); of those ready, the nearest
     let above: Vec<Vec<usize>> = if one_way {
         let n = grating.sections.len();
-        let first = |i: usize| -> Option<(f64, f64, f64, i64)> { let r = &grating.sections[i].rows; if down { r.first().copied() } else { r.last().copied() } };
-        let last = |i: usize| -> Option<(f64, f64, f64, i64)> { let r = &grating.sections[i].rows; if down { r.last().copied() } else { r.first().copied() } };
+        let first = |i: usize| -> Option<(f64, f64, f64, i64)> { let r = &drawn[i].rows; if down { r.first().copied() } else { r.last().copied() } };
+        let last = |i: usize| -> Option<(f64, f64, f64, i64)> { let r = &drawn[i].rows; if down { r.last().copied() } else { r.first().copied() } };
         (0..n)
             .map(|y| match first(y) {
                 Some(fy) => (0..n)
@@ -565,8 +589,8 @@ pub fn tatami_ramp(
     let end_r = end.map(|p| p.rotate(a));
     let last_section = end_r.and_then(|e| {
         remaining.iter().copied().min_by(|x, y| {
-            let dx = (0..4).map(|k| section_exit(&grating.sections[*x], k).dist(e)).fold(f64::INFINITY, f64::min);
-            let dy = (0..4).map(|k| section_exit(&grating.sections[*y], k).dist(e)).fold(f64::INFINITY, f64::min);
+            let dx = (0..4).map(|k| section_exit(&drawn[*x], k).dist(e)).fold(f64::INFINITY, f64::min);
+            let dy = (0..4).map(|k| section_exit(&drawn[*y], k).dist(e)).fold(f64::INFINITY, f64::min);
             dx.partial_cmp(&dy).unwrap()
         })
     });
@@ -579,7 +603,7 @@ pub fn tatami_ramp(
             let ready: Vec<usize> = (0..remaining.len()).filter(|&ri| above[remaining[ri]].iter().all(|&x| sewn_sec[x])).collect();
             let ready = if ready.is_empty() { (0..remaining.len()).collect() } else { ready };
             let ks: [usize; 2] = if down { [0, 1] } else { [2, 3] };
-            let cands: Vec<(usize, usize, Point)> = ready.iter().flat_map(|&ri| ks.iter().map(move |&k| (ri, k))).map(|(ri, k)| (ri, k, section_entries(&grating.sections[remaining[ri]])[k].0)).collect();
+            let cands: Vec<(usize, usize, Point)> = ready.iter().flat_map(|&ri| ks.iter().map(move |&k| (ri, k))).map(|(ri, k)| (ri, k, section_entries(&drawn[remaining[ri]])[k].0)).collect();
             // how far the needle travels to each entry: along the travel
             // routes (an entry no route reaches costs a jump)
             let travel: Vec<f64> = match pos.filter(|_| !run.is_empty()) {
@@ -591,7 +615,7 @@ pub fn tatami_ramp(
                 None => cands.iter().map(|c| pos.map_or(0.0, |p| p.dist(c.2))).collect(),
             };
             for (ci, &(ri, k, entry)) in cands.iter().enumerate() {
-                let sec = &grating.sections[remaining[ri]];
+                let sec = &drawn[remaining[ri]];
                 let d = match (remaining.len() == 1).then_some(end_r).flatten() {
                     Some(e) => travel[ci] + 0.5 * section_exit(sec, k).dist(e),
                     // top first (along the rows' normal), then left
@@ -605,7 +629,7 @@ pub fn tatami_ramp(
         } else if remaining.len() == 1 && last_section == Some(remaining[0]) {
             // final section: enter so that the exit lands next to the end point
             let e = end_r.unwrap();
-            let sec = &grating.sections[remaining[0]];
+            let sec = &drawn[remaining[0]];
             for k in 0..4 {
                 // the start point wins ties; the end is then reached by travelling inside the shape
                 let d = 0.5 * section_exit(sec, k).dist(e) + pos.map_or(0.0, |p| p.dist(section_entries(sec)[k].0));
@@ -619,7 +643,7 @@ pub fn tatami_ramp(
                 if Some(si) == last_section {
                     continue;
                 }
-                for (k, e) in section_entries(&grating.sections[si]).iter().enumerate() {
+                for (k, e) in section_entries(&drawn[si]).iter().enumerate() {
                     let d = pos.map_or(0.0, |p| p.dist(e.0));
                     if d < best.2 - 1e-9 {
                         best = (ri, k, d);
@@ -638,7 +662,19 @@ pub fn tatami_ramp(
         if let Some(p) = pos.filter(|_| !run.is_empty()) {
             travel_graph(&mut graph, &mut sewn_before);
             let graph = graph.as_ref().unwrap();
-            match graph.route(p, entry).or_else(|| travel_path(&rr, p, entry).filter(|path| path.windows(2).all(|w| !graph.crosses_sewn(w[0], w[1])))) {
+            let inner = section_entries(&drawn[si])[best.1].0;
+            let way = graph.route(p, inner).or_else(|| travel_path(&rr, p, inner).filter(|path| path.windows(2).all(|w| !graph.crosses_sewn(w[0], w[1]))));
+            // from the lengthened row's end to the drawn one, and out again to the next row's end
+            let way = way.map(|mut path| {
+                if let Some(&(q, _)) = run.last().filter(|q| q.0 != p) {
+                    path.insert(0, q);
+                }
+                if entry != inner {
+                    path.push(entry);
+                }
+                path
+            });
+            match way {
                 // every corner of the route kept (it goes round sewn rows)
                 Some(path) if !run.is_empty() => {
                     for q in resample_max(&path, travel_len.max(0.5)).into_iter().skip(1) {
@@ -699,6 +735,13 @@ pub fn tatami_ramp(
                                 push(&mut run, q, f | flags::TRAVEL);
                             }
                             followed = true;
+                        }
+                    }
+                    // NOVAstitch (module 0, board B184, rev 2690): rows lengthened by a share end far from the outline:
+                    // the step to the next row runs beside the two rows, in travel stitches
+                    if !followed && rows_mix.is_none() && mask.is_none() && PULL_PCT.with(|c| c.get()) > 0.0 {
+                        for q in running_stitch(&[prev, start], travel_len.min(max_len), 0.1).into_iter().skip(1) {
+                            push(&mut run, q, f | flags::TRAVEL);
                         }
                     }
                     // alternate rows: never straight across the other colours' rows
@@ -763,7 +806,7 @@ pub fn tatami_ramp(
                 }
             }
         }
-        for (y, x0, x1, rn) in &sec.rows {
+        for ((y, x0, x1, rn), &(_, d0, d1, _)) in sec.rows.iter().zip(&drawn[si].rows) {
             if !owns_row(*rn) {
                 continue;
             }
@@ -772,19 +815,30 @@ pub fn tatami_ramp(
                 None => vec![(*x0, *x1)],
             };
             for (p0, p1) in pieces {
+                let (p0, p1) = (p0.max(d0), p1.min(d1));
+                if p1 < p0 {
+                    continue;
+                }
                 match graph.as_mut() {
                     Some(g) => g.sewn(&[pt(p0, *y), pt(p1, *y)], false),
                     None => sewn_before.push((pt(p0, *y), pt(p1, *y))),
                 }
             }
         }
-        pos = run.last().map(|x| x.0);
+        // on the drawn outline, for the way on from here
+        pos = run.last().map(|x| {
+            let (row, on) = sec.rows.iter().zip(&drawn[si].rows).min_by(|r, s| (r.0.0 - x.0.y).abs().total_cmp(&(s.0.0 - x.0.y).abs())).unwrap();
+            if x.0.x < on.1 && row.1 < on.1 { pt(on.1, x.0.y) } else if x.0.x > on.2 && row.2 > on.2 { pt(on.2, x.0.y) } else { x.0 }
+        });
     }
     // one way: from the bottom row on to the end point, inside the shape
     if let (true, Some(p), Some(e)) = (one_way, pos.filter(|_| !run.is_empty()), end_r) {
         if p.dist(e) > 0.5 {
             travel_graph(&mut graph, &mut sewn_before);
-            if let Some(path) = graph.as_ref().unwrap().route(p, e) {
+            if let Some(mut path) = graph.as_ref().unwrap().route(p, e) {
+                if let Some(&(q, _)) = run.last().filter(|q| q.0 != p) {
+                    path.insert(0, q);
+                }
                 for q in resample_max(&path, travel_len.max(0.5)).into_iter().skip(1) {
                     push(&mut run, q, f | flags::TRAVEL);
                 }
@@ -844,13 +898,23 @@ pub(crate) fn sew_travel(runs: &mut Vec<Run>, run: &mut Run, travel: &super::tra
 /// the fill ends where it started (or at `end`). `rr`: the rings with the
 /// rows horizontal.
 #[allow(clippy::too_many_arguments)]
-fn tatami_path(rr: &[Ring], grating: &Grating, spacing: f64, max_len: f64, staggers: u32, travel_len: f64, start: Option<Point>, end: Option<Point>, frame: Option<RampFrame>, no_underpath: bool, f: u8) -> Vec<Run> {
+fn tatami_path(rr: &[Ring], grating: &Grating, spacing: f64, max_len: f64, staggers: u32, pull: f64, travel_len: f64, start: Option<Point>, end: Option<Point>, frame: Option<RampFrame>, no_underpath: bool, f: u8) -> Vec<Run> {
     use super::travel::{find_stitch_path, PathStep, PathTravel};
     let rows: Vec<(f64, f64, f64, i64)> = grating.sections.iter().flat_map(|s| s.rows.iter().copied()).filter(|r| r.2 - r.1 > 1e-9).collect();
     if rows.is_empty() {
         return vec![];
     }
-    let ends: Vec<(Point, Point)> = rows.iter().map(|r| (pt(r.1, r.0), pt(r.2, r.0))).collect();
+    // NOVAstitch (module 0, board B184, rev 2690): rows lengthened by a share of their length end off `rr` (grown by the
+    // mm only): the path is made with the ends that lie on it, and the thread runs along the row from one to the other
+    let share = PULL_PCT.with(|c| c.get()) > 0.0;
+    let on_shape = |r: &(f64, f64, f64, i64)| -> (f64, f64) {
+        if !share {
+            return (r.1, r.2);
+        }
+        let (d0, d1) = drawn_row(r.1, r.2, pull);
+        (d0 - pull, d1 + pull)
+    };
+    let ends: Vec<(Point, Point)> = rows.iter().map(|r| { let (x0, x1) = on_shape(r); (pt(x0, r.0), pt(x1, r.0)) }).collect();
     let path = find_stitch_path(rr, &ends, start, end, GAP_ROWS.with(|c| c.get()), end.is_some() && OBJECT_END.with(|c| c.get()));
     let mut travel = PathTravel::new(rr, 0.0, &path);
     if no_underpath {
@@ -863,10 +927,27 @@ fn tatami_path(rr: &[Ring], grating: &Grating, spacing: f64, max_len: f64, stagg
     let skip_last = SKIP_LAST.with(|c| c.get());
     let mut runs: Vec<Run> = Vec::new();
     let mut run: Run = Vec::new();
-    for step in &path.steps {
+    // NOVAstitch (module 0, board B96): the last row sewn and its number: a gap's extra rows go on counting from it
+    let mut last_row: Option<(f64, i64)> = None;
+    for (n, step) in path.steps.iter().enumerate() {
         match *step {
             PathStep::Segment { seg: Some(i), from, to } => {
                 let (y, x0, x1, rn) = rows[i];
+                last_row = Some((y, rn));
+                if share {
+                    let (d0, d1) = on_shape(&rows[i]);
+                    let out = |x: f64| if x <= d0 { x0 } else if x >= d1 { x1 } else { x };
+                    let (a, b) = (out(from.x), out(to.x));
+                    // to the lengthened end, in travel stitches
+                    if let Some(&(prev, _)) = run.last() {
+                        for q in running_stitch(&[prev, pt(a, y)], travel_len.min(max_len), 0.1).into_iter().skip(1) {
+                            push(&mut run, q, f | if prev.dist(pt(a, y)) > 1.0 { flags::TRAVEL } else { 0 });
+                        }
+                    }
+                    stitch_row(&mut run, y, a.min(b), a.max(b), rn, max_len, staggers, a <= b, f);
+                    travel.graph.sewn(&[pt(from.x.min(to.x), y), pt(from.x.max(to.x), y)], false);
+                    continue;
+                }
                 // NOVAstitch (rule 1922, rev 1952): a row split beside the object's E is sewn in its pieces
                 let (a, b) = (from.x.min(to.x).max(x0), from.x.max(to.x).min(x1));
                 stitch_row(&mut run, y, a, b, rn, max_len, staggers, from.x <= to.x, f);
@@ -875,14 +956,25 @@ fn tatami_path(rr: &[Ring], grating: &Grating, spacing: f64, max_len: f64, stagg
             // gap filling: an extra row, or the step to it
             PathStep::Segment { seg: None, from, to } => {
                 if (from.y - to.y).abs() < 1e-9 && (from.x - to.x).abs() > 1e-9 {
-                    let rn = (from.y / spacing.max(0.05)).round() as i64;
+                    // (as many rows on as it is away, one at least: the path may sew every other row)
+                    let on = |d: f64| (d / spacing.max(0.05)).abs().round().max(1.0) as i64 * if d > 0.0 { 1 } else { -1 };
+                    let rn = last_row.map_or(0, |(y, rn)| rn + on(from.y - y));
+                    last_row = Some((from.y, rn));
                     stitch_row(&mut run, from.y, from.x.min(to.x), from.x.max(to.x), rn, max_len, staggers, from.x < to.x, f);
                 } else {
                     push(&mut run, from, f);
                     push(&mut run, to, f);
                 }
             }
-            PathStep::Travel { .. } => {
+            // (to the next row's lengthened end straight from this one's, the row does it: also beside E, where the two are not
+            // neighbours in the path, and the thread went in to the drawn outline and out again)
+            PathStep::Travel { from, to, .. } if share && !run.is_empty() && from.dist(to) <= 1.0 && matches!(path.steps.get(n + 1), Some(PathStep::Segment { seg: Some(_), .. })) => {}
+            PathStep::Travel { from, .. } => {
+                if let Some(&(prev, _)) = run.last().filter(|q| share && q.0.dist(from) > 1e-6) {
+                    for q in running_stitch(&[prev, from], travel_len.min(max_len), 0.1).into_iter().skip(1) {
+                        push(&mut run, q, f | flags::TRAVEL);
+                    }
+                }
                 sew_travel(&mut runs, &mut run, &travel, step, travel_len, skip_last, f);
             }
         }
@@ -1724,11 +1816,15 @@ fn straight_blend(rings: &[Ring], p: &FillParams, spacing: f64, density: f64, st
     let b = rings_bounds(rings);
     let field = crate::model::FlowField { origin: [b.min_x, b.min_y], cell: b.width().max(b.height()).max(1.0), cols: 1, rows: 1, angles: vec![(-a) as f32] };
     let (max_len, staggers) = (p.max_stitch_length, p.staggers);
+    // NOVAstitch (module 0, board B96): the lines begin at the shape's edge, a whole number of row distances apart: they
+    // are numbered from there (from 0 they could lie halfway between two multiples, and the stagger skip a step)
+    let y0 = rings.iter().flatten().map(|q| q.rotate(a).y).fold(f64::INFINITY, f64::min);
+    let first = (y0 / spacing).floor();
     let sew = move |pts: &[Point]| -> Vec<Point> {
         let (s0, s1) = (pts[0].rotate(a), pts[pts.len() - 1].rotate(a));
         let y = (s0.y + s1.y) * 0.5;
         let mut row: Run = Vec::new();
-        stitch_row(&mut row, y, s0.x.min(s1.x), s0.x.max(s1.x), (y / spacing).round() as i64, max_len, staggers, s1.x >= s0.x, 0);
+        stitch_row(&mut row, y, s0.x.min(s1.x), s0.x.max(s1.x), (first + ((y - y0) / spacing).round()) as i64, max_len, staggers, s1.x >= s0.x, 0);
         row.into_iter().map(|(q, _)| q.rotate(-a)).collect()
     };
     streamlines_sewn(rings, &field, p, spacing, density, start, Some(&sew))
@@ -1826,11 +1922,49 @@ pub fn fill(
 /// Join runs one after another by travelling inside the shape where it can
 /// (a jump where it cannot); the travel takes `flag`.
 pub(crate) fn chain(rings: &[Ring], runs: Vec<Run>, travel_len: f64, flag: u8) -> Vec<Run> {
+    chain_by(runs, travel_len, flag, |a, b| travel_path(rings, a, b))
+}
+
+/// NOVAstitch (module 0, board B184/B185, rev 2690/2691): [`travel_path`] for a fill with pull compensation. An end of a
+/// lengthened row lies outside the drawn outline and, more than 0.5 mm out, no way led there from the underlay, the start
+/// or the end point: the way goes by the row's drawn end. Without compensation: `travel_path`.
+fn join_path(rings: &[Ring], p: &FillParams, a: Point, b: Point) -> Option<Vec<Point>> {
+    let tatami = !matches!(p.method, FillMethod::Guided) && p.pull_comp_pct > 0.0;
+    if !(p.pull_comp > 0.0 || tatami) {
+        return travel_path(rings, a, b);
+    }
+    let angle = p.angle.to_radians();
+    let on_outline = |q: Point| -> Point {
+        // (the row first: across a narrow notch its lengthened end lies in the shape, on the other side)
+        let at = q.rotate(angle);
+        let pct = p.pull_comp_pct.clamp(0.0, 1.0);
+        let row = scanline(&rotate_rings(rings, angle), at.y).into_iter().find_map(|(x0, x1)| {
+            let ext = p.pull_comp.max(0.0) + pct * (x1 - x0);
+            if (at.x - (x0 - ext)).abs() < 1e-6 { Some(x0) } else if (at.x - (x1 + ext)).abs() < 1e-6 { Some(x1) } else { None }
+        });
+        match row {
+            Some(x) => pt(x, at.y).rotate(-angle),
+            None if point_in_rings(q, rings) || dist_to_boundary(rings, q) < 1e-3 => q,
+            None => nearest_on_outline(rings, q),
+        }
+    };
+    let (a1, b1) = (on_outline(a), on_outline(b));
+    let mut path = travel_path(rings, a1, b1)?;
+    if a1 != a {
+        path.insert(0, a);
+    }
+    if b1 != b {
+        path.push(b);
+    }
+    Some(path)
+}
+
+fn chain_by(runs: Vec<Run>, travel_len: f64, flag: u8, way: impl Fn(Point, Point) -> Option<Vec<Point>>) -> Vec<Run> {
     let mut out: Vec<Run> = Vec::new();
     for r in runs.into_iter().filter(|r| !r.is_empty()) {
         if let Some(last) = out.last_mut() {
             let (a, b) = (last[last.len() - 1].0, r[0].0);
-            if let Some(path) = travel_path(rings, a, b) {
+            if let Some(path) = way(a, b) {
                 for q in resample_max(&path, travel_len.max(0.5)).into_iter().skip(1) {
                     push(last, q, flag);
                 }
@@ -2043,7 +2177,7 @@ fn fill_part_from(rings: &[Ring], whole: &[Ring], original: &[Ring], p: &FillPar
         if let (Some(last), false) = (under.last_mut(), top.is_empty()) {
             if let Some(&(a, _)) = last.last() {
                 let r = top.remove(0);
-                if let Some(path) = travel_path(rings, a, r[0].0) {
+                if let Some(path) = join_path(rings, p, a, r[0].0) {
                     let way = resample_max(&path, p.travel_length.max(0.5));
                     for &q in way.iter().skip(1).take(way.len().saturating_sub(2)) {
                         push(last, q, flags::TRAVEL);
@@ -2058,7 +2192,7 @@ fn fill_part_from(rings: &[Ring], whole: &[Ring], original: &[Ring], p: &FillPar
     let mut runs: Vec<Run> = vec![vec![(s, flags::TRAVEL)]];
     runs.extend(under);
     runs.extend(top);
-    let mut out = chain(rings, runs, p.travel_length, flags::TRAVEL);
+    let mut out = chain_by(runs, p.travel_length, flags::TRAVEL, |a, b| join_path(rings, p, a, b));
     way_in_under_the_rows(&mut out, rings, p, fabric.cover_margin);
     out
 }
@@ -2357,7 +2491,7 @@ fn fill_part(rings: &[Ring], whole: &[Ring], original: &[Ring], p: &FillParams, 
     // join underlay end with top start by travelling inside the shape
     if let (Some(last_run), Some(first_top)) = (runs.last_mut(), top.first()) {
         if let (Some(&(a, _)), Some(&(b, _))) = (last_run.last(), first_top.first()) {
-            if let Some(path) = travel_path(&rings, a, b) {
+            if let Some(path) = join_path(rings, p, a, b) {
                 for q in running_stitch(&path, p.travel_length, 0.1).into_iter().skip(1) {
                     push(last_run, q, flags::TRAVEL);
                 }
@@ -2381,17 +2515,17 @@ fn finish_unless_cross(runs: Vec<Run>, rings: &[Ring], end: Option<Point>, p: &F
     if p.method == FillMethod::Cross && USER_ENDS.with(|c| c.get()).is_some() {
         return runs;
     }
-    finish_at(runs, rings, end, p.travel_length)
+    finish_at(runs, end, p.travel_length, |a, b| join_path(rings, p, a, b))
 }
 
 /// Ink/Stitch "fill end" command: finish exactly at the end point, travelling inside the shape.
-fn finish_at(mut runs: Vec<Run>, rings: &[Ring], end: Option<Point>, travel: f64) -> Vec<Run> {
+fn finish_at(mut runs: Vec<Run>, end: Option<Point>, travel: f64, way: impl Fn(Point, Point) -> Option<Vec<Point>>) -> Vec<Run> {
     let (Some(e), Some(last)) = (end, runs.last_mut()) else { return runs };
     let Some(&(from, _)) = last.last() else { return runs };
     if from.dist(e) < 0.3 {
         return runs;
     }
-    if let Some(path) = travel_path(rings, from, e) {
+    if let Some(path) = way(from, e) {
         for q in running_stitch(&path, travel, 0.1).into_iter().skip(1) {
             push(last, q, flags::TRAVEL);
         }
@@ -3269,5 +3403,123 @@ mod user_start_tests {
         }
         // the profile's own margin is 1 mm, as before
         assert_eq!(Fabric::Pique.profile().cover_margin, crate::model::COVER_MARGIN_BASE);
+    }
+}
+
+/// NOVAstitch (module 0, board B96): the rows of a tatami are counted, one more each, whatever the row distance.
+#[cfg(test)]
+mod row_number_tests {
+    use super::*;
+
+    /// The needle points inside a row of a 24 mm wide shape, as a phase of the stitch length, row by row (its
+    /// number from the first, the rows too short to tell left out).
+    fn phases(runs: &[Run], angle: f64, len: f64) -> Vec<(usize, f64)> {
+        let mut rows: Vec<(f64, Vec<f64>)> = Vec::new();
+        for q in runs.iter().flatten().filter(|q| q.1 & (flags::TRAVEL | flags::UNDERLAY) == 0) {
+            let q = q.0.rotate(angle.to_radians());
+            match rows.iter_mut().find(|(y, _)| (y - q.y).abs() < 1e-4) {
+                Some((_, xs)) => xs.push(q.x),
+                None => rows.push((q.y, vec![q.x])),
+            }
+        }
+        rows.sort_by(|a, b| a.0.total_cmp(&b.0));
+        rows.into_iter()
+            .enumerate()
+            .filter_map(|(i, (_, mut xs))| {
+                xs.sort_by(f64::total_cmp);
+                xs.dedup_by(|a, b| (*a - *b).abs() < 1e-6);
+                // the grid is where most points are (the others: the row's ends, the steps between rows)
+                let near = |a: f64, b: f64| (a / len - b / len + 0.5).rem_euclid(1.0) - 0.5;
+                let most = xs.iter().max_by_key(|a| xs.iter().filter(|b| near(**a, **b).abs() < 0.005).count())?;
+                (xs.len() >= 6).then(|| (i, (most / len).rem_euclid(1.0)))
+            })
+            .collect()
+    }
+
+    /// How many rows do not go on one step of `n` from the row before.
+    fn breaks(ph: &[(usize, f64)], n: f64) -> usize {
+        ph.windows(2)
+            .filter(|w| {
+                let d = (w[1].1 - w[0].1 - (w[1].0 - w[0].0) as f64 / n).rem_euclid(1.0);
+                d.min(1.0 - d) > 0.02
+            })
+            .count()
+    }
+
+    fn square(at: f64) -> Vec<SubPath> {
+        vec![SubPath::polyline(&[pt(at, at), pt(at + 24.0, at), pt(at + 24.0, at + 24.0), pt(at, at + 24.0)], true)]
+    }
+
+    #[test]
+    fn every_row_goes_one_step_on() {
+        let mut bad = Vec::new();
+        let mut n = 0;
+        for at in [100.0, -12.0, 3.7] {
+            for spacing in [0.25, 0.3, 0.35, 0.38, 0.4, 0.45] {
+                for angle in [0.0, 30.0, 45.0, 90.0] {
+                    for (what, more) in [("staggers", None), ("offsets", Some(vec![0.0, 0.25, 0.5, 0.75]))] {
+                        let mut p = FillParams { underlay: false, angle, row_spacing: spacing, max_stitch_length: 3.0, staggers: 4, ..Default::default() };
+                        if let Some(o) = more {
+                            p.offset_pattern = o;
+                        }
+                        let ph = phases(&fill(&square(at), &p, 0.0, 1.0, false, 1.0, None, None), angle, 3.0);
+                        assert!(ph.len() > 30, "{} rows", ph.len());
+                        n += 1;
+                        let b = breaks(&ph, 4.0);
+                        if b > 0 {
+                            bad.push(format!("{what}, at {at}, {spacing} mm, {angle}°: {b} of {} rows", ph.len()));
+                        }
+                    }
+                }
+            }
+        }
+        assert!(bad.is_empty(), "{} of {n}\n{}", bad.len(), bad[..bad.len().min(12)].join("\n"));
+    }
+
+    /// With a density that changes along the fill the rows are counted too (the number was the distance from 0).
+    #[test]
+    fn every_row_of_a_density_ramp_goes_one_step_on() {
+        for end in [0.8, 1.6] {
+            let p = FillParams { underlay: false, angle: 0.0, row_spacing: 0.4, end_row_spacing: end, max_stitch_length: 3.0, staggers: 4, ..Default::default() };
+            let ph = phases(&fill(&square(100.0), &p, 0.0, 1.0, false, 1.0, None, None), 0.0, 3.0);
+            assert!(ph.len() > 15 && breaks(&ph, 4.0) == 0, "to {end} mm: {} breaks of {}", breaks(&ph, 4.0), ph.len());
+        }
+    }
+
+    /// The rows two colours of a blended gradient share.
+    #[test]
+    fn every_row_of_a_blend_goes_one_step_on() {
+        use crate::model::{GradientMix, GradientParams, GradientStop};
+        let mut bad = Vec::new();
+        // (100.2 and 99.8: at 0.4 mm the lines, that begin at the shape's edge, lie halfway between two multiples)
+        for (at, angle) in [(100.0, 0.0), (100.2, 0.0), (99.8, 0.0), (3.7, 0.0), (-12.0, 0.0), (100.2, 30.0), (-12.0, 45.0)] {
+            for spacing in [0.3, 0.35, 0.4, 0.45] {
+                let stop = |pos: f64| GradientStop { pos, ..Default::default() };
+                let g = GradientParams { mix: GradientMix::Blend, from: [at, at - 100.0], to: [at, at - 90.0], stops: vec![stop(0.0), stop(1.0)], layer: 1, ..Default::default() };
+                let p = FillParams { underlay: false, angle, row_spacing: spacing, max_stitch_length: 3.0, staggers: 4, gradient: Some(g), ..Default::default() };
+                let ph = phases(&fill(&square(at), &p, 0.0, 1.0, false, 1.0, None, None), angle, 3.0);
+                let b = breaks(&ph, 4.0);
+                if ph.len() < 30 || b > 0 {
+                    bad.push(format!("at {at}, {spacing} mm: {angle}°: {b} of {} rows", ph.len()));
+                }
+            }
+        }
+        assert!(bad.is_empty(), "{}", bad.join("\n"));
+    }
+
+    /// The extra rows sewn into a gap go on counting from the last row of the section.
+    #[test]
+    fn gap_rows_go_one_step_on() {
+        let u = vec![SubPath::polyline(&[pt(100.0, 100.0), pt(160.0, 100.0), pt(160.0, 124.0), pt(135.0, 124.0), pt(135.0, 110.0), pt(125.0, 110.0), pt(125.0, 124.0), pt(100.0, 124.0)], true)];
+        for route in [crate::model::TatamiRoute::default(), crate::model::TatamiRoute::InkStitch] {
+            for spacing in [0.35, 0.4] {
+                let p = FillParams { underlay: false, angle: 0.0, row_spacing: spacing, max_stitch_length: 3.0, staggers: 4, gap_fill_rows: 4, tatami_route: route, ..Default::default() };
+                // the rows alone, without the points of the way between two sections
+                let on_row = |y: f64| ((y / spacing).rem_euclid(1.0) - 0.5).abs() < 1e-3;
+                let runs: Vec<Run> = fill(&u, &p, 0.0, 1.0, false, 1.0, None, None).into_iter().map(|r| r.into_iter().filter(|q| on_row(q.0.y)).collect()).collect();
+                let ph = phases(&runs, 0.0, 3.0);
+                assert!(ph.len() > 40 && breaks(&ph, 4.0) == 0, "{route:?}, {spacing} mm: {} breaks of {}", breaks(&ph, 4.0), ph.len());
+            }
+        }
     }
 }

@@ -27,7 +27,7 @@ fn obj(id: &str, thread: &str, paths: Vec<SubPath>, stitch: StitchParams) -> Obj
         start: None,
         end: None,
         lock: None,
-        color_sort_index: None,
+        color_sort_index: None, lettering: None,
         link: None,
         span: None, along: None,
         visit_of: None,
@@ -160,7 +160,7 @@ fn an_objects_own_locks_are_used() {
     assert!((mine - 4.0).abs() < 0.05, "back and forth over 2 mm twice: {mine}");
 }
 
-/// NOVAstitch (Signor Poletti, rev 1988 point 1, rev 2146): the general back-and-forth lock (machine
+/// NOVAstitch (the human decision-maker, rev 1988 point 1, rev 2146): the general back-and-forth lock (machine
 /// section, base 0.7, presets) is at most 1 mm a step, even when a file asks for more; an object's own
 /// lock is not limited (an_objects_own_locks_are_used).
 #[test]

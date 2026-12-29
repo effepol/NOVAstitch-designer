@@ -1,4 +1,4 @@
-// The lettering's tools in the Tools menu (Signor Poletti, 04/12, correzioni della build 0.3.0-3):
+// The lettering's tools in the Tools menu (il decisore umano, 04/12, correzioni della build 0.3.0-3):
 // after Lettering come «Testo su tracciato», «Scritte in serie» and «Caratteri da ricamo».
 
 import { check, done } from "./testkit";

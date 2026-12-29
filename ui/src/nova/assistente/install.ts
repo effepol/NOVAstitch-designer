@@ -68,7 +68,7 @@ export function installTools(): () => void {
     registerTool("set_corners", setCorners),
     registerTool("read_nodes", readNodes),
     registerTool("edit_nodes", editNodes),
-    registerTool("list_varieties", () => listVarieties()),
+    registerTool("list_varieties", (a) => listVarieties(a)),
     registerTool("set_variety", setVariety),
     registerTool("set_underlay", setUnderlay),
     registerTool("save_as_new", () => saveAsNewFile()),

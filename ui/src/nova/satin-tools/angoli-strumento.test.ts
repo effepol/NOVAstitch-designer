@@ -181,7 +181,8 @@ check(kindAt(3) === "free" && [0, 1, 2, 4].every((k) => kindAt(k) === "normal"),
 start([satin()]);
 activateDrawingTool("m.directions");
 check(!preview().some((x) => x.fill === COLORS.corner) && !letters(), "«Direzioni»: no corner dot any more");
-check(!/pallino/.test(drawingTool("m.directions")!.hint!() ?? ""), "…nor its hint about it");
+// NOVAstitch (module m, B58): the hint now names a line's end dot (how an end is moved); it says nothing of the corners
+check(!/angol/i.test(drawingTool("m.directions")!.hint!() ?? ""), "…nor its hint about it");
 check(cornerChoice(doc(), "S").which === "Tutti gli angoli", "the panel's buttons act on all the corners");
 const html = renderToStaticMarkup(createElement(CornerButtons, { id: "S" }));
 check(/data-nova-anchor="m\.corners\.tool"/.test(html), "…and a button there opens «Angoli»");

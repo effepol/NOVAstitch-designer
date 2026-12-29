@@ -1,4 +1,4 @@
-// Module n: Filum's «Carving» row in the tatami's section is hidden (Signor Poletti, 05/12),
+// Module n: Filum's «Carving» row in the tatami's section is hidden (the human decision-maker, 05/12),
 // through module 0's hook registerHiddenSections: the carvings are entries of the «Varietà»
 // list (varieties.ts), carving and variety one choice. The section's name, «carving», is
 // module 0's (FILUM_SECTIONS); until it is there the row shows as before. The object's

@@ -20,8 +20,8 @@ import { emptyDoc } from "../../store";
 import { satin } from "../font-creator/fontkit";
 import { asStretches, centre, rowSnap, translate, type EngineCentre, type Visit } from "./postman";
 import { FLAG } from "../../types";
-import { StitchEngine } from "../../wasm/pkg/filum_wasm";
-import { planWith, type StradaAEngine } from "./stradaAEngine";
+import { optimizerEngine } from "./optimizerEngine";
+import { planWith } from "./stradaAEngine";
 
 // a square ring 10 × 10 from (0, 0) along x first: total 40, a row every 0.5
 const pts: Vec2[] = [[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]];
@@ -86,7 +86,7 @@ check(near(snap("r", seam, false, undefined, { inner: before, isTo: false }), [0
 // 1e-4 of the ring, is over END from 100 mm), with the engine's own centre; X on the left side; visit 1 from X back to the
 // seam (s going down, ends at s = 0), visit 2 from the seam (s = total) back to X (s going down)
 {
-  const eng = new StitchEngine() as unknown as StradaAEngine;
+  const eng = optimizerEngine();
   const sq = (a: number, b: number) => [[a, a], [b, a], [b, b], [a, b], [a, a]].map((p) => ({ p: p as Vec2 }));
   const Q: DesignObject = { ...satin("Q", 0, 0, 1, 0, 2), thread: "k1", paths: [{ closed: false, nodes: sq(-1, 61) }, { closed: false, nodes: sq(1, 59) }] };
   const doc: StitchDocument = { ...emptyDoc(), threads: [{ id: "k1", name: "Rosso", color: "#cc0000", brand: "", code: "" }], objects: [Q] };
@@ -132,6 +132,23 @@ check(near(snap("r", seam, false, undefined, { inner: before, isTo: false }), [0
   const diff = [...new Set([...w.keys(), ...v.keys()])].filter((k) => (w.get(k) ?? 0) !== (v.get(k) ?? 0));
   check(Math.hypot(fw[0] - seam0[0], fw[1] - seam0[1]) < 1e-9 && Math.hypot(bw[0] - seam0[0], bw[1] - seam0[1]) < 0.01, `r.2052.2 the forward end exactly on the seam, the backward one under END (${Math.hypot(bw[0] - seam0[0], bw[1] - seam0[1]).toFixed(3)} mm)`);
   check(w.size > 0 && diff.length === 0, `r.2052.2 by the seam the visits sew what the whole ring sews (${diff.map((k) => `${k} ${w.get(k) ?? 0}/${v.get(k) ?? 0}`).join(", ") || "same"})`);
+}
+
+// board B177: an object with no `ties` is locked at both ends (the engine's default). The route that trims after the
+// first column locks its end; its start, where the thread begins, stays locked: read as «not locked», a lettering began
+// with no lock at all and could come undone
+{
+  const A = { ...satin("A", 0, 0, 1, 10, 2), thread: "k1", trimAfter: true }, B = { ...satin("B", 20, 0, 1, 10, 2), thread: "k1" };
+  const doc: StitchDocument = { ...emptyDoc(), threads: [{ id: "k1", name: "Rosso", color: "#cc0000", brand: "", code: "" }], objects: [A, B] };
+  const a = centre(A)!, b = centre(B)!, walk = (l: Vec2[]) => l.slice(1).map((q, i) => ({ kind: "satin" as const, line: [l[i], q] }));
+  const t = translate(doc, { S: a[0], E: b[b.length - 1], route: [...walk(a), { kind: "covered", line: [a[a.length - 1], b[0]] }, ...walk(b)] });
+  const objects = asStretches(doc, t) as DesignObject[], plan = planWith(optimizerEngine(), { ...doc, objects });
+  const F = [...plan.flags], first = F.filter((f) => !(f & 1)).slice(0, 6);
+  check(A.ties === undefined && first.some((f) => f & FLAG.TIE), `B177 the first column, trimmed after, still begins with its lock (ties ${objects[0].ties})`);
+  // the font's own «no lock» on a column that was in the middle of its order and that the route sews first, or last
+  const none = { ...doc, objects: [{ ...A, trimAfter: false, ties: "none" as const }, { ...B, ties: "none" as const }] };
+  const G = [...planWith(optimizerEngine(), { ...none, objects: asStretches(none, t) as DesignObject[] }).flags].filter((f) => !(f & 1) && !(f & (2 | 8 | 16)));
+  check(G.slice(0, 6).some((f) => f & FLAG.TIE) && G.slice(-6).some((f) => f & FLAG.TIE), "B177 the way begins and ends with a lock, whatever the font says for its first and last column");
 }
 
 done("r ring seam ends (rev 1990, 2052)");

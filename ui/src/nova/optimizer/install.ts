@@ -15,7 +15,7 @@ import { tellNoImprovement } from "../core/anyway";
 import { registerMachineSetting } from "../core/machineSettings";
 import { registerTextPass } from "../core/textPasses";
 import { registerLetteringOwner } from "../font-creator/lettering";
-import { OVER_MAX, PRESET } from "./params";
+import { OVER_MAX, PRESET, PROGRAM_SEARCH } from "./params";
 import {
   afterEdit,
   letteringPass,
@@ -25,9 +25,11 @@ import {
   type AfterEditParams,
   type OptimizeParams,
 } from "./commands";
+import { looseStop } from "./fermataLibera";
 import { t } from "./texts";
 import { optimizeDesignAInWorker, stradaAText, type StradaAReport } from "./stradaAClient";
 import type { StradaAProgress } from "./stradaA";
+import { contradiction } from "./vincoli";
 import { openTechReport } from "../core/techReport";
 import { canDeoptimize, deoptimizeDesign, designOptimized, editedSince } from "./deoptimize";
 
@@ -66,7 +68,7 @@ async function stradaA(job: Promise<{ doc: StitchDocument; report: StradaAReport
     void openTechReport(report.tech);
     return { out, report };
   }
-  // rev 2251 (Signor Poletti): whenever the net keeps the design as it is, the user reads «Nessun miglioramento
+  // rev 2251 (the human decision-maker): whenever the net keeps the design as it is, the user reads «Nessun miglioramento
   // trovato» (module 0, rev 2197); why (a red, parts unsewn, a number worse) only in the technical report. No
   // «Applica lo stesso» any more
   void tellNoImprovement();
@@ -79,6 +81,13 @@ function refuse(ctx: CommandContext | undefined, code: string, text: string): nu
   if (ctx) throw new CommandError(code, text);
   useStore.getState().toast(text, "info");
   return null;
+}
+
+/** The user's order rules (nova.order) against each other: «Ottimizza disegno» does not start and says which two (board
+ *  B81). null: they hold together. */
+function againstRules(doc: StitchDocument): string | null {
+  const c = contradiction(doc.objects.filter((o) => o.visible !== false));
+  return c && t("r.order.impossible", { a: c.nameA, b: c.nameB });
 }
 
 type OptimizePrepared = { start: StitchDocument; out: StitchDocument } | null;
@@ -110,11 +119,13 @@ export function registerOptimizerCommands(): () => void {
       prepare: async (doc, _p, ctx?: CommandContext): Promise<OptimizePrepared> => {
         if (optimizing) return refuse(ctx, "running", t("r.deoptimize.why.running"));
         if (designOptimized(doc)) return refuse(ctx, "optimized", t("r.optimize.already"));
+        const no = againstRules(doc);
+        if (no) return refuse(ctx, "order", no);
         if (ctx) {
-          const answer = await confirmWholeDesign("optimize", { from: ctx.source });
+          const answer = await confirmWholeDesign("optimize", { from: ctx.source, note: looseStop(doc) ?? undefined });
           if (answer !== "confirmed") throw new CommandError(answer, t(`r.confirm.${answer}`));
         }
-        const { out } = await stradaA(optimizeDesignAInWorker(doc, { rounds: 150, tries: 400 }));
+        const { out } = await stradaA(optimizeDesignAInWorker(doc, PROGRAM_SEARCH));
         return out ? { start: doc, out } : null;
       },
       apply: (doc, _p, prepared) => {
@@ -243,7 +254,7 @@ export function install(): () => void {
   const offs = [
     registerOptimizerCommands(),
     registerOptimizerSettings(),
-    // «Ottimizza disegno» of the menu on strada A (Signor Poletti, rev 1947), off the main thread in r's worker with
+    // «Ottimizza disegno» of the menu on strada A (the human decision-maker, rev 1947), off the main thread in r's worker with
     // the engine's rows and the candidates on the real plan; 0 applies the result as one Undo step
     registerActionReplacement({
       id: "r.optimize.design",
@@ -251,12 +262,15 @@ export function install(): () => void {
       action: "optimizeOrder",
       // NOVAstitch (module 0, rev 1971): Stop in the progress window aborts the signal, which ends the worker
       // already optimized: De-ottimizza first (rev 2034); 0 says it before its confirmation (canRun, rev 2043/2045)
-      canRun: (doc: StitchDocument) => (designOptimized(doc) ? t("r.optimize.already") : null),
+      canRun: (doc: StitchDocument) => (designOptimized(doc) ? t("r.optimize.already") : againstRules(doc)),
+      noteOf: looseStop,
       // NOVAstitch (module 0, rev 2208 f / 2209): ctx.progress is 0's progress window (the phases, the bar, the time left)
       run: async (doc: StitchDocument, ctx?: { signal: AbortSignal; progress?: (p: StradaAProgress) => void }) => {
         // the design may have changed since canRun (no confirmation in between from elsewhere): the same refusal
         if (designOptimized(doc)) return refuse(undefined, "optimized", t("r.optimize.already"));
-        return (await stradaA(optimizeDesignAInWorker(doc, { rounds: 150, tries: 400 }, ctx?.signal, ctx?.progress))).out;
+        const no = againstRules(doc);
+        if (no) return refuse(undefined, "order", no);
+        return (await stradaA(optimizeDesignAInWorker(doc, PROGRAM_SEARCH, ctx?.signal, ctx?.progress))).out;
       },
     }),
     // the bar's «Ottimizza» becomes «De-ottimizza» on an optimized design (module 0, rev 2038)

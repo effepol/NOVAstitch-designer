@@ -4,7 +4,8 @@
 // to the folder becomes an entry.
 
 import { t } from "../core/i18n";
-import { USER_DIR, baseVarieties, loadVarieties, setVarietyList, userVarietyFiles, type FolderReader } from "./varieties";
+import { filesNow, keepFiles } from "../variety-window/kept";
+import { USER_DIR, baseVarieties, movedIds, placeVarieties, setVarietyList, userVarietyFiles, type FolderReader } from "./varieties";
 
 /** The app's data folder through Tauri (desktop); null outside the app. */
 export function tauriFolderReader(): FolderReader | null {
@@ -35,7 +36,12 @@ export async function reloadVarieties(): Promise<void> {
   setVarietyList(baseVarieties());
   if (!reader) return;
   const user = await userVarietyFiles(reader).catch(() => ({}));
-  setVarietyList(loadVarieties(baseVarieties(), user));
+  // NOVAstitch (module q, data, Architect): each file keeps its id, and the favourites follow the person's varieties (B46)
+  const shipped = baseVarieties();
+  const given = filesNow();
+  const { list, ids } = placeVarieties(shipped, user, given ?? {});
+  keepFiles(ids, movedIds(shipped, user, given, ids));
+  setVarietyList(list);
 }
 
 /** The program runs as the desktop app (Tauri). */

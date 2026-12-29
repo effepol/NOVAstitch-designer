@@ -8,13 +8,12 @@ import { emptyDoc } from "../../store";
 import { fillRect, planOf, satin } from "../font-creator/fontkit";
 import { optimizeDesignA } from "./stradaA";
 import { ends } from "./engineLoop";
-import { type EngineCentre } from "./postman";
-import { StitchEngine } from "../../wasm/pkg/filum_wasm";
+import { optimizerEngine } from "./optimizerEngine";
+import { engineCalls } from "./stradaAEngine";
 
 const RED = { id: "k1", name: "Rosso", color: "#cc0000", brand: "", code: "" };
 const design = (objects: StitchDocument["objects"]): StitchDocument => ({ ...emptyDoc(), threads: [RED], objects: objects.map((o) => ({ ...o, thread: "k1" })) });
-const eng = new StitchEngine() as unknown as { satinCentre: (d: string, id: string) => unknown };
-const centreOf = (dj: string, id: string) => { const c = eng.satinCentre(dj, id); return c == null ? null : ((typeof c === "string" ? JSON.parse(c) : c) as EngineCentre); };
+const eng = optimizerEngine();
 const d2 = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 {
@@ -23,7 +22,7 @@ const d2 = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0] - b[0
   const pl = planOf(doc), xi = doc.objects.indexOf(doc.objects.find((o) => o.id === "X")!);
   const real = ends(pl).last.get(xi)!, believed = X.paths[0].nodes[X.paths[0].nodes.length - 1].p;
   check(d2(real, believed) > 3, `fine fissi: the case tells the two apart (real end (${real.map((v) => v.toFixed(2)).join(";")}), last node (${believed.join(";")}))`);
-  const out = optimizeDesignA(doc, { rounds: 3, tries: 4, centreOf, planOf });
+  const out = optimizeDesignA(doc, { rounds: 3, tries: 4, ...engineCalls(eng), planOf });
   const objs = out.doc.objects, base = (o: DesignObject) => (o as { visitOf?: string }).visitOf ?? o.id.replace(/-(v|rp)\d+$/, "");
   const k = objs.findIndex((o) => o.id === "X");
   const opl = planOf(out.doc), e = ends(opl);

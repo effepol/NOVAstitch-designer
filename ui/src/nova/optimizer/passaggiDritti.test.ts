@@ -1,4 +1,4 @@
-// Module r: the optimizer's passages are plain straight stitch (rev 2078, Signor Poletti).
+// Module r: the optimizer's passages are plain straight stitch (rev 2078, the human decision-maker).
 // r.2078.1 the design's first running is a triple: the passage -rp is plain straight stitch, one pass, the base length
 // r.2078.2 the design's first running has a ripple, a motif and its own length: the passage is the same plain stitch
 // r.2078.3 no running in the design: the same plain stitch, as before

@@ -9,6 +9,7 @@ import { t, useLanguage } from "../core/i18n";
 import { useStore } from "../../store";
 import { groupOffers, splitGroupOf, splitGroupState } from "./group";
 import { overlapFor } from "./split";
+import { changeGroup } from "./tools";
 import { Num, Row } from "../../components/ui";
 import "./texts";
 
@@ -36,7 +37,7 @@ export function SplitPanel() {
       {st.state === "ok" && groupOffers(doc, g).uncovered > 0 && <p className="hint">{t("m.split.uncovered")}</p>}
       <Row label={t("m.split.panel.overlap")} title={t("m.split.panel.overlapHint")}>
         <span data-nova-anchor="m.split.overlap">
-          <Num value={g.overlap ?? overlapFor(doc)} step={0.05} min={0} max={5} digits={6} onChange={(v) => runCommand("m.split.setOverlap", { group: g.id, overlap: v })} />
+          <Num value={g.overlap ?? overlapFor(doc)} step={0.05} min={0} max={5} digits={6} onChange={(v) => changeGroup(g.id, { overlap: v })} />
         </span>
       </Row>
       <button className="btn ghost" data-nova-anchor="m.split.editLines" onClick={() => editLines(g.pieceIds[0])}>

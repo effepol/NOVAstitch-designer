@@ -44,5 +44,8 @@ export function baseHoop(end: string): BaseHoop {
 /** The cap frames, by full name (the maker's name first). */
 export const capHoops: readonly string[] = [...byId.values()].filter((h) => h.kind === "cap").map((h) => h.name);
 
+/** Varieties of the program no longer offered (almost the same as another): designs that have one keep it, with its name. */
+export const RETIRED: ReadonlySet<string> = new Set(["multicolonna"]); // like Lungo-corto, with more stitches
+
 /** The base varieties and carvings, in the list's order, each with the end of its id. */
 export const listVarieties: readonly { end: string; preset: Preset }[] = files.varieta.map((preset) => ({ end: preset.id.slice(`${BASE_ID}variety.`.length), preset }));

@@ -12,14 +12,16 @@ import { registerEditPass, registerImportStep, registerObjectDoubleClick, regist
 import { useStore } from "../../store";
 import { t } from "../core/i18n";
 import { registerSatinToolCommands } from "./commands";
-import { registerSatinTools } from "./tools";
+import { changeGroup, registerSatinTools } from "./tools";
 import { registerCornerTool } from "./cornerTool";
 import { registerFormeUi } from "./formeUi";
 import { SplitIcon } from "./icons";
 import { editLines, SplitPanel } from "./SplitPanel";
 import { followHandEdits, newFirstUnderlay, refreshAutoEnds, remadeOldGroups, splitGroupOf } from "./group";
 import { separateParts } from "./parts";
-import { brotherWatch } from "./fratelloWatch";
+import { brotherWatch, optimizerCommits } from "./fratelloWatch";
+import { setGroupEndsRunner } from "../sequence/groupEnds";
+import { justMadeGroup, setBrotherFirst, setSplitTransport, workerTransport } from "./splitRun";
 import type { StitchDocument } from "../../types";
 import "./texts";
 import { registerSnapButtons } from "./zonaAlta";
@@ -56,11 +58,14 @@ export function installSatinTools(): () => void {
       id: "m.refreshAutoEnds",
       module: "m",
       pass: (change) => {
+        // «Ottimizza disegno», «De-ottimizza»: the design judged (or the one before) is kept as it is, groups too (0, 27/12)
+        if (optimizerCommits()) return change.after;
         // a group changed by hand unlinks, moved as a whole it follows (04/12); then the program's starts and ends
         const hand = followHandEdits(change);
         if (hand.unlinked) queueMicrotask(() => useStore.getState().toast(t("m.split.unlinked")));
         const after = hand.doc;
-        const out = refreshAutoEnds(after);
+        // B40: the group Enter is putting in the design, planned on the design as it is, is left as its plan made it
+        const out = refreshAutoEnds(after, justMadeGroup());
         if (remadeOldGroups(after, out)) queueMicrotask(() => useStore.getState().toast(t("m.split.oldRules")));
         return out;
       },
@@ -68,6 +73,12 @@ export function installSatinTools(): () => void {
     firstUnderlayNotice(),
     // the «fratello minore» (rev 2219–2220): a group made again gets the brother's route off the main thread
     brotherWatch(),
+    // B40: «Dividi e dirigi»'s Enter in a worker, in the app (Vite); in Node (the tests) on the main thread, at once
+    typeof import.meta.env !== "undefined" ? setSplitTransport(workerTransport()) : () => {},
+    // B123.2 (rev 2879): a group's S and E moved on the design or in the sequence panel, made again in the worker as well
+    typeof import.meta.env !== "undefined" ? (setGroupEndsRunner((e) => changeGroup(e.group, { start: e.start, end: e.end }, true)), () => setGroupEndsRunner(null)) : () => {},
+    // and its brother's route asked before it goes on the design: one number of stitches, the final one
+    typeof import.meta.env !== "undefined" ? setBrotherFirst(true) : () => {},
   ];
   return () => offs.forEach((off) => off());
 }

@@ -1,4 +1,4 @@
-// Letterings as named commands (module 0 for module p, Signor Poletti 06/12): 0.text.add and 0.text.set,
+// Letterings as named commands (module 0 for module p, the human decision-maker 06/12): 0.text.add and 0.text.set,
 // one undo step each, run with runCommandAsync (the letters are made first); refusals leave the design and
 // the undo steps as they were; the values a lettering has leave no step; a lettering changed while its
 // letters were made is refused. Then availableFonts: bundled, downloads (usable once installed), the user's.

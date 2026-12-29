@@ -1,7 +1,7 @@
 //! Contract test a.12 (module a): the command line never writes a project.
 //! A .filum or .nsd written by the Rust engine would lose every field the
 //! engine does not know (nova, groups, letterings, reference pictures), so
-//! `convert`, `optimize` and `digitize` refuse such an output with a message,
+//! `convert` refuses such an output with a message,
 //! before reading anything, and no file is written.
 
 use std::path::{Path, PathBuf};
@@ -49,10 +49,6 @@ fn every_writing_command_refuses_a_project_output() {
         &["convert", "in.svg", "out.NSD"],
         &["convert", "in.svg", "out.Filum"],
         &["convert", "disegno.filum", "disegno.filum"],
-        &["optimize", "in.svg", "out.nsd"],
-        &["optimize", "in.svg", "out.filum"],
-        &["digitize", "in.svg", "out.nsd"],
-        &["digitize", "in.svg", "out.filum", "--colors", "2"],
     ] {
         let out = run(&dir, args);
         assert!(!out.status.success(), "{args:?} is refused");

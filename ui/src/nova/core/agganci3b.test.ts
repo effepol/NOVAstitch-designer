@@ -1,4 +1,4 @@
-// The Font Creator's interface 3B, module 0's three hooks (Signor Poletti, 04/12): a mode bar between
+// The Font Creator's interface 3B, module 0's three hooks (the human decision-maker, 04/12): a mode bar between
 // the title bar and the context bar, strips fixed above and below the canvas, and Ctrl S (with File › Save
 // and the save button) to the module while its mode is on. Each is registered and removed; one holder at a
 // time; without modules the window and Ctrl S are as in Filum. (Measures on the real window: agganci3b.mjs.)

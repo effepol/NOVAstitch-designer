@@ -17,9 +17,10 @@ import { FLAG, type DesignObject, type StitchDocument, type Vec2 } from "../../t
 import { optimizeDesignA, routeTrims, CANDIDATES_BASE, ROUNDS_BASE, TRIES_BASE } from "./stradaA";
 import { measurePlan } from "./planMeasure";
 import { netSide, neverWorse, type NetSide } from "./maiPeggio";
-import { machineOf, overMaxOf } from "./doc";
-import { passageStitch, rails, type EngineCentre } from "./postman";
-import { planWith, visitStartsWith, type StradaAEngine } from "./stradaAEngine";
+import { drawnLines, noLetterPiece, overMaxOf } from "./doc";
+import { limitOf, tooFar } from "../core/trattoScoperto";
+import { passageStitch, rails } from "./postman";
+import { engineCalls, planWith, type StradaAEngine } from "./stradaAEngine";
 import { ZERO_TOL } from "./pezziInteri";
 import { ALONG, overAlong, type AlongRule, type OverAlong } from "./nelVerso";
 // r's texts as `text` (here `t` is a local name in places, which would hide the import)
@@ -98,7 +99,7 @@ export interface GroupRouteResult {
    *  passages across only), not worse than `before`. */
   admitted: boolean;
   /**
-   * Rev 2224 (Signor Poletti): the trims beyond the last, each where a crossing between two columns cannot be hidden
+   * Rev 2224 (the human decision-maker): the trims beyond the last, each where a crossing between two columns cannot be hidden
    * under any piece: `from` and `to` in parts of the group that do not touch (groupParts). The rule of zero allows
    * these and no other trim.
    */
@@ -109,15 +110,13 @@ export interface GroupRouteResult {
   ms: number;
 }
 
-/** Contract rev 2224 (m): a group with more satin columns than this is big (5 s, not 1 s). */
+/** Contract rev 2224 (m): a group with more satin columns than this is big: its maps are the full ones (BIG_STEP). */
 export const BIG = 10;
 /** Rev 2226: the full map's step (mm) for the big groups (the tribals: 4–5 mm none across, 6 and more worse; 1 mm
  *  short pieces at the columns' ends crossed on the way out). */
 export const BIG_STEP = 5;
-/** Rev 2227 (Signor Poletti): a passage over the sewing across, at most this long (mm); longer, another way. */
+/** Rev 2227 (the human decision-maker): a passage over the sewing across, at most this long (mm); longer, another way. */
 export const ACROSS_MAX = 2.5;
-/** Rev 2227: the time for a big group (ms, on the Signor Poletti's PC): a further map only while it fits. */
-export const BIG_MS = 8000;
 
 /** A spare trim: from column `from` (the thread at `a`) to column `to` (at `b`). */
 export interface SpareTrim { from: string; to: string; a: Vec2; b: Vec2 }
@@ -168,7 +167,7 @@ export const zeroAlong = (n: GroupMeasure, spare = 0, acrossMax = 0, jumps = 0):
 export const longAcross = (n: GroupMeasure, max = ACROSS_MAX): number => n.across.reduce((x, l) => x + (l > max ? l : 0), 0);
 /** The net's numbers for never-worse with P: the over along taken out of the over and of the sight (planMeasure counts
  *  the over in sight too); the rest as overOk, no piece beyond the limit. */
-const judged = (n: GroupMeasure): NetSide => ({ ...n, sight: Math.max(0, n.sight - n.overAlong), pieces: 0, piecesLen: 0, overOk: n.other });
+export const judged = (n: GroupMeasure): NetSide => ({ ...n, sight: Math.max(0, n.sight - n.overAlong), pieces: 0, piecesLen: 0, overOk: n.other });
 
 /** Rev 2227: a group's objects (`fixed` first) on the real plan, as groupRoute measures them (its `before` and `measure`):
  *  for the caller that has today's route measured once, to give it as `beforeMeasure`. */
@@ -178,9 +177,9 @@ export function groupMeasure(doc: StitchDocument, objects: DesignObject[], eng: 
 
 function measured(doc: StitchDocument, objs: DesignObject[], eng: StradaAEngine, p: Pick<GroupRouteParams, "overMax" | "along">) {
   const rule = p.along === undefined ? ALONG : p.along;
-  const limits = { overMax: p.overMax ?? overMaxOf(doc), sewThrough: machineOf(doc).sewThrough, bySeg: true };
+  const limits = { overMax: p.overMax ?? overMaxOf(doc), sewThrough: limitOf(doc), bySeg: true, drawn: drawnLines(doc) };
   const plan = planWith(eng, { ...doc, objects: objs }), m = measurePlan(objs, plan, limits), n = netSide(m);
-  const measure: GroupMeasure = { ...n, ...(rule ? overAlong(objs, plan, m, n, rule) : { overAlong: 0, overAlongPieces: 0, other: n.piecesLen + n.overOk + (n.pieces ? 1 : 0), across: [] }) };
+  const measure: GroupMeasure = { ...n, ...(m.longStretches.length ? { tooLong: Math.max(...m.longStretches.map((s) => s.length)) } : {}), ...(rule ? overAlong(objs, plan, m, n, rule) : { overAlong: 0, overAlongPieces: 0, other: n.piecesLen + n.overOk + (n.pieces ? 1 : 0), across: [] }) };
   return { plan, m, measure };
 }
 
@@ -189,12 +188,15 @@ const isPassage = (o: DesignObject) => /-rp\d+$/.test(o.id) && o.stitch.type ===
 
 /**
  * Strada A on the group `ids` of `doc` (its columns; one thread), at most `passes` visits per column. The best route
- * found, at zero or not (`zero`, rev 2226); null only when `ids` are not all in `doc`.
+ * found, at zero or not (`zero`, rev 2226); null only when `ids` are not all in `doc`, or one is a stretch
+ * of a column.
  */
 export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: StradaAEngine, p: GroupRouteParams = {}): GroupRouteResult | null {
   const t0 = Date.now();
   const pieces = ids.map((id) => doc.objects.find((o) => o.id === id)).filter((o): o is DesignObject => !!o);
   if (!pieces.length || pieces.length !== ids.length) return null;
+  // a stretch of a column is no piece: the group is made from its columns (rev 2809)
+  if (pieces.some((o) => o.span)) return null;
   const fixed = p.fixed ?? [];
   // the fixed objects stay as they are, sewn first: none of them is a connection to make again (the group's record
   // names the contour underlay among its links)
@@ -202,10 +204,6 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
   const fixedIds = new Set([...fixed, ...partFixed.flatMap((x) => x.objects)].map((o) => o.id));
   const nova = doc.nova ? { ...doc.nova, splitGroups: (doc.nova.splitGroups ?? []).map((g) => ({ ...g, linkIds: g.linkIds.filter((id) => !fixedIds.has(id)) })) } : doc.nova;
   const gd: StitchDocument = { ...doc, objects: [...fixed, ...pieces], nova };
-  const centreOf = typeof eng.satinCentre === "function"
-    ? (docJson: string, id: string) => { const r = eng.satinCentre!(docJson, id); return r == null ? null : ((typeof r === "string" ? JSON.parse(r) : r) as EngineCentre); }
-    : undefined;
-  const planOf = (d: StitchDocument) => planWith(eng, d);
   const rule = p.along === undefined ? ALONG : p.along;
   const passes = p.passes ?? 2;
   let lastPlan: { plan: ReturnType<typeof planWith>; m: ReturnType<typeof measurePlan> } | null = null;
@@ -224,24 +222,24 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
   let best: Try | null = null;
   // the stretches the plan leaves in sight, all kinds together (a polish is kept only when this goes down, nothing else up)
   const keyOf = (m: GroupMeasure) => m.trims * 1e6 + m.jumps * 1e4 + m.other * 10 + Math.max(0, m.sight - m.overAlong);
-  // a big group (more than BIG columns, m rev 2224: the tribals) the full map only, within the time for big groups
+  // a big group (more than BIG columns, m rev 2224: the tribals) the full maps only
   const satins = pieces.filter((o) => o.stitch.type === "satin").length;
   // rev 2226: the full map with a node every BIG_STEP mm (no piece that short at a column's end: the engine's way out
   // of a visit crossed the piece sewn before) is the big groups' map, and the small groups' third try
   const maps: { reduced: boolean; step?: number }[] = p.reduced !== undefined ? [{ reduced: p.reduced, step: p.step }]
     : satins > BIG ? [{ reduced: false, step: p.step ?? BIG_STEP }, { reduced: false, step: BIG_STEP - 1 }] : [{ reduced: true }, { reduced: false, step: p.step }, { reduced: false, step: BIG_STEP }];
-  for (const [mi, { reduced, step }] of maps.entries()) {
-    // rev 2227: a big group's further map only while the time for big groups holds two of them
-    if (satins > BIG && p.reduced === undefined && mi > 0 && (Date.now() - t0) * (mi + 1) / mi > BIG_MS) break;
+  for (const { reduced, step } of maps) {
+    // NOVAstitch (module m, B27–B29, rev 2437): every map until one is at zero, a big group's too; no stop on the time
+    // taken (it skipped the second map on a slow computer: the route depended on its speed). The limit is the maps' number
     const r = optimizeDesignA(gd, {
-      centreOf, visitStartsOf: visitStartsWith(eng), planOf, sparse: false, reduced, passes, rowEnds: true, parts: part, ...(step ? { step } : {}),
+      ...engineCalls(eng), sparse: false, reduced, passes, rowEnds: true, parts: part, ...(step ? { step } : {}),
       start: p.start, end: p.end, ...(rule ? { along: rule } : {}), ...(p.realCover ? { realCover: true } : {}), ...(p.overMax !== undefined ? { over: p.overMax } : {}),
       rounds: p.rounds ?? ROUNDS_BASE, tries: p.tries ?? TRIES_BASE, candidates: p.candidates ?? CANDIDATES_BASE,
     });
     let objects = withPartFixed(r.doc.objects.filter((o) => !fixedIds.has(o.id)), partFixed, part);
-    // rev 2233 (Signor Poletti, the «i»): between parts that do not touch a jump with the ties, as today, not a trim
+    // rev 2233 (the human decision-maker, the «i»): between parts that do not touch a jump with the ties, as today, not a trim
     // (rev 2231: no spare trim unless asked)
-    const jumped = p.spare ? { objects, n: 0 } : partJumps(objects, part);
+    const jumped = p.spare ? { objects, n: 0 } : partJumps(objects, part, limitOf(doc));
     objects = jumped.objects;
     let measure = measureOf([...fixed, ...objects]);
     // f.10 (m): an E the user set where the route's last visit does not end (the node nearest it, on the
@@ -261,6 +259,8 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
     // rev 2233: trims and jumps never more than today's
     const notWorse = () => {
       const b = beforeOf();
+      // no stretch over the limit first, then the trims (LEGGIMI, rev 2898)
+      if (b.tooLong && !measure.tooLong) return true;
       return measure.trims - spare.length <= b.trims && measure.jumps <= b.jumps && neverWorse(judged(b), { ...judged(measure), trims: measure.trims - spare.length }).why !== "worse";
     };
     const nj = jumped.n;
@@ -329,21 +329,24 @@ function endPassage(objects: DesignObject[], plan: ReturnType<typeof planWith>, 
   const lastO = objects[objects.length - 1];
   const n = Math.max(0, ...objects.map((o) => Number(/-rp(\d+)$/.exec(o.id)?.[1] ?? 0))) + 1;
   const base = (lastO as { visitOf?: string }).visitOf ?? lastO.id;
-  const pass: DesignObject = { ...lastO, id: `${base}-rp${n}`, name: derivedName(lastO.name, `${lastO.name} · ${text("r.passage")}`), stitch: passageStitch(doc.objects), paths: [{ closed: false, nodes: [{ p: q }, { p: end }] }], start: undefined, end: undefined, span: undefined, visitOf: undefined, trimAfter: lastO.trimAfter, stopAfter: lastO.stopAfter, forceLock: undefined, ties: "none", lock: undefined, link: lastO.link };
+  const pass: DesignObject = { ...noLetterPiece(lastO), id: `${base}-rp${n}`, name: derivedName(lastO.name, `${lastO.name} · ${text("r.passage")}`), stitch: passageStitch(doc.objects), paths: [{ closed: false, nodes: [{ p: q }, { p: end }] }], start: undefined, end: undefined, span: undefined, visitOf: undefined, trimAfter: lastO.trimAfter, stopAfter: lastO.stopAfter, forceLock: undefined, ties: "none", lock: undefined, link: lastO.link };
   return [...objects.slice(0, -1), { ...lastO, link: "join", trimAfter: false, stopAfter: false }, pass];
 }
 
 /**
  * Rev 2233: `objects` with each cut between parts that do not touch (the visit's link not «join», the columns before
- * and after in different parts of `part`) made a jump with the ties (`link: "jump"`, no trim), as today's route.
+ * and after in different parts of `part`) made a jump with the ties (`link: "jump"`, no trim), as today's route, up to `limit`.
  */
-function partJumps(objects: DesignObject[], part: Map<string, number>): { objects: DesignObject[]; n: number } {
+function partJumps(objects: DesignObject[], part: Map<string, number>, limit: number): { objects: DesignObject[]; n: number } {
   let n = 0, col: string | null = null;
   const out = objects.map((o, k) => {
     if (isVisit(o)) col = o.visitOf;
     if (k === objects.length - 1 || o.link === "join" || !col) return o;
     const next = objects.slice(k + 1).find(isVisit);
     if (!next || !part.has(col) || !part.has(next.visitOf) || part.get(col) === part.get(next.visitOf)) return o;
+    // over «Cucitura dritta fino a» the thread is cut there too (board B245.4)
+    const at = (isVisit(o) ? o.span.to : o.paths[0]?.nodes[o.paths[0].nodes.length - 1]?.p) as Vec2 | undefined, to = (objects[k + 1] === next ? next.span.from : objects[k + 1].paths[0]?.nodes[0]?.p) as Vec2 | undefined;
+    if (at && to && tooFar(at, to, limit)) return o;
     n++;
     return { ...o, link: "jump" as const, trimAfter: false, stopAfter: false };
   });
@@ -403,7 +406,7 @@ export function visitObjects(doc: StitchDocument, visits: readonly GroupVisit[],
     const like = (k > 0 ? byId.get(visits[k - 1].id) : undefined) ?? o;
     for (const l of links[k] ?? []) {
       if (!l.length) continue;
-      out.push({ ...like, id: `${like.id}-rp${++np}`, name: derivedName(like.name, `${like.name} · ${text("r.passage")}`), stitch, paths: [{ closed: false, nodes: l.map((p) => ({ p })) }], start: undefined, end: undefined, span: undefined, visitOf: undefined, trimAfter: false, stopAfter: false, forceLock: undefined, ties: "none", lock: undefined, link: "join" });
+      out.push({ ...noLetterPiece(like), id: `${like.id}-rp${++np}`, name: derivedName(like.name, `${like.name} · ${text("r.passage")}`), stitch, paths: [{ closed: false, nodes: l.map((p) => ({ p })) }], start: undefined, end: undefined, span: undefined, visitOf: undefined, trimAfter: false, stopAfter: false, forceLock: undefined, ties: "none", lock: undefined, link: "join" });
     }
     for (const id of v.before ?? []) { const x = byId.get(id); if (x) out.push(x); }
     const last = lastOf.get(v.id) === k;

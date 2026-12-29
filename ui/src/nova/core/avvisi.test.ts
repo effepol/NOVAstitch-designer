@@ -1,4 +1,4 @@
-// The confirmation before «Optimise design» and «De-optimise» (Signor Poletti, rev 2031/2034; with r and p rev
+// The confirmation before «Optimise design» and «De-optimise» (the human decision-maker, rev 2031/2034; with r and p rev
 // 2037–2038), in place of the notice with «Don't show this again» of rev 1949/1968.
 // n.1 «Optimise design» from the menu asks confirmWholeDesign("optimize", { from: "menu" }) first; Cancel: nothing
 //     runs, nothing changes, no Undo step;
@@ -229,7 +229,7 @@ void (async () => {
     "n.12 the time sentence as decided (rev 1971), now in the confirmation (rev 2034)",
   );
   check(I["core.progress.optimize.title"] === "Ottimizzazione in corso…" && E["core.progress.optimize.title"] === "Optimising…" && I["core.progress.stop"] === "Interrompi" && E["core.progress.stop"] === "Stop", "n.12 «Ottimizzazione in corso…» / «Optimising…», «Interrompi» / «Stop»");
-  check(/optimizeDesignAInWorker\(doc, \{ rounds: 150, tries: 400 \}, ctx\?\.signal(, ctx\?\.progress)?\)/.test(src("nova", "optimizer", "install.ts")) && /signal\?\.addEventListener\("abort"/.test(src("nova", "optimizer", "stradaAClient.ts")) && /\.finally\(\(\) => w\.terminate\(\)\)/.test(src("nova", "optimizer", "stradaAClient.ts")), "n.12 r's worker gets the signal and is ended on Stop; its calculation unchanged");
+  check(/optimizeDesignAInWorker\(doc, PROGRAM_SEARCH, ctx\?\.signal(, ctx\?\.progress)?\)/.test(src("nova", "optimizer", "install.ts")) && /PROGRAM_SEARCH = \{ rounds: 150, tries: 400 \}/.test(src("nova", "optimizer", "params.ts")) && /signal\?\.addEventListener\("abort"/.test(src("nova", "optimizer", "stradaAClient.ts")) && /\.finally\(\(\) => w\.terminate\(\)\)/.test(src("nova", "optimizer", "stradaAClient.ts")), "n.12 r's worker gets the signal and is ended on Stop; its calculation unchanged");
 
   // n.13
   const outside = ["keydown:Delete", "keydown:z", "keydown:ArrowLeft", "keydown:Enter", "paste:", "drop:", "wheel:", "pointerdown:", "mousedown:", "contextmenu:"];
@@ -269,7 +269,7 @@ void (async () => {
   check((await askApplyAnyway("no window")) === false && toasts15.join() === "no window", "n.15 with no window to show it in: r's message as a toast, «Leave as it is»");
   useStore.setState({ toast: keepToast } as never);
   const inst = src("nova", "optimizer", "install.ts");
-  // rev 2251 (Signor Poletti): r no longer opens the window: left as it is, always «Nessun miglioramento trovato»
+  // rev 2251 (the human decision-maker): r no longer opens the window: left as it is, always «Nessun miglioramento trovato»
   check(!inst.includes("askApplyAnyway(") && !inst.includes("applyAnyway"), "n.15 r (rev 2251): no «Apply anyway» window from r any more");
 
   // n.16 (contract rev 2197): it improves nothing («same»): no «Apply anyway» window, a plain notice

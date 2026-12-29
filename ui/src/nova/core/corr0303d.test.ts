@@ -1,4 +1,4 @@
-// Corrections of build 0.3.0-3, fourth part (Signor Poletti, 04/12): item 6 (text limits), the
+// Corrections of build 0.3.0-3, fourth part (the human decision-maker, 04/12): item 6 (text limits), the
 // causes reported and approved, and the names («Scritte», «Punto dritto» — never «filza» —,
 // «Riordina i colori»).
 
@@ -69,7 +69,7 @@ check(I["filum.pannelli.text"] === "Testo" && E["filum.pannelli.text"] === "Text
 
 // --- names
 check(["filum.menu.lettering", "filum.barre.lettering", "filum.pannelli.lettering"].every((k) => I[k] === "Scritte" && E[k] === "Lettering"), "Lettering: «Scritte»");
-check(I["filum.pannelli.text"] === "Testo" && I["filum.digitalizza.text"] === "Testo", "Text: «Testo»");
+check(I["filum.pannelli.text"] === "Testo", "Text: «Testo»");
 check(I["filum.pannelli.tipo.running"] === "Punto dritto" && E["filum.pannelli.tipo.running"] === "Stroke", "Stroke: «Punto dritto»");
 check(!Object.values(I).some((v) => /filza/i.test(v)) && !Object.values(C.it).some((v) => /filza/i.test(v)), "«filza» nowhere");
 check(I["filum.pannelli.colour_sort"] === "Riordina i colori" && I["filum.pannelli.colour_order"] === "Ordine dei colori", "Colour sort «Riordina i colori», Colour order «Ordine dei colori»");

@@ -4,10 +4,9 @@
 // is open; the corner at the foot of the tool rail (06/12).
 
 import { createElement } from "react";
-import type { DesignObject, StitchDocument } from "../../types";
 import { Type } from "lucide-react";
 import "./texts";
-import { registerCanvasLayer, registerMenuItem, registerPanel, registerRailCorner } from "../core/registry";
+import { registerCanvasLayer, registerLetterCell, registerMenuItem, registerPanel, registerRailCorner } from "../core/registry";
 import { FontCreatorPanel } from "./FontCreatorPanel";
 import { cellLayer } from "./layer";
 import { registerIssueCheck } from "../core/issueChecks";
@@ -17,10 +16,13 @@ import { Cassa, RigaProva } from "./Banco";
 import { isTauri } from "../../lib/platform";
 import { browserPrefsStore, openPrefs, prefs } from "../core/prefs";
 import { registerUserFonts } from "./source";
+import { registerFontFiles } from "./nsdStore";
+import { registerFontTaker } from "./NsdInstall";
 import { registerCommand } from "../core/commands";
 import { on } from "../core/events";
 import { useStore } from "../../store";
-import { letteringPass, setLetterEnds, splitLettering, type SetEndsParams } from "./lettering";
+import { setLetterEnds, splitLettering, type SetEndsParams } from "./lettering";
+import { authorsPass } from "./authorLetters";
 import { registerTextPass } from "../core/textPasses";
 import { registerSlot } from "../core/slots";
 import { LetteringSection } from "./LetteringSection";
@@ -40,12 +42,18 @@ export function install(): () => void {
     // order 10, so Studio Assistito (order 0) takes the bottom place and this goes up one
     registerRailCorner({ id: "k.fontCreator", module: "k", label: "k.panel.title", icon: Type, order: 10, run: () => enterFontCreator(), active: () => session().mode }),
     registerCanvasLayer({ id: "k.cell", module: "k", ...cellLayer }),
+    // module m (B127): in the cell of a letter «Dividi e dirigi» keeps the jumps (the lettering trims at its real size)
+    registerLetterCell(() => session().mode && !!session().editing),
     registerIssueCheck({ id: "k.cell", module: "k", check: (doc) => cellIssues(doc) }),
     followDesign(),
     // the fonts saved in FONT, in the lettering (k.25)
     registerUserFonts(fontStore),
+    // NOVAstitch (module q, data, Architect): the font files (.nsd), in the lettering and when one is opened
+    registerFontFiles(fontStore),
+    registerFontTaker(fontStore),
+    // NOVAstitch (module q, data, Architect): with a font that has recipes, every word is measured (recipe/measured.ts)
     // the lettering «a rami»: each letter sewn as a group, right after the layout (module 0's text pass, 06/12)
-    registerTextPass({ id: "k.rami", module: "k", pass: (spec, objects, ctx) => letteringPass(spec, objects, ctx.before as DesignObject[] | undefined, (ctx as { doc?: StitchDocument }).doc).objs }),
+    registerTextPass({ id: "k.rami", module: "k", pass: (spec, objects, ctx) => authorsPass(spec, objects, ctx) }),
     // its section in a lettering's properties, after Stitches (module 0's slot)
     registerSlot({ id: "k.rami", module: "k", slot: "lettering", Component: LetteringSection }),
     // the commands of module b's row menu and markers (06/12, agreed with b)

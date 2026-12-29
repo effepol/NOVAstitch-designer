@@ -9,29 +9,25 @@ import { planOf } from "../font-creator/fontkit";
 import { readProject } from "../format/read";
 import { overLines } from "./lettersOnEngine";
 import { benchNumbers, emptyNumbers, measurePlan, unsewn } from "./planMeasure";
-import { StitchEngine, visitStarts } from "../../wasm/pkg/filum_wasm";
-import { visitStartsWith, type StradaAEngine } from "./stradaAEngine";
-import type { EngineCentre } from "./postman";
+import { optimizerEngine } from "./optimizerEngine";
+import { engineCalls } from "./stradaAEngine";
 import { optimizeDesignA } from "./stradaA";
-import { machineOf, overMaxOf } from "./doc";
+import { drawnLines, overMaxOf } from "./doc";
+import { limitOf } from "../core/trattoScoperto";
 import { fromRecipe, withGroupRecords } from "./ricetta";
 import { netSide, neverWorse } from "./maiPeggio";
 import { stradaAText, type StradaAReport } from "./stradaAClient";
 import { setLanguage } from "../core/i18n";
+import { PROGRAM_SEARCH } from "./params";
 
 const [NSD, OUT, ROUNDS, TRIES] = (globalThis as unknown as { process: { argv: string[] } }).process.argv.slice(2);
 const name = NSD.replace(/^.*\//, "").replace(/\.nsd$/, "");
 const doc = readProject(NSD, readFileSync(NSD)).doc;
-const eng = new StitchEngine() as unknown as { satinCentre?: (doc: string, id: string) => unknown };
-const centreOf = typeof eng.satinCentre === "function"
-  ? (docJson: string, id: string) => { const r = eng.satinCentre!(docJson, id); return r == null ? null : ((typeof r === "string" ? JSON.parse(r) : r) as EngineCentre); }
-  : undefined;
 // rev 2251 (strada R): a group made by the «fratello minore» goes in as its columns, from the recipe (as in the app's
 // worker, stradaAAnswer); before = the design as it is, the check of the sewing on those columns
 const src = fromRecipe(doc);
-// rev 2326 point c (as the app's worker, stradaA.worker.ts): the judge asks the engine where a visit begins and ends
-const visitStartsOf = visitStartsWith(Object.assign(new StitchEngine() as unknown as StradaAEngine, { visitStarts }));
-const res0 = optimizeDesignA(src, { centreOf, planOf, visitStartsOf, rounds: ROUNDS ? +ROUNDS : undefined, tries: TRIES ? +TRIES : undefined });
+// the engine and its calls as the app's worker (stradaA.worker.ts)
+const res0 = optimizeDesignA(src, { ...engineCalls(optimizerEngine()), planOf, rounds: ROUNDS ? +ROUNDS : PROGRAM_SEARCH.rounds, tries: TRIES ? +TRIES : PROGRAM_SEARCH.tries });
 const res = { ...res0, doc: withGroupRecords(res0.doc) };
 const dump = (d: StitchDocument) => {
   const t = Date.now();
@@ -47,7 +43,7 @@ const dump = (d: StitchDocument) => {
 };
 const b = dump(doc), a = dump(res.doc);
 // the design's limit over the sewing (thresholds.overMax, rev 1989; none: 1), as «Ottimizza disegno» judges with it
-const limits = { overMax: overMaxOf(doc), sewThrough: machineOf(doc).sewThrough };
+const limits = { overMax: overMaxOf(doc), sewThrough: limitOf(doc), drawn: drawnLines(doc) };
 const m0 = measurePlan(doc.objects, b.p, limits), m1 = measurePlan(res.doc.objects, a.p, limits);
 console.log(`${name}: «Ottimizza disegno» strada A in ${res.ms} ms, chiamate al motore ${res.engineCalls} (satinCentre); piano del motore ${a.ms} ms`);
 console.log(`  contatti di spigolo: usati ${res.corners.used.length} (${res.corners.used.join("; ")}), vietati dal piano vero ${res.corners.banned.length} (${res.corners.banned.join("; ")}), controlli ${res.corners.checks}`);
@@ -65,7 +61,7 @@ console.log(`  visite ${vis.length}, senza punti ${res.doc.objects.filter((o, k)
 // what is missing (b's check, rev 1965/1966): objects with no stitches after, columns with 2 points or more not found
 // again within 0.6 mm (red); a column with 1 point not found is yellow
 const pSrc = src === doc ? b.p : planOf(src);
-const check = unsewn({ objects: src.objects, plan: pSrc }, { objects: res.doc.objects, plan: a.p });
+const check = unsewn({ objects: src.objects, plan: pSrc }, { objects: res.doc.objects, plan: a.p }, undefined, limits.drawn);
 const miss = check.filter((m) => m.missing), one = check.filter((m) => !m.missing); // rev 1966: red from 2 points, 1 is yellow
 const cols = src.objects.filter((o) => o.stitch.type === "satin" && o.visible !== false);
 const r2 = (v: number) => v.toFixed(2);
@@ -75,7 +71,7 @@ console.log(`  colonne cucite del tutto: ${cols.filter((o) => !miss.some((m) => 
   // the net's own cost in the program (stradaAAnswer): the two plans, the two measures and the sewing check again
   const tn = Date.now();
   const p0 = planOf(doc), p1 = planOf(res.doc);
-  const again = unsewn({ objects: src.objects, plan: src === doc ? p0 : planOf(src) }, { objects: res.doc.objects, plan: p1 }).filter((m) => m.missing);
+  const again = unsewn({ objects: src.objects, plan: src === doc ? p0 : planOf(src) }, { objects: res.doc.objects, plan: p1 }, undefined, limits.drawn).filter((m) => m.missing);
   const before = netSide(measurePlan(doc.objects, p0, limits)), after = netSide(measurePlan(res.doc.objects, p1, limits)), verdict = neverWorse(before, after, again.map((m) => m.name));
   const netMs = Date.now() - tn;
   setLanguage("it");

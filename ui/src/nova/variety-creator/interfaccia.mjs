@@ -68,6 +68,18 @@ try {
   await panel.locator("summary", { hasText: "Copia di una varietà" }).click();
   await page.waitForTimeout(1500);
   check((await panel.locator("details li svg").count()) >= 12, "le varietà NOVAstitch con le loro figure");
+  const base = panel.locator("[data-q-base-list]");
+  const rows = () => base.locator("li").count();
+  check((await rows()) === 111, "tutte quelle del programma");
+  await panel.locator("[data-q-base-family]").selectOption("animal");
+  const animals = await rows();
+  await panel.locator("[data-q-base-family]").selectOption("");
+  await panel.locator("[data-q-base-search]").fill("animali");
+  check(animals > 1 && (await rows()) === animals, `per famiglia e cercandola per nome: le stesse ${animals}`);
+  await shot("1b-animali");
+  await panel.locator("[data-q-base-search]").fill("zzzz");
+  check((await rows()) === 0 && /Nessuna varietà/.test(await base.innerText()), "nessun risultato: lo dice");
+  await panel.locator("[data-q-base-search]").fill("");
   await shot("1-apri");
 
   await button("Nuova per tatami").click();
@@ -123,6 +135,9 @@ try {
   check(await panel.locator("[data-q-save]").isDisabled(), "Salva: senza nome non si salva");
   await panel.locator("input.input").first().fill("Onda mia");
   await page.keyboard.press("Enter");
+  const family = panel.locator("[data-q-family]");
+  check((await family.inputValue()) === "" && (await family.locator("option").count()) === 12, "Salva: nessuna famiglia, e le undici");
+  await family.selectOption("elements");
   await shot("4-salva");
   await panel.locator("[data-q-save]").click();
   await page.waitForTimeout(300);
@@ -135,6 +150,12 @@ try {
   await list.scrollIntoViewIfNeeded();
   check((await list.locator("[data-q-now]").innerText()) === "Onda mia" && (await list.locator("[data-q-create]").isVisible()), "nell'elenco dell'oggetto, riconosciuta, con «Crea varietà»");
   await shot("6-elenco-oggetto");
+  await list.getByRole("button", { name: "Scegli…" }).click();
+  const win = page.locator("[data-q-window], .dialog").last();
+  await win.getByRole("button", { name: "Acqua, aria e fuoco" }).click();
+  check(await win.getByText("Onda mia").first().isVisible(), "nella finestra, sotto la sua famiglia");
+  await shot("7-finestra");
+  await page.keyboard.press("Escape");
 
   await tab("Disegna").click();
   await button("Carving").click();

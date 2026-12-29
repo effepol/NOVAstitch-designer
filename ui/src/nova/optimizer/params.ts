@@ -1,4 +1,4 @@
-// Module r (optimizer): the parameters the user can choose (Signor Poletti, 07/12; field names agreed
+// Module r (optimizer): the parameters the user can choose (the human decision-maker, 07/12; field names agreed
 // with module a, contract rev 1888). The values live in doc.nova.optimizer (phase 2) and start from
 // the NOVAstitch preset below. r has no thresholds of its own (contract rev 1896): it uses the
 // machine's «Sew straight up to» (machine.sewThrough, 3 mm) and «Trim jumps over» (machine.trimDistance,
@@ -48,3 +48,7 @@ export const OVER_MAX = 1;
 export const withDefaults = (
   p: Partial<OptimizerParams> = {},
 ): OptimizerParams => ({ ...PRESET, ...p });
+
+/** The search «Ottimizza disegno» runs with in the program: the rounds and the walks tried in each. One definition (board
+ *  B65) for the program, its bench and its tests: ROUNDS_BASE and TRIES_BASE of stradaA.ts are another, smaller search. */
+export const PROGRAM_SEARCH = { rounds: 150, tries: 400 };

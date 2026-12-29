@@ -3,7 +3,7 @@
 // M's serif omxdr7auh5v1iyp a sparse copy «-rz1», span 1.59 mm, on a column narrower than 1 mm; before rev 2325 the
 // engine sewed it with no row (only travel along the centre) and the judge priced it with one: the copy is kept here as
 // the route made it (rado-13-copia.json).
-// - rz13.1 rev 2323/2325 (Signor Poletti): the engine sews the copy with at least one row, rail to rail; every stitch a
+// - rz13.1 rev 2323/2325 (the human decision-maker): the engine sews the copy with at least one row, rail to rail; every stitch a
 //   travel (the first: the needle down where the thread lands, alone in its plan);
 // - rz13.2 rev 2120: its stitches at least 0.4 mm inside both heads;
 // - rz13.3 the judge's model (sparseAsSewn, rev 2122) against the engine on the copy: the first and last stitch within
@@ -16,16 +16,17 @@ import { check, done } from "../core/testkit";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { FLAG } from "../../types";
 import { satin } from "../font-creator/fontkit";
-import { StitchEngine } from "../../wasm/pkg/filum_wasm";
-import { optimizeDesignAWith, planWith, type StradaAEngine } from "./stradaAEngine";
+import { optimizerEngine } from "./optimizerEngine";
+import { optimizeDesignAWith, planWith } from "./stradaAEngine";
 import { measurePlan } from "./planMeasure";
 import { rails } from "./postman";
 import { sparseAsSewn } from "./stradaA";
 import copia from "./rado-13-copia.json";
 import piece from "./rado-13-pezzo.json";
+import { PROGRAM_SEARCH } from "./params";
 
 void satin; // fontkit loads the engine (as rado.test)
-const eng = new StitchEngine() as unknown as StradaAEngine;
+const eng = optimizerEngine();
 type Span = { from: Vec2; to: Vec2; underlay?: string; sparse?: boolean };
 const spanOf = (o: DesignObject) => (o as DesignObject & { span?: Span }).span;
 const d = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -78,7 +79,7 @@ const bad = cases.flatMap(([w, a, b]) => {
 check(!bad.length, `rz13.4 the judge's model against the engine on ${cases.length} columns${bad.length ? `: ${bad.join("; ")}` : ""}`);
 
 // the whole piece
-const P = { rounds: 150, tries: 400 };
+const P = PROGRAM_SEARCH;
 const doc = piece as unknown as StitchDocument;
 const trimsOf = (objs: DesignObject[]) => { let n = 0; for (const f of planWith(eng, { ...doc, objects: objs }).flags) if (f & FLAG.TRIM) n++; return n; };
 const on = optimizeDesignAWith(eng, doc, P).doc.objects, off = optimizeDesignAWith(eng, doc, { ...P, sparse: false }).doc.objects;

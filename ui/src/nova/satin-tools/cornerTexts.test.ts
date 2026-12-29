@@ -1,6 +1,6 @@
 // Module m — the corner buttons' hints in the program's language (contract,
 // «Correzioni della build 0.3.0-3», point 8, 03/12): in Italian each style's hint
-// names it in Italian, in English in English; so do the buttons (Signor Poletti,
+// names it in Italian, in English in English; so do the buttons (the human decision-maker,
 // 03/12: «Angolo mitrale», «Angoli mitrali»). Checked on the buttons as drawn. The
 // catalogue says «sottopunto»; a group made from a fill has its satin's corners
 // (build 0.3.0-3, 04/12).

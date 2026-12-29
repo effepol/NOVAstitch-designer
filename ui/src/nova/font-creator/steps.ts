@@ -2,7 +2,7 @@
 // (approved 04/12), in the side panel. Step 0 opens a font (it is not in the
 // row of steps); steps 1–5 are the work, in order, each with its part of
 // today's panel. The steps are a track, not a duty: a click opens any.
-// They replace the textual «Guida passo passo» (Signor Poletti, 04/12).
+// They replace the textual «Guida passo passo» (the human decision-maker, 04/12).
 
 import { GROUPS } from "./charset";
 import { glyphOf, type FontProject } from "./model";

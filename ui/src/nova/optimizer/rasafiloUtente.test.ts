@@ -1,4 +1,4 @@
-// Module r: the user's «rasafilo dopo» and «stop dopo» on strada A (Signor Poletti, rev 2026–2038).
+// Module r: the user's «rasafilo dopo» and «stop dopo» on strada A (the human decision-maker, rev 2026–2038).
 // - u.1 after the column's last visit no passage: the next object is a piece, not «-rpN»;
 // - u.2 the piece before ends with its tie, the next one starts with its tie (rev 2026: at every trim, both ties);
 // - u.3 on the engine's plan: the trim (or trim and stop) after the column, then a start tie, no stitch of a passage;
@@ -11,13 +11,14 @@ import type { DesignObject, StitchDocument } from "../../types";
 import { FLAG } from "../../types";
 import { emptyDoc } from "../../store";
 import { satin } from "../font-creator/fontkit";
-import { StitchEngine } from "../../wasm/pkg/filum_wasm";
-import { optimizeDesignAWith, planWith, type StradaAEngine } from "./stradaAEngine";
+import { optimizerEngine } from "./optimizerEngine";
+import { optimizeDesignAWith, planWith } from "./stradaAEngine";
+import { PROGRAM_SEARCH } from "./params";
 
-const eng = new StitchEngine() as unknown as StradaAEngine;
+const eng = optimizerEngine();
 const RED = { id: "k1", name: "Rosso", color: "#cc0000", brand: "", code: "" };
 const base = [satin("A", 0, 0, 10, 0, 2), satin("B", 10, 0, 10, 10, 2), satin("C", 0, 0, 0, 10, 2)].map((o) => ({ ...o, thread: "k1" }));
-const P = { rounds: 150, tries: 400 };
+const P = PROGRAM_SEARCH;
 const of = (o: DesignObject) => (o as { visitOf?: string }).visitOf ?? o.id;
 
 for (const [what, field] of [["rasafilo", "trimAfter"], ["stop", "stopAfter"]] as const) {

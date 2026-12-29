@@ -16,6 +16,7 @@ import { pastedStitchDoc } from "./fillLayers";
 // NOVAstitch (module m, B18): the Sequence's two refusals for a new order (locked objects, Ottimizza's order)
 import { optimizedIds } from "../nova/core/optimizedRows";
 import { tellOrderLocked } from "../nova/core/orderLocked";
+import { userCount } from "../nova/satin-tools/userCount"; // NOVAstitch (module m, B117 point 2)
 
 type Mat = [number, number, number, number, number, number];
 
@@ -169,6 +170,22 @@ export interface RepeatOptions {
   center: Vec2;
 }
 
+/**
+ * The centre of a repeat (the dialog's «Centro»): the hoop's, or the selection's. Beside the selection: a wreath or a
+ * kaleidoscope turns round a point below it by the radius; a mirror's lines pass beside it, a fifth of the radius
+ * away. NOVAstitch (module m, B68): the vertical line of ↔ (and of 4×) went through the selection's middle, the copy
+ * on the original; now to its right, as the horizontal one of ↕ is below it.
+ */
+export function repeatCenter(p: { mode: RepeatMode; around: "hoop" | "radius"; box: { x: number; y: number; w: number; h: number } | null; hoop: { width: number; height: number }; radius: number }): Vec2 {
+  const { mode, box, radius } = p;
+  if (p.around === "hoop" || !box) return [p.hoop.width / 2, p.hoop.height / 2];
+  const cx = box.x + box.w / 2, cy = box.y + box.h / 2;
+  if (!mode.startsWith("mirror")) return [cx, cy + radius];
+  const off = radius / 5;
+  const across = mode === "mirrorH" || mode === "mirrorHV", down = mode === "mirrorV" || mode === "mirrorHV";
+  return [cx + (across ? box.w / 2 + off : 0), cy + (down ? box.h / 2 + off : 0)];
+}
+
 /** The transforms (besides the identity) a repeat creates. */
 export function repeatTransforms(opt: RepeatOptions): { m: Mat; rot: number; axis: number }[] {
   const c = opt.center;
@@ -252,7 +269,7 @@ export function selectSimilar(by: "color" | "type" | "both") {
     .filter((o) => (by !== "type" ? o.thread === ref.thread : true) && (by !== "color" ? o.stitch.type === ref.stitch.type : true))
     .map((o) => o.id);
   s.select(ids);
-  s.toast(tn("filum.messaggi.n_objects_selected", ids.length));
+  s.toast(tn("filum.messaggi.n_objects_selected", userCount(s.doc, ids))); // NOVAstitch (module m, B117 point 2)
 }
 
 // ---------------------------------------------------------------------------
@@ -541,9 +558,15 @@ export function copySelection(cut = false): string | null {
   return CLIP_TAG + JSON.stringify(objectClip);
 }
 
+/** NOVAstitch (module q, data, Architect, B69): the clipboard's text while a copy waits for a lettering to be finished: Paste
+ *  in this window takes what was copied, any other window nothing. */
+let later: string | null = null;
+export const clipLater = (): string => (later = `${CLIP_TAG}${uid("later")}`);
+
 /** Read clipboard text written by copySelection (another window, another design). */
 export function clipFromText(text: string | undefined | null): boolean {
   if (!text?.startsWith(CLIP_TAG)) return false;
+  if (text === later) return hasClipboard();
   try {
     const c = JSON.parse(text.slice(CLIP_TAG.length));
     if (!Array.isArray(c.objects)) return false;

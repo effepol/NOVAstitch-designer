@@ -23,7 +23,8 @@ const col = (id: string, a: Vec2, b: Vec2, width = 2): DesignObject => {
 /** A fingerprint of a value: FNV-1a over its JSON, numbers to 9 decimals. */
 const fp = (x: unknown) => {
   // rev 2093: a candidate's sparseLen (the sparse satin over columns) left out when 0, so the fingerprints stay
-  const s = JSON.stringify(x, (_k, v) => (_k === "sparseLen" && v === 0 ? undefined : typeof v === "number" ? Number(v.toFixed(9)) : v));
+  // `col` came later too: the name of a stretch's column (#640), no part of the candidate's way
+  const s = JSON.stringify(x, (_k, v) => (_k === "col" || (_k === "sparseLen" && v === 0) ? undefined : typeof v === "number" ? Number(v.toFixed(9)) : v));
   let h = 0x811c9dc5;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193) >>> 0;
   return h.toString(16).padStart(8, "0") + ":" + s.length;
@@ -94,7 +95,7 @@ const cases: { name: string; satins: DesignObject[]; fills?: DesignObject[]; joi
 // Rev 2046 (module r, cases 7–11 of rule 1980): visits cut where two columns' rails come nearest, short moves whose
 // needle points are farther than the limit dropped, the entry on the worse rail: knot and comb have columns whose rails
 // come within the limit and change (were knot ef5d3e0a:11509, comb 2ecd8a87:14319); L, ring, fillhub, barbell stay
-// Rev 2140–2141 (prova B, Signor Poletti): a piece over the sewing not allowed costs more than a trim and stays priced
+// Rev 2140–2141 (prova B, the human decision-maker): a piece over the sewing not allowed costs more than a trim and stays priced
 // so in every later round: comb's best walk had one (overNo 1, every candidate); now the walks without it are found
 // (overNo 0, the same trim), and sparse off and on differ (was comb 5e79396f:14279 for both); the others stay
 // PR 5 (b) (module r, Architect 15/12): a fill left by a move ends on its outline where the move crosses it. In fillhub
@@ -105,16 +106,30 @@ const cases: { name: string; satins: DesignObject[]; fills?: DesignObject[]; joi
 // sparse on a better best (empty 22.93 → 22.45 mm) (were comb efd75989:72841 off, c96c5399:50901 on); the others stay
 // With #413 (the judge divides a passage with the written passage length) under it, comb on keeps the same walk: one
 // sparse piece of T2 ends 0.001 mm away (15.33288 → 15.33302), sight 1.19923 → 1.19820 mm (was c02b4b36:43867 on)
-// Rev 2368 (Signor Poletti, module r): the joint stitch between two visits of the same column, over the satin already
+// Rev 2368 (the human decision-maker, module r): the joint stitch between two visits of the same column, over the satin already
 // sewn, allowed up to VISIT_JOIN_OVER_SEWN (3 mm): comb changes, a better best with the same trim and no piece over not
 // allowed (empty 22.93 → 22.45 mm off, 22.45 → 20.58 mm on; were comb 37e7b94c:87699 off, 8e344b95:43867 on); the others stay
+// Rev 2457 and board B64 (module r: the mm in sight, the judge follows the thread as it is sewn, a move over the sewing
+// changed in the same round): knot, fillhub and comb change. Best walks, before → now: knot the same 2 trims and nothing in
+// sight (empty 37.15 → 37.41 mm); fillhub in sight 4.60 → 3.96 mm; comb the same trim, over allowed 2.61 → 0 off, 0 → 0 on,
+// its covered way longer (17.88 → 35.03 off, 17.19 → 35.03 on) (were knot 5bf156e7:11501, fillhub 25677d54:2522, comb
+// 8194fd10:28948 off, 0a6dd104:28856 on)
+// Rev 2465 (board B67, module r): «cucitura dritta fino a» counts to a fill's border, not to the entry FILL_SE inside: in
+// fillhub the column's node 2.87 mm from the fill has its move too, a second candidate (in sight 3.96 → 3.89 mm; the plan
+// delivered by Ottimizza stays the one from the column's end) (was fillhub d4652be4:2554); the others stay
+// Board B75, B88 (module r): the best rounds walked again with their joins' trims changed, after the search: in knot the first
+// two candidates are the same as before (2 trims, nothing in sight, empty 37.41; 37.30) and two more come after them,
+// 2 trims with some thread in sight (was knot 3fca2324:23092 for both); the others stay
+// Board B226, B227 (module r): more routes checked at the end, chosen with the thread over sewn pieces counted. Every
+// candidate of before is still there, first and the same to the bit; one more comes after them in knot (4 → 5) and in comb
+// (1 → 2) (were knot 08827527:44232 off, d60a1073:44443 on, comb 5ff5940f:8125); the others stay
 const BEFORE: Record<string, string | { off: string; on: string }> = {
   L: "4747e7a3:2349",
-  knot: "5bf156e7:11501",
+  knot: { off: "ebcd56b8:54803", on: "628cbe5b:55185" },
   ring: "bab51113:11221",
-  fillhub: "25677d54:2522",
+  fillhub: "816692fd:5288",
   barbell: "21ed60f8:9708",
-  comb: { off: "8194fd10:28948", on: "0a6dd104:28856" },
+  comb: "680925e1:15259",
 };
 
 const print = (globalThis as unknown as { process?: { env: Record<string, string | undefined> } }).process?.env.STRADA_A_FP;

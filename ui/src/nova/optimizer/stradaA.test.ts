@@ -10,8 +10,8 @@ import { optimizeDesignA, stradaA } from "./stradaA";
 import { optimizeDesign } from "./commands";
 import { asStretches, centre, rails, rowSnap, translate, type EngineCentre } from "./postman";
 import { unsewn } from "./planMeasure";
-import { optimizeDesignAWith, planWith, type StradaAEngine } from "./stradaAEngine";
-import { StitchEngine } from "../../wasm/pkg/filum_wasm";
+import { engineCalls, optimizeDesignAWith, planWith } from "./stradaAEngine";
+import { optimizerEngine } from "./optimizerEngine";
 import type { DesignObject } from "../../types";
 
 const RED = { id: "k1", name: "Rosso", color: "#cc0000", brand: "", code: "" };
@@ -42,13 +42,13 @@ const trimsOf = (d: StitchDocument) => Array.from(planOf(d).flags).filter((f) =>
   check(trimsOf(out.doc) >= 1 && trimsOf(out.doc) <= 2, `apart: the engine trims there (trims on the plan ${trimsOf(out.doc)})`);
 }
 
-// a corner contact (m's «corner» joint, 08/12): the move through it is listed, for the check on the real plan;
-// the same contact as an ordinary joint is not
+// a corner contact (m's «corner» joint, 08/12) 3.6 mm from border to border: the two passages through it, each under 3 mm,
+// are one stretch of 3.8 mm on the cloth (board B246, human decision-maker, rev 2465, 2896): cut, not gone through
 {
   const doc = design([satin("A", 0, 0, 10, 0, 2), satin("B", 14, 3, 14, 13, 2)]);
   const at: [number, number] = [11, 1];
   const c = stradaA(doc.objects, { rounds: 3, tries: 4, joints: [{ a: "A", b: "B", at, corner: true }] })!;
-  check(c.tot.trims === 1 && c.corners.length === 1 && c.corners[0].id === `A|B|${at[0].toFixed(3)},${at[1].toFixed(3)}`, `corner: the move through the corner listed (${c.corners.map((x) => x.id).join(", ")}, model trims ${c.tot.trims})`);
+  check(c.tot.trims === 2 && !c.corners.length, `corner: two passages in a row over 3 mm together are cut (model trims ${c.tot.trims}, corners ${c.corners.length})`);
   const o = stradaA(doc.objects, { rounds: 3, tries: 4, joints: [{ a: "A", b: "B", at }] })!;
   check(o.corners.length === 0, "corner: an ordinary joint is not listed");
   check(optimizeDesignA(doc, { rounds: 3, tries: 4 }).corners.used.length === 0, "corner: without the engine's plan no corner is used");
@@ -76,7 +76,7 @@ const trimsOf = (d: StitchDocument) => Array.from(planOf(d).flags).filter((f) =>
   const cov = (t.cover.get(0) ?? []).reduce((s, [a, b]) => s + (b - a), 0);
   const ends = (asStretches(doc, t) as { span?: { from: [number, number]; to: [number, number] } }[]).filter((o) => o.span).map((o) => Math.hypot(o.span!.to[0] - o.span!.from[0], o.span!.to[1] - o.span!.from[1]));
   check(cov > 1 - 1e-3 && ends.every((x) => x > 0.1), `ring from its seam: the visits cover the whole ring, each from one place to another (${cov.toFixed(4)} of 1; visits' ends ${ends.map((x) => x.toFixed(2)).join(", ")} mm apart)`);
-  const eng = new StitchEngine() as unknown as { satinCentre: (d: string, id: string) => unknown };
+  const eng = optimizerEngine();
   const json = JSON.stringify(doc);
   const snap = rowSnap((id) => { const c = eng.satinCentre(json, id); return c == null ? null : ((typeof c === "string" ? JSON.parse(c) : c) as EngineCentre); });
   const after = { ...doc, objects: asStretches(doc, t, snap) as DesignObject[] };
@@ -96,11 +96,10 @@ const trimsOf = (d: StitchDocument) => Array.from(planOf(d).flags).filter((f) =>
 // objects as the bench script (optimizeDesignA with satinCentre and planOf); in Node with the same wasm
 {
   const doc = design([satin("A", 0, 0, 10, 0, 2), satin("B", 10, 0, 10, 10, 2), satin("C", 0, 20, 10, 20, 2), satin("D", 14, 3, 14, 13, 2)]);
-  const eng = new StitchEngine() as unknown as StradaAEngine & { satinCentre: (d: string, id: string) => unknown };
+  const eng = optimizerEngine();
   const p0 = planOf(doc), p1 = planWith(eng, doc);
   check(JSON.stringify([...p0.coords]) === JSON.stringify([...p1.coords]) && JSON.stringify([...p0.flags]) === JSON.stringify([...p1.flags]), "worker: the engine's plan as the app reads it");
-  const centreOf = (dj: string, id: string) => { const c = eng.satinCentre(dj, id); return c == null ? null : ((typeof c === "string" ? JSON.parse(c) : c) as EngineCentre); };
-  const bench = optimizeDesignA(doc, { rounds: 3, tries: 4, centreOf, planOf });
+  const bench = optimizeDesignA(doc, { rounds: 3, tries: 4, ...engineCalls(eng), planOf });
   const prog = optimizeDesignAWith(eng, doc, { rounds: 3, tries: 4 });
   check(JSON.stringify(prog.doc.objects) === JSON.stringify(bench.doc.objects), `worker: the same objects as the bench (${prog.doc.objects.map((o) => o.id).join(" ")})`);
   check(prog.outside.satinCentre.n === 4 && prog.threads.every((t) => t.timing.candidates >= 1), `worker: the engine's rows and the candidates (satinCentre ${prog.outside.satinCentre.n}, candidates ${prog.threads.map((t) => t.timing.candidates).join(", ")}, planned ${prog.outside.plan.n})`);
@@ -155,13 +154,12 @@ const trimsOf = (d: StitchDocument) => Array.from(planOf(d).flags).filter((f) =>
     ["ring Ø30", circ(15, 48), circ(12, 48)],
     ["circle Ø10", circ(5, 32), circ(3, 32)],
   ];
-  const eng = new StitchEngine() as unknown as { satinCentre: (d: string, id: string) => unknown };
-  const centreOf = (dj: string, id: string) => { const c = eng.satinCentre(dj, id); return c == null ? null : ((typeof c === "string" ? JSON.parse(c) : c) as EngineCentre); };
+  const eng = optimizerEngine();
   for (const [name, A, B] of shapes)
     for (const how of ["closed", "repeated"] as const) {
       const path = (P: V[]) => ({ closed: how === "closed", nodes: (how === "closed" ? P : [...P, P[0]]).map((p) => ({ p })) });
       const doc = design([{ ...satin("R", 0, 0, 1, 0, 3), paths: [path(A), path(B)] } as DesignObject]);
-      const out = optimizeDesignA(doc, { rounds: 3, tries: 4, centreOf, planOf });
+      const out = optimizeDesignA(doc, { rounds: 3, tries: 4, ...engineCalls(eng), planOf });
       const visits = out.doc.objects.filter((o) => (o as { visitOf?: string }).visitOf === "R").length;
       const miss = unsewn({ objects: doc.objects, plan: planOf(doc) }, { objects: out.doc.objects, plan: planOf(out.doc) }).filter((m) => m.missing);
       check(visits > 0 && miss.length === 0, `1977: ${name}, ${how}: sewn whole (visits ${visits}${miss.map((m) => `; red ${m.lost.length}/${m.points}`).join("")})`);

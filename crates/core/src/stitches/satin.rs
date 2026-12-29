@@ -73,6 +73,11 @@ pub fn rail_indices(paths: &[Vec<Point>]) -> (usize, usize) {
     let lens: Vec<f64> = paths.iter().map(|p| polyline_length(p)).collect();
     // 0.1 px in Ink/Stitch
     let min_len = 0.1 * 25.4 / 96.0;
+    if n == 3 {
+        if let Some(rails) = rails_beside_a_short_rung(paths, &counts) {
+            return rails;
+        }
+    }
     let possible: Vec<usize> = (0..n).filter(|&i| lens[i] > min_len && if n == 3 { counts[i] == 1 } else { counts[i] > 2 }).collect();
     if possible.len() == 2 {
         return (possible[0], possible[1]);
@@ -80,6 +85,23 @@ pub fn rail_indices(paths: &[Vec<Point>]) -> (usize, usize) {
     let mut idx: Vec<usize> = (0..n).collect();
     idx.sort_by(|a, b| lens[*b].partial_cmp(&lens[*a]).unwrap_or(std::cmp::Ordering::Equal));
     (idx[0].min(idx[1]), idx[0].max(idx[1]))
+}
+
+/// NOVAstitch (module 0, B136): a rung drawn from one rail's end to the other's may stop a rounding short of one
+/// of them (a font's "J": 0.0007 mm). Counted as crossings, that rung and the rail it meets became the rails, and the
+/// column was sewn from its foot. Rails do not meet each other: when two of the three paths meet and the third meets
+/// none, the third is a rail, and the rung is the one of the two that ends nearest to it.
+fn rails_beside_a_short_rung(paths: &[Vec<Point>], counts: &[usize]) -> Option<(usize, usize)> {
+    let lone = (0..3).find(|&i| counts[i] == 0)?;
+    if counts.iter().sum::<usize>() != 2 {
+        return None;
+    }
+    let cum = cumulative_lengths(&paths[lone]);
+    let gap = |i: usize| [paths[i].first(), paths[i].last()].into_iter().flatten().map(|&p| project(&paths[lone], &cum, p).1).fold(f64::MAX, f64::min);
+    let (a, b) = ((lone + 1) % 3, (lone + 2) % 3);
+    let (a, b) = (a.min(b), a.max(b));
+    let rail = if gap(a) < gap(b) { b } else { a };
+    Some((lone.min(rail), lone.max(rail)))
 }
 
 /// Build satin geometry (rails split into sections) from object sub-paths.
@@ -961,6 +983,23 @@ mod tests {
     }
 
     #[test]
+    fn a_rung_a_rounding_short_of_a_rail_stays_a_rung() {
+        // NOVAstitch (module 0, B136): a font's "J": the rung joins the rails' feet, 0.0007 mm short of the first
+        let path = |p: &[(f64, f64)]| SubPath { closed: false, nodes: p.iter().map(|q| crate::model::Node::corner(q.0, q.1)).collect() };
+        let paths = vec![path(&[(5.0, 0.0), (0.0, 17.0)]), path(&[(9.1, 0.0), (3.5, 17.1)]), path(&[(3.5, 17.1), (0.0007, 17.0001)])];
+        let flat: Vec<Vec<Point>> = paths.iter().map(|s| s.flatten(0.2)).collect();
+        assert_eq!(rail_indices(&flat), (0, 1));
+        let geo = satin_geometry(&paths, &SatinParams { width: 3.0, pull_comp: 0.0, ..Default::default() }).unwrap();
+        for (a, b) in plot_points_on_rails(&geo, 0.4, 0.0, 0.0) {
+            assert!(a.dist(b) < 4.5, "stitch {a:?} → {b:?} leaves the 4 mm column");
+        }
+        // the same in any order of the paths
+        for (o, rails) in [([2, 0, 1], (1, 2)), ([0, 2, 1], (0, 2)), ([1, 0, 2], (0, 1))] {
+            assert_eq!(rail_indices(&o.map(|i| flat[i].clone())), rails, "order {o:?}");
+        }
+    }
+
+    #[test]
     fn direction_guides_turn_the_stitches() {
         // a straight centre-line satin: stitches across (vertical) unless guided
         let line = vec![SubPath { closed: false, nodes: vec![crate::model::Node::corner(0.0, 0.0), crate::model::Node::corner(30.0, 0.0)] }];
@@ -1436,6 +1475,69 @@ fn nearest(c: &[(Point, Along)], p: Point) -> Option<(usize, Along)> {
     c.iter().enumerate().min_by(|a, b| a.1 .0.dist(p).partial_cmp(&b.1 .0.dist(p)).unwrap()).map(|(i, x)| (i, x.1))
 }
 
+/// NOVAstitch (module 0, board B91, B92): whether two places of the column near `p` are two passages of it
+/// over the same spot: between them the column goes away from `p`, by more than `AT_END`.
+fn passes_apart(c: &[(Point, Along)], p: Point, i: usize, j: usize) -> bool {
+    let away = c[i].0.dist(p).max(c[j].0.dist(p)) + AT_END;
+    c[i.min(j)..=i.max(j)].iter().any(|x| x.0.dist(p) > away)
+}
+
+/// NOVAstitch (module 0, board B91, B92): the place of S or E on a column that may pass again over itself,
+/// the lines' rule (`line_place`). Within `AT_END` of a head it is that head, even where another stretch
+/// passes nearer (of both heads: the nearer; the same distance: the first for S, the last for E, `last`).
+/// Elsewhere the nearest place; on several passages at the same distance the first, or the last with `last`.
+/// On a column that does not come back over that spot: `nearest`.
+fn place(geo: &SatinGeometry, c: &[(Point, Along)], p: Point, last: bool) -> Option<(usize, Along)> {
+    /// The centre is sampled every 0.2 mm: two passages this close to equal are at the same distance.
+    const SAME: f64 = 0.1;
+    let (i0, a0) = nearest(c, p)?;
+    let end = c.len() - 1;
+    let total = c[end].1.s;
+    // how far from a head's line, when S or E is on that head and not on the stretch `nearest` found
+    let head = |at: usize, line: Option<(Point, Point)>| -> Option<f64> {
+        let (a, b) = line?;
+        let ab = b - a;
+        let l2 = ab.dot(ab);
+        let t = if l2 < 1e-18 { 0.0 } else { ((p - a).dot(ab) / l2).clamp(0.0, 1.0) };
+        let d = (a + ab * t).dist(p);
+        let (there, far) = if at == 0 { (a0.s < AT_END, a0.s > total - AT_END) } else { (a0.s > total - AT_END, a0.s < AT_END) };
+        // board B96: right on this head's line while the centre is nearest at the other head (a short, slanted column)
+        (there || (far && d <= SAME_HOLE) || (d <= AT_END && passes_apart(c, p, at, i0))).then_some(d)
+    };
+    let first_line = geo.sections.first().and_then(|(a, b)| Some((*a.first()?, *b.first()?)));
+    let last_line = geo.sections.last().and_then(|(a, b)| Some((*a.last()?, *b.last()?)));
+    let on = match (head(0, first_line), head(end, last_line)) {
+        (Some(da), Some(db)) if (da - db).abs() <= 1e-6 => Some(if last { end } else { 0 }),
+        (Some(da), Some(db)) => Some(if db < da { end } else { 0 }),
+        (Some(_), None) => Some(0),
+        (None, Some(_)) => Some(end),
+        (None, None) => None,
+    };
+    if let Some(at) = on {
+        // already on that head: its place as `nearest` found it
+        let far = if at == 0 { a0.s > total - AT_END } else { a0.s < AT_END };
+        return Some(if far || passes_apart(c, p, at, i0) { (at, c[at].1) } else { (i0, a0) });
+    }
+    let limit = c[i0].0.dist(p) + SAME;
+    let other = |k: &usize| c[*k].0.dist(p) <= limit && passes_apart(c, p, *k, i0);
+    let far = if last { (i0..=end).rev().find(other) } else { (0..=i0).find(other) };
+    Some(far.map_or((i0, a0), |k| near_place(c, p, k)))
+}
+
+/// NOVAstitch (module 0, board B92): the place nearest `p` on the passage `k` is on.
+fn near_place(c: &[(Point, Along)], p: Point, k: usize) -> (usize, Along) {
+    if let Some((i, a)) = nearest(c, p) {
+        if !passes_apart(c, p, i, k) {
+            return (i, a);
+        }
+    }
+    let away = c[k].0.dist(p) + AT_END;
+    let lo = (0..k).rev().find(|&i| c[i].0.dist(p) > away).map_or(0, |i| i + 1);
+    let hi = (k..c.len()).find(|&i| c[i].0.dist(p) > away).unwrap_or(c.len());
+    let i = (lo..hi).min_by(|&a, &b| c[a].0.dist(p).partial_cmp(&c[b].0.dist(p)).unwrap()).unwrap_or(k);
+    (i, c[i].1)
+}
+
 /// The column cut at a place: (start → there, there → end).
 fn cut(geo: &SatinGeometry, at: Along) -> (SatinGeometry, SatinGeometry) {
     let (s0, s1) = &geo.sections[at.section];
@@ -1509,17 +1611,18 @@ fn ends_of(geo: SatinGeometry, start: Option<Point>, end: Option<Point>, x_rule:
     if total < 2.0 * AT_END {
         return None;
     }
-    let (_, sa) = nearest(&c, s_pt)?;
+    let (_, sa) = place(&geo, &c, s_pt, false)?;
     if sa.s < AT_END || sa.s > total - AT_END {
         return None;
     }
-    let ea = end.and_then(|e| nearest(&c, e).map(|x| x.1));
+    let ea = end.and_then(|e| place(&geo, &c, e, true).map(|x| x.1));
     let e_at_end = ea.is_some_and(|a| a.s < AT_END || a.s > total - AT_END);
     let x_is_start = x_rule(sa, ea, e_at_end, total);
     let geo = if x_is_start { geo } else { reversed(&geo) };
     let c = centre(&geo);
-    let (si, _) = nearest(&c, s_pt)?;
-    let e_on = ea.and(end).filter(|_| !e_at_end).and_then(|e| nearest(&c, e));
+    // (the same passages, on the column as it is sewn)
+    let (si, _) = place(&geo, &c, s_pt, !x_is_start)?;
+    let e_on = ea.and(end).filter(|_| !e_at_end).and_then(|e| place(&geo, &c, e, x_is_start));
     Some((Ends { s: s_pt, end, geo, c, si, e_on }, x_is_start))
 }
 
@@ -1557,7 +1660,7 @@ fn cover_to_end(run: &mut Run, en: &Ends, p: &SatinParams, extra_pull: f64, dens
                     let holes = e_base(&back, p, extra_pull, density);
                     through(run, holes.into_iter().rev());
                 } else {
-                    let (li, _) = nearest(&en.c, last)?;
+                    let (li, _) = near_place(&en.c, last, ei);
                     let to_y: Vec<Point> = std::iter::once(last).chain(en.c[li..].iter().map(|q| q.0)).collect();
                     under_run(run, &to_y);
                 }
@@ -1568,7 +1671,8 @@ fn cover_to_end(run: &mut Run, en: &Ends, p: &SatinParams, extra_pull: f64, dens
         }
     }
     if let Some(e) = en.end {
-        if run.last().is_some_and(|q| q.0.dist(e) > 0.05) {
+        // board B216: not a festone, whose last stitch is no row
+        if run.last().is_some_and(|q| q.0.dist(e) > 0.05) && (festone || !ends_on_needle(run, e, p)) {
             push(run, e, 0);
         }
     }
@@ -1583,7 +1687,16 @@ fn travel_to_x(run: &mut Run, en: &Ends, p: &SatinParams, extra_pull: f64, densi
         let cut_geo = en.e_on.map(|(_, ea)| cut(&en.geo, ea).0);
         let first = cut_geo.as_ref().unwrap_or(&en.geo);
         let sa = en.c[en.si].1.s;
-        let holes: Vec<Point> = e_base(first, p, extra_pull, density).into_iter().filter(|h| nearest(&en.c, *h).is_some_and(|x| x.1.s <= sa + 1e-6)).collect();
+        // each hole from the one before on: on its own passage of the column
+        let mut k = 0;
+        let holes: Vec<Point> = e_base(first, p, extra_pull, density)
+            .into_iter()
+            .filter(|h| {
+                let (i, a) = near_place(&en.c, *h, k);
+                k = i;
+                a.s <= sa + 1e-6
+            })
+            .collect();
         through(run, holes.into_iter().rev());
         return;
     }
@@ -1629,16 +1742,18 @@ pub fn satin_from_head_to_e(paths: &[SubPath], p: &SatinParams, fabric: &crate::
     if total < 2.0 * AT_END {
         return None;
     }
-    let ((_, sa), (_, ea)) = (nearest(&c, s)?, nearest(&c, e)?);
+    let ((_, sa), (_, ea)) = (place(&geo, &c, s, false)?, place(&geo, &c, e, true)?);
     let at_end = |a: Along| a.s < AT_END || a.s > total - AT_END;
     if !at_end(sa) || at_end(ea) {
         return None;
     }
     // X: the head S is on
-    let geo = if sa.s < AT_END { geo } else { reversed(&geo) };
+    let from_start = sa.s < AT_END;
+    let geo = if from_start { geo } else { reversed(&geo) };
     let c = centre(&geo);
-    let (si, _) = nearest(&c, s)?;
-    let e_on = nearest(&c, e);
+    let (si, _) = place(&geo, &c, s, !from_start)?;
+    // (E on its last passage as the column is sewn: the shortest way under the rest)
+    let e_on = place(&geo, &c, e, true);
     sew_with_ends(&Ends { s, end: Some(e), geo, c, si, e_on }, p, fabric)
 }
 
@@ -1658,12 +1773,31 @@ pub fn satin_same_head(paths: &[SubPath], p: &SatinParams, fabric: &crate::model
     if total < 2.0 * AT_END {
         return None;
     }
-    let ((_, sa), (_, ea)) = (nearest(&c, s)?, nearest(&c, e)?);
+    let ((_, sa), (_, ea)) = (place(&geo, &c, s, false)?, place(&geo, &c, e, true)?);
     let same_head = (sa.s < AT_END && ea.s < AT_END) || (sa.s > total - AT_END && ea.s > total - AT_END);
     if !same_head {
         return None;
     }
-    satin_linked(paths, p, fabric, Some(s), Some(e), None)
+    let mut runs = satin_linked(paths, p, fabric, Some(s), Some(e), None)?;
+    if let Some(run) = runs.last_mut().filter(|r| r.len() > 1) {
+        // board B216: the point `end_on_last_row` added, back along the last row, off again
+        let n = run.len();
+        let added = n > 2 && run[n - 3..].iter().all(|q| q.1 == 0) && crate::geom::seg_dist(run[n - 1].0, run[n - 3].0, run[n - 2].0) < 1e-6;
+        let q = if added { run.pop() } else { None };
+        if !ends_on_needle(run, e, p) {
+            run.extend(q);
+            // board B99: the user's E is the last stitch, also when the rows are split (`end_on_last_row` looks at the
+            // last stitch alone, a piece of the row: up to 8 mm short of E)
+            let gap = run.last().map_or(0.0, |q| q.0.dist(e));
+            if q.is_some() && gap <= E_ON_NEEDLE {
+                run.pop();
+                push_split(run, e, p);
+            } else if p.max_stitch_length > 0.0 && gap > SAME_HOLE {
+                push_split(run, e, p);
+            }
+        }
+    }
+    Some(runs)
 }
 
 /// S, straight stitches to X, the underlay (back to X), the cover to E (`satin_with_ends`).
@@ -1690,7 +1824,7 @@ fn sew_with_ends(en: &Ends, p: &SatinParams, fabric: &crate::model::FabricProfil
     if run.len() > before {
         if let Some(&(at, _)) = run.last() {
             if at.dist(x) > 0.5 {
-                let (ai, _) = nearest(&en.c, at)?;
+                let (ai, _) = place(geo, &en.c, at, false)?;
                 let back: Vec<Point> = std::iter::once(at).chain(en.c[..=ai].iter().rev().map(|q| q.0)).collect();
                 under_run(&mut run, &back);
             }
@@ -1735,7 +1869,7 @@ fn bisatin_with_ends(en: &Ends, p: &SatinParams, fabric: &crate::model::FabricPr
                 // under the rest of the second column, still to be sewn, back to X
                 let ca = centre(&a);
                 if let Some(&(at, _)) = run.last() {
-                    let (ai, _) = nearest(&ca, at)?;
+                    let (ai, _) = near_place(&ca, at, ca.len() - 1);
                     let back: Vec<Point> = std::iter::once(at).chain(ca[..=ai].iter().rev().map(|q| q.0)).collect();
                     under_run(&mut run, &back);
                 }
@@ -1744,7 +1878,8 @@ fn bisatin_with_ends(en: &Ends, p: &SatinParams, fabric: &crate::model::FabricPr
         }
     }
     if let Some(e) = en.end {
-        if run.last().is_some_and(|q| q.0.dist(e) > 0.05) {
+        // board B216, as a satin
+        if run.last().is_some_and(|q| q.0.dist(e) > 0.05) && !ends_on_needle(&mut run, e, p) {
             push(&mut run, e, 0);
         }
     }
@@ -1769,7 +1904,7 @@ pub fn head_for_e_alone(paths: &[SubPath], p: &SatinParams, e: Point, near: Opti
     let geo = satin_geometry(paths, p)?;
     let c = centre(&geo);
     let total = c.last()?.1.s;
-    let (_, ea) = nearest(&c, e)?;
+    let (_, ea) = place(&geo, &c, e, true)?;
     if total < 2.0 * AT_END || ea.s < AT_END || ea.s > total - AT_END {
         return None;
     }
@@ -1790,7 +1925,8 @@ pub fn bisatin_from_head(paths: &[SubPath], p: &SatinParams, fabric: &crate::mod
     if total < 2.0 * AT_END {
         return None;
     }
-    let along = |q: Point| nearest(&c, q).map(|x| x.1.s);
+    // (a bisatin comes back to where it begins: S and E on one spot are on one head)
+    let along = |q: Point| place(&geo, &c, q, false).map(|x| x.1.s);
     let on_head = |a: f64| a < AT_END || a > total - AT_END;
     let (sa, ea) = (start.and_then(along), end.and_then(along));
     let x_is_start = match (sa, ea) {
@@ -1819,14 +1955,15 @@ pub fn bisatin_from_head(paths: &[SubPath], p: &SatinParams, fabric: &crate::mod
     }
     let c = centre(&geo);
     let s = start.unwrap_or(c.first()?.0);
-    let (si, _) = nearest(&c, s)?;
-    let e_on = end.and_then(|e| nearest(&c, e)).filter(|(_, a)| !on_head(a.s));
+    let (si, _) = place(&geo, &c, s, !x_is_start)?;
+    let e_on = end.and_then(|e| place(&geo, &c, e, !x_is_start)).filter(|(_, a)| !on_head(a.s));
     let en = Ends { s, end: None, geo, c, si, e_on };
     let mut run = bisatin_with_ends(&en, p, fabric)?;
     if start.is_none() && run.first().is_some_and(|q| q.1 & flags::TRAVEL != 0) {
         run.remove(0);
     }
-    if let Some(e) = end {
+    // board B216, as a satin
+    if let Some(e) = end.filter(|&e| !ends_on_needle(&mut run, e, p)) {
         end_on_last_row(&mut run, e, p);
         match run.last_mut() {
             Some(q) if q.0.dist(e) <= SAME_HOLE => q.0 = e,
@@ -1874,7 +2011,7 @@ pub fn layered_with_ends(paths: &[SubPath], p: &crate::model::Layered3dParams, f
         let mut wgeo = if from_start { wgeo } else { reversed(&wgeo) };
         let mut c = centre(&wgeo);
         let total = c.last()?.1.s;
-        let (_, ea) = nearest(&c, en.end?)?;
+        let (_, ea) = place(&wgeo, &c, en.end?, true)?;
         let mut run: Run = Vec::new();
         if ea.s < AT_END {
             // E where the last layer begins: under it to the other end first, and from there
@@ -1883,7 +2020,7 @@ pub fn layered_with_ends(paths: &[SubPath], p: &crate::model::Layered3dParams, f
             wgeo = reversed(&wgeo);
             c = centre(&wgeo);
         }
-        let e_on = if ea.s < AT_END || ea.s > total - AT_END { None } else { en.end.and_then(|e| nearest(&c, e)) };
+        let e_on = if ea.s < AT_END || ea.s > total - AT_END { None } else { en.end.and_then(|e| place(&wgeo, &c, e, true)) };
         let wrap = Ends { s: at, end: en.end, geo: wgeo, c, si: 0, e_on };
         cover_to_end(&mut run, &wrap, &plain, extra_pull, density)?;
         runs.truncate(k);
@@ -1911,7 +2048,7 @@ pub fn enter_from(paths: &[SubPath], p: &SatinParams, s: Point, runs: &mut [Run]
     }
     let Some(geo) = satin_geometry(paths, p) else { return };
     let c = centre(&geo);
-    let (Some((si, _)), Some((fi, _))) = (nearest(&c, s), nearest(&c, f)) else { return };
+    let (Some((si, _)), Some((fi, _))) = (place(&geo, &c, s, false), place(&geo, &c, f, false)) else { return };
     let mut way = vec![s];
     if si <= fi {
         way.extend(c[si..=fi].iter().map(|q| q.0));
@@ -1997,7 +2134,7 @@ pub fn satin_linked(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::F
     // an exit in the middle of the column (and the entry at an end): as before
     let total = c.last()?.1.s;
     if let Some(e) = exit {
-        let (_, ea) = nearest(&c, e)?;
+        let (_, ea) = place(&geo, &c, e, true)?;
         if ea.s >= AT_END && ea.s <= total - AT_END {
             return None;
         }
@@ -2059,6 +2196,126 @@ pub fn satin_linked(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::F
 /// `generate_linked`). `Own` (designs saved before) as it was.
 /// `None`: a column this cannot cut (several columns, foam, bisatin), sewn whole.
 pub fn satin_span(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::FabricProfile, from: Point, to: Point, under: crate::model::SpanUnderlay, sparse: bool) -> Option<Run> {
+    satin_span_reaching(paths, p, fabric, from, to, under, sparse, Reach::default())
+}
+
+/// NOVAstitch (module 0, contract rev 2646, board B196): what a visit has besides its two points: the pairs it sews
+/// beyond them, and which places of the column they are. The default, neither, is the visit as before.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Reach {
+    /// `Span::from_pairs`, `Span::to_pairs`.
+    pub from_pairs: u32,
+    pub to_pairs: u32,
+    /// `Span::from_at`, `Span::to_at`: both or neither.
+    pub at: Option<(f64, f64)>,
+    /// `Span::covered`.
+    pub covered: Option<(f64, f64)>,
+}
+
+impl Reach {
+    pub fn of(sp: &crate::model::Span) -> Reach {
+        Reach { from_pairs: sp.from_pairs, to_pairs: sp.to_pairs, at: sp.from_at.zip(sp.to_at), covered: sp.covered }
+    }
+}
+
+/// How far from the written place (a part of the column's length) and from the point (mm) the column may pass, for the
+/// place to choose between its passages (the standard's 0.05; 0.5 mm as for a letter sewn at any size).
+const AT_WITHIN: f64 = 0.05;
+const AT_NEAR: f64 = 0.5;
+
+/// NOVAstitch (module 0, contract rev 2646): the place of the column by the point `q` that lies near `at`, its position
+/// from 0 (the first pair of points of the rails) to 1. `None`: the column does not pass by `q` there.
+fn along_near(c: &[(Point, Along)], q: Point, at: f64) -> Option<Along> {
+    let total = c.last()?.1.s;
+    let lo = c.partition_point(|x| x.1.s < (at - AT_WITHIN) * total);
+    let hi = c.partition_point(|x| x.1.s <= (at + AT_WITHIN) * total);
+    let part = c.get(lo..hi)?;
+    let found = along_at(part, q)?;
+    (point_along(c, found).dist(q) <= AT_NEAR).then_some(found)
+}
+
+/// Is the column sewn from the end of its first rail, as drawn, to its start (turned by hand, or by the rail it
+/// follows)? Then a position written along the rails counts from the other end.
+fn runs_backwards(paths: &[SubPath], p: &SatinParams, c: &[(Point, Along)]) -> bool {
+    use crate::model::RailReverse as R;
+    // the direction of the first rail as it is drawn
+    let reverse_rails = match p.reverse_rails {
+        R::Both => R::None,
+        R::First => R::Second,
+        r => r,
+    };
+    let drawn = SatinParams { reverse: false, swap_rails: false, reverse_rails, ..p.clone() };
+    let Some(d) = satin_geometry(paths, &drawn).map(|g| centre(&g)) else { return false };
+    let quarter = |c: &[(Point, Along)], k: f64| {
+        let total = c.last().map_or(0.0, |x| x.1.s);
+        c.iter().find(|x| x.1.s >= total * k).map(|x| x.0)
+    };
+    match (quarter(c, 0.25), quarter(&d, 0.25), quarter(&d, 0.75)) {
+        (Some(q), Some(a), Some(b)) => q.dist(b) < q.dist(a),
+        _ => false,
+    }
+}
+
+/// The two places of a visit on the column, when it says them and the column passes by its points there.
+fn written_ends(c: &[(Point, Along)], turned: bool, from: Point, to: Point, at: Option<(f64, f64)>) -> Option<(Along, Along)> {
+    let (f, t) = at?;
+    let on = |k: f64| if turned { 1.0 - k } else { k };
+    Some((along_near(c, from, on(f))?, along_near(c, to, on(t))?))
+}
+
+/// NOVAstitch (module 0, contract rev 2646, board B196): the part of a column its visits cover, from 0 to 1 along its
+/// rails as drawn, when an end is left short (over another column, or under it, with its pairs). `None`: they reach both
+/// ends, or an end is not covered and has no pairs (a design as before): the underlay is the whole column's.
+pub fn covered_part(paths: &[SubPath], p: &SatinParams, visits: &[crate::model::Span]) -> Option<(f64, f64)> {
+    let geo = satin_geometry(paths, p)?;
+    let c = centre(&geo);
+    let total = c.last()?.1.s;
+    let turned = runs_backwards(paths, p, &c);
+    // the first and the last place covered, each with the pairs written there
+    let (mut lo, mut hi) = ((f64::MAX, 0), (f64::MIN, 0));
+    for sp in visits {
+        let (from, to) = (Point::from_arr(sp.from), Point::from_arr(sp.to));
+        let (a, b) = match written_ends(&c, turned, from, to, sp.from_at.zip(sp.to_at)) {
+            Some(ends) => ends,
+            None => (along_at(&c, from)?, along_at(&c, to)?),
+        };
+        for (s, pairs) in [(a.s, sp.from_pairs), (b.s, sp.to_pairs)] {
+            lo = if s < lo.0 { (s, pairs) } else { lo };
+            hi = if s > hi.0 { (s, pairs) } else { hi };
+        }
+    }
+    let lo = if lo.1 > 0 { lo.0 / total } else { 0.0 };
+    let hi = if hi.1 > 0 { hi.0 / total } else { 1.0 };
+    if !(lo < hi) || (lo <= 1e-3 && hi >= 1.0 - 1e-3) {
+        return None;
+    }
+    Some(if turned { (1.0 - hi, 1.0 - lo) } else { (lo, hi) })
+}
+
+/// The part of a column between two distances from its start, and the place `at` on it.
+fn part_between(geo: &SatinGeometry, c: &[(Point, Along)], lo: f64, hi: f64, at: Along) -> Option<(SatinGeometry, Along)> {
+    let total = c.last()?.1.s;
+    let on = |c: &[(Point, Along)], s: f64| -> Option<Along> {
+        let i = c.partition_point(|x| x.1.s < s);
+        if i == 0 || i == c.len() {
+            return Some(if i == 0 { c.first()?.1 } else { c.last()?.1 });
+        }
+        let (a, b) = (c[i - 1].1, c[i].1);
+        let k = (s - a.s) / (b.s - a.s).max(1e-12);
+        // across two sections: the start of the second
+        Some(Along { section: b.section, t: if a.section == b.section { a.t + (b.t - a.t) * k } else { b.t * k }, s })
+    };
+    let head = if hi >= total - 1e-6 { SatinGeometry { sections: geo.sections.clone() } } else { cut(geo, on(c, hi)?).0 };
+    let part = if lo <= 1e-6 { head } else { cut(&head, on(&centre(&head), lo)?).1 };
+    let along = on(&centre(&part), (at.s - lo).max(0.0))?;
+    Some((part, along))
+}
+
+/// NOVAstitch (module 0, contract rev 2646, board B196): `satin_span` with the pairs a visit sews beyond its points and
+/// the places they are on the column (`Reach`). The pairs are rows of the whole column, sewn again on top of the visit
+/// before (a joint) or into what the column's end meets; never beyond the ends of the column.
+#[allow(clippy::too_many_arguments)]
+pub fn satin_span_reaching(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::FabricProfile, from: Point, to: Point, under: crate::model::SpanUnderlay, sparse: bool, reach: Reach) -> Option<Run> {
     use crate::model::SpanUnderlay;
     if sparse {
         return Some(sparse_span(paths, p, fabric, from, to));
@@ -2070,14 +2327,19 @@ pub fn satin_span(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::Fab
     let geo = satin_geometry(paths, p)?;
     let c = centre(&geo);
     let total = c.last()?.1.s;
-    let fa = along_at(&c, from)?;
-    let mut ta = along_at(&c, to)?;
+    // rev 2646: the two places, when the visit says them and the column passes by its points there
+    let turned = (reach.at.is_some() || reach.covered.is_some()) && runs_backwards(paths, p, &c);
+    let placed_ends = written_ends(&c, turned, from, to, reach.at);
+    let (fa, mut ta) = match placed_ends {
+        Some(ends) => ends,
+        None => (along_at(&c, from)?, along_at(&c, to)?),
+    };
     const END: f64 = 0.01;
     // a ring (the O of a letter) in one visit, from a point back to it: the whole ring from there
     let ring = c[0].0.dist(c[c.len() - 1].0) < 0.1;
     // on a ring the seam is both its start and its end: a visit to the seam itself goes on to
     // the end (from it, it starts at the start: `along_at` gives that)
-    if ring && ta.s <= 1e-6 && fa.s > END {
+    if placed_ends.is_none() && ring && ta.s <= 1e-6 && fa.s > END {
         ta = c[c.len() - 1].1;
     }
     let forward = fa.s <= ta.s;
@@ -2094,10 +2356,18 @@ pub fn satin_span(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::Fab
     // rev 2070/2071: "column", the whole column's underlay from `from`, on the centre, back to it
     if under == SpanUnderlay::Column {
         let fc = point_along(&c, fa);
-        let u = column_underlay(&geo, p, fabric, fa, forward);
+        // rev 2646: not under an end left short, where nothing would cover it
+        let part = reach.covered.and_then(|(a, b)| {
+            let (a, b) = if turned { (1.0 - b, 1.0 - a) } else { (a, b) };
+            part_between(&geo, &c, a * total, b * total, fa).map(|(g, at)| (g, at, a * total, b * total))
+        });
+        let (u, lo_end, hi_end) = match &part {
+            Some((g, at, a, b)) => (column_underlay(g, p, fabric, *at, forward), *a, *b),
+            None => (column_underlay(&geo, p, fabric, fa, forward), 0.0, total),
+        };
         // NOVAstitch (rev 2130/2131): from a head, the underlay starts on the rail there and ends where
         // it ends, with no stitch to the centre of the head and back
-        let from_head = fa.s <= END || fa.s >= total - END;
+        let from_head = fa.s <= lo_end + END || fa.s >= hi_end - END;
         if !u.is_empty() {
             if !from_head {
                 push(&mut run, fc, flags::UNDERLAY);
@@ -2138,8 +2408,17 @@ pub fn satin_span(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::Fab
     let (pts, rows) = top_rows(&geo, p, extra_pull, density);
     let placed = placed_along(&c, &rows);
     let inside = |s: f64| (at_start || s >= lo.s) && (at_end || s < hi.s);
-    let first = placed.iter().position(|&s| inside(s));
-    let last = placed.iter().rposition(|&s| inside(s));
+    let mut first = placed.iter().position(|&s| inside(s));
+    let mut last = placed.iter().rposition(|&s| inside(s));
+    // rev 2646: the pairs beyond its points, towards the column's start (`before`) and its end (`after`)
+    let (before, after) = if forward { (reach.from_pairs, reach.to_pairs) } else { (reach.to_pairs, reach.from_pairs) };
+    if (before > 0 || after > 0) && !rows.is_empty() {
+        // a visit shorter than a row has none of its own: the pairs are laid from where it is
+        let f = first.unwrap_or_else(|| placed.partition_point(|&s| s < lo.s));
+        let end = last.map_or(f, |l| l + 1).saturating_add(after as usize).min(rows.len());
+        let f = f.saturating_sub(before as usize);
+        (first, last) = if end > f { (Some(f), Some(end - 1)) } else { (None, None) };
+    }
     if let (Some(f), Some(l)) = (first, last) {
         let begin = if f == 0 { 0 } else { rows[f - 1].0.saturating_sub(1) };
         let end = rows[l].0;
@@ -2167,13 +2446,14 @@ pub fn satin_span(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::Fab
 /// and a stretch of thread showed, +0,15 mm).
 /// `None`: as `satin_span` (an underlay first, `entry` in the middle or away, the end farther from
 /// `exit`, E-stitch, a sparse passage, a column it cannot cut).
-pub fn satin_span_entered(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::FabricProfile, from: Point, to: Point, under: crate::model::SpanUnderlay, entry: Point, exit: Option<Point>) -> Option<Run> {
+#[allow(clippy::too_many_arguments)]
+pub fn satin_span_entered(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::FabricProfile, from: Point, to: Point, under: crate::model::SpanUnderlay, entry: Point, exit: Option<Point>, reach: Reach) -> Option<Run> {
     if p.method == SatinMethod::EStitch {
         return None;
     }
-    let one = satin_span(paths, p, fabric, from, to, under, false)?;
+    let one = satin_span_reaching(paths, p, fabric, from, to, under, false, reach)?;
     let turned = SatinParams { swap_rails: !p.swap_rails, ..p.clone() };
-    let two = satin_span(paths, &turned, fabric, from, to, under, false)?;
+    let two = satin_span_reaching(paths, &turned, fabric, from, to, under, false, reach)?;
     let (&(f1, g1), &(f2, g2)) = (one.first()?, two.first()?);
     if g1 != 0 || g2 != 0 || entry.dist(f1).min(entry.dist(f2)) >= ENTRY_TURN * f1.dist(f2) {
         return None;
@@ -2216,11 +2496,11 @@ pub struct VisitEnds {
 
 /// NOVAstitch (module 0, contract rev 2326 point c): the ends of a visit from `from` to `to` (see
 /// `VisitEnds`); `None` where `satin_span` sews nothing.
-pub fn visit_ends(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::FabricProfile, from: Point, to: Point, under: crate::model::SpanUnderlay) -> Option<VisitEnds> {
+pub fn visit_ends(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::FabricProfile, from: Point, to: Point, under: crate::model::SpanUnderlay, reach: Reach) -> Option<VisitEnds> {
     let last = |r: &Run| r.iter().rev().find(|q| q.1 == 0).map(|q| q.0);
-    let one = satin_span(paths, p, fabric, from, to, under, false)?;
+    let one = satin_span_reaching(paths, p, fabric, from, to, under, false, reach)?;
     let &(f1, g1) = one.first()?;
-    let two = (p.method != SatinMethod::EStitch).then(|| satin_span(paths, &SatinParams { swap_rails: !p.swap_rails, ..p.clone() }, fabric, from, to, under, false)).flatten();
+    let two = (p.method != SatinMethod::EStitch).then(|| satin_span_reaching(paths, &SatinParams { swap_rails: !p.swap_rails, ..p.clone() }, fabric, from, to, under, false, reach)).flatten();
     let first_two = two.as_ref().and_then(|r| r.first().copied());
     Some(VisitEnds {
         as_is: f1,
@@ -2247,7 +2527,7 @@ const SPARSE_SPACING_MIN: f64 = 0.6;
 /// The step from `SPARSE_SPACING` down to `SPARSE_SPACING_MIN`, mm.
 const SPARSE_SPACING_STEP: f64 = 0.05;
 
-/// NOVAstitch (module 0, contract rev 2085/2093, Signor Poletti): a passage over a column already
+/// NOVAstitch (module 0, contract rev 2085/2093, the human decision-maker): a passage over a column already
 /// sewn, from `from` to `to`, as a sparse zigzag across it: the column's own rows (its rails and
 /// guides: the direction of its stitches) every `SPARSE_SPACING` on each rail, whatever its
 /// spacing and the fabric; no pull compensation, no underlay, a plain zigzag (also on E-stitch or
@@ -2649,7 +2929,8 @@ fn ring_from(geo: &SatinGeometry, c: &[(Point, Along)], p: &SatinParams, fabric:
 /// row of cover, at the point of it nearest the exit: the last stitch goes back along
 /// that row, not across the column; the next link is a step away (up to ~0.2 mm, where
 /// the last row falls short of the head). A festone or a bisatin, whose last stitch is
-/// no row: at the exit itself.
+/// no row: at the exit itself. Board B247: the whole row, from edge to edge, also where it is split
+/// (a wide column, a variety): the last stitch alone is a piece of it.
 pub(crate) fn end_on_last_row(run: &mut Run, e: Point, p: &SatinParams) {
     // the exit a column with E pushed as its last stitch: off again
     if run.len() > 2 && run.last().is_some_and(|q| q.0.dist(e) < 1e-9) {
@@ -2663,13 +2944,30 @@ pub(crate) fn end_on_last_row(run: &mut Run, e: Point, p: &SatinParams) {
         }
         return;
     }
-    let (a, b) = (run[n - 2].0, run[n - 1].0);
+    let (a, b) = (last_row_start(run), run[n - 1].0);
     let ab = b - a;
     let t = if ab.dot(ab) > 1e-12 { ((e - a).dot(ab) / ab.dot(ab)).clamp(0.0, 1.0) } else { 1.0 };
     let q = a + ab * t;
     if q.dist(b) > 0.05 {
-        push(run, q, 0);
+        push_split(run, q, p);
     }
+}
+
+/// NOVAstitch (module 0, board B247): where the last row of a cover begins: back from its last point over the stitches
+/// that go straight on, as the pieces of a split row do; the row before comes the other way.
+fn last_row_start(run: &Run) -> Point {
+    let n = run.len();
+    let b = run[n - 1].0;
+    let mut k = n - 2;
+    while k > 0 && run[k - 1].1 == 0 {
+        let q = run[k - 1].0;
+        let on = (run[k].0 - q).dot(b - run[k].0) > 0.0 && run[k..n - 1].iter().all(|m| crate::geom::seg_dist(m.0, q, b) < 0.02);
+        if !on {
+            break;
+        }
+        k -= 1;
+    }
+    run[k].0
 }
 
 /// NOVAstitch (module 0, contract rev 2331 point 1): the user's S and E on a head of a plain satin
@@ -2680,6 +2978,84 @@ pub(crate) fn end_on_last_row(run: &mut Run, e: Point, p: &SatinParams) {
 /// NOVAstitch (module 0, k.7): the user's S or E nearer a stitch than this is in its hole, mm (as E in
 /// `line_with_ends`): a stitch so short sews nothing.
 const SAME_HOLE: f64 = 0.05;
+
+/// NOVAstitch (module 0, board B216, contract rev 2812, human decision-maker): the user's E this near a needle of the
+/// last row, mm: the column ends on that needle, not with a stitch too short to sew. Farther away E is exact.
+const E_ON_NEEDLE: f64 = 0.3;
+
+/// NOVAstitch (module 0, board B216): the last row ends on a needle within `E_ON_NEEDLE` of the user's E (the nearer of
+/// its last two): the column ends there. False: none so near, E is to be sewn.
+fn ends_on_needle(run: &mut Run, e: Point, p: &SatinParams) -> bool {
+    let n = run.len();
+    if n < 2 || run[n - 1].1 != 0 || run[n - 2].1 != 0 {
+        return false;
+    }
+    let (a, b) = (run[n - 2].0, run[n - 1].0);
+    if b.dist(e) <= E_ON_NEEDLE && b.dist(e) <= a.dist(e) {
+        return true;
+    }
+    if a.dist(e) <= E_ON_NEEDLE {
+        push_split(run, a, p);
+        return true;
+    }
+    false
+}
+
+/// NOVAstitch (module 0, board B216): a satin's end at the user's E on a head: on the last row's needle near it
+/// (`ends_on_needle`), else at E along the last row (`end_on_last_row`).
+fn end_at_e(run: &mut Run, e: Point, p: &SatinParams) {
+    // E pushed already as the last stitch: off again, as `end_on_last_row` does
+    if run.len() > 2 && run.last().is_some_and(|q| q.0.dist(e) < 1e-9) && run[run.len() - 2].0.dist(e) <= E_ON_NEEDLE {
+        run.pop();
+    }
+    if ends_on_needle(run, e, p) {
+        return;
+    }
+    let n = run.len();
+    end_on_last_row(run, e, p);
+    // the point of the last row nearest E, added just now, a short stitch from it: E in its place
+    let near = if n < run.len() { E_ON_NEEDLE } else { SAME_HOLE };
+    match run.last_mut() {
+        Some(q) if q.0.dist(e) <= near => q.0 = e,
+        _ => push_split(run, e, p),
+    }
+}
+
+/// NOVAstitch (module 0, contract rev 2331 point 1): S is the run's first stitch, then straight to where the sewing
+/// begins, along the head, under the column. S nearer the first stitch than SAME_HOLE is in its hole (k.7).
+fn begin_at(run: &mut Run, s: Point) {
+    match run.first_mut() {
+        Some(q) if q.0.dist(s) <= SAME_HOLE => q.0 = s,
+        Some(_) => run.insert(0, (s, flags::TRAVEL)),
+        None => {}
+    }
+}
+
+/// NOVAstitch (module 0, board B98): the last stitch to E, over the last row: in equal parts no longer than the
+/// satin's longest stitch, as the rows (it was one stitch as long as the column is wide).
+fn push_split(run: &mut Run, e: Point, p: &SatinParams) {
+    if let Some(a) = run.last().map(|q| q.0).filter(|_| p.max_stitch_length > 0.0) {
+        let n = (a.dist(e) / p.max_stitch_length - 1e-9).ceil().max(1.0) as usize;
+        for k in 1..n {
+            push(run, a.lerp(e, k as f64 / n as f64), 0);
+        }
+    }
+    push(run, e, 0);
+}
+
+/// NOVAstitch (module 0, board B99): the stitch that closes a satin at the user's E goes over the cover, up to its width:
+/// split as the rows are (`push_split`). For the ways with S or E in the middle, on a slanted head and for a bisatin,
+/// which end with one stitch to E.
+pub(crate) fn split_closing(mut runs: Vec<Run>, p: &SatinParams, end: Option<Point>) -> Vec<Run> {
+    if let (Some(e), Some(run)) = (end, runs.iter_mut().rev().find(|r| !r.is_empty())) {
+        let n = run.len();
+        if p.max_stitch_length > 0.0 && n > 1 && run[n - 1].1 == 0 && run[n - 1].0.dist(e) <= SAME_HOLE && run[n - 2].0.dist(run[n - 1].0) > p.max_stitch_length + 1e-9 {
+            run.pop();
+            push_split(run, e, p);
+        }
+    }
+    runs
+}
 
 pub(crate) fn exact_at_heads(runs: &mut [Run], paths: &[SubPath], p: &SatinParams, start: Option<Point>, end: Option<Point>) {
     if p.method != SatinMethod::Satin || p.bisatin || p.foam.is_some() || (p.multi && paths.len() > 1) {
@@ -2695,25 +3071,25 @@ pub(crate) fn exact_at_heads(runs: &mut [Run], paths: &[SubPath], p: &SatinParam
     let on_head = |q: Point| heads.iter().any(|&(a, b)| crate::geom::seg_dist(q, a, b) <= AT_END);
     if let Some(s) = start.filter(|&s| on_head(s)) {
         if let Some(run) = runs.iter_mut().find(|r| !r.is_empty()) {
-            // NOVAstitch (module 0, k.7): S nearer the first stitch than SAME_HOLE is in its hole
-            if run[0].0.dist(s) > SAME_HOLE {
-                run.insert(0, (s, flags::TRAVEL));
-            } else {
-                run[0].0 = s;
-            }
+            begin_at(run, s);
         }
     }
     if let Some(e) = end.filter(|&e| on_head(e)) {
         if let Some(run) = runs.iter_mut().rev().find(|r| !r.is_empty()) {
-            end_on_last_row(run, e, p);
-            // NOVAstitch (module 0, k.7): E nearer the last stitch than SAME_HOLE is in its hole (a column
-            // whose length is a rounding off whole rows ends its last row 0.0006 mm before the head)
-            match run.last_mut() {
-                Some(q) if q.0.dist(e) <= SAME_HOLE => q.0 = e,
-                _ => push(run, e, 0),
-            }
+            end_at_e(run, e, p);
         }
     }
+}
+
+/// NOVAstitch (module 0, board B96): the head the user's S or E is on, by its distance from the heads' lines
+/// (rail to rail), not from their middles: on a column shorter than it is wide a corner of one head may be
+/// nearer the middle of the other. `Some(true)`: the last head. `None`: on neither (farther than `AT_END`),
+/// or as far from both.
+pub(crate) fn head_at(geo: &SatinGeometry, q: Point) -> Option<bool> {
+    let (f, l) = (geo.sections.first()?, geo.sections.last()?);
+    let da = crate::geom::seg_dist(q, *f.0.first()?, *f.1.first()?);
+    let db = crate::geom::seg_dist(q, *l.0.last()?, *l.1.last()?);
+    (da.min(db) <= AT_END && (da - db).abs() > 1e-6).then_some(db < da)
 }
 
 /// NOVAstitch (module 0, contract rev 2261, item 2): is `q` at a head of the column (its start,
@@ -2727,7 +3103,8 @@ fn on_rail_at_head(geo: &SatinGeometry, q: Point, at_end: bool) -> bool {
     let (Some((a0, a1)), Some((b0, b1))) = (head(at_end), head(!at_end)) else { return false };
     let (mid, other) = (a0.lerp(a1, 0.5), b0.lerp(b1, 0.5));
     let width = a0.dist(a1);
-    if mid.dist(other) < 1e-6 || q.dist(mid) > width.max(0.5) || q.dist(mid) >= q.dist(other) {
+    let other_head = head_at(geo, q).map_or(q.dist(mid) >= q.dist(other), |last| last != at_end);
+    if mid.dist(other) < 1e-6 || q.dist(mid) > width.max(0.5) || other_head {
         return false;
     }
     q.dist(a0).min(q.dist(a1)) < q.dist(mid)
@@ -2803,7 +3180,16 @@ fn ends_at(run: &Run, e: Point) -> bool {
 /// rail at its head (`column_on_rails`), in the plain way (S/E at a head, not in the middle).
 /// `None`: as before.
 pub fn satin_on_rails(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::FabricProfile, s: Option<Point>, e: Option<Point>) -> Option<Vec<Run>> {
-    column_on_rails(paths, p, false, s, false, e, |q| satin_geometry(paths, q).map(|g| column(&g, q, fabric))).map(|run| vec![run])
+    let mut run = column_on_rails(paths, p, false, s, false, e, |q| satin_geometry(paths, q).map(|g| column(&g, q, fabric)))?;
+    // board B97–B99: S on the first head is the first stitch, before the underlay too (as `exact_at_heads`)
+    if let Some(s) = s.filter(|&s| satin_geometry(paths, p).is_some_and(|g| head_at(&g, s) == Some(false))) {
+        begin_at(&mut run, s);
+    }
+    // board B96: E on the last head is the last stitch, on a rail or not (as `exact_at_heads`)
+    if let Some(e) = e.filter(|&e| satin_geometry(paths, p).is_some_and(|g| head_at(&g, e) == Some(true))) {
+        end_at_e(&mut run, e, p);
+    }
+    Some(vec![run])
 }
 
 /// NOVAstitch (module 0, contract rev 2326, #471): how far inside the column, from the head, the way
@@ -2833,8 +3219,9 @@ fn column_ending(run: &mut Run, geo: &SatinGeometry, p: &SatinParams, fabric: &c
     let c = centre(geo);
     if let (Some(&(at, _)), Some(&to)) = (run.last(), top.first()) {
         if at.dist(to) > 0.5 {
-            let (ai, _) = nearest(&c, at)?;
-            let (ti, _) = nearest(&c, to)?;
+            let (ti, _) = near_place(&c, to, if at_x { c.len() - 1 } else { 0 });
+            // (the underlay ends by a head: on a ring, by the one the cover begins from)
+            let (ai, _) = place(geo, &c, at, at_x)?;
             // NOVAstitch (module 0, contract rev 2319 and 2326, #471): on a column wider than CLIMB_MIN_HALF the
             // way leaves the centre CLIMB_INSET before the head and goes up to the rail almost parallel to the
             // head, inside the column, under the first rows of the satin back (before: to the head's middle,
@@ -3046,15 +3433,15 @@ mod rail_tests {
         assert_eq!(plain[0].1, 0, "no underlay: the cover first");
         // the entry on the other end of that row: the visit begins there, the same rows
         let other = pt(f.x, W - f.y);
-        let v = satin_span_entered(&rails(), &params(), &fabric(), from, to, SpanUnderlay::None, other, None).unwrap();
+        let v = satin_span_entered(&rails(), &params(), &fabric(), from, to, SpanUnderlay::None, other, None, Reach::default()).unwrap();
         assert!(near(v[0].0, other), "{:?} for {other:?}", v[0].0);
         assert_eq!(cover(&v).len(), cover(&plain).len());
         // on its own rail, in the middle or away: as before
-        assert!(satin_span_entered(&rails(), &params(), &fabric(), from, to, SpanUnderlay::None, f, None).is_none_or(|v| v == plain));
-        assert!(satin_span_entered(&rails(), &params(), &fabric(), from, to, SpanUnderlay::None, pt(f.x, W / 2.0), None).is_none());
+        assert!(satin_span_entered(&rails(), &params(), &fabric(), from, to, SpanUnderlay::None, f, None, Reach::default()).is_none_or(|v| v == plain));
+        assert!(satin_span_entered(&rails(), &params(), &fabric(), from, to, SpanUnderlay::None, pt(f.x, W / 2.0), None, Reach::default()).is_none());
         // the column's underlay first (rev 2130): the thread is where it ends, the entry does not count
         let under = SatinParams { center_walk: true, ..params() };
-        assert!(satin_span_entered(&rails(), &under, &fabric(), from, to, SpanUnderlay::Column, other, None).is_none());
+        assert!(satin_span_entered(&rails(), &under, &fabric(), from, to, SpanUnderlay::Column, other, None, Reach::default()).is_none());
     }
 
     #[test]
@@ -3064,13 +3451,13 @@ mod rail_tests {
         let plain = satin_span(&rails(), &params(), &fabric(), from, to, SpanUnderlay::None, false).unwrap();
         let f = plain[0].0;
         let other = pt(f.x, W - f.y);
-        let turned = satin_span_entered(&rails(), &params(), &fabric(), from, to, SpanUnderlay::None, other, None).unwrap();
+        let turned = satin_span_entered(&rails(), &params(), &fabric(), from, to, SpanUnderlay::None, other, None, Reach::default()).unwrap();
         let (l1, l2) = (*cover(&plain).last().unwrap(), *cover(&turned).last().unwrap());
         assert!(l1.dist(l2) > 0.5, "the two ends on the two rails: {l1:?} {l2:?}");
         // the exit by the unturned end (the seam with the next visit): as before
-        assert!(satin_span_entered(&rails(), &params(), &fabric(), from, to, SpanUnderlay::None, other, Some(l1)).is_none());
+        assert!(satin_span_entered(&rails(), &params(), &fabric(), from, to, SpanUnderlay::None, other, Some(l1), Reach::default()).is_none());
         // the exit by the turned end: turned
-        let v = satin_span_entered(&rails(), &params(), &fabric(), from, to, SpanUnderlay::None, other, Some(l2)).unwrap();
+        let v = satin_span_entered(&rails(), &params(), &fabric(), from, to, SpanUnderlay::None, other, Some(l2), Reach::default()).unwrap();
         assert!(near(v[0].0, other), "{:?}", v[0].0);
     }
 

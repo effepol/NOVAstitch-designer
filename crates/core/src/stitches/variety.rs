@@ -18,7 +18,7 @@ const MIN_LEN: f64 = 0.1;
 /// More needle points than this on one line: something is wrong, stop there.
 const MAX_POINTS: usize = 100_000;
 
-// ---- narrow satins (Signor Poletti, 04/12): a satin stitch up to the variety's longest
+// ---- narrow satins (the human decision-maker, 04/12): a satin stitch up to the variety's longest
 // length is no longer left whole when the column is wider than 2 mm
 
 /// Satin columns this wide or narrower are never split by a variety (mm).
@@ -275,9 +275,11 @@ mod tests {
         // NOVAstitch (module 0, contract rev 2050): the test files have «Remove hidden stitching» on, now read
         // and ignored: every fill is sewn whole, so the fingerprints were taken again
         // (before: 12550 stitches, 17125093263148416306 and 10481459970429607690)
-        assert_eq!(fingerprint("Stemma.filum"), (16849, 11429416334760522257));
-        assert_eq!(fingerprint("Stemma.nsd"), (16849, 3669271835438036783));
-        assert_eq!(fingerprint("completo.nsd"), (16849, 3669271835438036783));
+        // and again for board B96: the tatami's rows are counted, none repeats or skips a step of the stagger
+        // (before: 16849 stitches, 11429416334760522257 and 3669271835438036783)
+        assert_eq!(fingerprint("Stemma.filum"), (16852, 6072665854464664526));
+        assert_eq!(fingerprint("Stemma.nsd"), (16852, 11124410600752202704));
+        assert_eq!(fingerprint("completo.nsd"), (16852, 11124410600752202704));
     }
 
     // ---- tatami (n.2–n.6) ----
@@ -610,7 +612,7 @@ mod tests {
         }
     }
 
-    // ---- the library's tatami varieties (Signor Poletti, 01/12): one length, a shift per row
+    // ---- the library's tatami varieties (the human decision-maker, 01/12): one length, a shift per row
 
     /// The top rows of a 30×30 mm tatami at angle 0: (row number, inner needle points).
     fn numbered_rows(p: &FillParams) -> Vec<(i64, Vec<f64>)> {

@@ -3,10 +3,14 @@
 // editable (content, font, size, spacing, arc, style) after it is placed.
 // The layout itself (Ink/Stitch's rules) is in textLayout.ts.
 
+import { sameColours } from "../nova/font-creator/sameColours"; // NOVAstitch
 import { loadFont, type LoadedFont } from "./fonts";
-import { clampToFont, layoutText } from "./textLayout";
+import { clampToFont, layoutText, type LetterPlace } from "./textLayout";
 // NOVAstitch: the modules' lettering passes (module k: the lettering «a rami»)
-import { runTextPasses } from "../nova/core/textPasses";
+import { lettersAsBefore, lettersNotJoined, runTextPasses } from "../nova/core/textPasses";
+import { layoutSpec, withOwnTrim } from "../nova/core/trimOver"; // NOVAstitch
+import { asSaved } from "../nova/optimizer/comeSalvato"; // NOVAstitch
+import { letteringNoOptimize } from "../nova/core/noOptimize"; // NOVAstitch (module m, B100)
 export { clampToFont, fontSizeRange, sizeForFont } from "./textLayout";
 import type { DesignObject, FillParams, Vec2 } from "../types";
 
@@ -90,6 +94,8 @@ export interface TextSpec {
 /** NOVAstitch: a point on a letter — a piece of it (its number) and how far along it, 0–1 (.nsd LetterPoint). */
 export interface LetterPoint {
   piece: number;
+  // NOVAstitch (module q, data, Architect): with a font file, the piece's id in the font; it wins over `piece` when the font has it
+  object?: string;
   t: number;
 }
 
@@ -106,6 +112,13 @@ export interface TextNova {
   manual?: Record<string, ManualEnds>;
   /** The letters were split into their own objects (once true, it stays true). */
   split?: boolean;
+  /** The same distance between every two letters of a word, thread to thread, mm; unset: the font's (core/letterGap.ts). */
+  letterGap?: number;
+  /** Within the lettering a way over nothing longer than this (mm) is trimmed, a shorter one is not; unset: the design's
+   *  machine.sewThrough. Read by the engine (core/trimOver.ts). */
+  trimOver?: number;
+  /** `trimOver` does not hold now: the lettering is as «Optimise design» made it, with the design's rules. */
+  trimOverRests?: boolean;
 }
 
 export const DEFAULT_TEXT: Omit<TextSpec, "group" | "anchor" | "thread" | "borderThread" | "font"> = {
@@ -133,9 +146,25 @@ export async function generateText(spec: TextSpec, before?: readonly DesignObjec
   return layoutLettering(spec, await loadFont(spec.font), before);
 }
 
-/** NOVAstitch: a lettering laid out with a font already loaded, through the modules' passes. */
+/** NOVAstitch: a lettering laid out with a font already loaded, through the modules' passes. Its letters are the same
+ *  whatever its own length for a trim, written on them afterwards (core/trimOver.ts). */
 export async function layoutLettering(spec: TextSpec, font: LoadedFont, before?: readonly DesignObject[]): Promise<DesignObject[]> {
-  return runTextPasses(spec, await layoutText(spec, font), before ? { before } : {});
+  const plain = layoutSpec(spec);
+  if (lettersAsBefore.has(spec)) lettersAsBefore.add(plain);
+  if (lettersNotJoined.has(spec)) lettersNotJoined.add(plain); // NOVAstitch (module q, data, Architect, B124)
+  const letters = await layoutLetters(plain, font, before);
+  // NOVAstitch (module q, data, Architect, rev 2782, 2795)
+  const coloured = withOwnTrim(font.kind === "embroidery" && font.sameColours ? sameColours(letters) : letters, spec);
+  // NOVAstitch (module m, B100): «Non ottimizzare» as the font says, or as the person chose (after q's)
+  // NOVAstitch (module q, data, Architect, rev 2808): last, with the decimals its file keeps, that it is sewn the same when
+  // it is opened again
+  return asSaved(letteringNoOptimize(coloured, font, before));
+}
+
+async function layoutLetters(spec: TextSpec, font: LoadedFont, before?: readonly DesignObject[]): Promise<DesignObject[]> {
+  const letters = new Map<number, LetterPlace>();
+  const objects = await layoutText(spec, font, letters);
+  return runTextPasses(spec, objects, { ...(before ? { before } : {}), ...(letters.size ? { letters } : {}) });
 }
 
 export const groupOf = (o: DesignObject) => o.text?.group;

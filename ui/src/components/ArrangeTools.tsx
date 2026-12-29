@@ -5,7 +5,7 @@
 import { t, tn } from "../nova/i18n/filum";
 import { AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignHorizontalDistributeCenter, AlignStartHorizontal, AlignStartVertical, AlignVerticalDistributeCenter, Crosshair, FlipHorizontal2, FlipVertical2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { align, distribute, mirrorSelection, outlineObject, repeatSelection, repeatTransforms, withOutline, type OutlineKind, type OutlineOptions, type RepeatMode } from "../lib/arrange";
+import { align, distribute, mirrorSelection, outlineObject, repeatCenter, repeatSelection, repeatTransforms, withOutline, type OutlineKind, type OutlineOptions, type RepeatMode } from "../lib/arrange";
 import { centerInHoop } from "../lib/actions";
 import { applyMat, objectBounds, unionBoxes } from "../lib/geometry";
 import { useStore } from "../store";
@@ -98,8 +98,8 @@ export function RepeatDialog({ onClose }: { onClose: () => void }) {
   const [around, setAround] = useState<"hoop" | "radius">("radius");
   const [radius, setRadius] = useState(25);
   const box = selectionBox();
-  const center: Vec2 =
-    around === "hoop" || !box ? [doc.hoop.width / 2, doc.hoop.height / 2] : [box.x + box.w / 2, box.y + box.h / 2 + (mode.startsWith("mirror") ? box.h / 2 + radius / 5 : radius)];
+  // NOVAstitch (module m, B68): the centre in lib/arrange (a mirror ↔ beside the selection, not on it)
+  const center: Vec2 = repeatCenter({ mode, around, box, hoop: doc.hoop, radius });
   const rotational = mode === "wreath" || mode === "kaleidoscope";
   const total = repeatTransforms({ mode, copies, center }).length + 1;
   return (

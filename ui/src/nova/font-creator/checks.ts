@@ -24,6 +24,7 @@ import { CHARS, GROUPS } from "./charset";
 import { guideText, guideValue } from "./guides";
 import { glyphOf, type FontProject } from "./model";
 import { r3 } from "./glyphs";
+import { handEnds } from "./recipe/hand";
 
 export const SATIN_MIN = 1.0;
 export const SATIN_MAX = 7.0;
@@ -35,7 +36,7 @@ const EPS = 0.005;
 export interface FontIssue {
   /** "<kind>:<char>[:<object id>]" */
   id: string;
-  kind: "small" | "narrow" | "wide" | "underlay" | "foam" | "lockTip" | "duplicate" | "empty";
+  kind: "small" | "narrow" | "wide" | "underlay" | "foam" | "lockTip" | "duplicate" | "empty" | "handStart" | "handEnd";
   ch: string | null;
   objId: string | null;
   /** Where it is, in the glyph's coordinates (mm, baseline at 0). */
@@ -287,13 +288,22 @@ export function glyphIssues(f: FontProject, ch: string, objects = glyphOf(f, ch)
   return out;
 }
 
+// NOVAstitch (module q, data, Architect, B55, B93)
+/** A start or an end set by hand on a run between two pieces: the letter's recipe can't keep it. */
+export function handIssues(f: FontProject, ch: string): FontIssue[] {
+  return handEnds(glyphOf(f, ch)).lost.map(({ side, object, at }) => {
+    const kind = side === "start" ? "handStart" : "handEnd";
+    return { id: `${kind}:${ch}:${object}`, kind, ch, objId: object, at, text: t(`k.check.${kind}`, { ch }) };
+  });
+}
+
 /** «Controlla il font»: every warning of the font, the font's own first. */
 export function fontIssues(f: FontProject): FontIssue[] {
   const out: FontIssue[] = [];
   const cap = f.guides.capHeight;
   if (cap < SMALL_FONT) out.push({ id: "small", kind: "small", ch: null, objId: null, at: null, text: t("k.check.small", { h: guideText(cap) }) });
   const chars = [...CHARS.filter((c) => glyphOf(f, c).objects.length), ...Object.keys(f.glyphs).filter((c) => !CHARS.includes(c) && glyphOf(f, c).objects.length).sort()];
-  for (const ch of chars) out.push(...glyphIssues(f, ch));
+  for (const ch of chars) out.push(...glyphIssues(f, ch), ...handIssues(f, ch));
 
   // underlay: the most used one (the first glyph's on a tie) is the font's
   const usual = new Map<string, number>();

@@ -22,12 +22,16 @@
 import type { DesignObject, StitchDocument } from "../../types";
 import { useStore } from "../../store";
 import type { TextSpec } from "../../lib/text";
+import type { LetterPlace } from "../../lib/textLayout";
 
 export interface TextPassContext {
   /** The lettering's objects before this edit, when an edit regenerates a lettering of the design. */
   before?: readonly DesignObject[];
   /** NOVAstitch: the design, read only (a frozen copy); only with `before`. */
   doc?: Readonly<StitchDocument>;
+  /** NOVAstitch: where each letter of an embroidery font went, by its number (text.letter): the letter in the font,
+   *  the ids its objects have there and the map to its place. Read only; absent for outline fonts. */
+  letters?: ReadonlyMap<number, LetterPlace>;
 }
 
 export interface TextPassEntry {
@@ -42,6 +46,13 @@ export interface TextPassEntry {
     ctx: TextPassContext,
   ): DesignObject[] | Promise<DesignObject[]>;
 }
+
+/** NOVAstitch (module 0, B152): specs to be laid out with the letters sewn as before the author's way was looked for
+ *  (font-creator/authorLetters.ts), nothing measured: for who does not use the result, or compares with a design saved so. */
+export const lettersAsBefore = new WeakSet<object>();
+// NOVAstitch (module q, data, Architect, B124): the same, sewn as before the letters met at any point of their columns
+// (font-creator/recipe/joined.ts).
+export const lettersNotJoined = new WeakSet<object>();
 
 const entries = new Map<string, TextPassEntry & { seq: number }>();
 let seq = 0;

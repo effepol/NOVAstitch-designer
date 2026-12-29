@@ -1,4 +1,4 @@
-// The bottom bar's thread colours (module 0; Signor Poletti, 02/12, test i3.6):
+// The bottom bar's thread colours (module 0; the human decision-maker, 02/12, test i3.6):
 // a click with objects selected recolours them (one undo) and makes that colour
 // active; without a selection it makes the colour active for the next object.
 // The click no longer selects the objects of the colour. Objects of one colour

@@ -229,10 +229,11 @@ pub fn point_at(pts: &[Point], cum: &[f64], d: f64) -> Point {
 /// Sub-polyline between arc lengths `d0` and `d1` (d0 <= d1).
 pub fn substring(pts: &[Point], cum: &[f64], d0: f64, d1: f64) -> Vec<Point> {
     let mut out = vec![point_at(pts, cum, d0)];
-    for (i, p) in pts.iter().enumerate() {
-        if cum[i] > d0 && cum[i] < d1 {
-            out.push(*p);
-        }
+    // NOVAstitch (module 0, for r): the points strictly between the two, by binary search (`cum` never
+    // goes down): the same as looking at every point, which a rail cut in many sections paid each time
+    let (a, b) = (cum.partition_point(|&c| c <= d0), cum.partition_point(|&c| c < d1));
+    if a < b {
+        out.extend_from_slice(&pts[a..b]);
     }
     out.push(point_at(pts, cum, d1));
     out
@@ -1046,6 +1047,30 @@ pub fn trace_contours(grid: &[bool], w: usize, h: usize) -> Vec<Ring> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn substring_takes_the_same_points_as_the_plain_scan() {
+        let plain = |pts: &[Point], cum: &[f64], d0: f64, d1: f64| {
+            let mut out = vec![point_at(pts, cum, d0)];
+            out.extend((0..pts.len()).filter(|&i| cum[i] > d0 && cum[i] < d1).map(|i| pts[i]));
+            out.push(point_at(pts, cum, d1));
+            out
+        };
+        // a wavy line with points twice over (the same arc length), a lone point, two points on one place
+        let wavy: Vec<Point> = (0..200).flat_map(|k| { let p = pt(k as f64 * 0.3, (k as f64 * 0.4).sin()); vec![p; if k % 7 == 0 { 3 } else { 1 }] }).collect();
+        for pts in [wavy, vec![pt(1.0, 1.0)], vec![pt(2.0, 2.0), pt(2.0, 2.0)]] {
+            let cum = cumulative_lengths(&pts);
+            let total = *cum.last().unwrap();
+            // on the points exactly, between them, the wrong way round, before the start and past the end
+            let mut at = vec![-1.0, 0.0, total / 3.0, total * 0.77, total, total + 1.0];
+            at.extend(cum.iter().step_by(9));
+            for &d0 in &at {
+                for &d1 in &at {
+                    assert_eq!(substring(&pts, &cum, d0, d1), plain(&pts, &cum, d0, d1), "{d0} to {d1}");
+                }
+            }
+        }
+    }
 
     #[test]
     fn boundary_grid_measures_exactly_as_the_plain_scan() {

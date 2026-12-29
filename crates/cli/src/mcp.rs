@@ -1,4 +1,4 @@
-//! `novastitch mcp`: the MCP server an assistant app starts (NOVAstitch module p, Signor Poletti 05/12).
+//! `novastitch mcp`: the MCP server an assistant app starts (NOVAstitch module p, the human decision-maker 05/12).
 //!
 //! The app (Claude for desktop, Claude Code, opencode, Gemini CLI…) starts `novastitch mcp` and talks
 //! to it on stdin and stdout: one JSON-RPC message per line (the MCP stdio transport). This server

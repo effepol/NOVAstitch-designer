@@ -1,4 +1,4 @@
-// Module 0 for module p (Signor Poletti, 05/12), PR 0-D: the hooks of the assistant bridge in Filum's files.
+// Module 0 for module p (the human decision-maker, 05/12), PR 0-D: the hooks of the assistant bridge in Filum's files.
 // The bridge's own files (crates/nova-ponte, src-tauri/src/nova_ponte.rs, crates/cli/src/mcp.rs) start
 // almost empty, with the signatures module p gave, and module p writes them; the hooks stay module 0's.
 // novastitch.exe goes into the Windows installer only; the desktop part is compiled by the checks.
@@ -50,7 +50,7 @@ const tw = read(".github/workflows/test.yml");
 const ct = tw.indexOf("      - name: Desktop part compiles (src-tauri)");
 const cstep = ct < 0 ? "" : tw.slice(ct, tw.indexOf("\n\n", ct));
 check(ct > 0 && /cargo check --locked -p novastitch-designer/.test(cstep) && /libwebkit2gtk-4\.1-dev/.test(cstep), "4 test.yml: cargo check of the desktop part, with WebKit");
-check(/if: steps\.scope\.outputs\.wiki_only != 'true'/.test(cstep), "skipped only for a wiki-only change");
+check(/\n  desktop:\n    needs: scope\n    if: needs\.scope\.outputs\.wiki_only != 'true'\n/.test(tw.slice(0, ct)), "skipped only for a wiki-only change");
 check(/^on:\n  pull_request:\n/m.test(tw), "the checks run on every pull request, whatever its base");
 
 done("ponteAgganci");

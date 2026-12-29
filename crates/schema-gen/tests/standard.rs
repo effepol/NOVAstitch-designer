@@ -9,12 +9,19 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// effepol/nsd-format e5e0c30, on main: one commit for both schemas (contract rev 2362). It adds the thread charts, preset
-/// type threadChart (SPEC §15, contract rev 2394, PR #35), to nsd.schema.json only. No longer the twin branch without
+/// effepol/nsd-format 532c0e3, on main: a font's and an object's noOptimize (contract rev 2756, 2757, PR #48), after a satin
+/// column sewn in stretches, span.fromPairs, toPairs, fromAt, toAt (SPEC §8, §16, contract rev 2646, PR #47). Before them
+/// (b837102): one commit for both schemas (contract rev 2362). What a font's recipe changed
+/// on a piece of a letter, objects[].nova.letterPiece (SPEC §8, contract rev 2524, PR #44), in nsd.schema.json only.
+/// Before it (73f0c78) the font files (SPEC §16, contract rev 2522, PR #42), in nsd.schema.json only too. Before it (e71928c) a hoop's cornerRadius in the
+/// core, and the default of every optional field (board B103, B105, PR #41). Before that (c63a36e) descriptions only, with
+/// the English names of the program (board B84, B86, PR #40). Before that (26681e6) it added the family of a variety
+/// preset (SPEC §15, contract rev 2451, PR #36), to nsd.schema.json only, as before it the thread charts, preset type
+/// threadChart (rev 2394, PR #35). No longer the twin branch without
 /// the presets (designer/salti-senza-preset, ae8c131): nsd.schema.json now has the licence and the presets of a file
 /// (SPEC §14–15, rev 2346–2349, PR #30) and the ruler guides nova.guides (SPEC §8, rev 2359, PR #31); core.schema.json
 /// is the same as before.
-pub const NSD_FORMAT_COMMIT: &str = "e5e0c30c168fa3bcefb1ccdc30f67ce8f9363a45";
+pub const NSD_FORMAT_COMMIT: &str = "532c0e3143bdee414783111a6fb5e05ad1b51589";
 const NSD_FORMAT_URL: &str = "https://github.com/effepol/nsd-format.git";
 
 fn root() -> PathBuf {

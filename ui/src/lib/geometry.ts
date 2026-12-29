@@ -188,9 +188,25 @@ export function flatten(sp: SubPath, steps = 12): Vec2[] {
 function polylinesMeet(a: Vec2[], b: Vec2[]): boolean {
   const cross = (o: Vec2, p: Vec2, q: Vec2) => (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0]);
   const eps = 1e-9;
-  for (let i = 1; i < a.length; i++)
+  // NOVAstitch (module 0, B152): segments whose boxes stand apart neither cross nor touch: left out before the sums (a
+  // letter of 40 pieces took a minute); the margin is wide of the tolerance below, so the answer is the same
+  const FAR = 1e-6;
+  const apart = (p: Vec2, q: Vec2, lo: Vec2, hi: Vec2) => (p[0] < lo[0] && q[0] < lo[0]) || (p[0] > hi[0] && q[0] > hi[0]) || (p[1] < lo[1] && q[1] < lo[1]) || (p[1] > hi[1] && q[1] > hi[1]);
+  const lo: Vec2 = [Infinity, Infinity], hi: Vec2 = [-Infinity, -Infinity];
+  for (const [x, y] of b) {
+    lo[0] = Math.min(lo[0], x - FAR);
+    lo[1] = Math.min(lo[1], y - FAR);
+    hi[0] = Math.max(hi[0], x + FAR);
+    hi[1] = Math.max(hi[1], y + FAR);
+  }
+  for (let i = 1; i < a.length; i++) {
+    const [p1, p2] = [a[i - 1], a[i]];
+    if (apart(p1, p2, lo, hi)) continue;
+    const from: Vec2 = [Math.min(p1[0], p2[0]) - FAR, Math.min(p1[1], p2[1]) - FAR];
+    const to: Vec2 = [Math.max(p1[0], p2[0]) + FAR, Math.max(p1[1], p2[1]) + FAR];
     for (let j = 1; j < b.length; j++) {
-      const [p1, p2, q1, q2] = [a[i - 1], a[i], b[j - 1], b[j]];
+      const [q1, q2] = [b[j - 1], b[j]];
+      if (apart(q1, q2, from, to)) continue;
       const d1 = cross(q1, q2, p1);
       const d2 = cross(q1, q2, p2);
       const d3 = cross(p1, p2, q1);
@@ -200,7 +216,32 @@ function polylinesMeet(a: Vec2[], b: Vec2[]): boolean {
       const on = (o: Vec2, p: Vec2, q: Vec2, d: number) => Math.abs(d) <= eps * Math.max(1, Math.hypot(p[0] - o[0], p[1] - o[1])) && Math.min(o[0], p[0]) - eps <= q[0] && q[0] <= Math.max(o[0], p[0]) + eps && Math.min(o[1], p[1]) - eps <= q[1] && q[1] <= Math.max(o[1], p[1]) + eps;
       if (on(q1, q2, p1, d1) || on(q1, q2, p2, d2) || on(p1, p2, q1, d3) || on(p1, p2, q2, d4)) return true;
     }
+  }
   return false;
+}
+
+/**
+ * NOVAstitch (module 0, B136), as the engine's rails_beside_a_short_rung (stitches/satin.rs): of three paths, two
+ * meet each other and the third meets none: rails do not meet, so the third is a rail, and the rung is the one of
+ * the two that ends nearest to it. Any other case: null.
+ */
+export function railsBesideAShortRung(flat: Vec2[][], counts: number[]): [number, number] | null {
+  const lone = counts.indexOf(0);
+  if (flat.length !== 3 || lone < 0 || counts[0] + counts[1] + counts[2] !== 2) return null;
+  const toLone = (p: Vec2) =>
+    Math.min(
+      ...flat[lone].slice(1).map((b, k) => {
+        const a = flat[lone][k];
+        const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+        const l2 = dx * dx + dy * dy;
+        const t = l2 < 1e-18 ? 0 : Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2));
+        return dist(p, [a[0] + t * dx, a[1] + t * dy]);
+      }),
+    );
+  const gap = (i: number) => Math.min(toLone(flat[i][0]), toLone(flat[i][flat[i].length - 1]));
+  const [a, b] = [0, 1, 2].filter((i) => i !== lone);
+  const rail = gap(a) < gap(b) ? b : a;
+  return [Math.min(lone, rail), Math.max(lone, rail)];
 }
 
 /**
@@ -219,12 +260,42 @@ export function satinRailIndices(paths: SubPath[]): [number, number] | null {
   const len = flat.map((f) => f.slice(1).reduce((l, p, k) => l + dist(p, f[k]), 0));
   const n = flat.length;
   const counts = flat.map((f, i) => flat.filter((g, j) => j !== i && polylinesMeet(f, g)).length);
+  // NOVAstitch (module 0, B136): a rung may stop a rounding short of a rail
+  const beside = railsBesideAShortRung(flat, counts);
+  if (beside) return [idx[beside[0]], idx[beside[1]]];
   const minLen = (0.1 * 25.4) / 96;
   const possible = counts.map((_, i) => i).filter((i) => len[i] > minLen && (n === 3 ? counts[i] === 1 : counts[i] > 2));
   if (possible.length === 2) return [idx[possible[0]], idx[possible[1]]];
   const byLen = flat.map((_, i) => i).sort((a, b) => len[b] - len[a]);
   const [a, b] = [idx[byLen[0]], idx[byLen[1]]];
   return [Math.min(a, b), Math.max(a, b)];
+}
+
+/**
+ * NOVAstitch (module r): whether a satin's second rail runs against the first, as the engine decides it (satin.rs,
+ * rails_should_reverse): the one rule for whoever reads the two rails. Ten places along them, not their ends alone: a
+ * column that comes back near where it began (the bowl of a «P») has ends as near crossed as not, and read by them its
+ * middle goes across its own hole. `how`: the satin's own `reverseRails`, when it sets the direction itself.
+ */
+export function railsAgainst(a: readonly Vec2[], b: readonly Vec2[], how: string = "automatic"): boolean {
+  if (how !== "automatic") return how === "first" || how === "second";
+  const cum = (l: readonly Vec2[]) => l.reduce<number[]>((c, p, i) => (c.push(i ? c[i - 1] + dist(p, l[i - 1]) : 0), c), []);
+  const [ca, cb] = [cum(a), cum(b)];
+  const at = (l: readonly Vec2[], c: number[], t: number): Vec2 => {
+    const s = t * c[c.length - 1];
+    let i = 1;
+    while (i < l.length - 1 && c[i] < s) i++;
+    const u = c[i] > c[i - 1] ? (s - c[i - 1]) / (c[i] - c[i - 1]) : 0;
+    return [l[i - 1][0] + (l[i][0] - l[i - 1][0]) * u, l[i - 1][1] + (l[i][1] - l[i - 1][1]) * u];
+  };
+  if (a.length < 2 || b.length < 2) return false;
+  let same = 0, back = 0;
+  for (let k = 0; k < 10; k++) {
+    const p = at(a, ca, k / 10);
+    same += dist(p, at(b, cb, k / 10));
+    back += dist(p, at(b, cb, 1 - k / 10));
+  }
+  return same > back;
 }
 
 export interface Box {
@@ -369,6 +440,8 @@ export function transformObject(o: DesignObject, m: Mat, rotationDeg = 0): Desig
       size: +(t.size * scale).toFixed(3),
       letterSpacing: t.letterSpacing * spaced,
       ...(t.wordSpacing ? { wordSpacing: t.wordSpacing * spaced } : {}),
+      // NOVAstitch: the distance between the letters is in mm on the design
+      ...(t.nova?.letterGap !== undefined && Math.abs(scale - 1) > 1e-6 ? { nova: { ...t.nova, letterGap: +(t.nova.letterGap * scale).toFixed(3) } } : {}),
       borderWidth: +(t.borderWidth * scale).toFixed(3),
       rotation: +(t.rotation + rotationDeg).toFixed(3),
       // text on a path: the path moves with the letters
@@ -378,6 +451,15 @@ export function transformObject(o: DesignObject, m: Mat, rotationDeg = 0): Desig
   // the start / end points move with the shape (and a regenerated lettering keeps them in place)
   if (o.start) out.start = applyMat(m, o.start);
   if (o.end) out.end = applyMat(m, o.end);
+  return placesMapped(out, o, (p) => applyMat(m, p));
+}
+
+/** NOVAstitch (module q, data, Architect, B112): `out`, made from `o` by moving its points with `f`, with the places of the
+ *  path optimizer moved too: the stretch of the column a visit sews (span) and the one of the line a passage runs under
+ *  (along). Left behind, a design moved after «Ottimizza» lost the stitches of its divided columns. */
+export function placesMapped(out: DesignObject, o: DesignObject, f: (p: Vec2) => Vec2): DesignObject {
+  if (o.span) out.span = { ...o.span, from: f(o.span.from), to: f(o.span.to) };
+  if (o.along) out.along = { ...o.along, from: f(o.along.from), to: f(o.along.to) };
   return out;
 }
 
@@ -534,9 +616,7 @@ export function satinOutline(o: DesignObject): Path2D | null {
   const rails = ri ? [o.paths[ri[0]], o.paths[ri[1]]] : [];
   const [r0, r1] = rails.map((r) => flatten(r, 24));
   if (!r0 || !r1) return null;
-  const same = dist(r0[0], r1[0]) + dist(r0[r0.length - 1], r1[r1.length - 1]);
-  const rev = dist(r0[0], r1[r1.length - 1]) + dist(r0[r0.length - 1], r1[0]);
-  const b = same <= rev ? r1.slice().reverse() : r1.slice();
+  const b = railsAgainst(r0, r1, o.stitch.reverseRails) ? r1.slice() : r1.slice().reverse();
   const closedRails = rails[0].closed && rails[1].closed;
   if (closedRails) {
     // ring between two closed rails: draw both with even-odd

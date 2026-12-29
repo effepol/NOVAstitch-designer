@@ -96,9 +96,13 @@ s().set({ toasts: [] } as never);
 
 // --- an end dragged ------------------------------------------------------------------------
 const kept = directions()[0].line;
-drag("m.split", [5, 0], [5.5, 1.8]);
+// NOVAstitch (module m, B51): in «Dividi e dirigi» a direction's end is taken with the direction button (the right one)
+// NOVAstitch (module m, B57): an end moves only when its line is chosen first: a click on it, with the direction button
+drag("m.split", [5, 5], [5, 5], { button: 2 });
+drag("m.split", [5, 0], [5.5, 1.8], { button: 2 });
 check(near(directions()[0].line[0], [5.5, 0]) && toasts().length === 0, `d.5 an end dragged to 1.8 mm: onto the outline (${JSON.stringify(directions()[0].line)})`);
-drag("m.split", [5.5, 0], [6, 4]);
+drag("m.split", [5.25, 5], [5.25, 5], { button: 2 });
+drag("m.split", [5.5, 0], [6, 4], { button: 2 });
 check(near(directions()[0].line[0], [5.5, 0]) && near(directions()[0].line[1], kept[1]) && toasts().includes(BACK), "d.6 dragged to 4 mm from every edge: the end goes back, the notice");
 s().set({ toasts: [] } as never);
 // a cut's end is not a direction's: it snaps as before, wherever it is let go
@@ -130,6 +134,8 @@ drag("m.directions", [20, 24], [21, 32]);
 check(guidesOf(sat()).length === 1 && toasts().includes(FAR), "d.12 a guide's end 4 mm beyond the edge: no guide, the notice");
 s().set({ toasts: [] } as never);
 const g0 = guidesOf(sat())[0];
+// NOVAstitch (module m, B58): an end moves only when its line is chosen first: a click on it
+drag("m.directions", [11, 30], [11, 30]); // the guide's middle
 drag("m.directions", [12, 32], [13, 33.9]);
 check(near(guidesOf(sat())[0][1], [13, 32]) && toasts().length === 0, "d.13 a guide's end dragged to 1.9 mm: onto the edge");
 drag("m.directions", [13, 32], [14, 36]);

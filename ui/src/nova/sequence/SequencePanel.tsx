@@ -4,13 +4,14 @@
 // count from the plan. Every change goes through a command (one undo step);
 // dragging a row reorders on the drop, with b.reorder.
 
+import { useDrafts } from "../core/writing";
 import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent } from "react";
 import { ChevronDown, ChevronRight, ChevronUp, Eye, EyeOff, GripVertical, ImagePlus, Lock, MapPin, MapPinOff, Split, Trash2, TriangleAlert, Type, Unlock } from "lucide-react";
 import { addReference, moveReference, removeReference, updateReference } from "../../lib/references";
 import { openFile } from "../../lib/platform";
 import { setGroupsFolded, Thumb } from "../../components/Dock";
 import type { GroupLayerRow } from "../../lib/layerRows";
-import { Jump, LockStitch, MachineStop, StitchRunning, Trim } from "../../icons/stitch";
+import { Jump, LockStitch, MachineStop, NoOptimize, StitchRunning, Trim } from "../../icons/stitch";
 import { Menu } from "../../components/MenuBar";
 import type { MenuItem } from "../../components/menuModel";
 import { planOf, useStore } from "../../store";
@@ -21,6 +22,7 @@ import { t, useLanguage } from "../core/i18n";
 import { LINK_CHOICES, linkChoice, withTie, tiesOf, type LinkChoice } from "./commands";
 import { focusRow } from "./events";
 import { stillOf } from "./branch";
+import { setEnds } from "./groupEnds"; // module m, B123.2
 import { canSplit, splitLettering } from "./letters";
 import { clickSelection, dropOnto, indexOf, panelRows, rowOf, rowStitches, stitchesPerObject, uncoveredJoins, type SequenceRow } from "./rows";
 import { LINK_COLOR, TIE_COLOR, linkKinds, type LinkKind } from "./overlay";
@@ -28,6 +30,7 @@ import "./texts";
 // NOVAstitch (module 0, PR 4 g): after Ottimizza one row for each original object
 import { joinOptimized, optimizedIds, type OptimizedRow } from "../core/optimizedRows";
 import { tellOrderLocked } from "../core/orderLocked";
+import { allKept, nextOptimize, optimizeState, OPTIMIZE_STATES, type ShownState } from "../core/noOptimize"; // module m, B96
 import { CommandError } from "../core/commands";
 import { objectName } from "../../lib/objectName"; // NOVAstitch (module m, B11): an object with no name shows its type and number (lib/objectName.ts)
 
@@ -64,7 +67,7 @@ export function SequencePanel() {
 }
 
 const KIND_ICON = { trim: Trim, jump: Jump, join: StitchRunning };
-/** A lock stitch icon: green on, red off (Signor Poletti, 25/11). */
+/** A lock stitch icon: green on, red off (the human decision-maker, 25/11). */
 const tieStyle = (lit: boolean, flip = false): CSSProperties => ({ color: lit ? TIE_COLOR.on : TIE_COLOR.off, ...(flip ? { transform: "scaleX(-1)" } : {}) });
 /**
  * The connection after a row, as its line on the canvas: red trim, blue jump, green
@@ -113,6 +116,8 @@ export function SequenceView({
   /** The interface language (the rows are drawn again when it changes). */
   lang?: unknown;
 }) {
+  // NOVAstitch (module q, data, Architect, B69): a lettering being edited: its stitches are being counted
+  const writing = useDrafts();
   const rows = useMemo(() => joinOptimized(doc, panelRows(doc, new Set(folded ?? [])), rowOf), [doc, folded]);
   const idsOf = (key: string) => {
     const r = rows.find((x) => x.key === key);
@@ -133,6 +138,7 @@ export function SequenceView({
     linkMenu: (r, x, y) => hRef.current!.linkMenu(r, x, y),
     rowMenu: (r, x, y) => hRef.current!.rowMenu(r, x, y),
     locked: (r) => hRef.current!.locked(r),
+    optMenu: (ids, now, kept, x, y) => hRef.current!.optMenu(ids, now, kept, x, y),
   }));
 
   const refs = doc.references ?? [];
@@ -186,6 +192,7 @@ export function SequenceView({
       if (items.length) setMenu({ x, y, items });
       return items.length > 0;
     },
+    optMenu: (ids: string[], now: ShownState, kept: boolean, x: number, y: number) => setMenu({ x, y, items: optimizeMenu(ids, now, kept) }),
   };
   hRef.current = handlers;
 
@@ -199,6 +206,7 @@ export function SequenceView({
             colors={e.g.threads.map((id) => colors.get(id) ?? "transparent")}
             sel={e.g.ids.every((id) => selected.has(id))}
             drop={drag?.over === e.key ? drag.at : null}
+            {...groupOpt(doc, index, e.g.ids)}
             h={handlers}
           />
         ) : (
@@ -209,7 +217,7 @@ export function SequenceView({
             depth={e.depth}
             color={colors.get(e.row.first.thread) ?? "transparent"}
             sel={e.row.ids.every((id) => selected.has(id))}
-            stitches={rowStitches(e.row, counts)}
+            stitches={writing.some((d) => d.group === e.row.first.text?.group) ? undefined : rowStitches(e.row, counts)}
             assisted={assisted}
             drop={drag?.over === e.key ? drag.at : null}
             dragging={drag?.key === e.key}
@@ -237,6 +245,15 @@ interface Handlers {
   linkMenu: (r: SequenceRow, x: number, y: number) => void;
   /** The row's own menu (right click); false: it has none. */
   rowMenu: (r: SequenceRow, x: number, y: number) => boolean;
+  /** NOVAstitch (module m, B96): the lock's menu (right click on it): Libero, Bloccato, Non ottimizzare. */
+  optMenu: (ids: string[], now: ShownState, kept: boolean, x: number, y: number) => void;
+}
+
+/** NOVAstitch (module m, B96): the lock's three states to choose from, the one now checked. */
+export function optimizeMenu(ids: string[], now: ShownState, kept = now === "fixed"): MenuItem[] {
+  // a stitch type Ottimizza leaves as it is (B103): no Libero, it would promise what does not happen
+  const shown = now === "fixed" ? "noOptimize" : now;
+  return OPTIMIZE_STATES.filter((state) => !kept || state !== "free").map((state) => ({ label: t(`b.opt.${state}.name`), checked: state === shown, nova: "b", run: () => runCommand("b.setOptimize", { ids, state }) }));
 }
 
 const stop = (e: { stopPropagation(): void }) => e.stopPropagation();
@@ -254,11 +271,17 @@ export function rowClick(ids: string[], e?: ClickKeys): void {
   s.select(clickSelection(s.selection, ids, !!e && (e.ctrlKey || e.metaKey || e.shiftKey)));
 }
 
-/** A row's eye and lock: all its objects hidden, all locked. */
-function eyeLockOf(doc: StitchDocument, index: ReadonlyMap<string, number>, r: SequenceRow): { hidden: boolean; locked: boolean } {
+/** A group's lock (module m, B96, B103): its state, and whether all its parts are of a stitch type Ottimizza leaves. */
+function groupOpt(doc: StitchDocument, index: ReadonlyMap<string, number>, ids: string[]): { opt: ShownState; kept: boolean } {
+  const of = ids.map((id) => doc.objects[index.get(id) ?? -1]).filter((o): o is DesignObject => !!o);
+  return { opt: optimizeState(of), kept: allKept(of) };
+}
+
+/** A row's eye and lock: all its objects hidden, all locked; the lock's state (module m, B96). */
+function eyeLockOf(doc: StitchDocument, index: ReadonlyMap<string, number>, r: SequenceRow): { hidden: boolean; locked: boolean; opt: ShownState; kept: boolean } {
   const objs = r.ids.map((id) => doc.objects[index.get(id) ?? -1]).filter((o): o is DesignObject => !!o);
   const of = objs.length ? objs : [r.first];
-  return { hidden: r.ids.length > 0 && of.every((o) => !o.visible), locked: of.every((o) => o.locked) };
+  return { hidden: r.ids.length > 0 && of.every((o) => !o.visible), locked: of.every((o) => o.locked), opt: optimizeState(of), kept: allKept(of) };
 }
 
 /** Two rows show the same (their objects are the same, unchanged, and so are their fields). */
@@ -303,6 +326,8 @@ function RowView({
   kind,
   hidden,
   locked,
+  opt,
+  kept,
   h,
 }: {
   r: SequenceRow;
@@ -320,6 +345,8 @@ function RowView({
   kind: LinkKind | undefined;
   hidden: boolean;
   locked: boolean;
+  opt: ShownState;
+  kept: boolean;
   lang?: unknown;
   h: Handlers;
 }) {
@@ -373,7 +400,7 @@ function RowView({
       <span title={t("b.drag")} data-nova-anchor="b.grip">
         <GripVertical size={12} className="grip" />
       </span>
-      <EyeLock ids={r.ids} hidden={hidden} locked={locked} name={name} />
+      <EyeLock ids={r.ids} hidden={hidden} opt={opt} kept={kept} name={name} h={h} />
       <span className="idx">{n}</span>
       <span data-nova-anchor="b.thumb" aria-hidden="true">
         <Thumb o={r.split?.source ?? r.first} color={color} />
@@ -484,7 +511,8 @@ function RowView({
 }
 
 /** The eye and the lock of a row or a group (as in Filum's Layers; alt-click on the eye: show only this). */
-function EyeLock({ ids, hidden, locked, some, name }: { ids: string[]; hidden: boolean; locked: boolean; some?: { visible: boolean; locked: boolean }; name: string }) {
+function EyeLock({ ids, hidden, opt, kept, some, name, h }: { ids: string[]; hidden: boolean; opt: ShownState; kept: boolean; some?: { visible: boolean }; name: string; h: Handlers }) {
+  const shown = opt === "mixed" ? "locked" : opt === "fixed" ? "noOptimize" : opt;
   return (
     <>
       <button
@@ -501,16 +529,18 @@ function EyeLock({ ids, hidden, locked, some, name }: { ids: string[]; hidden: b
       >
         {hidden ? <EyeOff size={14} /> : <Eye size={14} />}
       </button>
-      {/* NOVAstitch (module 0, PR 5): a locked row's lock says what the lock does */}
+      {/* NOVAstitch (module 0, PR 5; module m, B96): the lock's three states, Libero, Bloccato, Non ottimizzare; the
+          click goes to the next, the right click chooses; its tip says what the state does */}
       <button
-        className={`mini ${some?.locked ? "mixed" : ""}`}
+        className={`mini ${opt === "mixed" ? "mixed" : ""}`}
         data-nova-anchor="b.lock"
-        title={locked ? t("core.lock.title") : t("b.lock.on", { name })}
-        aria-label={t(locked ? "b.lock.off" : "b.lock.on", { name })}
-        aria-pressed={locked}
-        onClick={(e) => (stop(e), runCommand("b.setLocked", { ids, locked: !locked }))}
+        title={t(`b.opt.${opt}`)}
+        aria-label={t(`b.opt.${opt === "mixed" ? "mixed" : shown}.label`, { name })}
+        aria-pressed={opt === "locked"}
+        onClick={(e) => (stop(e), runCommand("b.setOptimize", { ids, state: nextOptimize(opt, kept) }))}
+        onContextMenu={(e) => (stop(e), e.preventDefault(), h.optMenu(ids, opt, kept, e.clientX, e.clientY))}
       >
-        {locked ? <Lock size={13} /> : <Unlock size={13} />}
+        {opt === "noOptimize" || opt === "fixed" ? <NoOptimize size={13} /> : opt === "free" ? <Unlock size={13} /> : <Lock size={13} />}
       </button>
     </>
   );
@@ -520,7 +550,8 @@ function EyeLock({ ids, hidden, locked, some, name }: { ids: string[]; hidden: b
 function automatic(r: SequenceRow, which: "start" | "end"): void {
   if (r.split) {
     const g = useStore.getState().doc.nova?.splitGroups?.find((x) => x.id === r.split!.group);
-    if (g) runCommand("m.split.setEnds", { group: g.id, start: which === "start" ? null : g.start, end: which === "end" ? null : g.end });
+    // NOVAstitch (module m, B123 point 2): as the pins, off the main thread in the app
+    if (g) setEnds({ group: g.id, start: which === "start" ? null : g.start, end: which === "end" ? null : g.end });
     return;
   }
   if (which === "start") runCommand("b.setStart", { id: r.first.id, point: null });
@@ -528,7 +559,7 @@ function automatic(r: SequenceRow, which: "start" | "end"): void {
 }
 
 /** A group's header: fold, name (double-click to rename), eye, lock; dragging it moves all of it. */
-function GroupRow({ g, colors, sel, drop, h }: { g: GroupLayerRow; colors: string[]; sel: boolean; drop: "above" | "below" | null; h: Handlers }) {
+function GroupRow({ g, colors, sel, drop, opt, kept, h }: { g: GroupLayerRow; colors: string[]; sel: boolean; drop: "above" | "below" | null; opt: ShownState; kept: boolean; h: Handlers }) {
   const [renaming, setRenaming] = useState(false);
   const select = (e?: ClickKeys) => rowClick(g.ids, e);
   return (
@@ -599,7 +630,7 @@ function GroupRow({ g, colors, sel, drop, h }: { g: GroupLayerRow; colors: strin
           </>
         )}
       </span>
-      <EyeLock ids={g.ids} hidden={g.visible === "none"} locked={g.locked === "all"} some={{ visible: g.visible === "some", locked: g.locked === "some" }} name={g.name} />
+      <EyeLock ids={g.ids} hidden={g.visible === "none"} opt={opt} kept={kept} some={{ visible: g.visible === "some" }} name={g.name} h={h} />
     </div>
   );
 }

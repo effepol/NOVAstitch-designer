@@ -1,4 +1,4 @@
-// Module r: a satin of one line in strada A (contract rev 2164–2165, Signor Poletti, case 19).
+// Module r: a satin of one line in strada A (contract rev 2164–2165, the human decision-maker, case 19).
 // - sl.1 its rails are the engine's (satin.rs satin_geometry: the line offset by half the width each side, mitred):
 //   the engine's needle points of the satin lie on them (median and 90th percentile within 0.01 mm), as drawn,
 //   turned (reverse), with its rails swapped and as a closed line;
@@ -13,18 +13,19 @@ import { FLAG } from "../../types";
 import { emptyDoc } from "../../store";
 import { defaultStitch } from "../../lib/geometry";
 import "../font-creator/fontkit";
-import { StitchEngine } from "../../wasm/pkg/filum_wasm";
-import { optimizeDesignAWith, planWith, type StradaAEngine } from "./stradaAEngine";
+import { optimizerEngine } from "./optimizerEngine";
+import { optimizeDesignAWith, planWith } from "./stradaAEngine";
 import { rails } from "./postman";
+import { PROGRAM_SEARCH } from "./params";
 
-const eng = new StitchEngine() as unknown as StradaAEngine;
+const eng = optimizerEngine();
 const K = { id: "k", name: "Nero", color: "#000000", brand: "", code: "" };
-const P = { rounds: 150, tries: 400 };
+const P = PROGRAM_SEARCH;
 const obj = (id: string, stitch: DesignObject["stitch"], closed: boolean, pts: number[][]): DesignObject =>
   ({ id, name: id, thread: "k", visible: true, locked: false, trimAfter: false, stopAfter: false, stitch,
      paths: [{ closed, nodes: pts.map((p) => ({ p })) }] }) as DesignObject;
 const satinOf = (extra: object = {}) => ({ ...defaultStitch("satin"), width: 3.4, ...extra }) as DesignObject["stitch"];
-// case 19 (the Signor Poletti's testmio.nsd, rebuilt): the fill 16.7–30.7 × 21.5–37.4, corners of 2 mm
+// case 19 (the human decision-maker's testmio.nsd, rebuilt): the fill 16.7–30.7 × 21.5–37.4, corners of 2 mm
 const FILL = obj("F", defaultStitch("fill") as DesignObject["stitch"], true, [[28.7, 21.5], [29.4654, 21.6522], [30.1142, 22.0858], [30.5478, 22.7346], [30.7, 23.5], [30.7, 35.4], [30.5478, 36.1654], [30.1142, 36.8142], [29.4654, 37.2478], [28.7, 37.4], [18.7, 37.4], [17.9346, 37.2478], [17.2858, 36.8142], [16.8522, 36.1654], [16.7, 35.4], [16.7, 23.5], [16.8522, 22.7346], [17.2858, 22.0858], [17.9346, 21.6522], [18.7, 21.5]]);
 const LINE = [[15.36, 26.3], [18, 27.4], [21, 28.1], [24, 28.8], [27, 29.6], [30, 30.5], [32.6, 31.4]];
 const doc = (x: DesignObject): StitchDocument => ({ ...emptyDoc(), threads: [K], objects: [FILL, x] });

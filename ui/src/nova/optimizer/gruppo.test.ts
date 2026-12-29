@@ -23,15 +23,14 @@ import { check, done } from "../core/testkit";
 import { FLAG, type DesignObject, type StitchDocument, type Vec2 } from "../../types";
 import { emptyDoc } from "../../store";
 import { satin } from "../font-creator/fontkit";
-import { StitchEngine } from "../../wasm/pkg/filum_wasm";
-import type { StradaAEngine } from "./stradaAEngine";
+import { optimizerEngine } from "./optimizerEngine";
 import { ACROSS_MAX, groupParts, groupRoute, visitObjects, zeroAlong, type GroupMeasure } from "./gruppo";
 import { runsAlong, wayUnder } from "./nelVerso";
 import { planWith } from "./stradaAEngine";
 import { measurePlan } from "./planMeasure";
 import { netSide } from "./maiPeggio";
 
-const eng = new StitchEngine() as unknown as StradaAEngine;
+const eng = optimizerEngine();
 const d2 = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const docOf = (objects: DesignObject[]): StitchDocument => ({ ...emptyDoc(), objects: objects.map((o) => ({ ...o, thread: emptyDoc().threads[0]?.id ?? o.thread })) });
 const perColumn = (vs: { id: string }[]) => Math.max(0, ...[...vs.reduce((m, v) => m.set(v.id, (m.get(v.id) ?? 0) + 1), new Map<string, number>()).values()]);
@@ -142,7 +141,7 @@ for (const [start, end] of [[[5, 0], [10, 10]], [[5, 0], [0, 10]], [[0, 10], [5,
   check(!!r && d2(q, E) <= 0.05, `gr.10 E on the outline: the needle's last point there (${q.map((v) => v.toFixed(2))}; ${line(r)})`);
 }
 
-// gr.11 rev 2233 (Signor Poletti, the «i»): between two parts apart a jump with the ties, as today, never more than today
+// gr.11 rev 2233 (the human decision-maker, the «i»): between two parts apart a jump with the ties, as today, never more than today
 {
   const stemI = satin("stemI", 1, 0, 1, 8, 2), dot = satin("dot", 1, 10, 1, 12, 2);
   const iDoc = docOf([stemI, dot]);

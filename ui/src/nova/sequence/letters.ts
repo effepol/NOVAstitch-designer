@@ -6,12 +6,13 @@
 // no S and E of their own. Without module k (its commands not registered) all stays as before.
 // Commands and functions agreed with module k on 06/12.
 
+import { draftOf } from "../core/writing";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { useStore } from "../../store";
 import { members } from "../../lib/text";
 import { getCommand, runCommand } from "../core/commands";
 import { registerCanvasLayer, redrawCanvas, type LayerDragEvent } from "../core/registry";
-import { handleHit } from "../../canvas/handles";
+import { boundsMid, nearestMark, pinGap, pinReach } from "../../canvas/handles";
 import { isLetterLink, letterMarkers, lettersOf, snapToLetter } from "../font-creator/lettering";
 import { stillDoc } from "./branch";
 import { drawMarks, type Mark } from "./overlay";
@@ -116,14 +117,20 @@ export const movingLettering = (): string | null => moving?.group ?? null;
 const current = () => {
   const s = useStore.getState();
   const doc = stillDoc();
-  return { doc, group: selectedLettering(doc, s.selection) };
+  const group = selectedLettering(doc, s.selection);
+  // NOVAstitch (module q, data, Architect, B69): no pins on a lettering being edited
+  return { doc, group: draftOf(group) ? null : group };
 };
 
-function pinAt(p: Vec2, scale: number): { group: string; pin: LetterPin } | null {
+function pinAt(p: Vec2, scale: number, press = false): { group: string; pin: LetterPin } | null {
   const { doc, group } = current();
   if (!group) return null;
-  for (const pin of letterPins(doc, group)) if (handleHit({ kind: pin.kind, objId: pin.objId, p: pin.p } as never, p, scale)) return { group, pin };
-  return null;
+  // NOVAstitch (module m, B125, rev 2885): the whole drop and 22 px around it, the nearest; overlapping, the second press the other
+  // B128.3 (rev 2906): narrower only where the letter is small on the screen, its middle left to it
+  const mids = new Map<string, Vec2 | null>();
+  const mid = (id: string) => (mids.has(id) ? mids.get(id)! : (mids.set(id, boundsMid(doc.objects.filter((o) => o.id === id))), mids.get(id)!));
+  const pin = nearestMark(letterPins(doc, group), (x) => `${x.objId}:${x.kind}`, (x) => pinGap(x.p, p, scale), p, scale, press, (x) => pinReach(x.p, mid(x.objId), scale));
+  return pin ? { group, pin } : null;
 }
 
 /** Module k sets that end of that letter (a point: set by hand; null: back to the font's or the rule's). */
@@ -141,7 +148,7 @@ let lastClick: { group: string; letter: number; which: "start" | "end"; at: numb
 
 /** A click (no drag) on a pin (exported for the tests; `now` in ms): the second soon after puts that end back to the font's or the rule's. */
 export function clickLetterEnd(p: Vec2, scale: number, now: number = Date.now()): void {
-  const hit = pinAt(p, scale);
+  const hit = pinAt(p, scale, true);
   if (!hit) {
     lastClick = null;
     return;
@@ -157,7 +164,7 @@ export function clickLetterEnd(p: Vec2, scale: number, now: number = Date.now())
 /** A drag step on a pin (exported for the tests); true when the drag is the pin's. */
 export function dragLetterEnd(e: Pick<LayerDragEvent, "kind" | "p"> & { info: { scale: number } }): boolean {
   if (e.kind === "start") {
-    const hit = pinAt(e.p, e.info.scale);
+    const hit = pinAt(e.p, e.info.scale, true);
     moving = hit ? { group: hit.group, letter: hit.pin.letter, which: hit.pin.kind, p: hit.pin.p } : null;
     return !!moving;
   }

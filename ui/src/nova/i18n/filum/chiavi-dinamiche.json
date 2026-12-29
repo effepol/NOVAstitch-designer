@@ -15,6 +15,7 @@
     "filum.esportazione.formato.": "i formati di file nella finestra Esporta: shown() in ExportDialog.tsx compone filum.esportazione.formato.<formato>",
     "filum.esportazione.dati.": "i file di dati nella finestra Esporta: shown() in ExportDialog.tsx compone filum.esportazione.dati.<formato>",
     "filum.esportazione.immagine.": "le immagini nella finestra Esporta: shown() in ExportDialog.tsx compone filum.esportazione.immagine.<formato>",
-    "filum.esportazione.nome.": "i nomi dei formati dal motore (crates/formats): fmtName() in ExportDialog.tsx usa tData(filum.esportazione.nome.<formato>)"
+    "filum.esportazione.nome.": "i nomi dei formati dal motore (crates/formats): fmtName() in ExportDialog.tsx usa tData(filum.esportazione.nome.<formato>)",
+    "filum.digitalizza.tatami": "il nome del riempimento tatami: FILL_NAME_KEYS in Lettering.tsx"
   }
 }

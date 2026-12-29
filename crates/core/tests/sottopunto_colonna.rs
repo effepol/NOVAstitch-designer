@@ -1,4 +1,4 @@
-//! NOVAstitch (module 0, contract rev 2070, Signor Poletti): the underlay of a satin column sewn in
+//! NOVAstitch (module 0, contract rev 2070, the human decision-maker): the underlay of a satin column sewn in
 //! several visits is sewn once, all of it, by the first visit sewn (`span.underlay` "column"), from
 //! `span.from` back to it: first the part of the column away from the visit's way, out and back,
 //! then the part it goes on. The other visits ("none") have none and start on their first point of
@@ -29,7 +29,7 @@ fn column_w(w: f64, p: SatinParams) -> Object {
 fn visit(o: &Object, from: f64, to: f64, underlay: SpanUnderlay) -> Object {
     let mut v = o.clone();
     v.id = format!("{}-v{from}-{to}", o.id);
-    v.span = Some(Span { from: [from, 0.0], to: [to, 0.0], underlay, sparse: false });
+    v.span = Some(Span { from: [from, 0.0], to: [to, 0.0], underlay, sparse: false, from_pairs: 0, to_pairs: 0, from_at: None, to_at: None, covered: None });
     v.visit_of = Some(o.id.clone());
     v
 }
@@ -178,7 +178,7 @@ fn ring(p: SatinParams) -> Object {
 
 fn visit_at(o: &Object, from: [f64; 2], to: [f64; 2], underlay: SpanUnderlay) -> Object {
     let mut v = o.clone();
-    v.span = Some(Span { from, to, underlay, sparse: false });
+    v.span = Some(Span { from, to, underlay, sparse: false, from_pairs: 0, to_pairs: 0, from_at: None, to_at: None, covered: None });
     v.visit_of = Some(o.id.clone());
     v
 }

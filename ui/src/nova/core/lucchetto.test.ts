@@ -13,13 +13,14 @@ import path from "node:path";
 import type { DesignObject, StitchDocument } from "../../types";
 import { emptyDoc, useStore } from "../../store";
 import { satin } from "../font-creator/fontkit";
-import { StitchEngine } from "../../wasm/pkg/filum_wasm";
-import { stradaAAnswer, type StradaAEngine } from "../optimizer/stradaAEngine";
+import { optimizerEngine } from "../optimizer/optimizerEngine";
+import { stradaAAnswer } from "../optimizer/stradaAEngine";
 import { CommandError, runCommand } from "./commands";
 import { registerSequenceCommands } from "../sequence/commands";
 import { lockedMoved } from "./lockedObjects";
 import { setLanguage, t } from "./i18n";
 import it from "./it.json";
+import { PROGRAM_SEARCH } from "../optimizer/params";
 
 setLanguage("it");
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -35,8 +36,8 @@ const list = (l: DesignObject[]) => l.map((o) => o.id).join(" ");
   const lockedSE = (o: DesignObject, dx: number): DesignObject => ({ ...o, locked: true, start: [dx + 10, 10], end: [dx + 10, 5] });
   const objects = [...three("k1", 0, "A"), ...three("k2", 20, "B")].map((o) => (o.id === "A2" ? lockedSE(o, 0) : o.id === "B2" ? lockedSE(o, 20) : o));
   const doc: StitchDocument = { ...emptyDoc(), threads: [RED, BLUE], objects };
-  const eng = new StitchEngine() as unknown as StradaAEngine;
-  const out = (stradaAAnswer(eng, { doc, params: { rounds: 150, tries: 400 } }) as unknown as { doc: StitchDocument }).doc.objects;
+  const eng = optimizerEngine();
+  const out = (stradaAAnswer(eng, { doc, params: PROGRAM_SEARCH }) as unknown as { doc: StitchDocument }).doc.objects;
   for (const id of ["A2", "B2"]) {
     const was = doc.objects.find((o) => o.id === id)!;
     const now = out.filter((o) => of(o) === id);
@@ -97,8 +98,9 @@ unregister?.();
   check(/if \(!o\.visible \|\| o\.locked\) continue;/.test(src("canvas/Canvas.tsx")), "l.4 the canvas does not pick a locked object");
   const panel = src("nova/sequence/SequencePanel.tsx");
   check(panel.includes("if (locked || h.locked(r)) return void e.preventDefault();") && panel.includes('if (g.locked === "all") return void e.preventDefault();'), "l.4 the Sequence does not drag a locked row or group");
-  check(panel.includes('title={locked ? t("core.lock.title")'), "l.4 a locked row's lock says what the lock does");
-  check((it as Record<string, string>)["core.lock.title"] === "Bloccato: non si sposta, non si modifica e Ottimizza non lo riordina. Clic per sbloccare", "l.4 the text of the lock (rev 2208)");
+  // module m, B96: the lock has three states; its tip says what the state it is in does (b.opt.*, the approved screen)
+  check(panel.includes("title={t(`b.opt.${opt}`)}"), "l.4 a locked row's lock says what the lock does");
+  check((it as Record<string, string>)["core.lock.title"] === "Bloccato: non si sposta e non si modifica. Per cambiarlo, sbloccalo nella Sequenza", "l.4 the text of the refusal (rev 2208; B200: the lock's tip is b.opt.locked now)");
 }
 
 done("lucchetto (PR 5)");

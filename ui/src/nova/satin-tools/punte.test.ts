@@ -1,4 +1,4 @@
-// Pointed ends (decision of the Signor Poletti, 07/12, choice A): an end of a column the program
+// Pointed ends (decision of the human decision-maker, 07/12, choice A): an end of a column the program
 // chooses goes on a sharp tip of the outline near it, so the satin sews the tip and covers the
 // contour underlay that runs into it. On the tribal shape «sua» (his cuts and directions): the
 // tips sewn, the underlay there under a satin. A group already saved stays as it is until changed.

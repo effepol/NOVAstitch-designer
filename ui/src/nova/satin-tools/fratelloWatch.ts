@@ -1,14 +1,23 @@
 // Module m: the «fratello minore» in the app (rev 2219–2220). A group made again by m (its record replaced: a new
 // group, lines, start and end, overlap, corners) is made at once with today's route; then the brother works on it off
 // the main thread and its answer takes the group's place in the same undo step, only if the group is still the one it
-// worked on and its undo step is still there. Opening a design, undo, and «Ottimizza disegno» (which leaves the records
-// as they are) start nothing.
+// worked on and its undo step is still there. Opening a design, undo, «Ottimizza disegno» and «De-ottimizza» start
+// nothing: these write the groups' records anew (withGroupRecords) after «mai peggio di oggi» has judged the design, so
+// the brother starts nothing on a change these commands commit (0's report, 26/12).
 
 import type { SplitGroup, StitchDocument } from "../../types";
 import { useStore } from "../../store";
 import { getLanguage } from "../core/i18n";
 import { brotherOn, groupSignature, withGroup } from "./fratello";
 import { keepAbsent } from "../../lib/docCheck";
+import { carryGroupPreview } from "./group";
+import { runningCommand } from "../core/running";
+
+/** The optimizer's commands on the whole design: they write the groups' records anew after judging the design. */
+const OPTIMIZER = new Set(["r.optimize.design", "r.deoptimize.design"]);
+
+/** Whether the change being committed is one of these two commands' own: already judged, nothing is made again on it. */
+export const optimizerCommits = (): boolean => OPTIMIZER.has(runningCommand()?.id ?? "");
 
 /** The brother on a group alone: the group with its route, or null (today's stays). */
 export type BrotherRunner = (doc: StitchDocument, group: string) => Promise<StitchDocument | null>;
@@ -42,6 +51,14 @@ export function workerRunner(): BrotherRunner {
     });
 }
 
+// NOVAstitch (module m, B123 point 2, rev 2879): one runner for the app, shared with the change of a group's start and
+// end (splitRun), which asks the brother before it commits: one number of stitches, the final one
+let shared: BrotherRunner | null = null;
+export const brotherRunner = (): BrotherRunner => (shared ??= workerRunner());
+/** The makings whose brother's answer is already in the design (B123.2): the watch does not ask again. */
+const settledSigs = new Set<string>();
+export const markBrothered = (sig: string): void => void settledSigs.add(sig);
+
 /** The groups whose record a change replaced (made again by m). */
 function remade(before: StitchDocument, after: StitchDocument): SplitGroup[] {
   const old = new Map((before.nova?.splitGroups ?? []).map((g) => [g.id, g]));
@@ -49,13 +66,15 @@ function remade(before: StitchDocument, after: StitchDocument): SplitGroup[] {
 }
 
 /** Watches the design; returns the function that stops it. Every answer that arrives is returned by `settled`. */
-export function brotherWatch(run: BrotherRunner = workerRunner(), settled?: (p: Promise<void>) => void): () => void {
+export function brotherWatch(run: BrotherRunner = brotherRunner(), settled?: (p: Promise<void>) => void): () => void {
   // the groups' makings already given to the brother (and its own answers)
   const tried = new Set<string>();
   return useStore.subscribe((s, prev) => {
     if (s.doc === prev.doc || !brotherOn()) return;
     // only a change that is an undo step of its own (a command): not an undo, not a design opened
     if (s.past[s.past.length - 1] !== prev.doc) return;
+    // «Ottimizza disegno», «De-ottimizza»: the optimizer's own change, already judged (0's report, 26/12)
+    if (optimizerCommits()) return;
     const base = prev.doc, groups = remade(prev.doc, s.doc);
     if (!groups.length) return;
     // a design opened passes here too and then empties the undo list (loadDoc): only a step still there counts
@@ -64,7 +83,7 @@ export function brotherWatch(run: BrotherRunner = workerRunner(), settled?: (p: 
       if (!st.past.includes(base)) return;
       for (const g of groups) {
         const sig = groupSignature(s.doc, g);
-        if (!sig || tried.has(sig)) continue;
+        if (!sig || tried.has(sig) || settledSigs.has(sig)) continue;
         tried.add(sig);
         const alone: StitchDocument = { ...s.doc, objects: s.doc.objects.filter((o) => o.group === g.id), nova: { ...s.doc.nova!, splitGroups: [g] } };
         const done = run(alone, g.id)
@@ -80,6 +99,9 @@ export function brotherWatch(run: BrotherRunner = workerRunner(), settled?: (p: 
             // the group selected (its pieces, its links) stays selected, by its new pieces
             const had = new Set([...cg.pieceIds, ...cg.linkIds]);
             const picked = now.selection.some((id) => had.has(id));
+            // B64: the same plan as the making it follows: its preview (start, end, T's) is not worked out again
+            const made = next.nova?.splitGroups?.find((x) => x.id === g.id);
+            if (made) carryGroupPreview(cur, cg, next, made);
             // the same undo step as the making it follows
             now.setDoc(next, { history: false, keepSelection: true });
             if (picked) {

@@ -13,8 +13,8 @@
 //       stitched shape stays;
 //   f.5 the same group twice: the same route;
 //   f.6 the preview (pieces only) as today;
-//   f.7 the time it adds to Enter within the ceiling: 1 s on a typical group (rev 2224), 8 s on a big one (more than
-//       10 columns, as the tribals; rev 2227);
+//   f.7 the time it adds to Enter, printed against 1 s on a typical group (rev 2224), 8 s on a big one (more than
+//       10 columns, as the tribals; rev 2227): a measure of the bench, not checked (B33);
 //   f.8 in the app: the group made at once with today's route, the brother's after, in the same undo step;
 //   f.9 an E set by the user stays exact;
 //   f.10 start and end set by the user elsewhere (as a generic professional program, contenuti a9b3999
@@ -27,7 +27,8 @@
 import { check, done } from "../core/testkit";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
-import { initSync, StitchEngine } from "../../wasm/pkg/filum_wasm";
+import { initSync } from "../../wasm/pkg/filum_wasm";
+import { optimizerEngine } from "../optimizer/optimizerEngine";
 import { emptyDoc, useStore } from "../../store";
 import { FLAG, type DesignObject, type SplitGroup, type StitchDocument } from "../../types";
 import { runCommand } from "../core/commands";
@@ -51,8 +52,9 @@ import forme from "./fratello-forme.json";
 import "./texts";
 
 initSync({ module: readFileSync(path.join(process.cwd(), "src", "wasm", "pkg", "filum_wasm_bg.wasm")) });
-const engine = new StitchEngine();
-const eng = engine as unknown as StradaAEngine;
+// NOVAstitch (modulo r, B67): il motore come nel programma (fratello.worker.ts)
+const engine = optimizerEngine();
+const eng: StradaAEngine = engine;
 const off = registerSatinToolCommands();
 const s = () => useStore.getState();
 
@@ -120,7 +122,7 @@ const alone = (d: StitchDocument): DesignObject[] => {
 };
 const ZERO = 0.05; // mm: a stretch the metro reads but no needle sees (module r's ZERO_TOL)
 /**
- * The rule of zero (contract rev 2222, Signor Poletti: strada P). `sparse`: the sparse satin allowed (no: no sparse
+ * The rule of zero (contract rev 2222, the human decision-maker: strada P). `sparse`: the sparse satin allowed (no: no sparse
  * copy, no new object, rev 2219); `along`: a run over a column already sewn allowed only along the stitches of the
  * satin under it, within ±`angle`°, up to `length` mm a passage. Every other over is forbidden.
  */
@@ -144,7 +146,7 @@ const measure = (d: StitchDocument, rule: Rule = RULE): Measure => {
   const o = overAlong(objects, plan, m, n, rule.along);
   return { ...n, along: o.overAlong, other: o.other, across: o.across };
 };
-/** Rev 2226 (Signor Poletti): the numbers a route is weighed by, in sight (the over along out of it), over not along,
+/** Rev 2226 (the human decision-maker): the numbers a route is weighed by, in sight (the over along out of it), over not along,
  *  trims, jumps; better: none worse (beyond ZERO), one at least better. */
 const numbers = (n: Measure) => [Math.max(0, n.sight - n.along), n.other, n.trims, n.jumps];
 const betterThan = (was: Measure, now: Measure) => {
@@ -182,15 +184,20 @@ const admittedOk = (n: Measure, jumps: number, spare = 0) =>
 const partsOf = (d: StitchDocument) => {
   const cols = alone(d).filter((o) => o.stitch.type === "satin");
   const ring = (o: DesignObject) => [...o.paths[0].nodes.map((x) => x.p), ...[...o.paths[1].nodes].reverse().map((x) => x.p)] as [number, number][];
-  const near = (a: [number, number][], b: [number, number][], w: number) => {
-    const seg = (q: [number, number], r: [number, number][]) => Math.min(...r.map((p, i) => segDist(q, [...p, ...r[(i + 1) % r.length]])));
-    return a.some((q) => seg(q, b) <= w) || b.some((q) => seg(q, a) <= w);
+  // the same answer as every point against every side, sooner: a point within w of a side (the first found is enough),
+  // and two outlines whose boxes, w larger, do not meet are not near (P17: the test's own time)
+  const within = (q: [number, number], r: [number, number][], w: number) => {
+    for (let i = 0; i < r.length; i++) if (segDist(q, [...r[i], ...r[(i + 1) % r.length]]) <= w) return true;
+    return false;
   };
+  const near = (a: [number, number][], b: [number, number][], w: number) => a.some((q) => within(q, b, w)) || b.some((q) => within(q, a, w));
   const w = TOUCH;
   const rings = cols.map(ring);
+  const box = rings.map((r) => [Math.min(...r.map((p) => p[0])), Math.min(...r.map((p) => p[1])), Math.max(...r.map((p) => p[0])), Math.max(...r.map((p) => p[1]))]);
+  const apart = (i: number, j: number) => box[i][0] > box[j][2] + w || box[j][0] > box[i][2] + w || box[i][1] > box[j][3] + w || box[j][1] > box[i][3] + w;
   const up = cols.map((_, i) => i);
   const top = (i: number): number => (up[i] === i ? i : (up[i] = top(up[i])));
-  for (let i = 0; i < rings.length; i++) for (let j = i + 1; j < rings.length; j++) if (near(rings[i], rings[j], w)) up[top(i)] = top(j);
+  for (let i = 0; i < rings.length; i++) for (let j = i + 1; j < rings.length; j++) if (top(i) !== top(j) && !apart(i, j) && near(rings[i], rings[j], w)) up[top(i)] = top(j);
   return { cols, rings, top };
 };
 const spareTrims = (d: StitchDocument): number => {
@@ -198,7 +205,7 @@ const spareTrims = (d: StitchDocument): number => {
   return new Set(cols.map((_, i) => top(i))).size - 1;
 };
 /**
- * Rev 2233 (Signor Poletti): the jumps inside a part of the group (none allowed; between parts apart, as today). A jump:
+ * Rev 2233 (the human decision-maker): the jumps inside a part of the group (none allowed; between parts apart, as today). A jump:
  * the needle moved by jump stitches with no trim, from the last point sewn to the next; each end's part is the part of
  * the column nearest it.
  */
@@ -271,7 +278,8 @@ const ms = (f: () => unknown) => {
   }
   return Math.round(best);
 };
-// f.7 (contract rev 2224, 2227): under 1 s on a typical group, up to 8 s on a big one like the tribals. A group is big with
+// f.7 (contract rev 2224, 2227): under 1 s on a typical group, up to 8 s on a big one like the tribals: a measure of the
+// bench, not a rule of the program, which has no time ceiling (B27–B29: senza-tempo.test). A group is big with
 // more than BIG_COLUMNS satin columns made today (the bench: letters, shapes and corners 2–6, the tribals 16–19)
 const CEILING = 1000;
 const CEILING_BIG = 8000; // rev 2227
@@ -334,8 +342,9 @@ for (const b of benches) {
   const tOn = ms(() => make(b.doc, true)), tOff = ms(() => make(b.doc, false));
   const cols = alone(today).filter((o) => o.stitch.type === "satin").length;
   const ceiling = cols > BIG_COLUMNS ? CEILING_BIG : CEILING;
-  console.log(`     ${b.name}: ${cols} colonne; Invio oggi ${tOff} ms, con il fratello ${tOn} ms`);
-  check(tOn - tOff <= ceiling, `f.7 ${b.name}: the brother adds at most ${ceiling} ms to Enter (${tOn - tOff} ms)`);
+  // NOVAstitch (module m, B33, rev 2437): printed, not checked: a test that depends on the computer's speed is the
+  // fault the brother had (B27–B29); the time is a measure of the bench
+  console.log(`     f.7 ${b.name}: ${cols} colonne; Invio oggi ${tOff} ms, con il fratello ${tOn} ms (+${tOn - tOff} ms, misura del banco: ${ceiling} ms)`);
 }
 
 // --- f.9 an E set by the user stays: the brother's route ends there or today's stays ------------------------------

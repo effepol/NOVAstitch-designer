@@ -9,20 +9,22 @@ import { Columns2 } from "lucide-react";
 import { StitchAngle } from "../../icons/stitch";
 import { SplitIcon } from "./icons";
 import { activeThreadOf, useStore } from "../../store";
-import type { DesignObject, PathNode, SplitGroup, SubPath, Vec2 } from "../../types";
+import type { DesignObject, PathNode, SplitGroup, StitchDocument, SubPath, Vec2 } from "../../types";
 import { flattenSubPath, constrainAngle } from "../../lib/bezier";
 import { guideAcross, guideHit, guidesOf, isSatin, setGuides, type Guide } from "../../lib/satinGuides";
 import { unitIds } from "../../canvas/transform";
-import { groupOffers, groupPlan, splitGroupOf, splitGroupState } from "./group";
-import { registerDrawingTool, type LayerInfo, type ToolKey, type ToolPointerEvent } from "../core/registry";
+import { groupOffers, groupPlan, onGroupPreviewCarried, seedGroupOffers, splitGroupOf, splitGroupState, type GroupChange } from "./group";
+import { onCanvasRedraw, redrawCanvas, registerCanvasLayer, registerDrawingTool, type LayerInfo, type ToolKey, type ToolPointerEvent } from "../core/registry";
 import { runCommand } from "../core/commands";
 import { currentMode } from "../core/mode";
 import { t } from "../core/i18n";
 import { draftStep, emptyDraft, previewOf, type TwoRailDraft } from "./twoRails";
 import { clipToEdges, edgeCrossings, guideOnEdges, lineInside, satinEdges, snapToEdges } from "./edges";
-import { lineStatus, placeEnd, planSplit, regionsOf, snapToOutline, splitWarnings, type Line, type SplitPlan } from "./split";
+import { lineStatus, placeEnd, planSplit, regionsOf, snapToOutline, type Line, type SplitPlan } from "./split";
 import { generatedLines } from "./corners";
+import { busySplits, splitBusy, startSplit } from "./splitRun";
 import "./texts";
+import { nearestMark } from "../../canvas/handles";
 
 /**
  * Colours of the preview: rail 1 blue, rail 2 orange, rungs grey; cut lines bright green, direction
@@ -39,6 +41,9 @@ export const COLORS = {
   vertex: "#ffd600",
   selected: "#ffffff",
   invalid: "#a0a0a0",
+  // B126: an offered cut, and the dark edge under it
+  offer: "#ffe14d",
+  offerEdge: "#2b2200",
   start: "#2b9348",
   end: "#6a4c93",
   edge: "#ffffff",
@@ -155,7 +160,7 @@ function twoRailsPreview(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
 let tool: "split" | "directions" = "split";
 /** The lines drawn, in order: green cuts and red directions, their ends on the shape's outline. */
 let lines: { line: Line; kind: "cut" | "direction" }[] = [];
-let pending: { line: Line; kind: "cut" | "direction" } | null = null;
+let pending: { line: Line; kind: "cut" | "direction"; raw?: Vec2 } | null = null;
 /** An end of a drawn line being dragged (it slides along the outline). */
 let dragging: { index: number; end: 0 | 1 } | null = null;
 /** The lines as they were when an end was picked up (a direction dragged out of the shape goes back). */
@@ -253,6 +258,7 @@ function targetObject(): DesignObject | null {
 const target = () => targetObject()?.id ?? null;
 
 const resetSplit = () => {
+  shortNotice = null;
   lines = [];
   pending = null;
   dragging = null;
@@ -265,6 +271,15 @@ const resetSplit = () => {
 
 /** Where the group starts and ends: its own points, else the program's (cached: the preview asks at every frame). */
 let endsCache: { doc: unknown; g: SplitGroup; ends: { start: Vec2; end: Vec2 } } | null = null;
+/** B125: the group's start (a dot, 5 px) or end (a square, 4.5 px) a pointer at `p` takes. */
+function endAt(g: SplitGroup, p: Vec2, scale: number, press: boolean): "start" | "end" | null {
+  const ends = groupEnds(g);
+  const size = { start: 5, end: 4.5 } as const;
+  return nearestMark(["start", "end"] as const, (w) => `${g.id}:${w}`, (w) => Math.max(0, Math.hypot(ends[w][0] - p[0], ends[w][1] - p[1]) * scale - size[w]), p, scale, press);
+}
+/** The pointer is over one of the group's two marks (the cursor says it). */
+let overEnd = false;
+
 function groupEnds(g: SplitGroup): { start: Vec2; end: Vec2 } {
   const doc = useStore.getState().doc;
   if (endsCache && endsCache.doc === doc && endsCache.g === g) return endsCache.ends;
@@ -275,6 +290,12 @@ function groupEnds(g: SplitGroup): { start: Vec2; end: Vec2 } {
   endsCache = { doc, g, ends };
   return ends;
 }
+
+// B64: the brother's route in the group's place: the same plan, the preview's start, end and red pieces carried
+onGroupPreviewCarried((fromDoc, from, toDoc, to) => {
+  if (endsCache && endsCache.doc === fromDoc && endsCache.g === from) endsCache = { doc: toDoc, g: to, ends: endsCache.ends };
+  if (planned && planned.doc === fromDoc) planned = { ...planned, doc: toDoc };
+});
 
 /** A change of the group's lines: its satins made again (one undo step). */
 function commitGroup(): void {
@@ -288,11 +309,73 @@ function commitGroup(): void {
   }
   // a piece that is no column: the lines stay drawn, nothing is made until it is cut
   if (blockedPlan()?.blocked.length) {
-    toast("m.split.blocked", "error");
+    // B126: the cut offered is promised only where there is one
+    toast(blockedPlan()!.blocked.every((b) => b.cut) ? "m.split.blocked" : "m.split.blocked.noCut", "error");
     return;
   }
-  runAndSelect("m.split.edit", { group: g.id, cuts: of("cut"), rungs: of("direction") });
-  warnUncovered();
+  // B64: the group made again in the worker, as Enter's split (B40); the new lines drawn, the group as it was until the
+  // answer. The group changed meanwhile, a worker that fails: the group's own lines come back.
+  const id = g.id;
+  startSplit(
+    { id: g.source.id, cuts: of("cut"), directions: of("direction") },
+    currentMode(),
+    {
+      back: () => {
+        if (editing !== id) return;
+        editing = null;
+        syncGroup();
+      },
+      select: (ids) => useStore.getState().select(ids),
+      fresh: seedPreview,
+      after: warnUncovered,
+    },
+    { group: id },
+  );
+  redrawCanvas();
+}
+
+/**
+ * NOVAstitch (module m, B83): a made group's start and end, or its overlap, changed: the group made again in the worker,
+ * as a change of its lines (B64); the group as it was until the answer, one Undo step. The panel's overlap changed again
+ * meanwhile: the last value, once the work is over.
+ */
+export function changeGroup(group: string, change: GroupChange, selectGroup = false): void {
+  const g = useStore.getState().doc.nova?.splitGroups?.find((x) => x.id === group);
+  if (!g) return;
+  if (splitGroupState(useStore.getState().doc, g).state !== "ok") {
+    runCommand("m.split.unlink", { group });
+    toast("m.split.unlinked");
+    return;
+  }
+  startSplit({ id: g.source.id, cuts: g.cuts, directions: g.rungs, ...(g.laps ? { laps: g.laps } : {}) }, currentMode(), { back: () => {}, select: (ids) => useStore.getState().select(ids), fresh: seedPreview, after: selectGroup ? () => selectWhole(group) : warnUncovered }, { group, change });
+  redrawCanvas();
+}
+
+/**
+ * B123.2: S and E moved on the design or in the sequence panel (module b), as before: the group made again stays
+ * selected whole (its pieces and links), if nothing else was selected meanwhile; no warning on its links (that is the
+ * tool's, and works the plan out again on the main thread: 2.3 s on the decision-maker's tribal).
+ */
+function selectWhole(group: string): void {
+  const s = useStore.getState();
+  const g = s.doc.nova?.splitGroups?.find((x) => x.id === group);
+  if (!g) return;
+  const ids = [...g.pieceIds, ...g.linkIds];
+  if (s.selection.every((id) => ids.includes(id))) s.select(ids);
+}
+
+/**
+ * The group's preview (its start and end, the T's offered, no red piece) from the plan that made it: the same as worked
+ * out again (invio-libero.test il.8), without working it out again here, the program stopped.
+ */
+function seedPreview(doc: StitchDocument, g: SplitGroup, info: Omit<SplitPlan, "doc">): void {
+  seedGroupOffers(g, { proposals: info.proposals, uncovered: info.uncovered });
+  if (info.ends && !(g.start && g.end)) {
+    const objs = doc.objects.filter((o) => g.pieceIds.includes(o.id) || g.linkIds.includes(o.id));
+    const first = objs[0]?.paths[0]?.nodes[0]?.p ?? [0, 0];
+    endsCache = { doc, g, ends: { start: g.start ?? info.ends.start ?? first, end: g.end ?? info.ends.end ?? first } };
+  }
+  planned = { key: JSON.stringify([g.id, { cuts: g.cuts, directions: g.rungs }]), doc, plan: { ...info, doc } as SplitPlan };
 }
 
 /** The plan of the lines drawn (cached: the preview asks at every frame). */
@@ -314,7 +397,9 @@ function blockedPlan(): SplitPlan | null {
 /** After the group is made again: a link left uncovered is said (a grey T may solve it). */
 function warnUncovered(): void {
   const g = currentGroup();
-  if (g && groupOffers(useStore.getState().doc, g).uncovered) toast("m.split.uncovered");
+  const off = g ? groupOffers(useStore.getState().doc, g) : null;
+  // B126: the T is promised only where there is one
+  if (off?.uncovered) toast(off.proposals.length ? "m.split.uncovered" : "m.split.uncovered.noCut");
 }
 
 /** Where a line's end goes, a cut's or a direction's: the nearest point of the outline, or of a cut (a T ends on its base; decision of 05/12 for directions). */
@@ -333,6 +418,34 @@ function snapEnd(o: DesignObject, p: Vec2, self: number): Vec2 {
     if (d < bd) (bd = d), (best = q);
   });
   return best;
+}
+
+/**
+ * B44 (rev 2468): where a cut drawn from `a` to `b` (the pointer's points) ends: where the drawn line meets the outline
+ * or another cut, the first meeting for `a` and the last for `b`. Not the outline's nearest point: between two curls
+ * that touch, the nearest point of a line's end can be on the other curl's edge (05-tribale-destra, cut 6). An end the
+ * line does not take to the outline (it ends before) keeps the nearest point, as before.
+ */
+function cutEnds(o: DesignObject, a: Vec2, b: Vec2, self: number): Line {
+  const e: Vec2 = [b[0] - a[0], b[1] - a[1]];
+  const ts: number[] = [];
+  const meet = (p: Vec2, q: Vec2) => {
+    const f: Vec2 = [q[0] - p[0], q[1] - p[1]];
+    const den = e[0] * f[1] - e[1] * f[0];
+    if (Math.abs(den) < 1e-15) return;
+    const w: Vec2 = [p[0] - a[0], p[1] - a[1]];
+    const t = (w[0] * f[1] - w[1] * f[0]) / den;
+    const u = (w[0] * e[1] - w[1] * e[0]) / den;
+    if (u >= -1e-12 && u <= 1 + 1e-12 && t >= -1e-9 && t <= 1 + 1e-9) ts.push(Math.max(0, Math.min(1, t)));
+  };
+  for (const g of regionsOf(o)) for (const ring of [g.outer, ...g.holes]) ring.forEach((v, i) => meet(v.p, ring[(i + 1) % ring.length].p));
+  lines.forEach((l, i) => i !== self && l.kind === "cut" && meet(l.line[0], l.line[1]));
+  const at = (t: number): Vec2 => [a[0] + e[0] * t, a[1] + e[1] * t];
+  ts.sort((x, y) => x - y);
+  if (ts.length >= 2) return [at(ts[0]), at(ts[ts.length - 1])];
+  // one meeting: it is the end's nearer to it; the other end is inside, the nearest point
+  if (ts.length === 1) return ts[0] < 0.5 ? [at(ts[0]), snapEnd(o, b, self)] : [snapToOutline(o, a), at(ts[0])];
+  return [snapToOutline(o, a), snapEnd(o, b, self)];
 }
 
 /** Where point q lies along segment c (0..1), when it lies on it (a T's end on its base); else null. */
@@ -367,14 +480,20 @@ function removeLine(i: number): void {
 }
 
 function splitPointer(e: ToolPointerEvent): void {
+  // the notice of a line too short stays until the next press (B58)
+  if (e.kind === "down") shortNotice = null;
+  // B40: a shape being split keeps its lines as they were at Enter: no line is drawn on it until the work ends;
+  // B64: nor on a group being made again
+  if (splitBusy(target())) return;
   const o = targetObject();
   const g = editing ? currentGroup() : null;
   const cutting = tool === "split";
   // the group's start and end: dragged anywhere in the shape; order, ways and links follow
+  // NOVAstitch (module m, B125, rev 2885): the mark and 22 px around it, the nearest; on one another, the second press the other
+  if (cutting && g && e.kind === "move" && !movingEnd) overEnd = !!endAt(g, e.p, e.scale, false);
   if (cutting && g && e.kind === "down") {
-    const grab = 8 / e.scale;
-    const ends = groupEnds(g);
-    for (const which of ["start", "end"] as const) if (!movingEnd && Math.hypot(ends[which][0] - e.p[0], ends[which][1] - e.p[1]) <= grab) movingEnd = { which, at: e.p };
+    const which = endAt(g, e.p, e.scale, true);
+    if (which) movingEnd = { which, at: e.p };
     if (movingEnd) return;
   }
   if (movingEnd) {
@@ -383,15 +502,18 @@ function splitPointer(e: ToolPointerEvent): void {
     movingEnd = { ...movingEnd, at };
     if (e.kind === "up" && g) {
       const ends = groupEnds(g);
-      runAndSelect("m.split.setEnds", { group: g.id, start: movingEnd.which === "start" ? at : (g.start ?? ends.start), end: movingEnd.which === "end" ? at : (g.end ?? ends.end) });
-      warnUncovered();
+      // B83: in the worker (changeGroup), the group as it was until the answer
+      const change = { start: movingEnd.which === "start" ? at : (g.start ?? ends.start), end: movingEnd.which === "end" ? at : (g.end ?? ends.end) };
       movingEnd = null;
+      changeGroup(g.id, change);
     }
     return;
   }
   // a click on a grey T offered for an uncovered link takes it: an ordinary cut
-  if (cutting && g && e.kind === "down") {
-    const grab = 8 / e.scale;
+  // NOVAstitch (module m, B51, B55): with the cut button only; the right button draws directions and never takes a cut
+  // B126: with «Direzioni» too
+  if (g && e.kind === "down" && e.button !== 2) {
+    const grab = OFFER_GRAB_PX / e.scale;
     const near = groupOffers(useStore.getState().doc, g).proposals.find((c) => alongCut(e.p, c) !== null || nearSegment(e.p, c, grab));
     if (near) {
       lines.push({ line: [near[0], near[1]], kind: "cut" });
@@ -401,8 +523,8 @@ function splitPointer(e: ToolPointerEvent): void {
     }
   }
   // a click on the cut offered for a piece that is no column takes it
-  if (cutting && e.kind === "down" && o) {
-    const grab = 8 / e.scale;
+  if (e.kind === "down" && o && e.button !== 2) {
+    const grab = OFFER_GRAB_PX / e.scale;
     const offer = (blockedPlan()?.blocked ?? []).map((x) => x.cut).find((c): c is Line => !!c && nearSegment(e.p, c, grab));
     if (offer) {
       lines.push({ line: [offer[0], offer[1]], kind: "cut" });
@@ -414,9 +536,16 @@ function splitPointer(e: ToolPointerEvent): void {
   if (e.kind === "down") {
     if (!o) return toast("m.split.selectShape", "error");
     // pressing on an end of a line already drawn picks it up (and selects the line)
+    // NOVAstitch (module m, 0's finding on build .4; B51): an end is taken only by the button that draws that kind of
+    // line: a direction begun near a cut's end moved the cut (8 px is 0.8 mm at the whole view)
     const grab = 8 / e.scale;
+    const drawsKind = !cutting || e.button === 2 ? "direction" : "cut";
+    // NOVAstitch (module m, B57, rev 2498): in «Dividi e dirigi» dragging always draws a new line, even from another
+    // line's end; an end moves only when its line is chosen first (a click on the line, then the dot dragged).
+    // The same in «Direzioni» (B58, rev 2499)
     for (let i = lines.length - 1; i >= 0 && !dragging; i--)
-      if (touchable(i)) for (const end of [0, 1] as const) if (Math.hypot(lines[i].line[end][0] - e.p[0], lines[i].line[end][1] - e.p[1]) <= grab) dragging = { index: i, end };
+      if (touchable(i) && lines[i].kind === drawsKind && selected === i)
+        for (const end of [0, 1] as const) if (Math.hypot(lines[i].line[end][0] - e.p[0], lines[i].line[end][1] - e.p[1]) <= grab) dragging = { index: i, end };
     if (dragging) {
       selected = dragging.index;
       return;
@@ -433,7 +562,7 @@ function splitPointer(e: ToolPointerEvent): void {
       return;
     }
     const p = kind === "cut" ? snapToOutline(o, e.p) : snapEnd(o, e.p, -1);
-    pending = { line: [p, p], kind };
+    pending = { line: [p, p], kind, raw: e.p };
     pendingFar = kind === "direction" && tooFar(e.p, p);
     return;
   }
@@ -483,11 +612,21 @@ function splitPointer(e: ToolPointerEvent): void {
     return;
   }
   if (!pending) return;
-  pending.line = [pending.line[0], snapEnd(o, e.p, -1)];
+  pending.line = pending.kind === "cut" && pending.raw ? cutEnds(o, pending.raw, e.p, -1) : [pending.line[0], snapEnd(o, e.p, -1)];
   if (e.kind !== "up") return;
   const [a, b] = pending.line;
   // a click without a drag adds no line: on a line it selects it, elsewhere it leaves the selection
-  const drawn = Math.hypot(b[0] - a[0], b[1] - a[1]) * e.scale >= 4;
+  // NOVAstitch (module m, 0's finding on build .4): a click is how far the pointer moved, not how far apart the ends
+  // went (a cut's ends snapped to the outline are apart even for a click)
+  const moved = (pending.raw ? Math.hypot(e.p[0] - pending.raw[0], e.p[1] - pending.raw[1]) : Math.hypot(b[0] - a[0], b[1] - a[1])) * e.scale >= 4;
+  // NOVAstitch (module m, B58, rev 2499): dragged, but its two ends went to (nearly) the same point: too short, the
+  // notice in the status line; a click without a drag says nothing
+  const long = Math.hypot(b[0] - a[0], b[1] - a[1]) * e.scale >= 4;
+  // (in the line at the bottom, at the start of the hint, until the next press: a pop-up covered that line)
+  if (moved && !long) shortNotice = pending.kind === "cut" ? "m.split.tooShort.cut" : "m.split.tooShort.direction";
+  // a direction is made when its ends are apart, as before (a short one at a small zoom is a short drag of the pointer);
+  // a cut when the pointer moved (0's finding on build .4) and its ends are apart
+  const drawn = long && (pending.kind === "direction" || moved);
   // NOVAstitch (rev 2208 d): a direction with an end more than 2 mm from every edge is not made
   const far = drawn && pending.kind === "direction" && (pendingFar || tooFar(e.p, b));
   if (far) toast("core.directions.far", "error");
@@ -495,7 +634,7 @@ function splitPointer(e: ToolPointerEvent): void {
   const outside = drawn && !far && pending.kind === "direction" && !directionInside(o, pending.line);
   if (outside) toast("m.directions.outside", "error");
   const added = drawn && !outside && !far;
-  if (added) lines.push(pending);
+  if (added) lines.push({ line: pending.line, kind: pending.kind });
   selected = added ? null : pressed;
   pending = null;
   pressed = null;
@@ -506,6 +645,11 @@ function splitPointer(e: ToolPointerEvent): void {
 
 function splitKey(key: ToolKey): boolean {
   syncGroup();
+  // B64: a group being made again: no line taken away until the work ends
+  if (editing && (key === "Delete" || key === "Backspace") && splitBusy(target())) {
+    toast("m.split.edit.stillWorking");
+    return true;
+  }
   // Canc/Del: the line selected; with none, the key is not used (module 0 then gives it as Backspace)
   if (key === "Delete") {
     if (selected === null || !lines[selected] || !touchable(selected)) return false;
@@ -535,6 +679,11 @@ function splitKey(key: ToolKey): boolean {
     resetSplit();
     return true;
   }
+  // B40: Enter on a shape still being split starts nothing
+  if (key === "Enter" && tool === "split" && splitBusy(target())) {
+    toast("m.split.stillWorking");
+    return true;
+  }
   // Enter with nothing drawn changes nothing (a stray key does not convert the shape)
   if (!lines.length || tool !== "split") return false;
   const id = target();
@@ -543,23 +692,139 @@ function splitKey(key: ToolKey): boolean {
     return true;
   }
   const params = { id, cuts: of("cut"), directions: currentMode() === "assisted" ? [] : of("direction") };
-  const plan = planSplit(useStore.getState().doc, params);
-  // a piece that is no column: Enter does nothing, the piece is red with the cut that would do
-  if (plan?.blocked.length) {
-    toast("m.split.blocked", "error");
-    return true;
-  }
+  // B39–B40: the plan in the worker, the program not stopped; the shape as it is, its lines frozen, until the answer.
+  // A piece that is no column, a shape changed meanwhile, a worker that fails: the lines come back, to try again.
+  const drawn = lines;
   resetSplit();
-  if (!plan) {
-    toast("m.split.nothing", "error");
-    return true;
-  }
-  runAndSelect("m.split.apply", params);
-  for (const w of splitWarnings(plan, currentMode())) toast(w);
+  startSplit(params, currentMode(), {
+    back: () => {
+      if (!lines.length && target() === id) lines = drawn;
+    },
+    select: (ids) => useStore.getState().select(ids),
+    fresh: seedPreview,
+  });
+  // the frozen lines and «sto dividendo…» drawn at once (nothing in the store changed)
+  redrawCanvas();
   return true;
 }
 
 /** A line's ends: yellow, the selected line's white and larger. */
+/**
+ * NOVAstitch (module m, B126, rev 2886): a cut the program offers (for a red piece, or a T for a link left uncovered):
+ * yellow, thick, dashed, blinking slowly, a dark edge under it (not the yellow of the lines' ends), a «+» in its middle
+ * to click; in «Dividi e dirigi» and in «Direzioni».
+ * B128.2 (rev 2906): the design is not painted again for the blink (on the 22-tribale it cost 130 ms a time): the
+ * canvas gets the dark edge; the yellow and the «+» go on a thin canvas of their own over it, the only one the blink
+ * paints again.
+ */
+function drawOffer(ctx: CanvasRenderingContext2D, c: Line, px: number): void {
+  ctx.save();
+  ctx.lineCap = "round";
+  strokeLine(ctx, c[0], c[1], COLORS.offerEdge, 7 * px);
+  ctx.restore();
+  const to = blink.ready(ctx) ? blink.next : null;
+  if (to) to.push(c);
+  // where there is no screen (the tests) or no room for the thin canvas, all on the canvas, not blinking
+  else paintOffer(ctx, c, px, 1);
+}
+
+/** The yellow of an offered cut, with its «+» (`alpha`: the blink). */
+function paintOffer(ctx: CanvasRenderingContext2D, c: Line, px: number, alpha: number): void {
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.globalAlpha = alpha;
+  strokeLine(ctx, c[0], c[1], COLORS.offer, 4.5 * px, [9 * px, 6 * px]);
+  ctx.globalAlpha = 1;
+  ctx.setLineDash([]);
+  const m: Vec2 = [(c[0][0] + c[1][0]) / 2, (c[0][1] + c[1][1]) / 2];
+  ctx.fillStyle = COLORS.offerEdge;
+  ctx.beginPath();
+  ctx.arc(m[0], m[1], 8 * px, 0, Math.PI * 2);
+  ctx.fill();
+  strokeLine(ctx, [m[0] - 4.5 * px, m[1]], [m[0] + 4.5 * px, m[1]], COLORS.offer, 2.5 * px);
+  strokeLine(ctx, [m[0], m[1] - 4.5 * px], [m[0], m[1] + 4.5 * px], COLORS.offer, 2.5 * px);
+  ctx.restore();
+}
+
+/** The thin canvas of the blink, over the design's canvas: what the last paint of the preview offered. */
+const blink = (() => {
+  let layer: HTMLCanvasElement | null = null;
+  let shown: { cuts: Line[]; matrix: DOMMatrix; px: number; at: number } | null = null;
+  let collecting: { cuts: Line[]; matrix: DOMMatrix; px: number } | null = null;
+  let asked = 0;
+  let timer: ReturnType<typeof setInterval> | null = null;
+  let listening = false;
+  const clear = () => {
+    shown = null;
+    layer?.getContext("2d")?.clearRect(0, 0, layer.width, layer.height);
+    if (timer) clearInterval(timer);
+    timer = null;
+  };
+  const tick = () => {
+    // the design painted again without the preview (another tool, the shape changed): nothing offered any more
+    if (!shown || !layer || asked > shown.at + 150) return clear();
+    const ctx = layer.getContext("2d");
+    if (!ctx) return;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, layer.width, layer.height);
+    ctx.setTransform(shown.matrix);
+    const alpha = 0.55 + 0.45 * Math.cos((performance.now() / 1600) * Math.PI * 2);
+    for (const c of shown.cuts) paintOffer(ctx, c, shown.px, alpha);
+  };
+  /** The design's canvas, under the thin one, sized and placed as it is. */
+  const place = (under: HTMLCanvasElement): boolean => {
+    const parent = under.parentElement;
+    if (!parent || typeof document === "undefined") return false;
+    if (!layer || layer.parentElement !== parent) {
+      layer?.remove();
+      layer = document.createElement("canvas");
+      layer.dataset.novaBlink = "m";
+      layer.style.cssText = "position:absolute;pointer-events:none;";
+      parent.appendChild(layer);
+    }
+    if (layer.width !== under.width || layer.height !== under.height) [layer.width, layer.height] = [under.width, under.height];
+    const css = `left:${under.offsetLeft}px;top:${under.offsetTop}px;width:${under.clientWidth}px;height:${under.clientHeight}px;`;
+    if (layer.dataset.css !== css) {
+      layer.dataset.css = css;
+      layer.style.cssText = "position:absolute;pointer-events:none;" + css;
+    }
+    return true;
+  };
+  return {
+    get next() {
+      return collecting?.cuts ?? null;
+    },
+    /** A paint of the preview begins: the cuts it offers are gathered for the thin canvas. */
+    ready(ctx: CanvasRenderingContext2D): boolean {
+      const under = (ctx as { canvas?: HTMLCanvasElement }).canvas;
+      if (!under || typeof ctx.getTransform !== "function" || typeof HTMLCanvasElement === "undefined" || !(under instanceof HTMLCanvasElement)) return false;
+      if (!collecting) {
+        if (!place(under)) return false;
+        collecting = { cuts: [], matrix: ctx.getTransform(), px: 0 };
+      }
+      return true;
+    },
+    /** The paint ended: what it offered blinks (nothing: the thin canvas is cleared). */
+    done(px: number): void {
+      if (!listening) {
+        listening = true;
+        onCanvasRedraw(() => {
+          asked = performance.now();
+        });
+      }
+      const got = collecting;
+      collecting = null;
+      if (!got?.cuts.length) return clear();
+      shown = { cuts: got.cuts, matrix: got.matrix, px, at: performance.now() };
+      tick();
+      if (!timer) timer = setInterval(tick, 80);
+    },
+  };
+})();
+
+/** The click on an offered cut: on its «+», or along it (in px). */
+const OFFER_GRAB_PX = 10;
+
 function drawEnds(ctx: CanvasRenderingContext2D, ends: Vec2[], isSelected: boolean, px: number): void {
   ctx.fillStyle = isSelected ? COLORS.selected : COLORS.vertex;
   for (const p of ends) {
@@ -571,6 +836,18 @@ function drawEnds(ctx: CanvasRenderingContext2D, ends: Vec2[], isSelected: boole
 
 function splitPreview(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
   const px = 1 / info.scale;
+  // B40: the shapes being split: their lines as at Enter, and «sto dividendo…» beside them
+  for (const { shape, params, edit } of busySplits()) {
+    for (const c of params.cuts) strokeLine(ctx, c[0], c[1], COLORS.cut, 2.5 * px);
+    for (const d of params.directions) strokeLine(ctx, d[0], d[1], COLORS.direction, 2.5 * px);
+    ctx.setLineDash([]);
+    const at = shape.paths[0]?.nodes.reduce<Vec2>((m, n) => [Math.min(m[0], n.p[0]), Math.min(m[1], n.p[1])], [Infinity, Infinity]);
+    if (at && Number.isFinite(at[0]) && ctx.fillText) {
+      ctx.fillStyle = COLORS.cut;
+      ctx.font = `${13 * px}px sans-serif`;
+      ctx.fillText(t(edit ? "m.split.edit.working" : "m.split.working"), at[0], at[1] - 6 * px);
+    }
+  }
   const o = targetObject();
   const all = [...lines, ...(pending ? [pending] : [])];
   // a cut that does not cross the shape, or a rung outside a piece, is grey: it counts for nothing
@@ -582,6 +859,8 @@ function splitPreview(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
   };
   const cutting = tool === "split";
   // pieces that are no column: red, with the cut offered (grey, dashed; a click takes it)
+  // B126: the offered cuts are drawn last, over every line, with both tools
+  const offers: Line[] = [];
   if (!pending && !dragging)
     for (const b of blockedPlan()?.blocked ?? []) {
       ctx.save();
@@ -591,9 +870,12 @@ function splitPreview(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
       [...b.outline, b.outline[0]].forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])));
       ctx.fill();
       ctx.restore();
-      if (b.cut && cutting) strokeLine(ctx, b.cut[0], b.cut[1], COLORS.invalid, 2.5 * px, [5 * px, 3 * px]);
+      if (b.cut) offers.push(b.cut);
     }
   ctx.setLineDash([]);
+  // NOVAstitch (module m, B57): the chosen line is seen, a white line under it
+  const chosen = selected !== null ? lines[selected] : undefined;
+  if (chosen) strokeLine(ctx, chosen.line[0], chosen.line[1], COLORS.selected, 7 * px);
   for (const l of all) {
     const made = l !== pending && isGenerated(l.line);
     const color = !ok(l) ? COLORS.invalid : made ? COLORS.generated : l.kind === "cut" ? COLORS.cut : COLORS.direction;
@@ -602,9 +884,9 @@ function splitPreview(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
   ctx.setLineDash([]);
   // a group's start (green circle) and end (purple square), to drag; the T's offered, grey and dashed
   const g = editing ? currentGroup() : null;
-  if (g && cutting) {
-    for (const c of groupOffers(useStore.getState().doc, g).proposals) strokeLine(ctx, c[0], c[1], COLORS.invalid, 2.5 * px, [5 * px, 3 * px]);
-    ctx.setLineDash([]);
+  // B64: a group being made again: its start, end and T's are the old lines', not shown until the answer
+  if (g && !splitBusy(g.source.id) && !pending && !dragging) offers.push(...groupOffers(useStore.getState().doc, g).proposals);
+  if (g && cutting && !splitBusy(g.source.id)) {
     const ends = groupEnds(g);
     const at = (w: "start" | "end") => (movingEnd?.which === w ? movingEnd.at : ends[w]);
     ctx.fillStyle = COLORS.start;
@@ -618,6 +900,8 @@ function splitPreview(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
   lines.forEach((l, i) => {
     if (touchable(i)) drawEnds(ctx, l.line, i === selected, px);
   });
+  for (const c of offers) drawOffer(ctx, c, px);
+  blink.done(px);
 }
 
 // ---------------------------------------------------------------------------
@@ -627,7 +911,7 @@ function splitPreview(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
 // Canc/Del as «Dividi e dirigi». On any other object only Filum's message: the guides are for satins.
 
 type GuideDrag =
-  | { kind: "draw"; id: string; a: Vec2; b: Vec2; shift: boolean }
+  | { kind: "draw"; id: string; a: Vec2; b: Vec2; shift: boolean; pick?: number }
   | { kind: "end"; id: string; index: number; end: 0 | 1; moved: boolean; before: Guide[]; far?: boolean }
   | { kind: "move"; id: string; index: number; start: Vec2; orig: Guide; moved: boolean; before: Guide[] };
 let guideDrag: GuideDrag | null = null;
@@ -690,13 +974,21 @@ function objectAt(p: Vec2, tol: number): DesignObject | null {
   return null;
 }
 
+/** NOVAstitch (module m, B58 point 2): the notice of a line too short, shown in the hint until the next press. */
+let shortNotice: "m.split.tooShort.cut" | "m.split.tooShort.direction" | null = null;
+// (the notice alone: the line is cut at both sides when longer than the canvas, the notice first went out of sight)
+const withNotice = (hint: string): string => (shortNotice ? t(shortNotice) : hint);
+
 function guidesPointer(e: ToolPointerEvent): void {
   const s = useStore.getState();
   const grab = 8 / e.scale;
   if (e.kind === "down") {
     const sat = plainSatin();
     if (sat) {
-      const hit = guideHit(guidesOf(sat), e.p, grab);
+      // NOVAstitch (module m, B57 point 2, B58): where guides meet, the chosen one is taken first
+      const sel = guideSel?.id === sat.id ? guidesOf(sat)[guideSel.index] : undefined;
+      const selHit = sel ? guideHit([sel], e.p, grab) : null;
+      const hit = selHit ? { ...selHit, index: guideSel!.index } : guideHit(guidesOf(sat), e.p, grab);
       // a line of a corner's type is not to move: «Rendi modificabile» first
       if (hit && isGenerated(guidesOf(sat)[hit.index] as Line)) return toast("m.corners.generated");
       if (hit) {
@@ -706,7 +998,15 @@ function guidesPointer(e: ToolPointerEvent): void {
           guideSel = null;
           return;
         }
-        guideSel = { id: sat.id, index: hit.index };
+      }
+      // NOVAstitch (module m, B58, rev 2499): a guide not chosen is not taken: a drag from it draws a new guide, a
+      // click on it chooses it; the chosen one's end turns it and its middle moves it, as before
+      const chosen = hit && guideSel?.id === sat.id && guideSel.index === hit.index;
+      if (hit && !chosen) {
+        guideDrag = { kind: "draw", id: sat.id, a: e.p, b: e.p, shift: e.shift, pick: hit.index };
+        return;
+      }
+      if (hit) {
         s.checkpoint();
         const before = guidesOf(sat);
         guideDrag = hit.end === null ? { kind: "move", id: sat.id, index: hit.index, start: e.p, orig: before[hit.index], moved: false, before } : { kind: "end", id: sat.id, index: hit.index, end: hit.end, moved: false, before };
@@ -738,12 +1038,18 @@ function guidesPointer(e: ToolPointerEvent): void {
     if (!o) return;
     // a click: a guide across the column there, from edge to edge; a drag: the line drawn, its ends on the edges
     const click = Math.hypot(d.b[0] - d.a[0], d.b[1] - d.a[1]) * e.scale < 6;
+    // a click on a guide chooses it (B58)
+    if (click && d.pick !== undefined) {
+      guideSel = { id: o.id, index: d.pick };
+      return;
+    }
     // NOVAstitch (rev 2208 d): a guide drawn with an end more than 2 mm from the edges is not made
     if (!click && !d.shift && edges && (tooFar(d.a, snapToEdges(edges, d.a).p) || tooFar(d.b, snapToEdges(edges, d.b).p))) return toast("core.directions.far", "error");
     const g = click ? acrossOnEdges(o, d.a) : drawnGuide(o, d.a, d.b, d.shift);
     if (!g || !edges || !guideOnEdges(edges, g)) return toast("m.directions.outside", "error");
     setGuides(o.id, [...guidesOf(o), g]);
-    guideSel = { id: o.id, index: guidesOf(o).length };
+    // the guide just drawn is not chosen (B57 point 1, B58)
+    guideSel = null;
     return;
   }
   const guides = guidesOf(o);
@@ -838,6 +1144,9 @@ function guidesPreview(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
   const px = 1 / info.scale;
   const sat = plainSatin();
   const guides = guidesOf(sat ?? undefined);
+  // NOVAstitch (module m, B59): the chosen guide is seen as the chosen line of «Dividi e dirigi», a white line under it
+  const chosen = sat && guideSel?.id === sat.id ? guides[guideSel.index] : undefined;
+  if (chosen) strokeLine(ctx, chosen[0], chosen[1], COLORS.selected, 7 * px);
   for (const g of guides) {
     const made = isGenerated(g as Line);
     strokeLine(ctx, g[0], g[1], made ? COLORS.generated : COLORS.direction, 2.5 * px, made ? [6 * px, 4 * px] : []);
@@ -866,8 +1175,27 @@ const resetGuides = () => {
 // ---------------------------------------------------------------------------
 
 /** Registers the three tools; returns the function that removes them. */
+/**
+ * NOVAstitch (module m, B123 point 2, rev 2879): a group being made again with the selection tool (its S or E moved):
+ * «Rifaccio il gruppo…» beside it, as the cut tool shows it; the group as it was meanwhile.
+ */
+function drawBusyGroups(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
+  const px = 1 / info.scale;
+  for (const { shape, edit } of busySplits()) {
+    if (!edit) continue;
+    const at = shape.paths[0]?.nodes.reduce<Vec2>((m, n) => [Math.min(m[0], n.p[0]), Math.min(m[1], n.p[1])], [Infinity, Infinity]);
+    if (!at || !Number.isFinite(at[0]) || !ctx.fillText) continue;
+    ctx.save();
+    ctx.fillStyle = COLORS.cut;
+    ctx.font = `${13 * px}px sans-serif`;
+    ctx.fillText(t("m.split.edit.working"), at[0], at[1] - 6 * px);
+    ctx.restore();
+  }
+}
+
 export function registerSatinTools(): () => void {
   const offs = [
+    registerCanvasLayer({ id: "m.split.busy", module: "m", z: "over", draw: drawBusyGroups, visible: () => useStore.getState().tool !== "m.split" && busySplits().length > 0 }),
     registerDrawingTool({
       id: "m.twoRails",
       module: "m",
@@ -914,6 +1242,10 @@ export function registerSatinTools(): () => void {
       onKey: splitKey,
       deleteKey: true,
       drawPreview: splitPreview,
+      // B125: the cursor changes over the group's start and end
+      get cursor() {
+        return overEnd || movingEnd ? "grab" : "crosshair";
+      },
       onActivate: () => {
         resetSplit();
         tool = "split";
@@ -924,9 +1256,10 @@ export function registerSatinTools(): () => void {
       after: "guides",
       // the canvas label of the moment: a group, a shape (no direction lines in Assisted), or nothing selected
       hint: () => {
-        if (currentGroup()) return t("m.hint.split.group");
+        if (splitBusy(target())) return t(editing || currentGroup() ? "m.split.edit.working" : "m.split.working"); // B83: a start, end or overlap too
+        if (currentGroup()) return withNotice(t("m.hint.split.group"));
         if (!targetObject()) return t("m.hint.split.select");
-        return t(currentMode() === "assisted" ? "m.hint.split.assisted" : "m.hint.split.shape");
+        return withNotice(t(currentMode() === "assisted" ? "m.hint.split.assisted" : "m.hint.split.shape"));
       },
     }),
     registerDrawingTool({
@@ -956,7 +1289,7 @@ export function registerSatinTools(): () => void {
         tool = "split";
       },
       lastPoint: () => (guideDrag?.kind === "draw" ? guideDrag.a : dragging ? (lines[dragging.index]?.line[1 - dragging.end] ?? null) : (pending?.line[0] ?? null)),
-      hint: () => t(currentGroup() ? "m.hint.directions.group" : plainSatin() ? "m.hint.directions.satin" : "m.hint.directions.select"),
+      hint: () => (currentGroup() ? withNotice(t("m.hint.directions.group")) : t(plainSatin() ? "m.hint.directions.satin" : "m.hint.directions.select")),
     }),
   ];
   return () => offs.forEach((off) => off());

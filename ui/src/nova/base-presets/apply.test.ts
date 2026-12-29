@@ -58,9 +58,15 @@ async function run() {
   await reloadVarieties();
   for (const lang of ["it", "en"] as const) {
     setLanguage(lang);
-    const now = [...entriesFor("satin", lang).slice(1), ...entriesFor("tatami", lang).slice(1), ...carvingEntries()].map((e) => `${e.id} ${e.name}`);
+    const now = [...entriesFor("satin", lang).slice(1), ...entriesFor("tatami", lang).slice(1), ...carvingEntries()].filter((e) => BEFORE.some((b) => b.id === e.id)).map((e) => `${e.id} ${e.name}`);
     const was = BEFORE.map((b) => `${b.id} ${b[lang]}`);
     check(now.join("; ") === was.join("; "), `the same entries, in the same order, in ${lang}: ${now.join("; ")}`);
+  }
+  // those added since (rev 2481): each sews, and not what another does
+  for (const kind of ["tatami", "satin"] as const) {
+    const all = [...entriesFor(kind, "it"), ...(kind === "tatami" ? carvingEntries(base[kind].stitch) : [])];
+    const sewn = all.map((e) => plan(patchObject(base[kind], e.patch)));
+    check(all.length === (kind === "tatami" ? 76 : 38) && sewn.every((p) => p.n > 50) && new Set(sewn.map((p) => p.text)).size === all.length, `${kind}: ${all.length} entries with «Normale», ${new Set(sewn.map((p) => p.text)).size} different plans`);
   }
   const plans = new Set<string>();
   for (const b of BEFORE)

@@ -33,7 +33,9 @@
 // a pure command cannot call it, so its rule (the ends of a section split at
 // half its length) is followed here.
 
-import type { DesignObject, Fabric, SatinParams, SplitGroup, StitchDocument, StitchParams, SubPath, Vec2 } from "../../types";
+import { limitOf, tooFar } from "../core/trattoScoperto";
+import { letterCellOpen } from "../core/registry";
+import type { DesignObject, Fabric, FillParams, SatinParams, SplitGroup, StitchDocument, StitchParams, SubPath, Vec2 } from "../../types";
 import type { NovaMode } from "../../types";
 import { defaultStitch, flatten, uid } from "../../lib/geometry";
 import { applyPlan } from "../../lib/convertActions";
@@ -78,19 +80,25 @@ export interface SplitParams {
   /** The group's overlap (mm); none: the fabric preset's. */
   overlap?: number;
   /**
-   * Overlap corners (Signor Poletti, 03/12): each a line from a corner's inner vertex
+   * NOVAstitch (module m, B127, 0 on #702): the jump to a part standing apart stays a jump at any distance (the cell of a
+   * letter: the lettering trims it at its real size). None: whether the Font Creator's letter cell is open (core/registry
+   * letterCellOpen). A parameter of the call: not in the group's record, not in the file.
+   */
+  keepJumps?: boolean;
+  /**
+   * Overlap corners (the human decision-maker, 03/12): each a line from a corner's inner vertex
    * to its outer one. No cut: each arm goes on to the corner's outer tip, the two
    * overlapping in the corner.
    */
   laps?: Line[];
   /**
-   * The order of the group's underlay (standard, nsd-format #21; Signor Poletti, 06/12, «RD8,
+   * The order of the group's underlay (standard, nsd-format #21; the human decision-maker, 06/12, «RD8,
    * seguito»): kept in the record as it was. Sewn "perPart" until "first" comes, after 1.0.
    */
   underlay?: GroupUnderlay;
   /**
    * The group's underlay settings changed by hand (their names in the pieces' nova.edited, e.g.
-   * "stitch.contourUnderlay"). The choice by hand wins (rev 1914, Signor Poletti 08/12): contour
+   * "stitch.contourUnderlay"). The choice by hand wins (rev 1914, the human decision-maker 08/12): contour
    * underlay on, the whole contour; off, none. Missing: automatic, with the threshold.
    */
   handUnderlay?: string[];
@@ -125,7 +133,7 @@ export interface SplitPlan {
   made: string[];
   /**
    * Cuts offered (in grey) where a link stays uncovered: a piece joined to the
-   * side of another, with this start and end (Signor Poletti, 01/12), when the
+   * side of another, with this start and end (the human decision-maker, 01/12), when the
    * program's own T's (the branches, 04/12) could not solve it: the user takes one with a click.
    */
   proposals: Line[];
@@ -140,6 +148,14 @@ export interface SplitPlan {
   /** Where the group's sewing starts and ends (the user's points, else the program's). */
   ends?: { start: Vec2; end: Vec2 };
 }
+
+// NOVAstitch (module m, B40): in the worker of Enter the fabric's calibration comes with the message (the worker has
+// no storage to read it from); null: read it as the app does (newObjectDefaults' own).
+let calibrated: { satin?: Partial<SatinParams>; fill?: Partial<FillParams> } | null = null;
+export function setSplitCalibration(c: typeof calibrated): void {
+  calibrated = c;
+}
+const objectDefaults = (doc: StitchDocument) => (calibrated ? newObjectDefaults(doc, calibrated) : newObjectDefaults(doc));
 
 /** Overlap between neighbouring parts: the preset's (flat / cap), else 0.2 mm. */
 export function overlapFor(doc: StitchDocument): number {
@@ -812,7 +828,7 @@ interface Run {
 }
 
 /**
- * Whether the stretch of cut `r` runs along the piece's flank (rule 3, Signor Poletti 08/12): from
+ * Whether the stretch of cut `r` runs along the piece's flank (rule 3, the human decision-maker 08/12): from
  * a quarter, half and three quarters along the cut, straight across it, the outline across the
  * piece runs within `lim` (the cosine of SIDE_DEG) of the cut, nearer than half the cut's length.
  * An end across a column is about as long as the column is wide, and across it lies the column's
@@ -1028,14 +1044,80 @@ interface Column {
 }
 
 /**
- * The rails rule (Signor Poletti, 02/12): a cut crossing the piece is an end of
+ * A round or oval outline (B97): convex, with no corner (no turn of more than 45° between two nodes of the outline as
+ * sampled every twentieth of its length).
+ */
+function roundish(o: Outline): boolean {
+  const K = 20;
+  const ps = Array.from({ length: K }, (_, k) => o.at((o.L * k) / K));
+  let sign = 0;
+  for (let k = 0; k < K; k++) {
+    const u = sub(ps[(k + 1) % K], ps[k]);
+    const v = sub(ps[(k + 2) % K], ps[(k + 1) % K]);
+    const c = cross(u, v);
+    if (Math.abs(c) > 1e-12) {
+      if (sign && Math.sign(c) !== sign) return false;
+      sign = Math.sign(c);
+    }
+    if (Math.acos(Math.max(-1, Math.min(1, dot(unit(u), unit(v))))) > Math.PI / 4) return false;
+  }
+  return true;
+}
+
+/** From this length over width a round piece is an oval (B98, the Architect's proposal). */
+const OVAL = 1.1;
+
+/**
+ * The way of the stitches of a round piece with no direction line (the human decision-maker, B98): a round one horizontally; an
+ * oval (longer than OVAL times its width) across its length, the short way, however it leans.
+ */
+function roundAcross(o: Outline): Vec2 {
+  const K = 360;
+  const ps = Array.from({ length: K }, (_, k) => o.at((o.L * k) / K));
+  const m = mul(ps.reduce((s, q) => add(s, q), [0, 0] as Vec2), 1 / K);
+  let [xx, xy, yy] = [0, 0, 0];
+  for (const p of ps) {
+    const [x, y] = sub(p, m);
+    (xx += x * x), (xy += x * y), (yy += y * y);
+  }
+  // the long axis: the main direction of the outline's points
+  const t = 0.5 * Math.atan2(2 * xy, xx - yy);
+  const long: Vec2 = [Math.cos(t), Math.sin(t)];
+  const short: Vec2 = [-long[1], long[0]];
+  const extent = (u: Vec2) => Math.max(...ps.map((p) => dot(p, u))) - Math.min(...ps.map((p) => dot(p, u)));
+  return extent(long) > OVAL * extent(short) ? short : [1, 0];
+}
+
+/**
+ * A round or oval piece (the human decision-maker, 27/12, B97-B98): the line through its middle across the stitches parts its
+ * outline in two halves, the rails, so the stitches go side to side in rows and never fan out. Its ends are the two
+ * points of the outline furthest along that line; null where they can't be had (a cut there).
+ */
+function roundRails(o: Outline, across: Vec2, banned: (d: number) => boolean): Rails | null {
+  const v: Vec2 = [-across[1], across[0]];
+  const K = 720;
+  let lo = { d: NaN, x: Infinity };
+  let hi = { d: NaN, x: -Infinity };
+  for (let k = 0; k < K; k++) {
+    const d = (o.L * k) / K;
+    if (banned(d)) continue;
+    const x = dot(o.at(d), v);
+    if (x < lo.x) lo = { d, x };
+    if (x > hi.x) hi = { d, x };
+  }
+  if (!Number.isFinite(lo.d) || !Number.isFinite(hi.d) || lo.d === hi.d) return null;
+  return railsBetween(o, [lo.d, lo.d], [hi.d, hi.d]);
+}
+
+/**
+ * The rails rule (the human decision-maker, 02/12): a cut crossing the piece is an end of
  * its column; the two stretches of outline between the ends are rail 1 and
  * rail 2; a cut along the piece's flank is part of the rail it lies on. Two
  * ends: the rails between them. One: the other end is the far end of the
  * piece. None: the two ends that make the most slender column, never on a cut
  * along a flank. More than two: no column (null).
  */
-function columnRails(o: Outline, runs: Run[]): Column | null {
+function columnRails(o: Outline, runs: Run[], across: Vec2 | null = null): Column | null {
   const ends = runs.filter((r) => r.kind === "end");
   if (ends.length > 2) return null;
   if (ends.length === 2) return { rails: railsBetween(o, [ends[0].s, ends[0].e], [ends[1].s, ends[1].e]), ends: [ends[0], ends[1]] };
@@ -1111,7 +1193,13 @@ function columnRails(o: Outline, runs: Run[]): Column | null {
   // a piece about as wide as long (the dot of the «i», 16/12): the slenderest pair of points may give one rail a
   // short stretch of a side and the other the rest of the outline, and the satin leaves a corner bare. There, the two
   // facing flat sides that make the slenderest column are the ends
-  return { rails: lopsided(rails) ? (facingSides(o, banned) ?? rails) : rails, ends: [null, null] };
+  if (!lopsided(rails)) return { rails, ends: [null, null] };
+  const sides = facingSides(o, banned);
+  if (sides) return { rails: sides, ends: [null, null] };
+  // no such sides: only a round or oval piece (B97), untouched by any cut, the two halves across the stitches' way
+  if (runs.length || !roundish(o)) return { rails, ends: [null, null] };
+  const halves = roundRails(o, across ?? roundAcross(o), banned);
+  return halves ? { rails: halves, ends: [null, null] } : { rails, ends: [null, null] };
 }
 
 /** One rail less than half the other's length. */
@@ -1194,6 +1282,7 @@ function pairRails(a: Vec2[], b: Vec2[], directions: Line[], middle: Vec2[] | nu
   if (directions.length || middle) return workPairs(a, b, directions, middle);
   const key = JSON.stringify([a, b]);
   const known = plainPairs.get(key);
+  noted?.pairs.add(key);
   if (known) return { pairs: known.pairs.map((p): [number, number] => [p[0], p[1]]), forced: [] };
   const made = workPairs(a, b, directions, middle);
   plainPairs.set(key, made);
@@ -1505,7 +1594,7 @@ function workColumn(g: Region, cutLines: Line[], directions: Line[]): Core | nul
 let tips = true;
 
 /**
- * Rule 3 (Signor Poletti, 08/12; the horn of the tribal «sinistra»): a cut taken as an end that
+ * Rule 3 (the human decision-maker, 08/12; the horn of the tribal «sinistra»): a cut taken as an end that
  * runs along the flank is a flank, but only where the column leaves more than this much of the
  * piece unsewn (mm²), and only if the column it gives covers more. The other pieces stay as they
  * were. 1 mm² is far above what the rails' rounding leaves (hundredths of a mm²) and below the
@@ -1534,7 +1623,7 @@ function alongTheFlank(g: Region, o: Outline, runs: Run[], directions: Line[], m
     .filter((c): c is Core => !!c && bare(c) < now - BARE_FLANK);
   if (!made2.length) return made;
   // as much covered (within BARE_FLANK) as the best: the one whose longest stitch is the shortest
-  // (Signor Poletti 09/12, the base of the horn: no fan of long stitches into a corner)
+  // (the human decision-maker 09/12, the base of the horn: no fan of long stitches into a corner)
   const most = Math.min(...made2.map(bare));
   const even = made2.filter((c) => bare(c) <= most + BARE_FLANK);
   return even.reduce((a, c) => (longestStitch(c) < longestStitch(a) - 1e-9 ? c : a));
@@ -1661,7 +1750,8 @@ function roughlyFacing(g: Region, [a, b]: Rails): boolean {
 
 /** The column of a part with these faces of its cuts, and how many of its rungs leave it (share); null where it is none. `wider`: a column only without a fan. */
 function columnTry(g: Region, o: Outline, runs: Run[], directions: Line[], wider: boolean): { core: Core; out: number } | null {
-  const col = columnRails(o, runs);
+  // a round piece's stitches go the way of its direction line (B97)
+  const col = columnRails(o, runs, directions.length ? unit(sub(directions[0][1], directions[0][0])) : null);
   if (!col) return null;
   const [a0, b0] = col.rails;
   if (a0.length < 2 || b0.length < 2) return null;
@@ -1744,6 +1834,43 @@ export function clearSplitMemory(): void {
   memory.clear();
   plainPairs.clear();
 }
+
+/** NOVAstitch (module m, B40): the parts a plan in the worker used or worked out, to give back with its answer. */
+export interface SplitMemory {
+  parts: [string, Core | null][];
+  pairs: [string, { pairs: [number, number][]; forced: [number, number][] }][];
+}
+let noted: { parts: Set<string>; pairs: Set<string> } | null = null;
+/** Starts noting the parts used; the function returned stops and gives them (in the order of the memory). */
+export function noteSplitMemory(): () => SplitMemory {
+  const mine = { parts: new Set<string>(), pairs: new Set<string>() };
+  noted = mine;
+  return () => {
+    if (noted === mine) noted = null;
+    return {
+      parts: [...memory].filter(([k]) => mine.parts.has(k)),
+      pairs: [...plainPairs].filter(([k]) => mine.pairs.has(k)),
+    };
+  };
+}
+/**
+ * The parts a plan in the worker used, in this thread's memory: what comes after on the main thread (the edit passes,
+ * the preview of the group) finds them, as after a plan made here (the memory changes no result, only the time).
+ */
+export function addSplitMemory(m: SplitMemory): void {
+  for (const [k, c] of m.parts) {
+    // a part's outline is an Outline: a copy from another thread has its fields, not its methods
+    if (c && !(c.o instanceof Outline)) Object.setPrototypeOf(c.o, Outline.prototype);
+    memory.delete(k);
+    memory.set(k, c);
+    if (memory.size > MEMORY) memory.delete(memory.keys().next().value!);
+  }
+  for (const [k, v] of m.pairs) {
+    plainPairs.delete(k);
+    plainPairs.set(k, v);
+    if (plainPairs.size > 50) plainPairs.delete(plainPairs.keys().next().value!);
+  }
+}
 function reaching(g: Region, cutLines: Line[]): Line[] {
   let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
   for (const { p } of g.outer) (x0 = Math.min(x0, p[0])), (y0 = Math.min(y0, p[1])), (x1 = Math.max(x1, p[0])), (y1 = Math.max(y1, p[1]));
@@ -1753,6 +1880,7 @@ function reaching(g: Region, cutLines: Line[]): Line[] {
 function columnCore(g: Region, cutLines: Line[], directions: Line[]): Core | null {
   const cuts = reaching(g, cutLines);
   const key = JSON.stringify([pts(g.outer), g.holes.map(pts), cuts, directions]);
+  noted?.parts.add(key);
   if (memory.has(key)) {
     const c = memory.get(key)!;
     // the newest at the back: the oldest are forgotten first
@@ -1875,7 +2003,7 @@ const path = (p: Vec2[]): SubPath => ({ closed: false, nodes: p.map((q) => ({ p:
 // The command
 
 /**
- * The group's start and end when the user set none (Signor Poletti, 02/12): the
+ * The group's start and end when the user set none (the human decision-maker, 02/12): the
  * point of the shape's outline nearest the object sewn before it, and the one
  * nearest the object sewn after it; the design's first object starts at the
  * pieces' leftmost end, its last ends at their rightmost (as before).
@@ -1904,7 +2032,7 @@ export function autoEnds(doc: StitchDocument, o: DesignObject, pieces: { rails: 
 }
 
 /**
- * The contour underlay of the whole shape (Signor Poletti, 02/12): a run 0.3 mm
+ * The contour underlay of the whole shape (the human decision-maker, 02/12): a run 0.3 mm
  * inside the outline holding `from`, from its point nearest `from` round to it
  * again, then round each counter of that part (there and back from that point,
  * where the way lies in the shape). The satins sewn after cover it.
@@ -1929,7 +2057,7 @@ function contourOf(o: DesignObject, from: Vec2, W: number, before = false): Vec2
 
 /**
  * The width under which a column gets no underlay on this fabric (the engine's satin_underlay;
- * Filum's thresholds, confirmed by the Signor Poletti): the contour underlay keeps out of the
+ * Filum's thresholds, confirmed by the human decision-maker): the contour underlay keeps out of the
  * shape where it is narrower (decision of 07/12).
  */
 /** The underlay settings whose change by hand makes the group's underlay a choice by hand. */
@@ -2100,7 +2228,7 @@ function workContour(o: DesignObject, from: Vec2, W: number, before: boolean): C
   const round = (r: Vec2[]) => (W > 0 ? keepOutOfNarrow(r, inward, g, W, inShape) : inward(r));
   const outer = round(corners(g.outer));
   if (outer.length < 2) return { path: [], left: [] };
-  // the group starts exactly on S (Signor Poletti, 04/12): from S straight to the
+  // the group starts exactly on S (the human decision-maker, 04/12): from S straight to the
   // nearest corner it sees inside the shape, then round
   const seen = outer.map((_, i) => i).filter((i) => inShape(from, outer[i]));
   const k0 = seen.length ? seen.reduce((k, i) => (len(sub(outer[i], from)) < len(sub(outer[k], from)) ? i : k)) : nearest(outer, from);
@@ -2204,7 +2332,7 @@ function wayInside(path: Vec2[], passes: Vec2[], ring: Vec2[], inShape: (p: Vec2
 
 /** What m.split.apply does, with what the tool needs to tell the user. Null: nothing to split. */
 /**
- * The parts with their Overlap corners (Signor Poletti, 03/12): an arm parted from
+ * The parts with their Overlap corners (the human decision-maker, 03/12): an arm parted from
  * the next at a lap line [inner, outer] goes on along its inner side past the inner
  * vertex, into the next arm, to where that line meets the next arm's outer side
  * (X); its end is the next arm's outline from the outer tip to X. The two arms
@@ -2275,14 +2403,18 @@ function lapped(parts: Region[], laps: Line[]): { region: Region; lines: Line[] 
   });
 }
 
+/** NOVAstitch (module m, B40): how many plans this thread has made (the tests count the main thread's after Enter). */
+let plansMade = 0;
+export const splitPlansMade = (): number => plansMade;
 export function planSplit(doc: StitchDocument, raw: SplitParams): SplitPlan | null {
+  plansMade++;
   if (raw.asFill) {
     const { asFill: _a, ...rest } = raw;
     void _a;
     const filled = asFillDoc(doc, raw.id);
     return filled ? planSplit(filled, rest) : null;
   }
-  // the branches (Signor Poletti, 04/12): where a piece is joined to the side of a column
+  // the branches (the human decision-maker, 04/12): where a piece is joined to the side of a column
   // and, in the sewing order, a link would have to cross a satin already sewn, the
   // column is parted there by a T (the one offered in grey before), so every branch
   // hangs at a junction: reached with running stitches along its middle, sewn coming
@@ -2291,7 +2423,7 @@ export function planSplit(doc: StitchDocument, raw: SplitParams): SplitPlan | nu
   let best = planOnce(doc, raw, tees);
   if (raw.piecesOnly) return best;
   const shape = doc.objects.find((x) => x.id === raw.id);
-  // E in the middle of a piece (Signor Poletti, 04/12): the piece is cut at E's height, unseen
+  // E in the middle of a piece (the human decision-maker, 04/12): the piece is cut at E's height, unseen
   // like the T's, so E is at a testata of the part sewn last
   const atE = shape && best && !best.blocked.length && raw.end ? cutAtE(shape, best, tidyPoint(raw.end)) : null;
   if (atE) {
@@ -2446,7 +2578,7 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
     const k = partOfLine(parts, l);
     if (k >= 0) dirs[k].push(l);
   }
-  // how far each end goes into the piece beyond its cut (Signor Poletti, 02/12): the
+  // how far each end goes into the piece beyond its cut (the human decision-maker, 02/12): the
   // whole overlap into a piece the cut runs along the flank of, half into a piece
   // the cut is an end of too
   const runsOf = parts.map((g, k) => {
@@ -2466,7 +2598,7 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
   };
   const autoDir: number[] = [];
   const blocked: { outline: Vec2[]; cut: Line | null }[] = [];
-  const base = { ...defaultStitch("satin"), ...newObjectDefaults(doc).satin, ...params.stitch, type: "satin", reverse: false, multi: false, guides: undefined, reverseRails: "none" } as StitchParams & SatinParams;
+  const base = { ...defaultStitch("satin"), ...objectDefaults(doc).satin, ...params.stitch, type: "satin", reverse: false, multi: false, guides: undefined, reverseRails: "none" } as StitchParams & SatinParams;
   const group = parts.length > 1 ? uid("g") : undefined;
   const hand = (params.handUnderlay ?? []).filter((k) => UNDERLAY_PARAMS.includes(k));
   const made: DesignObject[] = [];
@@ -2493,7 +2625,7 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
       trimAfter: false,
       stopAfter: false,
       ...(group ? { group } : o.group ? { group: o.group } : {}),
-      // the underlay chosen by hand stays recorded on the pieces made again (Signor Poletti, 08/12)
+      // the underlay chosen by hand stays recorded on the pieces made again (the human decision-maker, 08/12)
       ...(hand.length ? { nova: { edited: [...hand] } } : {}),
     });
   });
@@ -2506,7 +2638,7 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
   const S = params.start ?? auto.start;
   const E = params.end ?? auto.end;
   // first the contour underlay of the whole shape, from the outline's point nearest the start
-  // (one object, Signor Poletti 02/12), then the columns in a row
+  // (one object, the human decision-maker 02/12), then the columns in a row
   const W = contourWidth(base, params.handUnderlay, doc.fabric);
   const contour = W === null ? [] : contourOf(o, S, W);
   const countersLeft = W === null ? [] : [...workedContour(o, S, W).left];
@@ -2585,11 +2717,21 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
   ordered.push(...byId.values());
   // inside the group the thread is never cut: each object joins the next (sewn through,
   // no locks), but where the sequence jumps; after the last one Filum decides as usual
+  // NOVAstitch (module m, B127, rev 2905; the human decision-maker's rule, rev 2896): a jump to a part standing apart up
+  // to «Cucitura dritta fino a» stays a jump (locked, no trim); beyond it the thread is cut. The length is
+  // core/trattoScoperto's, as after «Ottimizza» (optimizer/gruppo.ts partJumps)
+  const limit = limitOf(doc);
+  // in a font's letter the jump stays a jump: the lettering cuts it at its real size
+  const keepJumps = params.keepJumps ?? letterCellOpen();
   ordered.forEach((x, k) => {
     if (k === ordered.length - 1) {
       const { link: _drop, ...rest } = x;
       void _drop;
       ordered[k] = rest;
+    } else if (!keepJumps && x.link === "jump" && tooFar(endsOfObject(x)[1], endsOfObject(ordered[k + 1])[0], limit)) {
+      const { link: _drop, ...rest } = x;
+      void _drop;
+      ordered[k] = { ...rest, trimAfter: true };
     } else if (x.link !== "jump") ordered[k] = { ...x, link: "join" };
   });
   // the satins and their links are one group (in the shape's group, if it had one)
@@ -2625,6 +2767,19 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
   return { doc: withGroup, parts: made.length, auto: autoDir, blocked, overlap, made: made.map((m) => m.id), proposals: [], uncovered: 0, ends: { start: S, end: E }, record: record.id, cuts: params.cuts ?? [], ...(countersLeft.length ? { countersLeft } : {}) };
 }
 
+/** Where an object of a group starts and ends being sewn (as group.ts reads it). */
+function endsOfObject(o: DesignObject): [Vec2, Vec2] {
+  if (o.stitch.type === "satin" && o.paths.length >= 2) {
+    const a = o.paths[0].nodes.map((n) => n.p), b = o.paths[1].nodes.map((n) => n.p);
+    const k = Math.min(a.length, b.length) - 1;
+    const mid = (p: Vec2, q: Vec2): Vec2 => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+    const e: [Vec2, Vec2] = [mid(a[0], b[0]), mid(a[k], b[k])];
+    return (o.stitch as SatinParams).reverse ? [e[1], e[0]] : e;
+  }
+  const n = o.paths[0]?.nodes ?? [];
+  return [o.start ?? n[0]?.p ?? [0, 0], o.end ?? n[n.length - 1]?.p ?? [0, 0]];
+}
+
 /**
  * Whether a run is the contour underlay m.split.apply makes for the shape `o` (its first object):
  * the same path from the same point, within 0.001 mm (a group moved as a whole: rounded again).
@@ -2656,7 +2811,7 @@ export function asFillDoc(doc: StitchDocument, id: string): StitchDocument | nul
     return { ...sp, closed: true, nodes: [{ ...n[0], ...(last.i ? { i: last.i } : {}) }, ...n.slice(1, -1)] };
   });
   if (!paths.some((sp) => sp.closed && sp.nodes.length >= 3)) return null;
-  const stitch = { ...defaultStitch("fill"), ...newObjectDefaults(doc).fill, type: "fill" } as StitchParams;
+  const stitch = { ...defaultStitch("fill"), ...objectDefaults(doc).fill, type: "fill" } as StitchParams;
   const filled: DesignObject = { ...o, paths, stitch };
   return { ...doc, objects: doc.objects.map((x) => (x === o ? filled : x)) };
 }

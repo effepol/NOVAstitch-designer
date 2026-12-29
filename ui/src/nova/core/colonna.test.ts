@@ -1,4 +1,4 @@
-// The tool rail after 0.6 (Signor Poletti, 06/12, «Correzioni dopo la 0.6.0-2»):
+// The tool rail after 0.6 (il decisore umano, 06/12, «Correzioni dopo la 0.6.0-2»):
 // 1 a tool that replaces one of Filum's chooses its place with `after`, like the others (module m: Satin,
 //   Two-rail satin, Split and direct, Directions; the key D stays);
 // 2 the corner at the foot of the rail, on the bottom bar (registerRailCorner): buttons that open a mode or a

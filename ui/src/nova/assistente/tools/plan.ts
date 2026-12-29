@@ -73,6 +73,7 @@ export async function readWarnings(a: Record<string, unknown>, src: PlanSource =
   const issues = computeIssues(doc, plan).filter((i) => a.include_info === true || i.level !== "info");
   const nameOf = (id: string) => doc.objects.find((o) => o.id === id)?.name ?? null;
   return {
-    warnings: issues.map((i) => ({ level: i.level, object: i.objId || null, object_name: i.objId ? nameOf(i.objId) : null, title: i.title, detail: i.detail, at: [r1(i.at[0]), r1(i.at[1])], has_fix_in_panel: !!i.fix })),
+    // check: which check gave it (the part of the issue's id before «:», e.g. 0.short), so the model can tell them apart
+    warnings: issues.map((i) => ({ check: i.id.split(":")[0], level: i.level, object: i.objId || null, object_name: i.objId ? nameOf(i.objId) : null, title: i.title, detail: i.detail, at: [r1(i.at[0]), r1(i.at[1])], has_fix_in_panel: !!i.fix })),
   };
 }

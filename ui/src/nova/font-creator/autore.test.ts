@@ -1,0 +1,330 @@
+// Module 0 (board B152, rev 2597): the letters as the font's author made them, in a lettering just typed.
+// la.1 a line sewn an even number of times ends where it begins: comesBack and realEndsOf say what the engine sews, with no
+//      start or end set, with each, with both; three times, once, a closed line: not.
+// la.2 the six words of B150, through the program's own way (generateText): trims, jumps, thread in sight. In «Jofft» and
+//      «Città» some letters stay as they were: the author's would jump, or cut, once more.
+// la.3 a letter the author's way sews worse (Art Nouveau «A»: two trims more) stays as it was.
+//      NOVAstitch (module q, data, Architect, B110): it was Alchemy «0», whose filling is now sewn as its author made it.
+// la.4 not touched but for la.13: a start by hand, the rules «near» and «far»; a lettering with a locked object, and without the
+//      engine: as before.
+// la.5 a design opened: its objects as saved, and its letterings laid out for their letters alone measure nothing.
+// la.7 the plans a lettering asks of the program's engine at once are all answered, and the canvas's too.
+// la.8 a font with recipes, a lettering of many words: every letter keeps its recipe with the program's own engine (it lost
+//      them all from three words on: the plans asked at once took each other's place).
+// la.9 authorsLetters: from a lettering sewn as before, also moved, the letters as laid out, piece by piece, with the
+//      design's ids and settings; a letter with a piece reshaped is left out.
+// la.10 a design saved with the letters of before: its lettering changed (size) is made as a new one, none of the old
+//      starts, ends and links taken for the person's; what the person had set stays.
+// la.11 a letter of more than one colour is sewn as before, and never measured (B155).
+// la.12 the author's letters say how to be undone (nova.letterPiece): the path optimizer finds the ones of before (B156).
+// la.14 the same on an «i» drawn here, sewn on or cut by its font: sewn up to 3 mm, cut beyond. The dot is
+//      begun at its far end: the last of the thread to it lies under it, and the stretch in sight ends before the dot does.
+// la.13 the thread to a dot or an accent longer than the machine sews straight is cut, there and back (boards B232 and B249, a
+//      rule of the human decision-maker): learning_curve «ù», auberge_marif «i», 40 mm (it ends on the dot: one way); a shorter one stays (at 20 mm); with the machine
+//      set to sew farther, none is cut; no other letter changes.
+// la.6 the same letter elsewhere: the same choice, not measured again; no letter of the six words worse than before.
+
+import { check, done } from "../core/testkit";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import type { DesignObject, StitchDocument, Vec2 } from "../../types";
+import { defaultStitch, transformObject } from "../../lib/geometry";
+import { DEFAULT_TEXT, generateText, type TextSpec } from "../../lib/text";
+import { emptyDoc, useStore } from "../../store";
+import { finishWriting, updateText } from "../../lib/textOps";
+import { comesBack } from "../core/lineEnds";
+import { drawnLines } from "../optimizer/doc";
+import { measurePlan } from "../optimizer/planMeasure";
+import { authorsLetters, authorsPass } from "./authorLetters";
+import { lettersTooFar, withinReach } from "./dotCuts";
+import { planOf, satin, wireAppEngine } from "./fontkit";
+import { install } from "./install";
+import { warmBases } from "./letteringBase";
+import { letteringPass, lettersOf } from "./lettering";
+import { withoutRecipe } from "./recipe/without";
+import { forgetMeasures, measuredCount, measuredPass } from "./recipe/measured";
+import { layoutText, type LetterPlace } from "../../lib/textLayout";
+import { registerTextPass } from "../core/textPasses";
+import { appEngine } from "./engine";
+import { realEndsOf } from "./rtl";
+
+const g = globalThis as unknown as { fetch: (u: string) => Promise<Response> };
+const f0 = g.fetch;
+g.fetch = async (u: string) => (u.startsWith("/embroidery-fonts/") ? new Response(readFileSync(path.join(process.cwd(), "public", u))) : f0(u));
+
+const threads = [{ id: "t1", name: "x", color: "#000000", brand: "", code: "" }];
+const docOf = (objects: DesignObject[]): StitchDocument => ({ ...emptyDoc(), threads, objects }) as unknown as StitchDocument;
+const dist = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const json = (x: unknown) => JSON.stringify(x);
+const measured = (objs: DesignObject[]) => {
+  const d = docOf(objs);
+  const m = measurePlan(objs, planOf(d), { overMax: 1, sewThrough: 3, drawn: drawnLines(d) });
+  return { trims: m.trims, jumps: m.jumps.length, sight: m.sight, longest: m.longestSight, over: m.over, far: m.longStretches.reduce((mm, x) => mm + x.length, 0) };
+};
+const specOf = (font: string, content: string, nova?: unknown, size = 0): TextSpec => ({ ...DEFAULT_TEXT, group: "g", content, font: `emb:${font}`, size: size || 20, anchor: [0, 0], thread: "t1", ...(nova ? { nova } : {}) }) as unknown as TextSpec;
+
+(async () => {
+  // --- la.1
+  const [A, B]: Vec2[] = [[0, 0], [12, 0]];
+  const line = (repeats: number, more: Partial<DesignObject> = {}, closed = false): DesignObject =>
+    ({ id: "l", name: "", thread: "t1", visible: true, locked: false, trimAfter: false, stopAfter: false, paths: [{ closed, nodes: (closed ? [A, B, [6, 8] as Vec2] : [A, B]).map((p) => ({ p })) }], stitch: { ...defaultStitch("running"), repeats }, ...more }) as unknown as DesignObject;
+  const sewn = (o: DesignObject): [Vec2, Vec2] => {
+    const p = planOf(docOf([o]));
+    const pts = [...p.flags].flatMap((f, i) => (f & 31 ? [] : [[p.coords[2 * i], p.coords[2 * i + 1]] as Vec2]));
+    return [pts[0], pts[pts.length - 1]];
+  };
+  await wireAppEngine();
+  for (const n of [2, 4])
+    for (const [what, more] of Object.entries({ "nothing set": {}, "start at the end": { start: B }, "end at the end": { end: B }, "end at the start": { end: A }, "both": { start: A, end: B }, "both, turned": { start: B, end: A } }) as [string, Partial<DesignObject>][]) {
+      const o = line(n, more);
+      const [e, s] = [realEndsOf(o)!, sewn(o)];
+      // the locks take the needle a little way along the line
+      check(comesBack(o) && dist(e[0], s[0]) < 1.5 && dist(e[1], s[1]) < 1.5 && dist(e[0], e[1]) < 1e-9, `la.1 sewn ${n} times, ${what}: ends where it begins, as the engine sews it (${json(e)}; ${json(s)})`);
+    }
+  check([1, 3].every((n) => !comesBack(line(n)) && dist(realEndsOf(line(n))![1], B) < 1e-9 && dist(sewn(line(n))[1], B) < 1.5), "la.1 sewn once or three times: ends at the other end");
+  check(!comesBack(line(2, {}, true)), "la.1 a closed line: not one that comes back");
+
+  // --- la.7
+  {
+    const { plan } = await appEngine();
+    const { engine } = await import("../../engine/client");
+    const canvas = [engine.plan(docOf([line(1)])), engine.plan(docOf([line(2)]))];
+    const got = await Promise.allSettled([...canvas, ...[1, 2, 3, 4, 5].map((n) => plan(docOf([line(n)])))]);
+    check(got.every((x) => x.status === "fulfilled"), `la.7 five plans asked at once for a lettering, two for the canvas: all answered (${got.map((x) => x.status).join(", ")})`);
+  }
+
+  // --- la.8
+  {
+    const H = () => [satin("l", 0.8, 0, 0.8, -10, 1.6), satin("r", 6.8, 0, 6.8, -10, 1.6), satin("b", 0.8, -5, 6.8, -5, 1.6)];
+    const route = [{ object: "l", start: [0.8, 0], end: [0.8, -10] }, { object: "b", start: [0.8, -5], end: [6.8, -5], via: [[0.8, -10], [0.8, -5]] }, { object: "r", start: [6.8, -10], end: [6.8, 0], via: [[6.8, -5], [6.8, -10]] }];
+    const names = new Set(["H"]);
+    const f = { kind: "embroidery", key: "emb:q", name: "Q", size: 10, minScale: 0.5, maxScale: 2, leading: 18, space: 4, advDefault: 9, adv: {}, kerning: {}, letterCase: "", defaultGlyph: "", direction: "ltr", colors: ["#000000"], names, variant: "ltr", variants: ["ltr"], reversible: true, autoSatin: false, namesOf: () => names, glyph: async (n: string) => (n === "H" ? { name: n, objects: H(), colors: [0, 0, 0], width: 7.6, minX: 0, route } : null) } as unknown as Parameters<typeof layoutText>[1];
+    for (const content of ["HH", "HH HH", "HH HH HH", "HH HH HH HH"]) {
+      const s = { group: "g", content, font: "emb:q", size: 10, letterSpacing: 0, lineSpacing: 1, align: "left", arc: 0, rotation: 0, anchor: [3, 7], style: "fill", borderWidth: 1, fillAngle: 45, thread: "t1", borderThread: "t1" } as unknown as TextSpec;
+      const n: number[] = [];
+      for (const p of [async (d: StitchDocument) => planOf(d), undefined]) { const letters = new Map<number, LetterPlace>(); const laid = await layoutText(s, f, letters); forgetMeasures(); const o = await measuredPass(s, laid, { letters }, p); n.push(new Set(o.filter((x) => x.nova?.letterPiece).map((x) => x.text!.letter)).size); }
+      check(n[0] === n[1], `la.8 «${content}»: letters by the font's recipe, with the program's engine as with one that answers all (${n[1]} of ${n[0]})`);
+    }
+  }
+
+  // --- la.2
+  install();
+  forgetMeasures();
+  const words: [string, string, number, number, number][] = [
+    ["allegria20", "Hotel", 5, 0, 0.5],
+    ["allegria20", "CASA 35", 6, 0, 0.5],
+    ["inkstitch_masego", "TEF 57", 5, 0, 71],
+    ["inkstitch_masego", "Jofft", 4, 2, 33.7],
+    ["learning_curve", "Città", 1, 0, 18.5],
+    ["learning_curve", "È là", 2, 0, 9.6],
+  ];
+  const { loadFont } = await import("../../lib/fonts");
+  for (const [font, word, trims, jumps, sight] of words) {
+    const f = (await loadFont(`emb:${font}`)) as { size: number };
+    const spec = specOf(font, word, undefined, f.size);
+    const objs = await generateText(spec);
+    const m = measured(objs);
+    check(m.trims <= trims && m.jumps <= jumps && m.sight <= sight, `la.2 «${word}» in ${font}: ${m.trims} trims, ${m.jumps} jumps, ${m.sight.toFixed(1)} mm in sight (at most ${trims}, ${jumps}, ${sight})`);
+  }
+
+  // what the layout gives the passes, before any
+  const laid = async (spec: TextSpec) => {
+    let raw: DesignObject[] = [];
+    const off = registerTextPass({ id: "test.raw", module: "test", order: -1, pass: (_s, o) => ((raw = structuredClone(o)), o) });
+    await generateText(spec);
+    off();
+    return raw;
+  };
+  const plan = async (d: StitchDocument) => planOf(d);
+
+  // --- la.3
+  {
+    const spec = specOf("art_nouveau", "A");
+    const raw = await laid(spec);
+    const was = letteringPass(spec, raw).objs;
+    const author = letteringPass(spec, raw, undefined, undefined, undefined, [lettersOf(raw)![0].objs]).objs;
+    const [a, b] = [measured(author), measured(was)];
+    check(a.trims > b.trims, `la.3 Art Nouveau «A» as its author made it: more trims (${a.trims}, was ${b.trims})`);
+    check(json(await authorsPass(spec, raw, {}, plan)) === json(was), "la.3 …so it stays as it was");
+  }
+
+  // --- la.4
+  /** The letters of a choice not made: only the rule on the thread in sight touches them (board B253: no letter is left out). */
+  const cutToo = (objs: DesignObject[]) => withinReach(objs, docOf([]), plan, () => true);
+  const hotel = specOf("allegria20", "ot");
+  const raw = await laid(hotel);
+  const today = json(letteringPass(hotel, raw).objs);
+  check(json(await authorsPass(hotel, raw, {}, plan)) !== today, "la.4 «ot» in Allegria: the author's letters taken");
+  for (const nova of [{ ends: "near" }, { ends: "far" }, { manual: { "1": { char: "o", start: { piece: 0, t: 0.5 } }, "2": { char: "t", end: { piece: 0, t: 0.5 } } } }]) {
+    const spec = specOf("allegria20", "ot", nova);
+    const r = await laid(spec);
+    check(json(await authorsPass(spec, r, {}, plan)) === json(await cutToo(letteringPass(spec, r).objs)), `la.4 as before with ${json(nova).slice(0, 50)}, but for the thread too far (la.13)`);
+  }
+  const locked = raw.map((o, i) => ({ ...o, locked: i === 0 }));
+  check(json(await authorsPass(hotel, raw, { before: locked }, plan)) === json(letteringPass(hotel, raw, locked).objs), "la.4 as before with a locked object");
+  const warn = console.warn;
+  console.warn = () => {};
+  forgetMeasures();
+  check(json(await authorsPass(hotel, raw, {}, async () => Promise.reject(new Error("no engine")))) === today, "la.4 the engine does not answer: as before");
+  console.warn = warn;
+
+  // --- la.5
+  {
+    forgetMeasures();
+    const saved = docOf(letteringPass({ ...hotel, group: "saved" }, raw.map((o) => ({ ...o, text: { ...o.text!, group: "saved" } }))).objs.map((o) => ({ ...o, text: { ...o.text!, group: "opened" } })) as DesignObject[]);
+    const file = json(saved);
+    const n = measuredCount();
+    await warmBases(saved);
+    check(json(saved) === file && measuredCount() === n, `la.5 a design saved with the letters of before, opened: the same objects, nothing measured (${measuredCount() - n})`);
+  }
+
+  // --- la.9
+  {
+    let whole = 0, letters = 0, wrong = 0;
+    for (const [font, word] of [...words, ["amitaclo", "Rosa"], ["ags_garamond_latin_grec", "Anna"]] as [string, string][]) {
+      const spec = specOf(font, word);
+      const r = await laid(spec);
+      for (const d of [0, 13.5]) {
+        const before = letteringPass(spec, r).objs.map((o) => (d ? transformObject(o, [1, 0, 0, 1, d, -d]) : o));
+        const got = await authorsLetters(docOf(before), "g");
+        for (const l of lettersOf(r)!) {
+          letters++;
+          const mine = got?.get(l.letter);
+          if (!mine) continue;
+          whole++;
+          const near = (a?: Vec2, b?: Vec2) => (!a && !b) || (!!a && !!b && dist([a[0] + d, a[1] - d], b) < 0.01);
+          if (mine.length !== l.objs.length || !l.objs.every((o, i) => near(o.start, mine[i].start) && near(o.end, mine[i].end) && o.link === mine[i].link && o.trimAfter === mine[i].trimAfter && near(o.paths[0].nodes[0].p, mine[i].paths[0].nodes[0].p) && mine[i].text?.letter === l.letter)) wrong++;
+        }
+      }
+    }
+    check(whole === letters && !wrong, `la.9 the author's letters from the design: ${whole} of ${letters}, ${wrong} not as laid out`);
+    const sewnHotel = letteringPass(hotel, raw).objs;
+    const bent = sewnHotel.map((o, i) => (i ? o : { ...o, paths: o.paths.map((sp) => ({ ...sp, nodes: sp.nodes.map((n, k) => (k ? n : { ...n, p: [n.p[0] + 1, n.p[1]] as Vec2 })) })) })) as DesignObject[];
+    const got = await authorsLetters(docOf(bent), "g");
+    check(!!got && !got.has(1) && got.has(2), "la.9 a piece reshaped: that letter left out, the other told");
+  }
+
+  // --- la.13
+  for (const [font, word, cuts, size] of [["learning_curve", "ù", 2, 20], ["auberge_marif", "i", 1, 40], ["auberge_marif", "i", 0, 20], ["allegria20", "i", 0, 20], ["learning_curve", "a", 0, 20]] as const) {
+    // cut by the font, by the rule or by the trim distance: the same to the eye
+    const cutIn = async () => (planOf({ ...useStore.getState().doc, objects: await generateText(specOf(font, word, undefined, size)) } as StitchDocument).links ?? []).filter((l) => l.kind === "trim").length;
+    useStore.setState({ doc: docOf([]) });
+    const now = await cutIn();
+    check(now === cuts, `la.13 ${font} «${word}», ${size} mm: ${cuts} cuts to the dot or the accent and back (${now})`);
+    const far = docOf([]);
+    useStore.setState({ doc: { ...far, machine: { ...far.machine, sewThrough: 50 } } as StitchDocument });
+    const none = await cutIn();
+    check(none === 0, `la.13 ${font} «${word}», ${size} mm, a machine that sews farther: no cut (${none})`);
+  }
+  useStore.setState({ doc: docOf([]) });
+
+  // --- la.10
+  for (const [font, word] of [["allegria20", "Hotel"], ["learning_curve", "Città"]] as const) {
+    const spec = specOf(font, word, undefined, 20);
+    const old = letteringPass(spec, await laid(spec)).objs;
+    const way = (objs: DesignObject[]) => json(objs.map((o) => [o.text?.letter, o.paths[0].nodes[0].p, o.start ?? null, o.end ?? null, o.link ?? null, o.trimAfter]));
+    check(way(old) !== way(await generateText(spec)), `la.10 «${word}»: the saved letters are not today's`);
+    useStore.setState({ doc: docOf(old) });
+    void updateText("g", { size: 22 });
+    await finishWriting();
+    const now = useStore.getState().doc.objects;
+    check(now[0].text?.size === 22 && way(now) === way(await generateText({ ...spec, size: 22 })), `la.10 «${word}» saved as before, then made bigger: as one written now`);
+    useStore.setState({ doc: docOf(old.map((o) => ({ ...o, minJump: 7 }))) });
+    void updateText("g", { size: 21 });
+    await finishWriting();
+    check(useStore.getState().doc.objects.every((o) => o.minJump === 7), `la.10 «${word}»: what the person had set on it stays`);
+  }
+
+  // --- la.11
+  {
+    const spec = specOf("allegria20", "HH");
+    const r = await laid(spec);
+    const second = r.map((o) => (o.text?.letter === 2 ? o : { ...o, text: { ...o.text!, colorIndex: 0 } }));
+    const at = second.findIndex((o) => o.text?.letter === 2), objs = second.map((o, i) => (i >= at ? { ...o, text: { ...o.text!, colorIndex: i === at ? 1 : 0 } } : o)) as DesignObject[];
+    let plans = 0;
+    forgetMeasures();
+    const got = await authorsPass(spec, objs, {}, async (d) => { plans++; return planOf(d); });
+    const today = letteringPass(spec, objs).objs;
+    const of = (l: DesignObject[], n: number) => json(l.filter((o) => o.text?.letter === n));
+    check(plans > 0 && of(got, 1) !== of(today, 1), "la.11 a letter of one colour: the author's");
+    check(of(got, 2) === of(today, 2), "la.11 the same letter with two colours of its font: as before");
+    plans = 0;
+    const all = objs.filter((o) => o.text?.letter === 2);
+    const alone = await authorsPass({ ...spec, content: "H" }, all, {}, async (d) => { plans++; return planOf(d); });
+    check(!plans && json(alone) === json(letteringPass({ ...spec, content: "H" }, all).objs), "la.11 …and nothing is measured for it");
+  }
+
+  // --- la.12
+  for (const [font, word] of [["inkstitch_masego", "TEF"]] as const) {
+    const spec = specOf(font, word), letters = new Map<number, LetterPlace>();
+    const r = await layoutText(spec, await loadFont(spec.font), letters);
+    const got = await authorsPass(spec, r, { letters });
+    const today = letteringPass(spec, r, undefined, undefined, letters).objs;
+    const shape = (l: DesignObject[]) => json(l.map((o) => [o.text?.letter, o.stitch.type, o.paths[0].nodes[0].p, o.paths[0].nodes.length, o.start ?? null, o.end ?? null, o.link ?? null, o.trimAfter]));
+    const taken = new Set(got.filter((o) => o.nova?.letterPiece).map((o) => o.text?.letter));
+    check(taken.size > 0 && shape(got) !== shape(today), `la.12 «${word}»: ${taken.size} letters as their author made them, and written so`);
+    // NOVAstitch (module q, data, Architect, B137): a letter that meets the next one side to side has runs of its own in place of
+    // the font's; the font's come back with authorsLetters, that the optimizer is given too
+    const [clean, authors] = [withoutRecipe(docOf(got)).objects, await authorsLetters(docOf(got), "g")];
+    const of = (l: DesignObject[], n: number) => shape(l.filter((o) => o.text?.letter === n));
+    const missing = [...letters.keys()].filter((n) => of(clean, n) !== of(today, n) && shape(authors?.get(n) ?? []) !== of(today, n));
+    check(letters.size === word.length && !missing.length, `la.12 «${word}»: the path optimizer has the letters as sewn before among its own (${missing.join()})`);
+  }
+
+  // --- la.6
+  {
+    forgetMeasures();
+    await authorsPass(hotel, raw, {}, plan);
+    const n = measuredCount();
+    const shift = (p: Vec2): Vec2 => [p[0] + 31.7, p[1] - 4.3];
+    const there = raw.map((o) => ({ ...o, paths: o.paths.map((sp) => ({ ...sp, nodes: sp.nodes.map((q) => ({ ...q, p: shift(q.p), ...(q.i ? { i: shift(q.i) } : {}), ...(q.o ? { o: shift(q.o) } : {}) })) })), ...(o.start ? { start: shift(o.start) } : {}), ...(o.end ? { end: shift(o.end) } : {}) })) as DesignObject[];
+    const again = await authorsPass(hotel, there, {}, plan);
+    check(measuredCount() - n <= 2, `la.6 the lettering moved: its letters known, only the word measured where it stands (${measuredCount() - n})`);
+    check(again.length === (await authorsPass(hotel, raw, {}, plan)).length, "la.6 …the same choice");
+    let worse = 0, letters = 0;
+    for (const [font, word] of words) {
+      const spec = specOf(font, word);
+      for (const l of lettersOf(await laid(spec))!) {
+        const one = l.objs.map((o) => ({ ...o, text: { ...o.text!, letter: 1 } })) as DesignObject[];
+        const sewn = await authorsPass(spec, one, {}, plan);
+        const [a, b] = [measured(letteringPass(spec, one).objs), measured(sewn)];
+        // the cuts to a dot or an accent and back are asked (la.13)
+        const cuts = sewn.slice(0, -1).filter((o) => o.trimAfter).length;
+        letters++;
+        // less thread over the limit (mm) comes first, a trim more or not (rev 2898); jumps and thread over the sewing never grow
+        if (b.far > a.far + 0.02 || b.jumps > a.jumps || b.over > a.over + 0.02 || (b.far > a.far - 0.02 && (b.trims > a.trims + cuts || b.sight > a.sight + 0.02 || b.longest > a.longest + 0.02))) worse++;
+      }
+    }
+    check(!worse && letters > 20, `la.6 none of the ${letters} letters of the six words worse than before (${worse})`);
+  }
+  // --- la.14
+  {
+    const i = (gap: number, dot: Partial<DesignObject>): DesignObject[] =>
+      [satin("stem", 0, 0, 0, -8, 1.6), { ...satin("dot", 0, -12 - gap, 0, -8 - gap, 1.6), start: [0, -12 - gap], end: [0, -8 - gap] }].map((o, k) => ({ ...o, text: { group: "g", letter: 1, glyph: "i", char: "i" }, ...(k ? {} : dot) }) as unknown as DesignObject);
+    for (const [gap, link, cut] of [[5, { link: "join" }, 1], [5, { trimAfter: true }, 1], [2, { trimAfter: true }, 0], [2, { link: "join" }, 0]] as const) {
+      const got = await withinReach(i(gap, link), docOf([]), plan, () => true);
+      const cuts = got.slice(0, -1).filter((o) => o.trimAfter).length;
+      check(cuts === cut && !(await lettersTooFar(got, docOf([]), plan)).size, `la.14 a dot ${gap} mm above its stem, ${json(link)} in the font: ${cut ? "cut" : "sewn on"} (${cuts})`);
+    }
+    // the stem sewn down to its foot, the dot 2 mm above it: sewn on, the thread would lie over the stem for its whole length
+    {
+      const [stem, dot] = i(2, { trimAfter: true });
+      const down = [{ ...stem, start: [0, -8], end: [0, 0] }, dot] as DesignObject[];
+      const got = await withinReach(down.map((o, k) => (k ? o : { ...o, trimAfter: true })), docOf([]), plan, () => true);
+      check(got[0].trimAfter === true, "la.14 a dot reached only over the stem already sewn: the font's cut stays (rev 1978)");
+    }
+    // a run left from the body to the dot, after a cut or without one: it goes, and the thread is cut once
+    for (const trimAfter of [true, false]) {
+      const [stem, dot] = i(5, trimAfter ? { trimAfter } : { link: "join" });
+      const run = { ...stem, id: "x-ltr1", trimAfter: false, link: "join", stitch: { ...stem.stitch, type: "running" }, start: undefined, end: undefined, paths: [{ closed: false, nodes: [{ p: [0, -8] }, { p: [0, -13] }] }] } as unknown as DesignObject;
+      const got = await withinReach([stem, run, dot], docOf([]), plan, () => true);
+      check(got.length === 2 && got[0].trimAfter === true && !(await lettersTooFar(got, docOf([]), plan)).size, `la.14 a run in sight to the dot, ${trimAfter ? "after a cut" : "sewn on"}: only the cut stays (${got.length} pieces)`);
+      // the letter begins with the run (found by module q in a font with recipes): the letter before is cut
+      const [before, second] = [stem, dot].map((o, k) => ({ ...o, text: { ...o.text!, letter: k + 1 } })) as DesignObject[];
+      const two = await withinReach([before, { ...run, text: second.text }, second], docOf([]), plan, () => true);
+      check(two.length === 2 && two[0].trimAfter === true, `la.14 the run begins the letter, ${trimAfter ? "after a cut" : "sewn on"}: the letter before is cut (${two.length} pieces)`);
+    }
+  }
+
+  done("the letters as their author made them (B152)");
+})();

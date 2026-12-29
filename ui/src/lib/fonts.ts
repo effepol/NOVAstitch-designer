@@ -10,6 +10,7 @@
 //    border or outline.
 
 import { t } from "../nova/i18n/filum";
+import type { FontJoins } from "../nova/font-creator/recipe/joins"; // NOVAstitch (module q, data, Architect, rev 2773)
 import opentype from "opentype.js";
 import { buildFont, fontMetrics, variantId, VARIANTS, type PackedFont } from "./inkFontPack.mjs";
 import { engine } from "../engine/client";
@@ -20,7 +21,9 @@ export { fontListChanged, onFontListChange, registerFontSource, type FontSource,
 import { flatten, unionBoxes } from "./geometry";
 import { mapGeometry, markerPaths } from "./textLayout";
 import { fontNameFromFiles, letterOfFile, withDefaultVariant, wrapGlyphLayer } from "./letteringTools";
+import type { FontPoint, RouteStep } from "../nova/font-creator/recipe/types";
 import type { DesignObject, StitchDocument, Vec2 } from "../types";
+import { bundledNoOptimize } from "../nova/font-creator/bundledNoOptimize"; // NOVAstitch (module q, data, Architect, B128)
 
 export type FontKind = "embroidery" | "outline";
 
@@ -33,6 +36,8 @@ export interface FontEntry {
   download?: string;
   installed?: boolean;
   description?: string;
+  /** NOVAstitch (module q, data, Architect, B166): what its lower-case keys give, when it is not lower case. */
+  lowercase?: LowercaseNote;
   preview?: string; // image url
   keywords?: string[];
   license?: string;
@@ -205,7 +210,7 @@ export async function importedFonts(): Promise<FontEntry[]> {
   try {
     const outline: FontEntry[] = (await idbAll()).map((f) => ({ key: `file:${f.name}`, name: f.name.replace(/\.(ttf|otf)$/i, ""), kind: "outline", source: "imported" }));
     const packs = await inkPacks();
-    return [...fromSources, ...outline, ...packs.map(([id, p]) => ({ key: `inkfont:${id}`, name: p.font.name, kind: "embroidery" as const, source: "imported" as const, description: typeof p.info?.description === "string" ? p.info.description : undefined, size: p.font.size, minScale: p.font.min_scale, maxScale: p.font.max_scale, glyphs: p.font.chunks.reduce((n, c) => n + c.glyphs.length, 0), direction: p.font.text_direction }))];
+    return [...fromSources, ...outline, ...packs.map(([id, p]) => ({ key: `inkfont:${id}`, name: p.font.name, kind: "embroidery" as const, source: "imported" as const, description: typeof p.info?.description === "string" ? p.info.description : undefined, lowercase: lowercaseNote((p.font as unknown as Record<string, unknown>)[HIGH_KEY]), size: p.font.size, minScale: p.font.min_scale, maxScale: p.font.max_scale, glyphs: p.font.chunks.reduce((n, c) => n + c.glyphs.length, 0), direction: p.font.text_direction }))];
   } catch {
     return fromSources;
   }
@@ -217,9 +222,9 @@ async function sourceFonts(): Promise<FontEntry[]> {
   for (const src of fontSources()) {
     try {
       for (const f of await src.list()) {
-        const key = `${src.id}:${f.key}`;
+        const key = src.bare ? f.key : `${src.id}:${f.key}`;
         fontNames.set(key, f.name);
-        out.push({ key, name: f.name, kind: "embroidery", source: "imported", description: f.description, preview: f.preview, size: f.size, minScale: f.minScale, maxScale: f.maxScale, glyphs: f.glyphs, direction: f.direction });
+        out.push({ key, name: f.name, kind: "embroidery", source: "imported", description: f.description, lowercase: f.lowercase, preview: f.preview, size: f.size, minScale: f.minScale, maxScale: f.maxScale, glyphs: f.glyphs, direction: f.direction });
       }
     } catch (e) {
       console.error(`nova: font source "${src.id}" failed`, e);
@@ -477,6 +482,48 @@ export interface EmbroideryGlyph {
   width: number; // mm
   /** Left edge in the font file (Ink/Stitch glyph.min_x), mm. */
   minX: number;
+  // NOVAstitch (module q, data, Architect): what a font file (.nsd, SPEC §16) says of the letter; no other font has it
+  /** The recipe: the pieces' order and ways. Only one checked when the font was read (its fingerprint). */
+  route?: RouteStep[];
+  /** Where the letter starts and ends, set by hand. */
+  start?: FontPoint;
+  end?: FontPoint;
+  /** The letter as the font sews it without the recipe, its runs too: `objects` in its order, by id. */
+  today?: DesignObject[];
+  /** From a font file: its objects' ids are the font's, for the points set by hand (LetterPoint.object). */
+  fromFile?: true;
+  /** The font's routes worked out beforehand, all its letters' (recipe/joins.ts). */
+  joins?: FontJoins;
+}
+
+// NOVAstitch (module q, data, Architect, B99)
+/** The letters that end high, and the end of the names of the letters drawn to follow them («r.alto»). */
+export interface HighLetters {
+  after: ReadonlySet<string>;
+  suffix: string;
+}
+/** Where a font says it: font.ext of a font file, or the same key in font.json. */
+export const HIGH_KEY = "app.novastitch.designer.font";
+/** As a font says it; undefined: it says nothing, or nothing that can be used. */
+export function highLetters(v: unknown): HighLetters | undefined {
+  const { highExit, highSuffix } = (v && typeof v === "object" ? v : {}) as { highExit?: unknown; highSuffix?: unknown };
+  if (!Array.isArray(highExit) || typeof highSuffix !== "string" || highSuffix.length < 2 || !highSuffix.startsWith(".")) return undefined;
+  const after = new Set(highExit.filter((c): c is string => typeof c === "string" && !!c).map((c) => c.normalize("NFC")));
+  return after.size ? { after, suffix: highSuffix } : undefined;
+}
+// NOVAstitch (module q, data, Architect, B166)
+/** What the lower-case keys of a font give when it is not lower case (a second shape, the letter with a dot), by language. */
+export type LowercaseNote = Readonly<Partial<Record<string, string>>>;
+/** As a font says it, beside the letters above; undefined: nothing. */
+export function lowercaseNote(v: unknown): LowercaseNote | undefined {
+  const n = v && typeof v === "object" ? (v as { lowercase?: unknown }).lowercase : undefined;
+  const said = n && typeof n === "object" ? Object.entries(n).flatMap(([l, x]) => (typeof x === "string" && x.trim() ? [[l, x.trim()]] : [])) : [];
+  return said.length ? Object.fromEntries(said) : undefined;
+}
+/** The end of the names of the letters drawn to end a word («a.fine», after a high end «a.alto.fine»; module q, rev 2635), said beside. */
+export function finalLetters(v: unknown): string | undefined {
+  const s = v && typeof v === "object" ? (v as { finalSuffix?: unknown }).finalSuffix : undefined;
+  return typeof s === "string" && s.length > 1 && s.startsWith(".") ? s : undefined;
 }
 
 export interface EmbroideryFont {
@@ -492,6 +539,8 @@ export interface EmbroideryFont {
   adv: Record<string, number>; // mm, by glyph name
   kerning: Record<string, number>; // mm, "a b" or legacy "ab"
   letterCase: string;
+  /** NOVAstitch (module q, data, Architect, B166): see lowercaseNote. */
+  lowercase?: LowercaseNote;
   defaultGlyph: string;
   direction: "ltr" | "rtl";
   /** Thread colours used by the font, in order of first use. */
@@ -507,12 +556,24 @@ export interface EmbroideryFont {
   reversible: boolean;
   /** Ink/Stitch "sortable": the font's colours may be sorted (by each object's colour sort index). */
   sortable?: boolean;
+  /** A font file: what its letters have of the same colour is sewn together (nova/font-creator/sameColours.ts, rev 2782). */
+  sameColours?: true;
   /** Ink/Stitch "combine_at_sort_indices": when sorted, the objects of these indices become one each. */
   combineAtSortIndices?: number[];
   /** Ink/Stitch "auto_satin": the lettering's satins are routed (default true). */
   autoSatin?: boolean;
   /** Ink/Stitch "scale_cross_stitch_pattern": the crosses scale with the lettering. */
   scaleCrossStitch?: boolean;
+  // NOVAstitch (module q, data, Architect, B99)
+  /** Joined scripts: after a letter of `after` (it ends high) the letter named with `suffix` is used, where there is one. */
+  high?: HighLetters;
+  /** The last letter of a word is the letter named with this, where there is one (rev 2635). */
+  final?: string;
+  /** From one letter to the next of a word, where the letter itself says nothing (SPEC §6.7); absent: the program decides. */
+  link?: "trim" | "jump" | "join";
+  // NOVAstitch (module q, data, Architect, B128)
+  /** A lettering in this font starts on «Don't optimize»: the font says so, or, for a bundled one, the program's list. */
+  noOptimize?: true;
   /** Glyph names of a variant (the default variant's when it is missing). */
   namesOf(variant?: string): Set<string>;
   /** A glyph of the default variant, or of `variant` (falling back to the default, like Ink/Stitch). */
@@ -591,6 +652,12 @@ async function loadEmbroidery(key: string): Promise<EmbroideryFont> {
   let imported = key.startsWith("inkfont:") ? (await inkPacks()).find(([id]) => id === key.slice(8))?.[1] : null;
   // NOVAstitch (03/12): a registered source's font, packed as an installed one
   const src = sourceOf(key);
+  // NOVAstitch (module q, data, Architect): a source that has its fonts ready (font files)
+  if (src?.source.open) {
+    const font = await src.source.open(src.key);
+    fontNames.set(key, font.name);
+    return font;
+  }
   if (src) imported = (await src.source.load(src.key)) as InkPack;
   if (key.startsWith("inkfont:") && !imported) throw new Error(t("filum.messaggi.font_x_not_installed", { font: key.slice(8) }));
   if (key.startsWith("emb:")) {
@@ -715,6 +782,11 @@ async function loadEmbroidery(key: string): Promise<EmbroideryFont> {
     // Ink/Stitch's default: on (fonts packed before the flag was kept: on too)
     autoSatin: meta.auto_satin !== false,
     scaleCrossStitch: meta.scale_cross_stitch_pattern === true,
+    // NOVAstitch (module q, data, Architect, B128)
+    ...(bundledNoOptimize(key) || (meta as { noOptimize?: unknown }).noOptimize === true ? { noOptimize: true as const } : {}),
+    high: highLetters((meta as unknown as Record<string, unknown>)[HIGH_KEY]),
+    final: finalLetters((meta as unknown as Record<string, unknown>)[HIGH_KEY]),
+    lowercase: lowercaseNote((meta as unknown as Record<string, unknown>)[HIGH_KEY]),
     namesOf: (v) => nameSets.get(variantOf(v)) ?? new Set(),
     glyph,
   };

@@ -1,6 +1,7 @@
 // Module k's test helpers: the real engine (WebAssembly, called as the app's
 // worker calls it), a font folder in memory, glyph objects.
 
+import { joinHere } from "./recipe/joinRun";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { exportSvg, importEmbroidery, importSvg } from "../../wasm/pkg/filum_wasm";
@@ -33,6 +34,8 @@ export function memStore(): FontStore & { files: Map<string, Uint8Array>; dirs: 
       for (let i = 1; i <= parts.length; i++) dirs.add(parts.slice(0, i).join("/"));
     },
     async write(file: string, data: Uint8Array) {
+      // as the app's file system on Linux and Mac
+      if (file.split("/").some((x) => x.startsWith("."))) throw new Error(`forbidden path: ${file}`);
       s.writes++;
       files.set(file, data.slice());
     },
@@ -48,6 +51,10 @@ export function memStore(): FontStore & { files: Map<string, Uint8Array>; dirs: 
     },
     async remove(file: string) {
       files.delete(file);
+    },
+    async rename(from: string, to: string) {
+      files.set(to, files.get(from)!);
+      files.delete(from);
     },
     async reveal(p: string) {
       s.revealed.push(p);
@@ -91,6 +98,7 @@ export const embroideryFile = (doc: StitchDocument, format: string): Uint8Array 
  * engine: what the lettering asks of it (lib/fonts.ts imports glyphs through it).
  */
 export async function wireAppEngine(): Promise<void> {
+  joinHere();
   const { engine } = await import("../../engine/client");
   const w = (engine as unknown as { worker: { postMessage: (m: unknown) => void; onmessage: ((e: { data: unknown }) => void) | null } }).worker;
   w.postMessage = (m: unknown) => {

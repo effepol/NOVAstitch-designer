@@ -1,4 +1,4 @@
-// Module k (Font Creator): «Apri font da un'altra cartella…» in step 0 (k.61; Signor Poletti, 06/12 08:48,
+// Module k (Font Creator): «Apri font da un'altra cartella…» in step 0 (k.61; the human decision-maker, 06/12 08:48,
 // «Correzioni dopo la 0.6.0-2», «Font Creator, apri un font da un'altra cartella»).
 // - the user picks a folder anywhere; no font.json in it: a clear message, nothing copied, nothing opened
 // - the folder is copied into FONT (all its files, as they are) and the copy opened; the original is only read

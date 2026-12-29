@@ -34,6 +34,8 @@ import type {
   Tool,
   ViewMode,
 } from "./types";
+import { finishFirst, giveUp, stuck, unfinished } from "./nova/core/pendingWork"; // NOVAstitch (module q, data, Architect, B69)
+import { writeWriting, WRITING_KEY } from "./nova/core/writing";
 import { derivedName } from "./lib/objectName"; // NOVAstitch (module m, B14): a name made from an object with no name stays none (rev 2385)
 
 export type StitchPatch = { type?: StitchParams["type"] } & Record<string, unknown>;
@@ -51,7 +53,6 @@ export type DialogName =
   | "palette"
   | "knockdown"
   | "export"
-  | "digitize"
   | "fonts"
   | "threads"
   | "production"
@@ -247,6 +248,20 @@ function withLessonOf(doc: StitchDocument, now: StitchDocument): StitchDocument 
 let pendingCheckpoint: { doc: StitchDocument; future: StitchDocument[]; saved: boolean } | null = null;
 /** NOVAstitch (03/12): the document a live edit (a canvas drag) started from, while its undo step is open. */
 export const liveCheckpoint = (): StitchDocument | null => pendingCheckpoint?.doc ?? null;
+/** NOVAstitch (module q, data, Architect, B124): the same change in the design and in every step of Undo and Redo, with no step
+ *  of its own (nova/core/meeting.ts). `fn` gives back the same design where it has nothing to change. */
+export function inHistory(fn: (d: StitchDocument) => StitchDocument): void {
+  const done = new Map<StitchDocument, StitchDocument>();
+  const once = (d: StitchDocument) => {
+    if (!done.has(d)) done.set(d, fn(d));
+    return done.get(d)!;
+  };
+  const list = (l: StitchDocument[]) => (l.some((d) => once(d) !== d) ? l.map(once) : l);
+  const s = useStore.getState();
+  if (pendingCheckpoint) pendingCheckpoint = { ...pendingCheckpoint, doc: once(pendingCheckpoint.doc), future: list(pendingCheckpoint.future) };
+  const doc = once(s.doc);
+  useStore.setState({ past: list(s.past), future: list(s.future), ...(doc !== s.doc ? { doc, saved: false } : {}) });
+}
 /** View toggles remembered between sessions. */
 const VIEW_KEY = "filum.view";
 const VIEW_FIELDS = ["showGrid", "showJumps", "finished", "showUnderlay", "smartGuides", "stitchColors", "fabricColor", "fabricTexture", "fabricAll", "fabricWeave", "densityMode", "foldedGroups"] as const;
@@ -441,6 +456,13 @@ export const useStore = create<State>((set, get) => ({
     set({ past: [...s.past.slice(-99), s.doc], future: [], doc, saved: false, live: null, ...(selection !== s.selection ? { selection } : {}) });
   },
   undo: () => {
+    // NOVAstitch (module q, data, Architect, B69): a lettering being edited is finished first, then undone: Redo brings it back
+    if (stuck()) {
+      // it can't be finished: Undo takes the edit away, with the step it had opened
+      giveUp();
+      const last = get().past.at(-1);
+      if (last?.objects !== get().doc.objects) return;
+    } else if (unfinished()) return void finishFirst().then((ok) => (ok || stuck()) && get().undo());
     const s = get();
     const prev = s.past[s.past.length - 1];
     if (!prev) return;
@@ -458,6 +480,7 @@ export const useStore = create<State>((set, get) => ({
     });
   },
   redo: () => {
+    if (unfinished()) return void finishFirst().then((ok) => ok && get().redo());
     const s = get();
     const next = s.future[0];
     if (!next) return;
@@ -475,9 +498,9 @@ export const useStore = create<State>((set, get) => ({
   select: (ids) => set({ selection: ids, gradNodes: [], nodeSel: get().nodeSel.filter((n) => ids.includes(n.id)) }),
   setTool: (tool) => {
     markToolPicked();
-    // NOVAstitch (Signor Poletti, 05/12): a Filum tool a module's tool replaced picks that one (Stitch direction → Direzioni)
+    // NOVAstitch (the human decision-maker, 05/12): a Filum tool a module's tool replaced picks that one (Stitch direction → Direzioni)
     tool = toolInPlaceOf(tool) as Tool;
-    // NOVAstitch (Signor Poletti, 25/11): every choice of a tool, the same one too, shows the canvas label again for 10 s
+    // NOVAstitch (the human decision-maker, 25/11): every choice of a tool, the same one too, shows the canvas label again for 10 s
     set({ tool, nodeSel: [], refEdit: null });
   },
   setViewMode: (viewMode) => set({ viewMode }),
@@ -564,6 +587,8 @@ export const useStore = create<State>((set, get) => ({
 
 /** The plan of each document the editor planned (side views reuse it instead of planning again). */
 export const planOf = new WeakMap<StitchDocument, PlanData>();
+/** NOVAstitch (module q, B69): the objects a plan was made of. */
+export const planObjects = new WeakMap<PlanData, StitchDocument["objects"]>();
 
 // Re-plan whenever the document changes (latest wins inside the client): on
 // the next frame, so a burst of changes in one frame plans once, without a
@@ -592,6 +617,7 @@ useStore.subscribe((s) => {
         // NOVAstitch (04/12): the engine's own threads (knockdown, appliqué) named in the current language
         const plan = withShownThreadNames(engined);
         planOf.set(doc, plan);
+        planObjects.set(plan, doc.objects);
         useStore.setState({ plan, planning: false, planError: null });
       })
       .catch((e: Error) => {
@@ -649,6 +675,7 @@ export function flushAutosave(): boolean {
   const s = useStore.getState();
   if (!s.prefs.autosave || autosaveDiscarded) return false;
   safeSetItem(DIRTY_KEY, s.saved ? "0" : "1");
+  writeWriting(); // NOVAstitch (module q, data, Architect, B69): the edit in progress beside it
   if (safeSetItem(DOC_KEY, JSON.stringify(s.doc))) return true;
   // quota: keep the design, drop the reference pictures from the autosave
   if (safeSetItem(DOC_KEY, JSON.stringify({ ...s.doc, references: undefined }))) return !s.doc.references?.length;
@@ -669,6 +696,7 @@ export function discardAutosave() {
   saveTimer = null;
   localStorage.removeItem(DOC_KEY);
   localStorage.removeItem(DIRTY_KEY);
+  localStorage.removeItem(WRITING_KEY);
 }
 
 /** The autosaved design (checked), and whether it had unsaved changes. */

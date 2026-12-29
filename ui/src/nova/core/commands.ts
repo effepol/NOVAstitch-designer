@@ -2,6 +2,8 @@
 // A command is a pure function of the document; it runs only through
 // runCommand, which calls store.commit once: one command = one undo step.
 
+import { t } from "./i18n";
+import { finishFirst, unfinished } from "./pendingWork";
 import { useStore } from "../../store";
 import type { StitchDocument } from "../../types";
 import { emit } from "./events";
@@ -77,6 +79,11 @@ export function runCommand<P>(id: string, params: P): void {
   step(cmd, params, undefined);
 }
 
+/** NOVAstitch (module q, data, Architect, B71): what is being written, finished; an error when it can't be, so whoever asked knows. */
+export async function finishOrRefuse(): Promise<void> {
+  if (!(await finishFirst())) throw new CommandError("not_ready", t("core.work.refused"));
+}
+
 /**
  * NOVAstitch (06/12): run a registered command whose work takes time. prepare runs first, on the design
  * as it is then; the step itself is one commit, as runCommand's, on the design as it is when prepare
@@ -85,6 +92,8 @@ export function runCommand<P>(id: string, params: P): void {
 export async function runCommandAsync<P, R = unknown>(id: string, params: P, opts?: { source?: CommandSource }): Promise<R | undefined> {
   const cmd = commands.get(id) as Command<P, R> | undefined;
   if (!cmd) throw new Error(`Unknown command "${id}"`);
+  // NOVAstitch (module q, data, Architect, B69): a lettering being edited is finished first
+  if (unfinished()) await finishOrRefuse();
   // NOVAstitch (rev 2038): the caller's source reaches prepare; none = the menu (prepare gets no ctx)
   const ctx: CommandContext | undefined = opts?.source ? { source: opts.source } : undefined;
   const prepared = cmd.prepare ? await (ctx ? cmd.prepare(useStore.getState().doc, params, ctx) : cmd.prepare(useStore.getState().doc, params)) : undefined;

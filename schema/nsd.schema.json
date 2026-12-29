@@ -7,7 +7,8 @@
   "type": "object",
   "allOf": [
     { "$ref": "urn:nsd:schema:core" },
-    { "if": { "properties": { "content": { "const": "presets" } }, "required": ["content"] }, "then": { "required": ["presets"], "properties": { "presets": true, "threads": { "type": "array", "maxItems": 0 }, "objects": { "type": "array", "maxItems": 0 } } } }
+    { "if": { "properties": { "content": { "const": "presets" } }, "required": ["content"] }, "then": { "required": ["presets"], "properties": { "presets": true, "threads": { "type": "array", "maxItems": 0 }, "objects": { "type": "array", "maxItems": 0 } } } },
+    { "if": { "properties": { "content": { "const": "font" } }, "required": ["content"] }, "then": { "required": ["font"], "properties": { "font": true, "threads": { "type": "array", "maxItems": 0 }, "objects": { "type": "array", "maxItems": 0 } } } }
   ],
   "required": ["version", "threads", "objects", "nova"],
   "properties": {
@@ -19,10 +20,11 @@
     "objects": { "type": "array", "items": { "$ref": "#/$defs/InterfaceObject" } },
     "threads": { "type": "array", "items": { "$ref": "#/$defs/NovaThreadEntry" } },
     "hoop": { "description": "The design's hoop: the core fields (core.schema.json) plus the optional ones the engine does not use.", "$ref": "#/$defs/HoopExtra" },
-    "content": { "description": "What the file holds (SPEC §15, contract rev 2107-2109): \"design\", an embroidery (missing: design), or \"presets\", settings to save and share, in \"presets\"; threads and objects are then empty. The extension is .nsd either way: only this field says it. A reader meeting another value does not open the file as a design: it says the content is not supported and leaves the file untouched. \"font\" is reserved (SPEC §12).", "enum": ["design", "presets"], "default": "design" },
+    "content": { "description": "What the file holds (SPEC §15, contract rev 2107-2109): \"design\", an embroidery (missing: design), or \"presets\", settings to save and share, in \"presets\"; threads and objects are then empty. The extension is .nsd either way: only this field says it. \"font\": an embroidery font, in \"font\" (SPEC §16); threads and objects are then empty. A reader meeting another value does not open the file as a design: it says the content is not supported and leaves the file untouched.", "enum": ["design", "presets", "font"], "default": "design" },
     "license": { "$ref": "#/$defs/License" },
     "author": { "description": "Who made the file's content, as it goes in a copyright notice: a person, a company or a group (SPEC §14).", "type": "string", "minLength": 1 },
     "year": { "description": "Year of the copyright notice (SPEC §14).", "type": "integer", "minimum": 1000, "maximum": 9999 },
+    "font": { "$ref": "#/$defs/Font" },
     "presets": { "description": "Presets (SPEC §15). With content \"presets\": what the file holds, at least one; each is handled on its own when the file is opened. In a design (content missing or \"design\"): copies of the person's presets the design refers to, and only those, so that another computer has them; the design's own values stay the truth and opening installs nothing. Missing: none. Ids are unique within the list.", "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/Preset" } }
   },
   "$defs": {
@@ -73,9 +75,9 @@
           "properties": { "mirrorPivot": { "enum": ["selection", "hoop"] }, "duplicateOffset": { "$ref": "#/$defs/Vec2" } }
         },
         "patchGroups": { "type": "array", "items": { "$ref": "#/$defs/PatchGroup" } },
-        "splitGroups": { "description": "«Dividi e dirigi» groups that stay editable (module m).", "type": "array", "items": { "$ref": "#/$defs/SplitGroup" } },
+        "splitGroups": { "description": "«Split and direct» groups that stay editable (module m).", "type": "array", "items": { "$ref": "#/$defs/SplitGroup" } },
         "optimizer": { "$ref": "#/$defs/OptimizerSettings" },
-        "optimizations": { "description": "What the path optimizer optimized, and with which values: one entry per «Optimize this group / the selection» or «Optimize design». The objects in the file are already the optimized ones; this only says so, for the program to ask before changing them and to optimize again. Ids no longer in the design are ignored.", "type": "array", "items": { "$ref": "#/$defs/Optimization" } },
+        "optimizations": { "description": "What the path optimizer optimized, and with which values: one entry per optimization of a group, a selection, a colour or the whole design («Optimise design»). The objects in the file are already the optimized ones; this only says so, for the program to ask before changing them and to optimize again. Ids no longer in the design are ignored.", "type": "array", "items": { "$ref": "#/$defs/Optimization" } },
         "mode": { "description": "The mode the project was saved in.", "enum": ["assisted", "studio"] },
         "lesson": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/LessonState" }] },
         "guides": { "description": "Ruler guides of the design (SPEC §8, contract rev 2359): straight lines a person drags from the rulers to place things by. Each has axis \"x\" (a vertical line, from the left ruler; at is its x) or \"y\" (a horizontal line, from the top ruler; at is its y), at in mm in the design plane (origin at the top-left corner of the hoop, SPEC §4; any value, also outside the hoop or negative). Order means nothing; the same guide twice is allowed. No effect on the embroidery: stitches, order and export do not change; changing hoop leaves at as it is. Whether guides are shown or snapped to is a setting of the program, not of the file. Missing: no guides; a writer does not write an empty list. A reader skips a guide that is incomplete or wrong and keeps the others.", "type": "array", "items": { "$ref": "#/$defs/Guide" } },
@@ -114,7 +116,7 @@
       }
     },
     "SplitGroup": {
-      "description": "A «Dividi e dirigi» group (module m): what its satins were made from, to make them again. Its pieces and links are ordinary objects of the group id; ids no longer in the design are ignored.",
+      "description": "A «Split and direct» group (module m): what its satins were made from, to make them again. Its pieces and links are ordinary objects of the group id; ids no longer in the design are ignored.",
       "type": "object",
       "required": ["id", "source", "cuts", "rungs", "start", "end", "stitch", "pieceIds", "linkIds"],
       "properties": {
@@ -130,7 +132,7 @@
         "overlap": { "description": "Overlap between two pieces (mm, at most 6 decimals): the whole of it into a piece the cut runs along the flank of, half each way where the cut ends both. Missing: a group made before the rails rule, made again with it at its first change.", "type": "number", "minimum": 0 },
         "laps": { "description": "Overlap corners: each a line from a corner's inner vertex to its outer one. No cut there: each arm goes on to the corner's outer tip, the two overlapping in the corner. Missing: none.", "type": "array", "items": { "type": "array", "items": { "$ref": "#/$defs/Vec2" }, "minItems": 2, "maxItems": 2 } },
         "underlay": { "description": "The order of the group's underlay. \"perPart\": the underlay of each piece just before its satin. \"first\": first all the group's underlays, in the order of the pieces, then all the satins. Missing: \"perPart\".", "enum": ["perPart", "first"], "default": "perPart" },
-        "contourUnderlayId": { "description": "The id of the object that is the group's contour underlay (a running stitch along the outline). «Optimize design» recognizes it from this field, not from its shape, so it holds whatever the fabric of the day (contract rev 2150, 2151). If no object of the file has this id, the field is ignored. Missing (files before): no fallback, the program does as before.", "type": "string", "minLength": 1 },
+        "contourUnderlayId": { "description": "The id of the object that is the group's contour underlay (a running stitch along the outline). «Optimise design» recognizes it from this field, not from its shape, so it holds whatever the fabric of the day (contract rev 2150, 2151). If no object of the file has this id, the field is ignored. Missing (files before): no fallback, the program does as before.", "type": "string", "minLength": 1 },
         "contourUnderlayIds": { "description": "the group's contour underlays, in sewing order: the first is the contour of the part that holds the start point S, with its holes, then one for each detached part. Each id is a running-stitch object of the group. The part each underlay belongs to is not stored: readers derive it from the group's shape. An id that no object has is ignored by readers; an editor may treat the group as broken and rebuild it. Transition (contract rev 2188): each id is also listed in linkIds, so a reader that does not know this field treats it as a link and, rebuilding the group, removes it instead of leaving it to be sewn twice; a reader that knows the field treats it as an underlay, never as a link. When contourUnderlayId is removed, the ids leave linkIds in the same change. If contourUnderlayId is also present, this field wins; a contourUnderlayId unlike the first id is ignored.", "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "minLength": 1 } }
       }
     },
@@ -172,7 +174,7 @@
         "runLength": { "description": "Stitch length of the hidden runs and of the links (mm). Preset 2.5.", "type": "number", "exclusiveMinimum": 0, "default": 2.5 },
         "fillMargin": { "description": "Margin of a run under a fill from the fill's edge (mm). Preset 1.", "type": "number", "minimum": 0, "default": 1 },
         "coverMinWidth": { "description": "Narrowest satin column that covers a run (mm). Its current value is nova.optimizer.coverMinWidth (contract rev 2051); missing: 1.5. Preset 1.5.", "type": "number", "minimum": 0, "default": 1.5 },
-        "optimizeRuns": { "description": "«Optimize running and triple stitch too» (contract rev 1981, 2064, 2078): lines in running or triple stitch enter the optimizer's route, each one sewn all at once; off, they stay out of it and are sewn before the optimized part of their thread, in the design's order. Locked lines, lines with curves or with several paths, the links of modules k and m, and ripple, stem, motif and zigzag stay fixed either way. Missing in an optimization's params: it was made before this field, without them. Preset true.", "type": "boolean", "default": true },
+        "optimizeRuns": { "description": "«Optimise running and triple stitch too» (contract rev 1981, 2064, 2078, 2164, 2165): lines in running or triple stitch enter the optimizer's route, each one sewn all at once; off, they stay out of it and are sewn before the optimized part of their thread, in the design's order. Lines with curves enter it too. Locked lines, lines with several paths, the links of modules k and m, and ripple, stem, motif and zigzag stay fixed either way. Missing in an optimization's params: it was made before this field, without them. Preset true.", "type": "boolean", "default": true },
         "hiddenAlongLines": { "description": "«Hidden passages along lines» (contract rev 2091, 2092, 2094, 2096, 2097): the thread may run hidden along a running or triple stitch line of the same colour, sewn later, even beyond machine.sewThrough; off, along those lines only up to that distance, like any passage. Lines of other colours: hiddenAlongOtherLines. Missing: true. Preset true.", "type": "boolean", "default": true },
         "hiddenAlongOtherLines": { "description": "«Also along lines of other colours» (contract rev 2096, 2097): the thread may also run hidden along a running or triple stitch line of another colour sewn later, even beyond machine.sewThrough; off, along those lines only up to that distance. Only with hiddenAlongLines on: with hiddenAlongLines false it is false, whatever its value (the value is kept). Missing: true (a design saved with hiddenAlongLines alone reads it for both). Preset true.", "type": "boolean", "default": true },
         "manualSE": { "description": "Starts and ends set by hand: ask, keep them always, override them always. Preset \"ask\".", "enum": ["ask", "keep", "override"], "default": "ask" },
@@ -186,15 +188,15 @@
       "required": ["id", "level", "objectIds", "algorithm", "params", "status"],
       "properties": {
         "id": { "type": "string" },
-        "level": { "description": "What was optimized (contract rev 1911): \"group\", a group or lettering («Optimize this group»); \"selection\", a series of objects; \"color\", the objects of one thread (its id in thread); \"design\", the whole design («Optimize design»). The Sequence shows the first three as «group optimized», the last as «design optimized».", "enum": ["group", "selection", "color", "design"] },
-        "objectIds": { "description": "Everything this optimization put in the design: the pieces in their new order, the visits of satin columns in stretches («<id>-vN», visitOf) and the passages («<id>-rpN»). «De-optimize» takes these out. These are the truth.", "type": "array", "items": { "type": "string" } },
+        "level": { "description": "What was optimized (contract rev 1911): \"group\", a group or lettering; \"selection\", a series of objects; \"color\", the objects of one thread (its id in thread); \"design\", the whole design («Optimise design»). The Sequence shows the first three as an optimized group, the last as an optimized design.", "enum": ["group", "selection", "color", "design"] },
+        "objectIds": { "description": "Everything this optimization put in the design: the pieces in their new order, the visits of satin columns in stretches («<id>-vN», visitOf) and the passages («<id>-rpN»). «De-optimise» takes these out. These are the truth.", "type": "array", "items": { "type": "string" } },
         "group": { "description": "The group or lettering it was (an object's group), when it was one: a lettering made again gets new object ids, and is recognized by this.", "type": "string" },
         "thread": { "description": "For level \"color\": the thread whose objects were optimized (a threads[].id).", "type": "string" },
         "algorithm": { "description": "The optimizer's version, e.g. \"r/1\": it goes up when the result changes for the same design and values, so the same optimization can be made again.", "type": "string", "minLength": 1 },
         "params": { "$ref": "#/$defs/OptimizerParams" },
         "thresholds": { "description": "The thresholds this optimization was made with: a copy of the values at that moment (contract rev 1912).", "$ref": "#/$defs/Thresholds" },
         "fabric": {
-          "description": "The fabric this optimization was made for (contract rev 2222, 2225): a copy, at the moment the result of Optimize is applied, of the design's fabric (doc.fabric) and of nova.fabricPreset. If the user then changes fabric, the program can say the optimization should be made again. Information only: the embroidery does not change. Missing: an optimization made before this field, no warning and no error. «De-optimize» removes it with the optimization.",
+          "description": "The fabric this optimization was made for (contract rev 2222, 2225): a copy, at the moment the result of «Optimise» is applied, of the design's fabric (doc.fabric) and of nova.fabricPreset. If the user then changes fabric, the program can say the optimization should be made again. Information only: the embroidery does not change. Missing: an optimization made before this field, no warning and no error. «De-optimise» removes it with the optimization.",
           "type": "object",
           "required": ["fabric", "preset"],
           "properties": {
@@ -208,15 +210,15 @@
             }
           }
         },
-        "status": { "description": "\"optimized\"; \"following\": the user chose «Follow my edits», and the group is no longer shown as optimized.", "enum": ["optimized", "following"] },
-        "dontAsk": { "description": "«Do not ask again for this group». Default false.", "type": "boolean", "default": false },
+        "status": { "description": "\"optimized\"; \"following\": the group follows the user's edits and is no longer shown as optimized.", "enum": ["optimized", "following"] },
+        "dontAsk": { "description": "The program does not ask again about this group. Default false.", "type": "boolean", "default": false },
         "text": {
           "description": "For a lettering: what is applied again when the text is made again. Order, satin starts and ends and runs are computed again from the lettering and the params; only the starts and ends of the fills are kept, because the objects are made again.",
           "type": "object",
           "properties": { "fillEnds": { "type": "array", "items": { "$ref": "#/$defs/FillEnd" } } }
         },
         "before": {
-          "description": "The user's sequence before the optimization, for «De-optimize» (contract rev 1911), also after saving and opening again: the objects in scope, whole and in the user's order, with their starts and ends. An optimization over objects of an earlier one takes, for those, the earlier one's before: this is always the sequence the user set, never a result of the optimizer. «De-optimize» takes out the objects in objectIds and puts these back in the place of the first of them still in the design; changes made since to the optimized objects are lost (the program says so first); objects added since stay where they are. For level \"design\" the scope is the whole design: every object, in the user's order, with its ties, trim, stop, start and end, the connections, and the objects the optimization took out (contract rev 2026-2029); «Optimize again» is «De-optimize» then «Optimize design». Optional: a file without it stays valid, and «De-optimize» then only puts the satin columns back together. A lettering (text) does not need it: it is made again from its text.",
+          "description": "The user's sequence before the optimization, for «De-optimise» (contract rev 1911), also after saving and opening again: the objects in scope, whole and in the user's order, with their starts and ends. An optimization over objects of an earlier one takes, for those, the earlier one's before: this is always the sequence the user set, never a result of the optimizer. «De-optimise» takes out the objects in objectIds and puts these back in the place of the first of them still in the design; changes made since to the optimized objects are lost (the program says so first); objects added since stay where they are. For level \"design\" the scope is the whole design: every object, in the user's order, with its ties, trim, stop, start and end, the connections, and the objects the optimization took out (contract rev 2026-2029); «Optimise again» is «De-optimise» then «Optimise design». Optional: a file without it stays valid, and «De-optimise» then only puts the satin columns back together. A lettering (text) does not need it: it is made again from its text.",
           "type": "object",
           "required": ["objects"],
           "properties": {
@@ -256,9 +258,24 @@
       "type": "object",
       "properties": {
         "edited": { "description": "Parameters changed by hand in Studio (\"stitch.underlay\", \"ties\").", "type": "array", "items": { "type": "string" } },
+        "noOptimize": { "description": "true: a program that looks for a better sewing order leaves the object as it is, stitch for stitch, and works around it. It can still be moved and edited: this is not `locked`. Written only when true.", "type": "boolean", "default": false },
         "order": { "$ref": "#/$defs/OrderConstraint" },
         "stitchPreset": { "description": "The stitch preset (SPEC §15, type \"stitch\") the object's stitch comes from, for updating it; the object still carries all its parameters, and applying the preset again leaves those in \"edited\" as they are (contract rev 2107-2109).", "$ref": "#/$defs/PresetRef" },
-        "varietyPreset": { "description": "The variety (SPEC §15, type \"variety\") chosen for the object. Information: the values in stitch are the truth; when they are no longer the variety's, the program shows them as the object's own.", "$ref": "#/$defs/PresetRef" }
+        "varietyPreset": { "description": "The variety (SPEC §15, type \"variety\") chosen for the object. Information: the values in stitch are the truth; when they are no longer the variety's, the program shows them as the object's own.", "$ref": "#/$defs/PresetRef" },
+        "letterPiece": { "$ref": "#/$defs/LetterPiece" }
+      }
+    },
+    "LetterPiece": {
+      "description": "On a piece of a lettering's letter that was sewn by its recipe (SPEC §16): what the recipe changed, so that a program can sew the letter without it, also without the font. The runs the recipe added are not pieces and do not have it. Missing: the letter was not sewn by a recipe. Information: the object's own fields are what is sewn.",
+      "type": "object",
+      "required": ["piece"],
+      "properties": {
+        "piece": { "description": "The piece's place in the letter, in the order of the font, from 0.", "type": "integer", "minimum": 0 },
+        "start": { "description": "The font starts the letter on this piece: the position along it, measured as t of a letter point (SPEC §16). At most one piece of a letter has it; none: the program chooses.", "type": "number", "minimum": 0, "maximum": 1 },
+        "end": { "description": "The same for the end of the letter.", "type": "number", "minimum": 0, "maximum": 1 },
+        "link": { "description": "The font's link after this piece. Missing: none.", "$ref": "urn:nsd:schema:core#/$defs/ObjectLink" },
+        "trimAfter": { "description": "The font's trim after this piece.", "type": "boolean", "default": false },
+        "stretches": { "description": "How many objects sew this piece: a satin column divided by the recipe is sewn by several, all with the same letterPiece (SPEC §16). When the design holds more or fewer of them, the letter is left as it is. Missing: 1.", "type": "integer", "minimum": 1, "default": 1 }
       }
     },
     "OrderConstraint": {
@@ -287,7 +304,7 @@
       "properties": {
         "group": { "type": "string" },
         "content": { "type": "string" },
-        "font": { "description": "The font's key: \"user:<folder>\" for the user's fonts in the FONT folder, the font's id for the fonts that come with the program. It is not the name in font.json.", "type": "string" },
+        "font": { "description": "The font's key: \"user:<folder>\" for the user's fonts in the FONT folder, the font's id for the fonts that come with the program and for font files (SPEC §16). It is not the name in font.json.", "type": "string" },
         "size": { "description": "Cap height, mm.", "type": "number" },
         "letterSpacing": { "type": "number" },
         "wordSpacing": { "type": "number" },
@@ -316,7 +333,7 @@
       }
     },
     "TextNova": {
-      "description": "How the lettering is built letter by letter, the same on every object of the lettering. Only for regenerating the lettering in a program: the file already holds the final objects, and a reader that does not know these fields keeps them (unknown fields rule). Every field is optional and has a default, so nova.schemaVersion stays the same.",
+      "description": "How the lettering is built letter by letter, the same on every object of the lettering. Except trimOver and trimOverRests, only for regenerating the lettering in a program: the file already holds the final objects, and a reader that does not know these fields keeps them (unknown fields rule). Every field is optional and has a default, so nova.schemaVersion stays the same.",
       "type": "object",
       "properties": {
         "ends": { "description": "Where each letter starts and ends: as the font says, the ends nearest to the neighbouring letters, or the farthest. Default \"font\".", "enum": ["font", "near", "far"], "default": "font" },
@@ -336,16 +353,129 @@
             }
           }
         },
-        "split": { "description": "The letters were split into their own objects. Default false; once true it stays true.", "type": "boolean", "default": false }
+        "split": { "description": "The letters were split into their own objects. Default false; once true it stays true.", "type": "boolean", "default": false },
+        "letterGap": { "description": "The same distance between every two letters of a word: the shortest way from the thread of a letter to the thread of the ones before it, in mm. Only on a straight line, and only for laying the lettering out again: the objects already stand where they belong. Absent: the font's own spacing.", "type": "number", "minimum": 0 },
+        "trimOver": { "description": "Trim over (mm): between two objects of this lettering, a way over nothing longer than this is trimmed and a shorter one is not, in place of the design's own lengths (SPEC §8). It counts for the sewing, not only for laying the lettering out again. Absent: the design's.", "type": "number", "minimum": 0 },
+        "trimOverRests": { "description": "true: trimOver is kept but does not count, because a path optimizer made the lettering's path with the design's lengths. It is taken away when the lettering is changed. Default false.", "type": "boolean", "default": false }
       }
     },
     "LetterPoint": {
-      "description": "A point on a letter: a piece of the letter (its number) and the position t along it, from 0 (its start) to 1 (its end).",
+      "description": "A point on a letter, in a lettering of a design: a piece of the letter (its number, from 0, in the order of the font) and the position t along it, from 0 (its start) to 1 (its end), measured as for a font's letter point (SPEC §16). object: optional, the id of that piece in a font file; a writer writes it when the font is a font file, and piece always; a reader uses object if the installed font has it, else piece.",
       "type": "object",
       "required": ["piece", "t"],
       "properties": {
         "piece": { "type": "integer", "minimum": 0 },
+        "object": { "type": "string", "minLength": 1 },
         "t": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "Font": {
+      "description": "An embroidery font (SPEC §16), with content \"font\". Every length is in mm at 100 %, the size at which the capitals are capHeight high.",
+      "type": "object",
+      "required": ["id", "rev", "name", "capHeight", "glyphs"],
+      "properties": {
+        "id": { "description": "Stable identifier, chosen when the font is made and never changed: a reversed domain and a name for a program's own fonts, a UUID for a person's.", "type": "string", "minLength": 1 },
+        "rev": { "description": "Revision, an integer that grows at every change.", "type": "integer", "minimum": 0 },
+        "name": { "type": "string", "minLength": 1 },
+        "names": { "description": "The name in other languages: BCP 47 tag → name.", "type": "object", "additionalProperties": { "type": "string", "minLength": 1 } },
+        "description": { "type": "string" },
+        "keywords": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "original": { "description": "The font the letters were drawn from. Never its outlines.", "type": "object", "properties": { "name": { "type": "string", "minLength": 1 }, "url": { "type": "string", "minLength": 1 } } },
+        "copyright": { "description": "The copyright lines of the original font.", "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "capHeight": { "description": "Height of the capitals at 100 %, mm: the recommended size.", "type": "number", "exclusiveMinimum": 0 },
+        "minScale": { "description": "Smallest recommended size, 1 = 100 %. Outside the range a program warns.", "type": "number", "exclusiveMinimum": 0, "default": 1 },
+        "maxScale": { "description": "Largest recommended size, 1 = 100 %.", "type": "number", "exclusiveMinimum": 0, "default": 1 },
+        "lineHeight": { "description": "Distance between the baselines of two lines, mm.", "type": "number", "exclusiveMinimum": 0 },
+        "space": { "description": "Advance of a space, mm.", "type": "number", "minimum": 0 },
+        "direction": { "enum": ["ltr", "rtl"], "default": "ltr" },
+        "letterCase": { "description": "The font has only this case, and a text is converted to it. Missing: as typed.", "enum": ["upper", "lower"] },
+        "defaultGlyph": { "description": "Name of the letter used for a character the font does not have. Missing: such characters are left out.", "type": "string", "minLength": 1 },
+        "reversible": { "description": "A line of text may be sewn from its end to its start, to shorten the jumps; with reverseGlyphs when the font has them, else with the same letters.", "type": "boolean", "default": true },
+        "guides": {
+          "description": "Heights above the baseline, mm (height = -y: below the baseline negative). For editing, not for sewing. A capHeight here is ignored: the font's own is the one.",
+          "type": "object",
+          "properties": {
+            "xHeight": { "type": "number" },
+            "ascender": { "type": "number" },
+            "descender": { "type": "number" },
+            "overshootTop": { "description": "Height reached at the top by round letters.", "type": "number" },
+            "overshootBottom": { "description": "Height reached at the bottom by round letters.", "type": "number" }
+          }
+        },
+        "noOptimize": { "description": "true: the letters are best sewn as they are drawn. A lettering made with the font starts with `noOptimize` on its objects. Said by who makes the font, never guessed. Written only when true.", "type": "boolean", "default": false },
+        "link": { "description": "From one letter to the next, as text.nova.link. Missing: the program decides.", "enum": ["trim", "jump", "join"] },
+        "threads": { "description": "The threads of the letters (SPEC §6.3).", "type": "array", "items": { "$ref": "urn:nsd:schema:core#/$defs/Thread" } },
+        "kerning": {
+          "description": "Pairs of letters, by glyph name; value in mm, above zero brings them closer.",
+          "type": "array",
+          "items": { "type": "object", "required": ["left", "right", "value"], "properties": { "left": { "type": "string", "minLength": 1 }, "right": { "type": "string", "minLength": 1 }, "value": { "type": "number" } } }
+        },
+        "glyphs": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/Glyph" } },
+        "reverseGlyphs": { "description": "Letters for a line sewn the other way (reversible). Missing: the same letters.", "type": "array", "items": { "$ref": "#/$defs/Glyph" } },
+        "ext": { "description": "Other programs' data, under namespaced keys (SPEC §9), e.g. \"org.inkstitch\".", "type": "object", "propertyNames": { "pattern": "\\." } }
+      }
+    },
+    "Glyph": {
+      "description": "A letter of a font (SPEC §16), in its own plane: baseline at y = 0, the letter starting at x = 0, y downwards.",
+      "type": "object",
+      "required": ["name", "advance", "objects"],
+      "properties": {
+        "name": { "description": "The character, with a suffix for its position (.init, .medi, .fina, .isol) and for variants (.alt1).", "type": "string", "minLength": 1 },
+        "advance": { "description": "How far the next letter starts, mm.", "type": "number" },
+        "objects": { "description": "The clean letter: objects of the specification, without the runs between pieces. Ids unique within the letter.", "type": "array", "items": { "allOf": [{ "$ref": "urn:nsd:schema:core#/$defs/Object" }, { "$ref": "#/$defs/InterfaceObject" }] } },
+        "start": { "$ref": "#/$defs/GlyphPoint" },
+        "end": { "$ref": "#/$defs/GlyphPoint" },
+        "link": { "description": "As the font's, for this letter only.", "enum": ["trim", "jump", "join"] },
+        "route": { "$ref": "#/$defs/GlyphRoute" }
+      }
+    },
+    "GlyphPoint": {
+      "description": "A point on a font's letter, set by hand: the id of one of its objects and the position t along it, a fraction of the length of its middle line (two-rail satin; rungs, swapRails and reverse do not count), of its line (one-line satin) or of its first path (fill, running stitch; on a closed path with the closing segment), measured on the true curves (SPEC §16).",
+      "type": "object",
+      "required": ["object", "t"],
+      "properties": {
+        "object": { "type": "string", "minLength": 1 },
+        "t": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "GlyphRoute": {
+      "description": "The recipe of a letter (SPEC §16): the order and direction of its pieces and the runs between them. Valid only if for is the fingerprint of the letter as written and every object has exactly one step, or, for a satin column sewn in stretches, two or more that all have span and together cover it once, or, for a satin column with an end left short, one with span; otherwise it is ignored as a whole.",
+      "type": "object",
+      "required": ["for", "steps"],
+      "properties": {
+        "for": { "description": "\"sha256:\" and the SHA-256 (lowercase hex) of the RFC 8785 serialization of { objects, start, end } of the letter, without route; a missing start or end is left out.", "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+        "by": { "description": "Who made it. Information only.", "type": "object", "properties": { "app": { "type": "string" }, "algorithm": { "type": "string" } } },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["object", "start", "end"],
+            "properties": {
+              "object": { "type": "string", "minLength": 1 },
+              "start": { "$ref": "#/$defs/Vec2" },
+              "end": { "$ref": "#/$defs/Vec2" },
+              "via": { "description": "The running-stitch line sewn before the piece, from the end of the previous one: points of the letter, mm.", "type": "array", "items": { "$ref": "#/$defs/Vec2" } },
+              "link": { "description": "Before the piece, when it does not touch the previous one.", "enum": ["jump", "trim"] },
+              "span": {
+                "description": "The stretch of a divided satin column this step sews (SPEC §16). The step's start and end, where the needle goes in and out, may be other points. A reader that does not apply it ignores the whole recipe.",
+                "type": "object",
+                "required": ["from", "to"],
+                "dependentRequired": { "fromAt": ["toAt"], "toAt": ["fromAt"] },
+                "properties": {
+                  "from": { "$ref": "#/$defs/Vec2" },
+                  "to": { "$ref": "#/$defs/Vec2" },
+                  "fromPairs": { "description": "Pairs of stitches sewn beyond from. Missing: 0.", "type": "integer", "minimum": 0 },
+                  "fromAt": { "description": "On a column that closes or crosses itself: the position of from along it.", "type": "number", "minimum": 0, "maximum": 1 },
+                  "toPairs": { "description": "Pairs of stitches sewn beyond to. Missing: 0.", "type": "integer", "minimum": 0 },
+                  "toAt": { "description": "On a column that closes or crosses itself: the position of to along it.", "type": "number", "minimum": 0, "maximum": 1 },
+                  "underlay": false,
+                  "sparse": false
+                }
+              }
+            }
+          }
+        }
       }
     },
     "License": {
@@ -373,6 +503,7 @@
         "id": { "type": "string", "minLength": 1 },
         "rev": { "type": "integer", "minimum": 0 },
         "name": { "type": "string", "minLength": 1 },
+        "family": { "description": "Only for a variety preset: the family it is listed under, for people choosing among many (SPEC §15). Known values: \"plain\", \"weave\", \"lines\", \"geometric\", \"animal\", \"stone\", \"plant\", \"elements\", \"metal\", \"edge\", \"figure\". Outside data, so two equal varieties stay equal whatever their family. Missing, or a value a reader does not know: no family (listed under all), never an error. Other types ignore it.", "type": "string", "minLength": 1 },
         "names": { "description": "The name in other languages (BCP 47 tag → name).", "type": "object", "additionalProperties": { "type": "string", "minLength": 1 } },
         "description": { "type": "string" },
         "author": { "type": "string", "minLength": 1 },
@@ -391,10 +522,9 @@
       ]
     },
     "HoopExtra": {
-      "description": "Optional fields added to the core Hoop, in a design and in a hoop preset; name, width, height and shape are the core's and are not defined again here. Temporary in nsd.schema.json until the engine has the fields (schema/README.md). width × height are the sewable area, as the hoop sits on the machine.",
+      "description": "Optional fields added to the core Hoop, in a design and in a hoop preset; name, width, height, shape and cornerRadius are the core's and are not defined again here. Temporary in nsd.schema.json until the engine has the field (schema/README.md). width × height are the sewable area, as the hoop sits on the machine.",
       "type": "object",
       "properties": {
-        "cornerRadius": { "description": "Radius of the four rounded corners of the sewable area (mm), only with shape \"rect\" (or none); with \"oval\" it is ignored. At most half the shorter side: a reader uses that when it finds more. Missing: 0, square corners.", "type": "number", "minimum": 0, "default": 0 },
         "outer": { "description": "Outer size of the hoop (mm), as it sits on the machine. Information only: the sewable area is width × height.", "type": "object", "required": ["width", "height"], "properties": { "width": { "type": "number", "exclusiveMinimum": 0 }, "height": { "type": "number", "exclusiveMinimum": 0 } } }
       }
     },

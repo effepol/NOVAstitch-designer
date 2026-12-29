@@ -1,5 +1,5 @@
 // Module k (Font Creator), k-13: the right-to-left version of a glyph, its
-// start and end mirrored (Signor Poletti and the Architect, 04/12).
+// start and end mirrored (the human decision-maker and the Architect, 04/12).
 //
 // - The axis: the vertical through the middle of the glyph's cell, between the
 //   margins that space it.
@@ -22,7 +22,12 @@ import { t } from "../core/i18n";
 import { defaultStitch, objectBoundsCached, type Box } from "../../lib/geometry";
 import { flattenSubPath } from "../../lib/bezier";
 import { satinRails } from "../../lib/multicolorSatin";
-import { sequence, type Piece } from "../satin-tools/sequence";
+import { sequence, type Piece, type Step } from "../satin-tools/sequence";
+import { comesBack, homeEnd } from "../core/lineEnds";
+import { isOver } from "../core/trattoScoperto";
+import { signsOf } from "./dotCuts";
+import { insideRings } from "../optimizer/cover";
+import { OVER_MAX } from "../optimizer/params";
 import type { DesignObject, StitchParams, Vec2 } from "../../types";
 
 const sub = (a: Vec2, b: Vec2): Vec2 => [a[0] - b[0], a[1] - b[1]];
@@ -93,6 +98,8 @@ function inkPoints(ink: Ink): Vec2[] {
 
 /** Where an object begins and ends sewing, by its settings (its start and end, or its way). */
 export function endsOf(o: DesignObject): [Vec2, Vec2] | null {
+  // a stretch of a divided column (B112): its own two ends, not the column's
+  if (o.span) return [o.start ?? o.span.from, o.end ?? o.span.to];
   const rails = satinRails(o);
   let a: Vec2;
   let b: Vec2;
@@ -109,11 +116,23 @@ export function endsOf(o: DesignObject): [Vec2, Vec2] | null {
   return [o.start ?? a, o.end ?? b];
 }
 
+/** Where an object begins and ends sewing. */
+export type EndsOf = typeof endsOf;
+
+/** NOVAstitch (module 0, B152, rev 2597): endsOf, and for a line sewn there and back (comesBack) the end where it begins
+ *  and ends, whatever its end says: as the engine sews it. */
+export const realEndsOf: EndsOf = (o) => {
+  const drawn = comesBack(o) && endsOf({ ...o, start: undefined, end: undefined } as DesignObject);
+  if (!drawn) return endsOf(o);
+  const home = homeEnd(o, drawn[0], drawn[1]);
+  return [home, home];
+};
+
 /** The glyph's start and end as it is sewn left to right: its first object's start, its last's end. */
-export function glyphEnds(objs: DesignObject[]): { start: Vec2; end: Vec2 } | null {
-  const sewn = objs.filter((o) => o.visible !== false && endsOf(o));
+export function glyphEnds(objs: DesignObject[], ends: EndsOf = endsOf): { start: Vec2; end: Vec2 } | null {
+  const sewn = objs.filter((o) => o.visible !== false && ends(o));
   if (!sewn.length) return null;
-  return { start: endsOf(sewn[0])![0], end: endsOf(sewn[sewn.length - 1])![1] };
+  return { start: ends(sewn[0])![0], end: ends(sewn[sewn.length - 1])![1] };
 }
 
 type Band = "top" | "middle" | "bottom";
@@ -145,7 +164,8 @@ class Letter {
   objectAt(q: Vec2, among: number[] = this.objs.map((_, i) => i)): number {
     const at = among.filter((i) => holds(this.inks[i], q));
     const pool = at.length ? at : among;
-    const d = (i: number) => Math.min(...inkPoints(this.inks[i]).map((p) => len(sub(p, q))));
+    // not Math.min(...): the ink of a large letter has more points than a call takes (B98)
+    const d = (i: number) => inkPoints(this.inks[i]).reduce((m, p) => Math.min(m, len(sub(p, q))), Infinity);
     return pool.reduce((p, i) => (d(i) < d(p) ? i : p), pool[0]);
   }
   /** The letter along the vertical at x in a band: the middle of the stretch nearest y. */
@@ -233,8 +253,57 @@ function partAt(o: DesignObject, rails: [Vec2[], Vec2[]], q: Vec2): [DesignObjec
   ];
 }
 
+/** How far a point is from a column's sewing. */
+export const distToRails = ([a, b]: [Vec2[], Vec2[]], q: Vec2) => a.slice(0, b.length).reduce((m, p, i) => Math.min(m, len(sub(nearestOnSeg(p, b[i], q), q))), Infinity);
+
+/** How far into the body the thread goes in before it goes to the letter's sign (mm). */
+const FOOT = 0.8;
+
+/** The end of a column nearest S, reached from inside it: where the thread comes in before it goes to a sign. */
+function footAt(rails: [Vec2[], Vec2[]], S: Vec2): Vec2[] {
+  const n = Math.min(rails[0].length, rails[1].length);
+  const mids = Array.from({ length: n }, (_, i) => mid(rails[0][i], rails[1][i]));
+  if (len(sub(mids[n - 1], S)) < len(sub(mids[0], S))) mids.reverse();
+  for (let i = 1, mm = 0; i < n; i++) {
+    const d = len(sub(mids[i], mids[i - 1]));
+    if (mm + d >= FOOT || i === n - 1) {
+      const t = Math.min(1, (FOOT - mm) / (d || 1));
+      const [a, b] = [mids[i - 1], mids[i]];
+      return [[a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], mids[0]];
+    }
+    mm += d;
+  }
+  return [];
+}
+
+/** Whether a jump that leaves the body for a sign goes over the body: through the column it leaves for more than a thread may lie
+ *  over the sewing (1 mm, human decision-maker, rev 1978), or out of it and over it again (the eye of the «e», its arc). */
+function comesBackOver(steps: Step[], rails: [Vec2[], Vec2[]][], ids: string[], signs: number[]): boolean {
+  const outline = rails.map(([a, b]) => [...a, ...[...b].reverse()]);
+  return steps.some((x, k) => {
+    if (x.kind !== "jump" || !k) return false;
+    const next = steps.slice(k).find((y) => y.kind === "satin"), was = steps[k - 1];
+    // (in the sequence, the sign it began in is the last satin)
+    if (next?.kind !== "satin" || !signs[ids.indexOf(next.id)] || was.kind === "jump") return false;
+    const sat = was.kind === "satin" ? rails[ids.indexOf(was.id)] : null, n = sat ? Math.min(sat[0].length, sat[1].length) - 1 : 0;
+    const from = was.kind === "run" ? was.path.at(-1)! : was.reverse ? mid(sat![0][0], sat![1][0]) : mid(sat![0][n], sat![1][n]);
+    const mm = len(sub(x.to, from)), N = Math.max(1, Math.ceil(mm / 0.05));
+    let over = 0, left = false;
+    for (let i = 0; i < N; i++) {
+      const t = (i + 0.5) / N, q: Vec2 = [from[0] + (x.to[0] - from[0]) * t, from[1] + (x.to[1] - from[1]) * t];
+      if (!outline.some((o, j) => !signs[j] && insideRings([o], q))) left = true;
+      else if (left) return true;
+      else over += mm / N;
+    }
+    return isOver(over, OVER_MAX);
+  });
+}
+
+/** Two points nearer than this are one, but for the rounding (mm). */
+const SAME_POINT = 0.01;
+
 /** A glyph of satin columns, sewn from S to E as a group of module m. */
-function sewnSatins(objs: DesignObject[], S: Vec2, E: Vec2, tag: string): DesignObject[] {
+function sewnSatins(objs: DesignObject[], S: Vec2, E: Vec2, tag: string, bodyFirst: number | undefined): DesignObject[] {
   let satins = objs.map((o) => ({ o, rails: satinRails(o)! }));
   // E in the middle of a piece: the piece parted there, so E is at a testata (module m does the same)
   const atTestata = satins.some(({ rails }) => {
@@ -248,8 +317,42 @@ function sewnSatins(objs: DesignObject[], S: Vec2, E: Vec2, tag: string): Design
     if (parts) satins = [...satins.slice(0, i), ...parts.map((o) => ({ o, rails: satinRails(o)! })), ...satins.slice(i + 1)];
   }
   const pieces: Piece[] = satins.map(({ o, rails }) => ({ id: o.id, rails }));
-  const steps = sequence(pieces, S, E, { exactEnd: true });
   const byId = new Map(satins.map((x) => [x.o.id, x]));
+  /** The end of a column that ends elsewhere than at its last corner. */
+  const endsIn = new Map<string, Vec2>();
+  let steps = sequence(pieces, S, E, { exactEnd: true });
+  // NOVAstitch (module q, data, Architect, rev 2798, 2923): the letter begins in its accent or its dot (the font has it first).
+  // From there the body was the part standing apart: sewn whole, and the thread came back from wherever it ended, over it.
+  // It begins in the body, where it is nearest the sign: there and back from under the column sewn after
+  if (steps.some((x) => x.kind === "jump")) {
+    const signs = signsOf(satins.map((x) => x.o));
+    const at = satins.reduce((a, x, i) => (distToRails(x.rails, S) < distToRails(satins[a].rails, S) ? i : a), 0);
+    if (signs[at] && comesBackOver(steps, satins.map((x) => x.rails), satins.map((x) => x.o.id), signs)) {
+      const mids = satins.flatMap(({ rails: [a, b] }, i) => (signs[i] ? [] : a.slice(0, b.length).map((p, k) => mid(p, b[k]))));
+      const from = satins.filter((_, i) => signs[i] === signs[at]).flatMap(({ rails: [a, b] }) => a.slice(0, b.length).map((p, k) => mid(p, b[k])));
+      let best = Infinity;
+      for (const q of mids) for (const p of from) if (len(sub(p, q)) < best) (best = len(sub(p, q))), (S = q);
+      if (best < Infinity) {
+        steps = sequence(pieces, S, E, { exactEnd: true });
+        // it reaches the sign at its point nearest the body, and leaves it from there: not at whichever corner its column ends
+        const nearest = (r: [Vec2[], Vec2[]], q: Vec2) => r[0].slice(0, r[1].length).map((p, n) => nearestOnSeg(p, r[1][n], q)).reduce((p, x) => (len(sub(x, q)) < len(sub(p, q)) ? x : p));
+        steps = steps.map((x, k): Step => {
+          const [was, next] = [steps[k - 1], steps[k + 1]];
+          if (x.kind === "satin" && next?.kind === "jump" && signs[satins.findIndex((c) => c.o.id === x.id)]) endsIn.set(x.id, nearest(byId.get(x.id)!.rails, next.to));
+          if (x.kind !== "run" || was?.kind !== "jump") return x;
+          const to = steps.slice(k).find((y) => y.kind === "satin"), sat = to?.kind === "satin" ? satins.findIndex((c) => c.o.id === to.id) : -1;
+          const before = steps[k - 2], from = before?.kind === "run" ? before.path.at(-1)! : S;
+          return sat >= 0 && signs[sat] ? { kind: "run", path: [nearest(satins[sat].rails, from), ...x.path] } : x;
+        });
+        const [last, run] = [steps.at(-2), steps.at(-1)];
+        if (last?.kind === "satin" && run?.kind === "run") {
+          // its last run only crosses the end of the column just sewn: the column ends there itself, and nothing lies over it
+          const r = byId.get(last.id)!.rails, k = last.reverse ? 0 : Math.min(r[0].length, r[1].length) - 1;
+          if (run.path.every((q) => len(sub(nearestOnSeg(r[0][k], r[1][k], q), q)) < 0.05)) (steps = steps.slice(0, -1)), endsIn.set(last.id, run.path.at(-1)!);
+        }
+      }
+    }
+  }
   // S right on a testata: the satin starts at its first rail's corner; a short stitch along its first stitch from S to there
   const first = steps[0];
   if (first?.kind === "satin") {
@@ -258,6 +361,19 @@ function sewnSatins(objs: DesignObject[], S: Vec2, E: Vec2, tag: string): Design
     if (len(sub(corner, S)) > 1e-6) steps.unshift({ kind: "run", path: [S, corner] });
   }
   const userTrims = objs.some((o) => o.trimAfter);
+  // NOVAstitch (module q, data, Architect, B173), `bodyFirst`: never to the sign (the dot of an i, an accent) before the body: when the
+  // sequence goes there first, with nothing sewn, the thread comes in at the body, goes to the sign and comes back
+  const early = steps.findIndex((x) => x.kind === "jump");
+  const to = bodyFirst === undefined || early < 0 || steps.slice(0, early).some((x) => x.kind === "satin") ? undefined : steps.slice(early).find((x) => x.kind === "satin");
+  /** The jumps that are sewn: to the sign and back. */
+  let near = 0;
+  if (to?.kind === "satin") {
+    const body = satins.filter((x) => x.o.id !== to.id).reduce((a, b) => (distToRails(b.rails, S) < distToRails(a.rails, S) ? b : a), satins.find((x) => x.o.id !== to.id)!);
+    const foot = body ? footAt(body.rails, S) : [];
+    const sign = byId.get(to.id)!.rails;
+    if (foot.length > 1 && !isOver(distToRails(sign, foot[1]), bodyFirst!)) near = 2;
+    if (near) steps.splice(0, early, { kind: "run", path: foot });
+  }
   // the runs and satins in order; each run named after the satin covering it (the next one; the last run, the one before)
   type Entry = { run: Vec2[]; jump?: boolean } | { o: DesignObject };
   const seq: Entry[] = [];
@@ -269,7 +385,10 @@ function sewnSatins(objs: DesignObject[], S: Vec2, E: Vec2, tag: string): Design
   const flush = (keep: boolean) => {
     const pts = run.filter((q, i) => i === 0 || len(sub(q, run[i - 1])) > 1e-6);
     run = [];
-    if (pts.length < 2 || (!keep && pts.slice(1).reduce((l, q, i) => l + len(sub(q, pts[i])), 0) < 0.3)) return;
+    const mm = pts.slice(1).reduce((l, q, i) => l + len(sub(q, pts[i])), 0);
+    // module q (B201): the last one too when it goes nowhere (the same point but for the rounding): it had a lock of its own,
+    // sewn back and forth over the column just finished
+    if (pts.length < 2 || mm < SAME_POINT || (!keep && mm < 0.3)) return;
     seq.push({ run: pts });
   };
   for (const st of steps) {
@@ -278,6 +397,10 @@ function sewnSatins(objs: DesignObject[], S: Vec2, E: Vec2, tag: string): Design
       flush(false);
       // a part standing apart (the dot of an i): a jump, trimmed where the user had trims between pieces
       const e = seq[seq.length - 1];
+      if (near) {
+        near--;
+        continue;
+      }
       if (e && "o" in e) seq[seq.length - 1] = { o: { ...e.o, link: "jump", ...(userTrims ? { trimAfter: true } : {}) } };
       else if (e) seq[seq.length - 1] = { ...e, jump: true };
     } else {
@@ -286,7 +409,7 @@ function sewnSatins(objs: DesignObject[], S: Vec2, E: Vec2, tag: string): Design
       byId.delete(st.id);
       const { start: _s, end: _e, link: _l, trimAfter: _t, ...rest } = x.o;
       void _s, void _e, void _l, void _t;
-      seq.push({ o: { ...rest, trimAfter: false, stitch: { ...x.o.stitch, reverse: st.reverse } as StitchParams } as DesignObject });
+      seq.push({ o: { ...rest, trimAfter: false, ...(endsIn.has(st.id) ? { end: endsIn.get(st.id) } : {}), stitch: { ...x.o.stitch, reverse: st.reverse } as StitchParams } as DesignObject });
     }
   }
   flush(true);
@@ -310,7 +433,7 @@ function sewnSatins(objs: DesignObject[], S: Vec2, E: Vec2, tag: string): Design
 }
 
 /** Any other glyph: the object holding S first, the one holding E last, the rest reversed. */
-function reordered(objs: DesignObject[], S: Vec2, E: Vec2): DesignObject[] {
+function reordered(objs: DesignObject[], S: Vec2, E: Vec2, ends: EndsOf): DesignObject[] {
   const letter = new Letter(objs, objectBoundsCached(objs[0])!);
   const all = objs.map((_, i) => i);
   const i0 = letter.objectAt(S);
@@ -318,7 +441,7 @@ function reordered(objs: DesignObject[], S: Vec2, E: Vec2): DesignObject[] {
   const i1 = rest0.length ? letter.objectAt(E, rest0) : i0;
   // each sewn the other way: from its end to its start
   const swap = (o: DesignObject): DesignObject => {
-    const e = endsOf(o);
+    const e = ends(o);
     const { start: _s, end: _e, link: _l, ...rest } = o;
     void _s, void _e, void _l;
     return { ...rest, ...(e ? { start: e[1], end: e[0] } : {}) } as DesignObject;
@@ -333,12 +456,12 @@ function reordered(objs: DesignObject[], S: Vec2, E: Vec2): DesignObject[] {
  * of module m, any other glyph reordered (the right-to-left version, and the lettering «a rami»).
  * tag: the links' ids, after the column they lie under.
  */
-export function sewGlyph(objs: DesignObject[], S: Vec2, E: Vec2, tag = "rtl"): DesignObject[] {
+export function sewGlyph(objs: DesignObject[], S: Vec2, E: Vec2, tag = "rtl", ends: EndsOf = endsOf, bodyFirst?: number): DesignObject[] {
   const sewn = objs.filter((o) => o.visible !== false);
   const hidden = objs.filter((o) => o.visible === false);
   if (!sewn.length) return objs.map((o) => ({ ...o }));
   const allSatin = sewn.every((o) => satinRails(o));
-  return [...(allSatin ? sewnSatins(sewn, S, E, tag) : reordered(sewn, S, E)), ...hidden];
+  return [...(allSatin ? sewnSatins(sewn, S, E, tag, bodyFirst) : reordered(sewn, S, E, ends)), ...hidden];
 }
 
 /** A glyph's right-to-left version: start and end mirrored, sewn from the one to the other. */

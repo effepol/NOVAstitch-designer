@@ -79,6 +79,11 @@ Between two stitch runs (within an object or from one object to the next):
 - **trim after** / **stop after** on an object: always cut after it (and stop);
 - **link join** (NOVAstitch): sewn through whatever the distance, in running
   stitches of 2.5 mm, without locks;
+- **one stitch up to 5 mm** (NOVAstitch): a straight way sewn from one object to
+  the next, 5 mm long at most, is a single stitch when a needle point between
+  its ends would fall on bare fabric; on what the design sews it keeps the
+  stitches of 2.5 mm. The same holds between two nodes of a passage written by
+  Optimize, with the passage's own stitch length. When to cut does not change;
 - **link jump** (NOVAstitch): locked, a jump, locked; no trim;
 - the **end** of the design: lock, a last trim, the end mark.
 
@@ -161,7 +166,8 @@ next row).
 | Trim distance | 10 mm | machine settings `trimDistance`, object `minJump`; for new designs, the user's base values |
 | Sew-through length | 3 mm | machine settings `sewThrough`; for new designs, the user's base values |
 | Jumps without trim | off (0) | machine settings `jumpUpTo`, `jumpLockOver` |
-| Link join stitch | 2.5 mm | `crates/core/src/assemble.rs` `JOIN_STITCH` |
+| Link join stitch | 2.5 mm | `crates/core/src/sewn.rs` `JOIN_STITCH` |
+| One stitch over bare fabric | up to 5 mm | `crates/core/src/sewn.rs` `ONE_STITCH` |
 | Lock stitches | on, half stitch, 100 %, 0.7 mm | machine settings `ties`, `lockStart`, `lockEnd`, `lockScale`, `lockLength` |
 | Minimum stitch | 0.3 mm | machine settings `minStitch`, object `minStitch` |
 | Maximum stitch | 12.1 mm | machine settings `maxStitch` |
@@ -183,3 +189,4 @@ pull request, in the same change that makes it (Architect, 25/11).
 | 08/12/2026 | A fill's start on its outline counts on every side (before: only the top and left edges); elsewhere nothing changes | #340 |
 | 09/12/2026 | A fill with E is sewn by sections, as Ink/Stitch's path, its last row ending beside E (before: all rows from S, then a travel to E over them, up to 31 mm on a 30×20 rectangle); a fill without E is unchanged | #345 |
 | 11/12/2026 | Jumps without trim between objects, off by default (`jumpUpTo`, `jumpLockOver`, new; nothing changes while they are 0) | #335 |
+| 25/12/2026 | A straight way of up to 5 mm between two objects, or between two nodes of a passage written by Optimize, is one stitch where a needle point between its ends would fall on bare fabric (before: stitches of 2.5 mm, or of the passage's length); trims are unchanged. Designs already saved change too when they are opened | contract rev 2469, 2522 |

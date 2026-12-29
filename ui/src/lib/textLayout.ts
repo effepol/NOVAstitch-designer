@@ -17,10 +17,11 @@
 // by colour sort index. Along a path every letter is placed whole and turned
 // (TextAlongPath).
 
-import { defaultFill, defaultRunning, defaultSatin, fillMethodDefaults, flatten, transformFlow, uid, type Mat as Affine } from "./geometry";
+import { evenLetters, gapsOf, letterGapOf, meanGap, outlineOf, outlineOfPaths, signName, type GapLetter, type Outline } from "../nova/core/letterGap"; // NOVAstitch
+import { defaultFill, defaultRunning, defaultSatin, fillMethodDefaults, flatten, placesMapped, transformFlow, uid, type Mat as Affine } from "./geometry";
 import { autoSatin } from "./autoSatin";
 import { t } from "../nova/i18n/filum";
-import type { EmbroideryFont, LoadedFont, OutlineFont } from "./fonts";
+import type { EmbroideryFont, EmbroideryGlyph, LoadedFont, OutlineFont } from "./fonts";
 import type { TextSpec } from "./text";
 import type { DesignObject, FillParams, PathNode, StitchParams, SubPath, Vec2 } from "../types";
 
@@ -187,7 +188,7 @@ export function mapGeometry(o: DesignObject, f: Mat, turn?: number | null): Desi
   if (o.patterns?.length) out.patterns = o.patterns.map((p) => ({ ...p, paths: mapNodes(p.paths, f) }));
   if (o.start) out.start = pt(o.start);
   if (o.end) out.end = pt(o.end);
-  return out;
+  return placesMapped(out, o, pt); // NOVAstitch (module q, data, Architect, B112): a visit's stretch goes with its column
 }
 
 /** Which letter, word and line (all counted through the whole text) a piece belongs to. */
@@ -196,6 +197,9 @@ export interface Unit {
   word: number;
   line: number;
 }
+
+/** NOVAstitch: `a`, then `b`. */
+const compose = (a: Mat, b: Mat): Mat => (p) => b(a(p));
 
 interface Piece {
   /** The object as laid out: geometry, stitch and (embroidery fonts) the
@@ -208,6 +212,27 @@ interface Piece {
   thread: string;
   colorIndex?: number;
   unit?: Unit;
+  /** NOVAstitch: the glyph it comes from, its object there, and the map from the glyph's plane to `obj`'s. */
+  from?: { glyph: EmbroideryGlyph; id: string; map: Mat };
+}
+
+/** NOVAstitch: where a letter of an embroidery font went, for the lettering passes (nova/core/textPasses.ts). */
+export interface LetterPlace {
+  /** The letter in the font, as loaded: its objects, in the font's order and in the glyph's plane (mm, 100 %). */
+  glyph: EmbroideryGlyph;
+  /** Laid-out object id → the id of the glyph's object it comes from. */
+  ids: ReadonlyMap<string, string>;
+  /** A point of the glyph's plane → its place in the design (size, line, alignment, arc or path, rotation). */
+  place: (p: Vec2) => Vec2;
+  /** The letter's objects are the glyph's, one for one, together and in the font's order: false when the font's
+   *  auto-satin or the colour sort changed, joined or parted them. */
+  asFont: boolean;
+  /** NOVAstitch (module q, data, Architect): its word, counted through the whole text. */
+  word: number;
+  /** NOVAstitch (module q, data, Architect, B99): the font's link from letter to letter (font.link), and whether it goes to the
+   *  letter that follows. */
+  link?: EmbroideryFont["link"];
+  follows?: boolean;
 }
 
 /** One laid-out line: its pieces, advance width, ink width (the letters'
@@ -339,14 +364,29 @@ function glyphShape(word: string[], starting: number, ending: number, previousIs
   return previousIsBinding ? "medi" : "init";
 }
 
-/** Glyph names for a word (null = render as a space), like Ink/Stitch's _get_word_glyphs. */
-function wordGlyphs(font: EmbroideryFont, names: Set<string>, text: string): (string | null)[] {
+/** Glyph names for a word (null = render as a space), like Ink/Stitch's _get_word_glyphs.
+ *  NOVAstitch (module q, data, Architect, B99): in a font with letters for after a high end (font.high), the letter after one that
+ *  ends high is «x.alto» where the font has it; a ligature or a shaped letter keeps its place («ri» is «ri.alto» or «ri»).
+ *  Rev 2635: the last of two or more letters in a row is «x.fine» (font.final) where the font has it: «Anna»,
+ *  «Anna,»; not before a digit («Anna2») and only in the last word of a line (`last`): its tail would run over what follows. */
+function wordGlyphs(font: EmbroideryFont, names: Set<string>, text: string, last = true): (string | null)[] {
   let word = text;
   if (font.letterCase === "upper") word = word.toUpperCase();
   else if (font.letterCase === "lower") word = word.toLowerCase();
   const w = cps(word);
   const out: (string | null)[] = [];
   let previousIsBinding = true;
+  const { high } = font;
+  const final = last ? font.final : undefined;
+  let afterHigh = false;
+  const letter = (c: string | undefined) => !!c && /\p{L}/u.test(c);
+  /** How many letters in a row, marks apart, end just before `end`; 0: another or a digit comes after, or it does not end with one. */
+  const lettersTo = (end: number) => {
+    if (w.slice(end).some((c) => /[\p{L}\p{N}]/u.test(c))) return 0;
+    let [k, letters] = [end - 1, 0];
+    for (; k >= 0 && (letter(w[k]) || isMark(w[k])); k--) if (letter(w[k])) letters++;
+    return letters;
+  };
   let i = 0;
   while (i < w.length) {
     const rest = w.slice(i).join("");
@@ -354,6 +394,8 @@ function wordGlyphs(font: EmbroideryFont, names: Set<string>, text: string): (st
     let n = 1;
     let binding = true;
     for (const g of glyphsStartWith(names, w[i])) {
+      // «x.alto» is a drawing, not something that can be written
+      if ((high && g.endsWith(high.suffix)) || (font.final && g.endsWith(font.final))) continue;
       const parts = g.split(".");
       if (parts.length === 2 && SHAPES.has(parts[1])) {
         const base = cps(parts[0]);
@@ -373,6 +415,14 @@ function wordGlyphs(font: EmbroideryFont, names: Set<string>, text: string): (st
       }
     }
     previousIsBinding = binding;
+    if (high) {
+      if (found && afterHigh && names.has(found + high.suffix)) found += high.suffix;
+      // the last character sewn, with its marks
+      let k = i + n - 1;
+      while (k > 0 && isMark(w[k])) k--;
+      afterHigh = !!found && high.after.has(w.slice(k, i + n).join("").normalize("NFC"));
+    }
+    if (final && found && names.has(found + final) && lettersTo(i + n) > 1) found += final;
     if (!found && font.defaultGlyph === " ") out.push(null);
     else out.push(found ?? (names.has(font.defaultGlyph) ? font.defaultGlyph : null));
     i += n;
@@ -384,8 +434,18 @@ function wordGlyphs(font: EmbroideryFont, names: Set<string>, text: string): (st
 export const textVariant = (spec: Pick<TextSpec, "variant">, font: EmbroideryFont) =>
   spec.variant && font.variants.includes(spec.variant) ? spec.variant : font.variant;
 
+/** NOVAstitch: what a glyph sews, at its place in the font and at this scale; kept, as a lettering is laid out at every key. */
+const glyphOutlines = new WeakMap<EmbroideryGlyph, { scale: number; outline: Outline[] }>();
+function glyphOutline(g: EmbroideryGlyph, scale: number): Outline[] {
+  const known = glyphOutlines.get(g);
+  if (known?.scale === scale) return known.outline;
+  const outline = g.objects.flatMap((o) => outlineOf(mapGeometry(o, ([x, y]) => [x * scale, y * scale], null)));
+  glyphOutlines.set(g, { scale, outline });
+  return outline;
+}
+
 /** Straight layout of embroidery-font glyph objects, mm, first baseline at y = 0. */
-async function layoutEmbroidery(spec: TextSpec, font: EmbroideryFont): Promise<{ lines: Line<Piece>[]; fontFill?: FillParams["method"] }> {
+async function layoutEmbroidery(spec: TextSpec, font: EmbroideryFont, gaps?: number[]): Promise<{ lines: Line<Piece>[]; fontFill?: FillParams["method"] }> {
   const scale = spec.size / font.size;
   const rtl = font.direction === "rtl";
   const rows = spec.content.split("\n").map((l) => l.trim());
@@ -409,12 +469,17 @@ async function layoutEmbroidery(spec: TextSpec, font: EmbroideryFont): Promise<{
     let inkL = Infinity;
     let inkR = -Infinity;
     const line: Piece[] = [];
+    // NOVAstitch: the letters as they stand, for the distance between them (nova/core/letterGap.ts)
+    const gapLetters: GapLetter[] = [];
+    const rights: number[] = [];
     // right-to-left fonts: glyphs are placed left to right in visual order
     const words = (rtl ? cps(rows[li]).reverse().join("") : rows[li]).split(" ");
     for (let wi = 0; wi < words.length; wi++) {
       if (wi > 0) x += font.space + ws;
       wordNo++;
-      const glyphs = rtl ? wordGlyphs(font, names, cps(words[wi]).reverse().join("")).reverse() : wordGlyphs(font, names, words[wi]);
+      // NOVAstitch (module q, rev 2635): nothing to read after it on this line but signs
+      const ends = !(rtl ? words.slice(0, wi) : words.slice(wi + 1)).some((x) => /[\p{L}\p{N}]/u.test(x));
+      const glyphs = rtl ? wordGlyphs(font, names, cps(words[wi]).reverse().join(""), ends).reverse() : wordGlyphs(font, names, words[wi], ends);
       let last: string | null = null;
       for (const name of glyphs) {
         const g = name === null ? null : await font.glyph(name, v);
@@ -430,6 +495,10 @@ async function layoutEmbroidery(spec: TextSpec, font: EmbroideryFont): Promise<{
         }
         const dx = x;
         letterNo++;
+        if (letterGapOf(spec) !== undefined || gaps) {
+          gapLetters.push({ letter: letterNo, follows: last !== null, sign: signName(name), outline: glyphOutline(g, scale), at: [dx * scale, y * scale] });
+          rights.push(g.objects.length ? dx + g.width : -Infinity);
+        }
         if (g.objects.length) {
           inkL = Math.min(inkL, dx);
           inkR = Math.max(inkR, dx + g.width);
@@ -446,15 +515,32 @@ async function layoutEmbroidery(spec: TextSpec, font: EmbroideryFont): Promise<{
             name,
             thread: spec.palette?.[ci] ?? spec.thread,
             colorIndex: ci,
+            from: { glyph: g, id: o.id, map: at },
           });
         });
         x += (font.adv[name] ?? font.advDefault ?? g.width + g.minX) - g.minX;
         last = name;
       }
     }
+    if (gaps) gaps.push(...gapsOf(gapLetters, ls * scale));
+    const asked = letterGapOf(spec);
+    if (asked !== undefined && gapLetters.length) {
+      const moves = evenLetters(gapLetters, asked, ls * scale);
+      for (const it of line) {
+        const dx = moves.get(it.unit!.letter) ?? 0;
+        it.obj = mapGeometry(it.obj, ([px, py]) => [px + dx, py], null);
+        if (it.from) it.from = { ...it.from, map: compose(it.from.map, ([px, py]) => [px + dx, py]) };
+      }
+      inkR = Math.max(...gapLetters.map((l, i) => rights[i] + (moves.get(l.letter) ?? 0) / scale));
+      x += ([...moves.values()].at(-1) ?? 0) / scale;
+    }
     lines.push({ items: line, width: x * scale, ink: inkR > inkL ? (inkR - inkL) * scale : 0, y: y * scale });
   }
-  if (isBlock(spec.align)) justify(lines, spec.align === "blockLetters", (it, dx) => (it.obj = mapGeometry(it.obj, ([px, py]) => [px + dx, py], null)));
+  if (isBlock(spec.align)) justify(lines, spec.align === "blockLetters", (it, dx) => {
+      it.obj = mapGeometry(it.obj, ([px, py]) => [px + dx, py], null);
+      // NOVAstitch: the letter's map follows
+      if (it.from) it.from = { ...it.from, map: compose(it.from.map, ([px, py]) => [px + dx, py]) };
+    });
   // stitch order: right-to-left variants and every second back-and-forth line run backwards
   lines.forEach((l, li) => {
     if (reverseLine(variant, bf, li)) l.items = reverseLetters(l.items);
@@ -712,7 +798,7 @@ export function placeGlyphs(f: opentype.Font, line: string, size: number, opts: 
 }
 
 /** Straight layout of outline-font glyph contours (per glyph), mm, first baseline at y = 0. */
-function layoutOutline(spec: TextSpec, font: OutlineFont): Line<{ paths: SubPath[]; unit: Unit }>[] {
+function layoutOutline(spec: TextSpec, font: OutlineFont, gaps?: number[]): Line<{ paths: SubPath[]; unit: Unit }>[] {
   const f = font.font;
   const os2 = f.tables.os2 as { sCapHeight?: number } | undefined;
   const cap = os2?.sCapHeight || f.unitsPerEm * 0.7;
@@ -730,6 +816,10 @@ function layoutOutline(spec: TextSpec, font: OutlineFont): Line<{ paths: SubPath
     let words = 0;
     let inWord = false;
     let inkR = 0;
+    // NOVAstitch: as in layoutEmbroidery
+    const gapLetters: GapLetter[] = [];
+    const rights: number[] = [];
+    const asked = letterGapOf(spec);
     for (const { glyph: g, x } of placed.glyphs) {
       const space = g.unicode === 32 || (g.unicodes ?? []).includes(32);
       if (space) {
@@ -739,6 +829,7 @@ function layoutOutline(spec: TextSpec, font: OutlineFont): Line<{ paths: SubPath
       }
       // a character the font lacks (.notdef): not stitched — no box — but it keeps its place
       if (g.index === 0) continue;
+      const follows = inWord;
       if (!inWord) wordNo++;
       inWord = true;
       letterNo++;
@@ -748,9 +839,22 @@ function layoutOutline(spec: TextSpec, font: OutlineFont): Line<{ paths: SubPath
       const bb = path.getBoundingBox();
       inkR = Math.max(inkR, bb.x2 + words * ws);
       items.push({ paths: subs, unit: { letter: letterNo, word: wordNo, line: li } });
+      if (asked !== undefined || gaps) {
+        const c = g.unicode ?? g.unicodes?.[0];
+        gapLetters.push({ letter: letterNo, follows, sign: c !== undefined && signName(String.fromCodePoint(c)), outline: outlineOfPaths(subs), at: [0, 0] });
+        rights.push(bb.x2 + words * ws);
+      }
     }
-    const gaps = Math.max(0, line.trim().split(/ +/).length - 1);
-    out.push({ items, width: placed.width + gaps * ws, ink: inkR, y: li * lineH });
+    if (gaps) gaps.push(...gapsOf(gapLetters, spec.letterSpacing));
+    let wider = 0;
+    if (asked !== undefined && gapLetters.length) {
+      const moves = evenLetters(gapLetters, asked, spec.letterSpacing);
+      for (const it of items) it.paths = shiftX(it.paths, moves.get(it.unit.letter) ?? 0);
+      inkR = Math.max(...gapLetters.map((l, i) => rights[i] + (moves.get(l.letter) ?? 0)));
+      wider = [...moves.values()].at(-1) ?? 0;
+    }
+    const spaces = Math.max(0, line.trim().split(/ +/).length - 1);
+    out.push({ items, width: placed.width + spaces * ws + wider, ink: inkR, y: li * lineH });
   });
   return out;
 }
@@ -1006,12 +1110,56 @@ export function sizeForFont(size: number, from: LoadedFont | null | undefined, t
   return clampToFont(scaled, to);
 }
 
+/** NOVAstitch: the distance the font gives between the letters of a lettering, on average (mm; nova/core/letterGap.ts). */
+export async function fontLetterGap(spec: TextSpec, font: LoadedFont): Promise<number | null> {
+  const plain: TextSpec = { ...spec, arc: 0, path: undefined, nova: undefined };
+  const gaps: number[] = [];
+  if (font.kind === "embroidery") await layoutEmbroidery(plain, font, gaps);
+  else layoutOutline(plain, font, gaps);
+  return meanGap(gaps);
+}
+
 /** Lay out a lettering with its (loaded) font. */
-export async function layoutText(spec: TextSpec, font: LoadedFont): Promise<DesignObject[]> {
+/** NOVAstitch: `places` filled from the pieces as placed (`traced`) and the objects in their final order (`final`). */
+function letterPlaces(places: Map<number, LetterPlace>, traced: { id: string; piece: Piece; map: Mat }[], final: DesignObject[], asLaid: boolean, link: EmbroideryFont["link"]) {
+  const at = new Map(final.map((o, i) => [o.id, i]));
+  const letters = new Map<number, typeof traced>();
+  for (const x of traced) {
+    const n = x.piece.unit?.letter;
+    if (n === undefined || !x.piece.from) continue;
+    if (!letters.has(n)) letters.set(n, []);
+    letters.get(n)!.push(x);
+  }
+  // «join» is for letters: to a digit or a sign it would leave a line
+  const lastOf = (name: string) => cps(name.split(".")[0] || name).filter((c) => !isMark(c)).at(-1) ?? "";
+  const goesOn = (n: number): boolean => {
+    const [a, b] = [letters.get(n)![0].piece, letters.get(n + 1)?.[0].piece];
+    if (!b || a.unit!.word !== b.unit!.word) return false;
+    return link !== "join" || (isLetter(lastOf(a.name)) && isLetter(cps(b.name)[0]));
+  };
+  for (const [n, xs] of letters) {
+    const { glyph, map } = xs[0].piece.from!;
+    const first = at.get(xs[0].id);
+    places.set(n, {
+      glyph,
+      ids: new Map(xs.map((x) => [x.id, x.piece.from!.id])),
+      place: compose(map, xs[0].map),
+      word: xs[0].piece.unit!.word,
+      ...(link ? { link, follows: goesOn(n) } : {}),
+      asFont: asLaid && first !== undefined && xs.length === glyph.objects.length && xs.every((x, i) => x.piece.from!.id === glyph.objects[i].id && at.get(x.id) === first + i),
+    });
+  }
+}
+
+/** NOVAstitch: `places`, when given, is filled with where each letter went, by its number (text.letter). */
+export async function layoutText(spec: TextSpec, font: LoadedFont, places?: Map<number, LetterPlace>): Promise<DesignObject[]> {
   let lines: Line<Piece>[];
   let fontFill: FillParams["method"] | undefined;
   const label = spec.content.split("\n")[0].slice(0, 18) || t("filum.pannelli.text");
   const emb = font.kind === "embroidery" ? font : null;
+  // NOVAstitch: false once the font's auto-satin has routed the letters
+  let asLaid = true;
+  const traced: { id: string; piece: Piece; map: Mat }[] = [];
   const pathPts = spec.path && spec.path.length >= 2 ? (spec.pathFlip ? [...spec.path].reverse() : spec.path) : null;
   // on a path: every letter placed whole
   let placed: Map<number, { f: Mat; deg: number }> | null = null;
@@ -1021,7 +1169,9 @@ export async function layoutText(spec: TextSpec, font: LoadedFont): Promise<Desi
     fontFill = l.fontFill;
     // the font's auto-satin, over the whole text (Ink/Stitch: before trims and colour sort)
     if (font.autoSatin) {
-      const routed = routeLetters(lines.flatMap((ln) => ln.items));
+      const items = lines.flatMap((ln) => ln.items);
+      const routed = routeLetters(items);
+      asLaid = routed === items;
       lines.forEach((ln, li) => (ln.items = routed.filter((p) => p.unit?.line === li)));
     }
     if (pathPts) placed = placeAlong(pathPts, lines.map((ln) => ({ boxes: letterBoxes(ln.items, (p) => [...p.obj.paths, ...markerPaths(p.obj)]), y: ln.y })), spec.pathAlign);
@@ -1123,10 +1273,16 @@ export async function layoutText(spec: TextSpec, font: LoadedFont): Promise<Desi
         // outline letters are placed already
         const t = emb && piece.unit ? placed.get(piece.unit.letter) : undefined;
         out.push(objectOf(piece, t?.f ?? identity, t ? t.deg : null));
-      } else out.push(objectOf(piece, f, emb ? undefined : spec.rotation));
+        if (places) traced.push({ id: out[out.length - 1].id, piece, map: t?.f ?? identity });
+      } else {
+        out.push(objectOf(piece, f, emb ? undefined : spec.rotation));
+        if (places) traced.push({ id: out[out.length - 1].id, piece, map: f });
+      }
     }
   });
-  if (emb && sorting) return colorSort(out, units, spec.colorSort as "all" | "line" | "word", emb.combineAtSortIndices);
+  const final = emb && sorting ? colorSort(out, units, spec.colorSort as "all" | "line" | "word", emb.combineAtSortIndices) : out;
+  if (emb && places) letterPlaces(places, traced, final, asLaid, emb.link);
+  if (emb && sorting) return final;
   if (font.kind === "outline") {
     // one object per role for the whole lettering (lines merged)
     const byRole = new Map<string, DesignObject>();

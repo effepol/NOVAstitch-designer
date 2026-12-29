@@ -7,6 +7,7 @@
   "p.refuse.switch_off": "L'assistente è spento: accendilo nelle Preferenze ▸ Assistito.",
   "p.refuse.consent": "L'utente non ha consentito il collegamento. Vale fino al prossimo avvio del programma, o finché non spegne e riaccende l'assistente.",
   "p.refuse.dragging": "L'utente sta trascinando un oggetto: riprova quando ha finito.",
+  "p.refuse.not_ready": "La scritta che l'utente sta modificando non si può finire: chiedi all'utente di cambiarla o di annullare la modifica, poi riprova.",
   "p.refuse.unknown_tool": "Lo strumento «{tool}» non c'è in questa versione del programma.",
   "p.refuse.failed": "L'azione non è riuscita: {message}",
   "p.arg.unknown": "Il parametro «{field}» non esiste per questo strumento.",
@@ -80,6 +81,10 @@
   "p.tool.variety_none": "«{name}» non prende varietà: solo il tatami e il satin le hanno.",
   "p.tool.variety_mixed": "Gli oggetti devono essere tutti tatami o tutti satin.",
   "p.tool.variety_unknown": "Non c'è la varietà «{id}»: vedi list_varieties.",
+  "p.tool.variety_ask_filter": "Le varietà sono più di cento: qui ci sono solo le famiglie, con quante varietà ha ciascuna, «Normale» e quelle dell'utente. Per vederle chiedi con family, search o kind.",
+  "p.tool.variety_retired": "Questa varietà il programma non la offre più: resta solo sugli oggetti che ce l'hanno già («{name}» non ce l'ha). Proponi all'utente un'altra varietà.",
+  "p.tool.variety_family": "Famiglia non conosciuta. Le famiglie sono: {families}.",
+  "p.tool.variety_preset_alone": "Una varietà fatta nel Creatore di varietà si dà da sola: «Casuale» e «Bisatin» sono già dentro la varietà.",
   "p.tool.variety_kind": "La varietà «{id}» non è per {kind}.",
   "p.tool.variety_random_carve": "«Casuale» non va con un intaglio: prima scegli una varietà o «normale».",
   "p.tool.variety_bisatin": "Bisatin è solo per il satin.",
@@ -224,5 +229,8 @@
   "p.tool.optimize_left.worse": "Il disegno è rimasto com'è: l'ottimizzato avrebbe peggiorato qualche voce (salti, rasafili o filo in vista).",
   "p.tool.optimize_left.red": "Il disegno è rimasto com'è: l'ottimizzato aveva un problema grave.",
   "p.tool.optimize_undo": "Un passo di Annulla.",
-  "p.refuse.ask_user": "Se il valore viene dall'utente, non correggerlo da solo: chiedigli quale vuole."
+  "p.refuse.ask_user": "Se il valore viene dall'utente, non correggerlo da solo: chiedigli quale vuole.",
+  "p.export.stops_as_colours.one": "{n} fermata salvata come cambio colore",
+  "p.export.stops_as_colours.other": "{n} fermate salvate come cambio colore",
+  "p.export.stops_as_colours.detail": "Il formato non ha le fermate: la macchina si ferma al cambio colore. I due colori sembrano uguali ma non sono identici, così la macchina non li unisce."
 }

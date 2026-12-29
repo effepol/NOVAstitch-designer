@@ -1,4 +1,4 @@
-// Module p: the window's side of the bridge (Signor Poletti, 05/12). Each request of `novastitch mcp`
+// Module p: the window's side of the bridge (the human decision-maker, 05/12). Each request of `novastitch mcp`
 // arrives here (window.ts hears it from the desktop app) and gets one reply:
 //   1. the assistant is switched off            → refused, «switch_off»
 //   2. first request since the start or since the switch was turned on: the program asks the user
@@ -11,6 +11,7 @@
 // A refusal changed nothing. One request at a time (the desktop side sends them so).
 
 import { t } from "../core/i18n";
+import { finishFirst, stuck } from "../core/pendingWork";
 import { checkArgs, withDefaults } from "./args";
 import { toolEntry } from "./catalogue";
 import "./texts";
@@ -85,6 +86,9 @@ export async function handleRequest(req: WindowRequest, gate: Gate): Promise<Win
   if (gate.dragging()) return refuse("dragging", t("p.refuse.dragging"));
   source = gate.inProgram ? "assistant" : "bridge";
   try {
+    // NOVAstitch (module q, data, Architect, B69): before each tool the lettering being edited is finished; not for
+    // program_status, which reads no design. One that can't be finished: the person was told once, trying again is no use
+    if (req.tool !== "program_status" && (stuck() || !(await finishFirst()))) return refuse("not_ready", t(stuck() ? "p.refuse.not_ready" : "core.work.refused"));
     const result = await fn(withDefaults(entry.inputSchema, args));
     return { ok: true, result: result === undefined ? null : result };
   } catch (e) {

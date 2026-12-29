@@ -3,13 +3,12 @@
 //   npm --prefix ui run dev                       # the UI on http://localhost:1420
 //   mkdir -p /tmp/shots && cd /tmp/shots && npm i playwright@1 && npx playwright install chromium
 //   NODE_PATH=/tmp/shots/node_modules node docs/tools/screenshots.mjs          # every shot
-//   NODE_PATH=/tmp/shots/node_modules node docs/tools/screenshots.mjs digitize # just some
+//   NODE_PATH=/tmp/shots/node_modules node docs/tools/screenshots.mjs lettering # just some
 //
-// Needs ImageMagick (`magick`) for the WebP conversion and `rsvg-convert` for
-// the test picture. Each shot starts in a fresh browser profile, so it sees the
+// Needs ImageMagick (`magick`) for the WebP conversion. Each shot starts in a fresh browser profile, so it sees the
 // empty design of «New» and default settings (NOVAstitch, module 0, contract
 // rev 2051: the sample design "Mountain badge" is gone; module w waits for a new
-// design from Signor Poletti). The app's store is
+// design from the human decision-maker). The app's store is
 // imported from the dev server (/src/store.ts) to set views and selections.
 
 import { execFileSync } from "node:child_process";
@@ -29,7 +28,6 @@ const W = 1440, H = 900, DSF = 1.25;
 
 mkdirSync(OUT, { recursive: true });
 mkdirSync(TMP, { recursive: true });
-const CACTUS = [...execFileSync("rsvg-convert", [join(HERE, "cactus.svg")])];
 
 /** Run `body` with s = store state, useStore and a = args inside the page. */
 const run = (p, body, ...a) =>
@@ -56,14 +54,6 @@ const emptyDesign = (p) => p.evaluate(async () => {
   const m = await import("/src/store.ts");
   m.useStore.getState().setDoc(m.emptyDoc());
 });
-async function openDigitizer(p) {
-  await p.evaluate(async (bytes) => {
-    const a = await import("/src/lib/actions.ts");
-    a.pending.image = { name: "cactus.png", bytes: new Uint8Array(bytes) };
-    (await import("/src/store.ts")).useStore.getState().setDialog("digitize");
-  }, CACTUS);
-  await wait(p, 6000);
-}
 const dialog = (name) => (p) => run(p, `s.setDialog(a[0])`, name);
 
 const SHOTS = {
@@ -89,21 +79,6 @@ const SHOTS = {
     await run(p, `const n = s.plan?.stitches?.length ?? 20000;
       useStore.setState({ anim: { playing: false, index: Math.floor(n * 0.55), speed: 1 } })`);
   },
-  digitize: openDigitizer,
-  "digitize-result": async (p) => {
-    await emptyDesign(p);
-    await openDigitizer(p);
-    await p.getByRole("button", { name: "Add to design", exact: true }).click();
-    await wait(p, 1500);
-    await waitPlan(p);
-    await run(p, `s.setViewMode("realistic")`);
-  },
-  "cross-stitch": async (p) => {
-    await emptyDesign(p);
-    await openDigitizer(p);
-    await p.getByRole("button", { name: "Cross stitch", exact: true }).first().click();
-    await wait(p, 5000);
-  },
   lettering: async (p) => {
     await emptyDesign(p);
     await run(p, `s.setTool("text")`);
@@ -123,14 +98,6 @@ const SHOTS = {
     await p.keyboard.type("satin");
   },
   density: (p) => run(p, `useStore.setState({ showDensity: true }); s.setViewMode("stitch")`),
-  issues: async (p) => {
-    await emptyDesign(p);
-    await openDigitizer(p);
-    await p.getByRole("button", { name: "Add to design", exact: true }).click();
-    await wait(p, 1500);
-    await waitPlan(p);
-    await run(p, `s.select([]); useStore.setState({ outlineTab: "issues" }); s.setViewMode("stitch")`);
-  },
   export: dialog("export"),
   print: dialog("production"),
   threads: dialog("threads"),

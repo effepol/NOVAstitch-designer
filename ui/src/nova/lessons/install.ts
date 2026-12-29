@@ -16,6 +16,7 @@ import { openLessonProgress } from "./progress";
 import { builtinFiles, readLessonFolders, tauriFolderReader, type FolderReader } from "./sources";
 import "./texts";
 import { GraduationCap } from "lucide-react";
+import { openPanel } from "../core/openPanels";
 
 /** The program's lessons and the user's: a user lesson with the id of one of the program's is refused. */
 export function mergeLessons(builtin: LessonFiles, user: LessonFiles, anchors: ReadonlySet<string>): { lessons: LoadedLesson[]; errors: LessonError[] } {
@@ -71,7 +72,8 @@ export const LESSONS_PANEL = "g.lessons";
 export function openLessonsPanel(): void {
   const s = useStore.getState();
   s.setLayout({ showOutline: true });
-  s.set({ outlineTab: LESSONS_PANEL });
+  // NOVAstitch (module m, B68): opened among the tabs, as Visualizza ▸ Lezioni does (choosing it alone showed nothing)
+  openPanel(LESSONS_PANEL);
 }
 
 const accent = () => (globalThis.document ? getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() : "") || "red";

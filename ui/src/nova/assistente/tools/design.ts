@@ -89,7 +89,7 @@ export function readDesign(): Record<string, unknown> {
       visible: o.visible,
       values: o.stitch,
       ...sewingOf(o),
-      variety: varietyOf(o.stitch),
+      variety: varietyOf(o.stitch, o),
       underlay: underlayOf(o.stitch),
       // a satin's corners (a group's are in split_groups)
       ...(o.stitch.type === "satin" && !splitGroupOf(d, o.id) ? satinCorners(d, o.id) : {}),

@@ -23,14 +23,15 @@ import { FLAG } from "../../types";
 import { emptyDoc } from "../../store";
 import { defaultStitch } from "../../lib/geometry";
 import { fillRect, satin } from "../font-creator/fontkit";
-import { StitchEngine } from "../../wasm/pkg/filum_wasm";
-import { optimizeDesignAWith, planWith, type StradaAEngine } from "./stradaAEngine";
+import { optimizerEngine } from "./optimizerEngine";
+import { optimizeDesignAWith, planWith } from "./stradaAEngine";
+import { PROGRAM_SEARCH } from "./params";
 
-const eng = new StitchEngine() as unknown as StradaAEngine;
+const eng = optimizerEngine();
 const BLUE = { id: "b", name: "Blu", color: "#0033aa", brand: "", code: "" };
 const WHITE = { id: "w", name: "Bianco", color: "#ffffff", brand: "", code: "" };
 const RED = { id: "k1", name: "Rosso", color: "#cc0000", brand: "", code: "" };
-const P = { rounds: 150, tries: 400 };
+const P = PROGRAM_SEARCH;
 const run = defaultStitch("running") as DesignObject["stitch"];
 const ring = (id: string, x: number, y: number, s: number): DesignObject =>
   ({ id, name: id, thread: "w", visible: true, locked: false, trimAfter: false, stopAfter: false, stitch: run,

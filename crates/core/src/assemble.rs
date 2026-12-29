@@ -3,6 +3,7 @@
 //! knockdown), then connect runs with lock stitches, trims, jumps, stops and
 //! colour changes.
 
+use crate::sewn::Sewn;
 use std::collections::hash_map::DefaultHasher;
 use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
@@ -61,6 +62,15 @@ impl Engine {
     /// next one leaves, and the start the satin keeps when it is not turned to the exit);
     /// `None`: as `runs_for`.
     fn runs_linked(&mut self, obj: &Object, doc: &Document, near: Option<Point>, ends: Option<(Option<Point>, Option<Point>, Option<Point>)>) -> Vec<Run> {
+        // NOVAstitch (module 0, contract rev 2646, board B196): the first visit of a column with an end left short
+        let short = covered(doc, obj).map(|part| {
+            let mut o = obj.clone();
+            if let Some(sp) = &mut o.span {
+                sp.covered = Some(part);
+            }
+            o
+        });
+        let obj = short.as_ref().unwrap_or(obj);
         let (fabric, weight) = (doc.fabric, doc.thread(&obj.thread).and_then(|t| t.weight).unwrap_or(doc.options.thread_weight));
         crate::prof!("runs_for (incl. generate)");
         let json = {
@@ -70,7 +80,7 @@ impl Engine {
             // NOVAstitch (contract rev 1908–1911): and a visit's stretch (visits share paths and stitch)
             let key = serde_json::to_string(&(&obj.paths, &obj.stitch, &obj.start, &obj.end, &obj.patterns, near.map(|p| [p.x, p.y]))).unwrap_or_default();
             let key = match &obj.span {
-                Some(sp) => format!("{key}{}", serde_json::to_string(sp).unwrap_or_default()),
+                Some(sp) => format!("{key}{}{}", serde_json::to_string(sp).unwrap_or_default(), sp.covered.map_or(String::new(), |c| format!("{c:?}"))),
                 None => key,
             };
             match ends {
@@ -114,6 +124,82 @@ impl Engine {
         Some(travel_lines(&runs, entry))
     }
 
+    /// NOVAstitch (module 0, contract rev 2469, with r): the needle points between the ends of each way sewn straight
+    /// from one object to the next (`ways`), as the plan sews them, for the optimizer's judge. The shape is that of the
+    /// visible objects of `doc`, each sewn on its own. `step`: the longest stitch, `None` for a join's; a passage's own
+    /// length for the straight stretches between two of its nodes.
+    pub fn join_points(&mut self, doc: &Document, ways: &[(Point, Point)], step: Option<f64>) -> Vec<Vec<Point>> {
+        let mut sewn: Option<Sewn> = None;
+        let mut out = Vec::new();
+        for &(a, b) in ways {
+            out.push(crate::sewn::between(a, b, step.unwrap_or(crate::sewn::JOIN_STITCH), |q| {
+                sewn.get_or_insert_with(|| {
+                    let runs: Vec<(usize, Vec<Run>)> = (0..doc.objects.len()).filter(|&i| doc.objects[i].visible).map(|i| (i, self.runs_for(&doc.objects[i], doc, None))).collect();
+                    Sewn::new(runs.iter().map(|(i, r)| (&doc.objects[*i], r.as_slice())))
+                })
+                .holds(q)
+            }));
+        }
+        out
+    }
+
+    /// NOVAstitch (module 0, B61 cause 7, contract rev 2443, 2445 and 2447, with r): the object `id` as the plan
+    /// sews it when the thread arrives from `entry`: its first and last points, and its ways from one run to the
+    /// next that are cut or longer than the sew-through length. `entry` is where the object before it ended (its
+    /// last stitch, before any lock, also after a trim or a colour change), the point `object_travel` takes too.
+    /// Nothing else is sewn: a way that only an object sewn after it covers is `cut`, and not `fixed`.
+    /// `None`: no such object, hidden, or nothing sewn.
+    pub fn object_trims(&mut self, doc: &Document, id: &str, entry: Option<Point>) -> Option<ObjectTrims> {
+        let i = doc.objects.iter().position(|o| o.id == id && o.visible)?;
+        let obj = &doc.objects[i];
+        let near = match (obj.start, entry) {
+            (None, Some(p)) if starts_near(&obj.stitch) => Some(pt((p.x * 2.0).round() / 2.0, (p.y * 2.0).round() / 2.0)),
+            _ => None,
+        };
+        let runs: Vec<Run> = self.runs_for(obj, doc, near).into_iter().filter(|r| !r.is_empty()).collect();
+        let plan = assemble(doc, &[(i, runs.clone())]);
+        // where the thread lands after each cut of the plan
+        let mut landed: Vec<Point> = Vec::new();
+        let mut cutting = false;
+        for s in &plan.stitches {
+            if s.flags & (flags::TRIM | flags::STOP | flags::COLOR_CHANGE) != 0 {
+                cutting = true;
+            } else if std::mem::take(&mut cutting) {
+                landed.push(pt(s.x, s.y));
+            }
+        }
+        let limit = obj.min_jump.unwrap_or(doc.machine.trim_distance).max(0.0);
+        let command = |r: &Run| r.len() == 1 && r[0].1 & (flags::STOP | flags::COLOR_CHANGE) != 0;
+        let mut landed = landed.into_iter().peekable();
+        let mut out: Option<ObjectTrims> = None;
+        // a stop or a colour change of the object's own phases before the next run
+        let mut phase = false;
+        for run in &runs {
+            if command(run) {
+                phase = true;
+                continue;
+            }
+            let (from_here, to_here) = (run[0].0, run[run.len() - 1].0);
+            match out.as_mut() {
+                None => out = Some(ObjectTrims { first: from_here, last: to_here, gaps: Vec::new() }),
+                Some(t) => {
+                    let gap = t.last.dist(from_here);
+                    let cut = phase || landed.peek().is_some_and(|q| q.dist(from_here) < 1e-6);
+                    if cut {
+                        landed.next();
+                    }
+                    if cut || gap > doc.machine.sew_through {
+                        let fixed = cut && (phase || gap > limit || obj.min_jump.is_some());
+                        t.gaps.push(ObjectGap { from: t.last, to: from_here, cut, fixed });
+                    }
+                    t.last = to_here;
+                }
+            }
+            phase = false;
+        }
+        out
+    }
+
     /// NOVAstitch (module 0, B11 cause 3c, with r; B28, B29): the cover of a visit of the column `col_id` from
     /// `from` to `to` as the plan lays it, for r's judge (wasm `visitShape`): the column's copy with that span
     /// (underlay «column» for the first visit, `first`, else none) and `visitOf`, as the route writes it, sewn
@@ -132,6 +218,11 @@ impl Engine {
             to: [to.x, to.y],
             underlay: if first { crate::model::SpanUnderlay::Column } else { crate::model::SpanUnderlay::None },
             sparse: false,
+            from_pairs: 0,
+            to_pairs: 0,
+            from_at: None,
+            to_at: None,
+            covered: None,
         });
         v.visit_of = Some(col_id.to_string());
         let ends = (entry.is_some() || exit.is_some()).then_some((entry, exit, None));
@@ -261,6 +352,7 @@ impl Engine {
                 items.push((i, runs));
             }
         }
+        one_stitch_passages(doc, &mut items);
         // first the basting (holding fabric and stabiliser), then the
         // knockdown (flattening the nap) — both in the knockdown's colour
         // when there is one
@@ -271,6 +363,27 @@ impl Engine {
         let thread = (!knock.is_empty()).then(|| knockdown_thread(doc));
         prefix.extend(knock);
         (assemble_basted(doc, &items, &prefix, thread, basting), leaving)
+    }
+}
+
+/// NOVAstitch (module 0, contract rev 2469, with r): in the optimizer's passages, one stitch up to 5 mm on a straight
+/// stretch whose needle points would fall on bare fabric (`sewn::passage`). Here, not where the running stitch is made:
+/// only the plan knows the other objects.
+fn one_stitch_passages(doc: &Document, items: &mut [(usize, Vec<Run>)]) {
+    let mut changed: Vec<(usize, Run)> = Vec::new();
+    {
+        let mut sewn: Option<Sewn> = None;
+        let items = &*items;
+        for (k, (i, runs)) in items.iter().enumerate() {
+            let [run] = runs.as_slice() else { continue };
+            let shape = |q: Point| sewn.get_or_insert_with(|| Sewn::new(items.iter().map(|(i, runs)| (&doc.objects[*i], runs.as_slice())))).holds(q);
+            if let Some(run) = crate::sewn::passage(&doc.objects[*i], run, shape) {
+                changed.push((k, run));
+            }
+        }
+    }
+    for (k, run) in changed {
+        items[k].1 = vec![run];
     }
 }
 
@@ -300,7 +413,7 @@ fn linked_ends(doc: &Document, i: usize, obj: &Object, before: Option<&Object>, 
                 (_, StitchParams::Satin(q)) if same_column_visit(obj, next) => next
                     .span
                     .as_ref()
-                    .and_then(|sp| crate::stitches::satin::visit_ends(&next.paths, q, &sewn_profile(doc, next), Point::from_arr(sp.from), Point::from_arr(sp.to), sp.underlay))
+                    .and_then(|sp| crate::stitches::satin::visit_ends(&next.paths, q, &sewn_profile(doc, next), Point::from_arr(sp.from), Point::from_arr(sp.to), sp.underlay, reach(doc, next, sp)))
                     // NOVAstitch (module 0, contract rev 2326 point c, Architect 22/12): also its first
                     // stitch turned, when it may turn (`satin_span_entered` turns it for this entry)
                     .map(|e| if e.can_turn && next.start.is_none() && next.end.is_none() { vec![e.as_is, e.turned] } else { vec![e.as_is] })
@@ -335,6 +448,25 @@ fn linked_ends(doc: &Document, i: usize, obj: &Object, before: Option<&Object>, 
     (entry.is_some() || exit.is_some()).then_some((entry, exit))
 }
 
+/// NOVAstitch (module 0, contract rev 2646, board B196): the part of the column of the visit `obj` that all its visits
+/// cover (`satin::covered_part`), for the one that sews the column's underlay. `None`: another object, or no end left short.
+fn covered(doc: &Document, obj: &Object) -> Option<(f64, f64)> {
+    let (StitchParams::Satin(p), Some(sp), Some(of)) = (&obj.stitch, &obj.span, &obj.visit_of) else { return None };
+    if sp.sparse || sp.underlay != crate::model::SpanUnderlay::Column {
+        return None;
+    }
+    let visits: Vec<crate::model::Span> = doc.objects.iter().filter(|o| o.visible && o.visit_of.as_ref() == Some(of)).filter_map(|o| o.span).filter(|s| !s.sparse).collect();
+    if visits.iter().all(|s| s.from_pairs == 0 && s.to_pairs == 0) {
+        return None;
+    }
+    crate::stitches::satin::covered_part(&obj.paths, p, &visits)
+}
+
+/// What the visit `obj` has besides its two points, as the plan sews it.
+fn reach(doc: &Document, obj: &Object, sp: &crate::model::Span) -> crate::stitches::satin::Reach {
+    crate::stitches::satin::Reach { covered: covered(doc, obj), ..crate::stitches::satin::Reach::of(sp) }
+}
+
 /// NOVAstitch (module 0, contract rev 2326 point c): `next` is a visit (not sparse) of the column `obj`
 /// is a visit of.
 fn same_column_visit(obj: &Object, next: &Object) -> bool {
@@ -349,7 +481,7 @@ fn visit_last(doc: &Document, obj: &Object, entry: Option<Point>) -> Option<Poin
     if sp.sparse {
         return None;
     }
-    let e = crate::stitches::satin::visit_ends(&obj.paths, p, &sewn_profile(doc, obj), Point::from_arr(sp.from), Point::from_arr(sp.to), sp.underlay)?;
+    let e = crate::stitches::satin::visit_ends(&obj.paths, p, &sewn_profile(doc, obj), Point::from_arr(sp.from), Point::from_arr(sp.to), sp.underlay, reach(doc, obj, sp))?;
     let width = e.as_is.dist(e.turned);
     let turns = e.can_turn && entry.is_some_and(|en| en.dist(e.turned) < en.dist(e.as_is) && en.dist(e.turned) < crate::stitches::satin::ENTRY_TURN * width);
     if turns { e.last_turned } else { e.last_as_is }
@@ -373,8 +505,8 @@ pub fn visit_end(doc: &Document, id: &str, entry: Option<Point>, exit: Option<Po
     }
     let profile = sewn_profile(doc, obj);
     let (from, to) = (Point::from_arr(sp.from), Point::from_arr(sp.to));
-    let entered = entry.filter(|_| obj.start.is_none() && obj.end.is_none()).and_then(|en| satin::satin_span_entered(&obj.paths, p, &profile, from, to, sp.underlay, en, exit));
-    let mut run = entered.or_else(|| satin::satin_span(&obj.paths, p, &profile, from, to, sp.underlay, false))?;
+    let entered = entry.filter(|_| obj.start.is_none() && obj.end.is_none()).and_then(|en| satin::satin_span_entered(&obj.paths, p, &profile, from, to, sp.underlay, en, exit, reach(doc, obj, sp)));
+    let mut run = entered.or_else(|| satin::satin_span_reaching(&obj.paths, p, &profile, from, to, sp.underlay, false, reach(doc, obj, sp)))?;
     if let Some(e) = exit {
         satin::end_on_last_row(&mut run, e, p);
     }
@@ -406,6 +538,25 @@ fn travel_lines(runs: &[Run], entry: Option<Point>) -> Vec<Vec<Point>> {
         }
     }
     out
+}
+
+/// NOVAstitch (module 0, B61 cause 7, with r): an object's ends and its ways between runs (`Engine::object_trims`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct ObjectTrims {
+    pub first: Point,
+    pub last: Point,
+    pub gaps: Vec<ObjectGap>,
+}
+
+/// A way inside an object, from the last point of a run to the first of the next: whether the plan cuts it with
+/// nothing sewn after the object, and whether it cuts it whatever is sewn after (a stop or a colour change of the
+/// object's own phases, or a way longer than its limit: what covers it does not count).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ObjectGap {
+    pub from: Point,
+    pub to: Point,
+    pub cut: bool,
+    pub fixed: bool,
 }
 
 /// Stitch types that start where they are told (running, satins, fills).
@@ -440,7 +591,7 @@ pub fn visit_ends(doc: &Document, id: &str) -> Option<crate::stitches::satin::Vi
     if sp.sparse {
         return None;
     }
-    let mut ends = crate::stitches::satin::visit_ends(&obj.paths, p, &sewn_profile(doc, obj), Point::from_arr(sp.from), Point::from_arr(sp.to), sp.underlay)?;
+    let mut ends = crate::stitches::satin::visit_ends(&obj.paths, p, &sewn_profile(doc, obj), Point::from_arr(sp.from), Point::from_arr(sp.to), sp.underlay, reach(doc, obj, sp))?;
     ends.can_turn &= obj.start.is_none() && obj.end.is_none();
     Some(ends)
 }
@@ -550,8 +701,6 @@ fn basting_runs(doc: &Document, items: &[(usize, Vec<Run>)]) -> Vec<Run> {
 /// `COVERED_WITHIN` of.
 const VISIBLE_STRETCH: f64 = 1.0;
 const COVERED_WITHIN: f64 = 0.45;
-/// NOVAstitch link join: the connection is sewn in running stitches this long at most (mm).
-const JOIN_STITCH: f64 = 2.5;
 
 /// The stitches still to be sewn (every run of the design, in sewing
 /// order), indexed by grid cell on first use: does a connecting stitch end
@@ -658,9 +807,16 @@ struct Builder<'a> {
     /// object (they win over the visible-connection trim).
     min_jump_set: bool,
     last_min_jump_set: bool,
+    /// NOVAstitch (contract rev 2553): the current object's lettering, and that of the object sewn last.
+    lettering: Option<&'a crate::model::Lettering>,
+    last_lettering: Option<&'a crate::model::Lettering>,
     /// The runs still to come, and the index among them of the run being sewn.
     ahead: Ahead<'a>,
     at: usize,
+    /// NOVAstitch (module 0, contract rev 2469): the design and its stitches, and its sewn shape once a join asks for it.
+    doc: &'a Document,
+    items: &'a [(usize, Vec<Run>)],
+    sewn: Option<Sewn>,
     /// NOVAstitch: the current object's link to the next, and that of the object sewn last.
     link: Option<ObjectLink>,
     last_link: Option<ObjectLink>,
@@ -672,6 +828,9 @@ struct Builder<'a> {
     /// `force_lock`, Ink/Stitch's force_lock_stitches): the way to the next object was not
     /// chosen by hand, and follows the rule of the connections nobody chose.
     forced: bool,
+    /// NOVAstitch (module 0, contract rev 2460): the colour change just written is before or after an appliqué: the
+    /// thread is trimmed there too when the way to the next stitch is one the engine trims
+    applique_change: bool,
     /// NOVAstitch (rev 1907): the next run starts after a short jump without lock stitches.
     no_tie_in: bool,
     /// The connections between consecutive objects, for the plan.
@@ -679,7 +838,7 @@ struct Builder<'a> {
 }
 
 impl Builder<'_> {
-    /// NOVAstitch (Signor Poletti, rev 1988 point 1, rev 2146): the general back-and-forth length (machine
+    /// NOVAstitch (the human decision-maker, rev 1988 point 1, rev 2146): the general back-and-forth length (machine
     /// section, base 0.7, presets) is at most 1 mm; an object's own length is used as written.
     fn general_lock_length(&self) -> f64 {
         self.m.lock_length.min(crate::locks::MAX_BACK_FORTH)
@@ -785,6 +944,8 @@ impl Builder<'_> {
             let p = self.pos.unwrap_or(p);
             // a colour change cuts the thread itself (the machine trims there;
             // Ink/Stitch writes no trim before it): no trim of our own
+            // (NOVAstitch, contract rev 2462, decided: the cut is the machine's at every colour change; only one at
+            // an appliqué, where the machine may just stop, gets our trim when the way is far: rev 2460, in `run`)
             if !color_change {
                 self.out.push(Stitch::new(p, flags::TRIM, o));
             }
@@ -811,12 +972,24 @@ impl Builder<'_> {
         self.needs_tie_in = true;
     }
 
-    /// NOVAstitch link join: running stitches of `JOIN_STITCH` at most from `p` to `start`.
+    /// NOVAstitch link join: running stitches of 2.5 mm at most from `p` to `start`; one stitch up to 5 mm where a
+    /// needle point between them would fall on bare fabric (contract rev 2469, `sewn::between`).
     fn join_stitches(&mut self, p: Point, start: Point) {
-        let n = (p.dist(start) / JOIN_STITCH).ceil().max(1.0) as usize;
-        for k in 1..n {
-            self.out.push(Stitch::new(p + (start - p) * (k as f64 / n as f64), 0, self.last_obj));
+        let (doc, items) = (self.doc, self.items);
+        let sewn = &mut self.sewn;
+        let shape = |q: Point| sewn.get_or_insert_with(|| Sewn::new(items.iter().map(|(i, runs)| (&doc.objects[*i], runs.as_slice())))).holds(q);
+        for q in crate::sewn::between(p, start, crate::sewn::JOIN_STITCH, shape) {
+            self.out.push(Stitch::new(q, 0, self.last_obj));
         }
+    }
+
+    /// The length for a trim of the lettering both ends of the way belong to.
+    fn trim_over(&self, o: u32) -> Option<f64> {
+        let (a, b) = (self.last_lettering?, self.lettering?);
+        if o == u32::MAX || a.group != b.group {
+            return None;
+        }
+        b.trim_over
     }
 
     /// The rule of a connection nobody chose: is the way from `p` to `start` trimmed? Up to
@@ -826,12 +999,17 @@ impl Builder<'_> {
     /// longer trim distance does not leave a visible stitch inside an object.
     fn auto_trims(&mut self, p: Point, start: Point, o: u32) -> bool {
         let gap = p.dist(start);
+        // NOVAstitch (contract rev 2553): within a lettering that has its own length, a way up to it is not trimmed, a
+        // longer one over nothing is; the object's own minimum jump wins
+        if let (Some(over), false) = (self.trim_over(o), self.last_min_jump_set) {
+            return gap > over && (gap > self.last_min_jump || self.ahead.visible(p, start, self.at));
+        }
         let shows = gap > self.m.sew_through && o != u32::MAX && !self.last_min_jump_set;
         gap > self.last_min_jump || (shows && self.ahead.visible(p, start, self.at))
     }
 
     /// A connection nobody chose, sewn: NOVAstitch (contract rev 1891, choice A of the
-    /// Signor Poletti) — longer than the sew-through length it is sewn in running stitches
+    /// the human decision-maker) — longer than the sew-through length it is sewn in running stitches
     /// of 2.5 mm, as a link join, not as one long stitch under what covers it.
     /// NOVAstitch (contract rev 1906 / 1907): a connection nobody chose between two objects,
     /// that would be trimmed, is a jump without a trim up to `jump_up_to`: locked (as the link
@@ -868,6 +1046,15 @@ impl Builder<'_> {
                 let gap = p.dist(start);
                 let from = self.end_pos.unwrap_or(p);
                 let decided = self.needs_tie_in;
+                // NOVAstitch (module 0, contract rev 2460): a colour change writes no trim (the machine cuts there), but
+                // where it is only a stop the thread ran across the appliqués to the next object: the trim before the
+                // change, as inside an appliqué (25/11), when the way is one the engine trims
+                if std::mem::replace(&mut self.applique_change, false) && between && self.auto_trims(p, start, o) {
+                    if let Some(k) = self.out.len().checked_sub(1).filter(|k| self.out[*k].is(flags::COLOR_CHANGE)) {
+                        let c = self.out[k];
+                        self.out.insert(k, Stitch { flags: flags::TRIM, ..c });
+                    }
+                }
                 let forced = std::mem::replace(&mut self.forced, false) && between;
                 let (kind, manual) = match (decided, if between { self.last_link } else { None }) {
                     // NOVAstitch (contract rev 1891): after a forced lock (locked already) a join
@@ -962,6 +1149,7 @@ impl Builder<'_> {
         self.last_link = self.link;
         self.last_min_jump = self.min_jump;
         self.last_min_jump_set = self.min_jump_set;
+        self.last_lettering = self.lettering;
         self.prev_ties = self.ties;
         self.prev_lock = self.lock;
         self.prev_satin = self.satin;
@@ -1032,13 +1220,19 @@ fn assemble_basted(doc: &Document, items: &[(usize, Vec<Run>)], prefix: &[Run], 
         last_min_jump: doc.machine.trim_distance,
         min_jump_set: false,
         last_min_jump_set: false,
+        lettering: None,
+        last_lettering: None,
         ahead,
         at: 0,
+        doc,
+        items,
+        sewn: None,
         link: None,
         last_link: None,
         end_pos: None,
         pending: None,
         forced: false,
+        applique_change: false,
         no_tie_in: false,
         links: Vec::new(),
     };
@@ -1096,6 +1290,8 @@ fn assemble_basted(doc: &Document, items: &[(usize, Vec<Run>)], prefix: &[Run], 
                 // the tie-off and colour change end the prefix when it has its own colour
                 b.cut(if after_prefix { u32::MAX } else { o }, false, true);
                 b.pending = Some((ConnectionKind::ColorChange, false));
+                let applique = |k: usize| matches!(doc.objects[items[k].0].stitch, StitchParams::Applique(_));
+                b.applique_change = !after_prefix && (applique(n) || (n > 0 && applique(n - 1)));
             }
             threads.push(thread_of(first_thread, threads.len()));
             cur_thread = Some(first_thread);
@@ -1106,6 +1302,7 @@ fn assemble_basted(doc: &Document, items: &[(usize, Vec<Run>)], prefix: &[Run], 
         b.min_stitch = obj.min_stitch.unwrap_or(doc.machine.min_stitch).max(0.0);
         b.min_jump = obj.min_jump.unwrap_or(doc.machine.trim_distance).max(0.0);
         b.min_jump_set = obj.min_jump.is_some();
+        b.lettering = obj.lettering.as_ref();
         // NOVAstitch (module 0, contract rev 2117): out of a sparse copy (`span.sparse`) a join is
         // no join: the connection follows the rules nobody chose (sewn up to «Sew through up to»,
         // then sewn if covered, else a trim or a jump); a jump chosen by hand stays
@@ -1198,7 +1395,7 @@ mod tests {
             start: None,
             end: None,
             lock: None,
-            color_sort_index: None,
+            color_sort_index: None, lettering: None,
             link: None,
             span: None, along: None,
             visit_of: None,
@@ -1250,7 +1447,7 @@ mod tests {
 
     #[test]
     fn thread_use_follows_the_novastitch_formula() {
-        // NOVAstitch, module l (formula of Signor Poletti, replaces Madeira's):
+        // NOVAstitch, module l (formula of the human decision-maker, replaces Madeira's):
         // top = 5/3 · L + 15 mm · T, bobbin = 1/2 · L + 15 mm · T
         let fill = StitchParams::Fill(FillParams { underlay: false, ..Default::default() });
         let d = doc(vec![obj("a", square(0.0, 0.0, 30.0), fill)]);
@@ -1307,6 +1504,32 @@ mod tests {
         let d = doc(vec![obj("a", square(0.0, 0.0, 30.0), StitchParams::Applique(AppliqueParams::default()))]);
         let plan = Engine::new().plan(&d);
         assert_eq!((count(&plan, flags::STOP), count(&plan, flags::COLOR_CHANGE)), (1, 1));
+    }
+
+    /// NOVAstitch (module 0, contract rev 2460): the colour change from one appliqué to the next, far: trimmed first;
+    /// near (3 mm at most to sew): as before; between two objects that are no appliqués: never a trim of our own.
+    #[test]
+    fn a_far_colour_change_at_an_applique_is_trimmed() {
+        let ap = || StitchParams::Applique(AppliqueParams::default());
+        // (way, trim just before the change) of the change between the two objects
+        let change = |a: Object, b: Object| {
+            let p = Engine::new().plan(&Document { objects: vec![a, b], ..two_threads() });
+            let first = p.stitches.iter().position(|s| s.object == 1 && s.is_stitch()).unwrap();
+            let k = p.stitches[..first].iter().rposition(|s| s.is(flags::COLOR_CHANGE)).unwrap();
+            let last = p.stitches[..k].iter().rposition(|s| s.is_stitch()).unwrap();
+            (p.stitches[last].pos().dist(p.stitches[first].pos()), p.stitches[k - 1].is(flags::TRIM))
+        };
+        let (way, cut) = change(obj("a", square(0.0, 0.0, 15.0), ap()), obj("b", square(40.0, 0.0, 15.0), ap()));
+        assert!(way > 10.0 && cut, "two far appliqués: {way:.2} mm, trimmed {cut}");
+        let line = |id: &str, a: Point, b: Point, t: &str| Object { thread: t.into(), ..obj(id, vec![SubPath::polyline(&[a, b], false)], StitchParams::Running(RunningParams::default())) };
+        let (way, cut) = change(line("a", pt(35.0, 1.25), pt(15.0, 1.25), "t"), obj("b", square(0.0, 0.0, 15.0), ap()));
+        assert!(way < 3.0 && !cut, "a near appliqué: {way:.2} mm, trimmed {cut}");
+        let (way, cut) = change(line("a", pt(0.0, 0.0), pt(20.0, 0.0), "t"), line("b", pt(60.0, 0.0), pt(80.0, 0.0), "u"));
+        assert!(way > 10.0 && !cut, "no appliqué: {way:.2} mm, trimmed {cut}");
+    }
+    fn two_threads() -> Document {
+        let th = |id: &str, color: &str| Thread { id: id.into(), name: id.into(), color: color.into(), brand: "".into(), code: "".into(), weight: None };
+        Document { threads: vec![th("t", "#000000"), th("u", "#ff0000")], ..Default::default() }
     }
 
     #[test]
@@ -1435,7 +1658,7 @@ mod trim_tests {
             start: None,
             end: None,
             lock: None,
-            color_sort_index: None,
+            color_sort_index: None, lettering: None,
             link: None,
             span: None, along: None,
             visit_of: None,
@@ -1493,6 +1716,150 @@ mod trim_tests {
     }
 
     #[test]
+    fn a_passage_over_bare_fabric_is_one_stitch_up_to_5_mm() {
+        // NOVAstitch (module 0, contract rev 2469, with r): a passage of the optimizer, 2 mm stitches: one stitch on each
+        // straight stretch up to 5 mm over bare fabric; its nodes stay; as before over a line, over 5 mm, on another object
+        let points = |id: &str, nodes: &[(f64, f64)], under: bool, bean: u32| -> usize {
+            let mut w = line(id, "t", nodes);
+            w.stitch = serde_json::from_value(serde_json::json!({ "type": "running", "length": 2.0, "beanRepeats": bean })).unwrap();
+            let mut d = Document::default();
+            d.threads = vec![thread("t", "#000000")];
+            d.objects = if under { vec![line("u", "t", &[(-9.0, 0.0), (20.0, 0.0)]), w] } else { vec![w] };
+            let last = d.objects.len() as u32 - 1;
+            let p = Engine::new().plan(&d);
+            let at: Vec<Point> = p.stitches.iter().filter(|s| s.is_stitch() && s.object == last && s.flags & flags::TIE == 0).map(|s| s.pos()).collect();
+            for n in nodes {
+                assert!(at.iter().any(|q| q.dist(pt(n.0, n.1)) < 1e-3), "the node {n:?} stays: {at:?}");
+            }
+            // the judge is told the same
+            if bean == 0 && id == "a-rp1" && nodes.len() == 2 {
+                let q = Engine::new().join_points(&d, &[(pt(nodes[0].0, nodes[0].1), pt(nodes[1].0, nodes[1].1))], Some(2.0));
+                assert_eq!(q[0].len() + 2, at.len(), "{nodes:?} {at:?}");
+            }
+            at.len()
+        };
+        let way = |l: f64| [(0.0, 0.0), (l, 0.0)];
+        assert_eq!([1.5, 3.0, 4.9].map(|l| points("a-rp1", &way(l), false, 0)), [2, 2, 2]);
+        assert_eq!(points("a-rp1", &[(0.0, 0.0), (4.0, 0.0), (4.0, 4.0)], false, 0), 3);
+        assert_eq!([3.0, 4.9].map(|l| points("a-rp1", &way(l), true, 0)), [3, 4]);
+        assert_eq!(points("a-rp1", &way(5.5), false, 0), 4);
+        assert_eq!(points("a", &way(4.9), false, 0), 4);
+        assert!(points("a-rp1", &way(4.9), false, 2) > 4);
+    }
+
+    #[test]
+    fn a_join_over_bare_fabric_is_one_stitch_up_to_5_mm() {
+        // NOVAstitch (module 0, contract rev 2469): two fills with a gap between them, joined: no needle point in the
+        // gap up to 5 mm; over it as before, and as before too where a third object lies under the point
+        let square = |id: &str, x: f64| {
+            let mut o = line(id, "t", &[(x, 0.0), (x + 6.0, 0.0), (x + 6.0, 6.0), (x, 6.0)]);
+            o.paths[0].closed = true;
+            o.stitch = serde_json::from_value(serde_json::json!({ "type": "fill" })).unwrap();
+            o
+        };
+        let points = |gap: f64, under: bool| -> usize {
+            let mut a = square("a", 0.0);
+            (a.end, a.link) = (Some([6.0, 3.0]), Some(ObjectLink::Join));
+            let mut b = square("b", 6.0 + gap);
+            b.start = Some([6.0 + gap, 3.0]);
+            let mut d = Document::default();
+            d.threads = vec![thread("t", "#000000")];
+            d.objects = if under { vec![line("u", "t", &[(6.0 + gap / 2.0, -9.0), (6.0 + gap / 2.0, 9.0)]), a, b] } else { vec![a, b] };
+            let p = Engine::new().plan(&d);
+            let l = p.links.last().unwrap();
+            let (from, to) = (pt(l.start[0], l.start[1]), pt(l.end[0], l.end[1]));
+            assert!((from.dist(to) - gap).abs() < 0.9, "the way is the gap: {from:?} {to:?}");
+            let mid = |s: &&Stitch| s.is_stitch() && seg_dist(s.pos(), from, to) < 1e-6 && s.pos().dist(from) > 0.1 && s.pos().dist(to) > 0.1;
+            let n = p.stitches.iter().filter(mid).filter(|s| s.x > 6.3 && s.x < 5.7 + gap).count();
+            // the judge is told the same
+            let q = Engine::new().join_points(&d, &[(from, to)], None);
+            assert_eq!(q[0].iter().filter(|s| s.x > 6.3 && s.x < 5.7 + gap).count(), n, "gap {gap}, under {under}");
+            n
+        };
+        assert_eq!([2.0, 3.0, 4.0].map(|g| points(g, false)), [0, 0, 0]);
+        assert_eq!([3.0, 4.0].map(|g| points(g, true)), [1, 1]);
+        assert!(points(7.0, false) >= 2);
+    }
+
+    #[test]
+    fn object_trims_are_the_plan_s_for_where_the_thread_arrives() {
+        // NOVAstitch (module 0, B61 cause 7, contract rev 2445): a line in two paths, sewn from the end the thread
+        // arrives at: the first path begins at its end nearest the thread: 2 mm between the paths from the left (sewn), 12 mm back over the first path otherwise (cut)
+        let two = |gap: f64| {
+            let mut x = line("x", "t", &[(0.0, 0.0), (10.0, 0.0)]);
+            x.paths.extend(line("y", "t", &[(10.0 + gap, 0.0), (20.0 + gap, 0.0)]).paths);
+            x
+        };
+        for gap in [2.0, 4.0, 6.0, 9.0, 12.0] {
+            for (from, at) in [((-6.0, 0.0), (-1.0, 0.0)), ((9.5, -4.0), (9.5, -1.0)), ((40.0, 0.0), (21.0 + gap, 0.0))] {
+                let before = line("a", "t", &[from, at]);
+                let mut d = Document::default();
+                d.threads = vec![thread("t", "#000000")];
+                d.objects = vec![before, two(gap)];
+                let p = Engine::new().plan(&d);
+                // the plan's own cuts between two stitches of x
+                let mut inside = 0;
+                for (i, s) in p.stitches.iter().enumerate().filter(|(_, s)| s.is(flags::TRIM)) {
+                    let needle = |s: &&Stitch| s.flags & flags::COMMANDS == 0;
+                    let (a, b) = (p.stitches[..i].iter().rev().find(needle), p.stitches[i..].iter().find(needle));
+                    inside += usize::from(matches!((a, b), (Some(a), Some(b)) if a.object == 1 && b.object == 1));
+                    let _ = s;
+                }
+                let t = Engine::new().object_trims(&d, "x", Some(pt(at.0, at.1))).unwrap();
+                let cuts: Vec<&ObjectGap> = t.gaps.iter().filter(|g| g.cut).collect();
+                assert_eq!(cuts.len(), inside, "gap {gap}, from {at:?}: {t:?}");
+                assert_eq!([t.first.x, t.first.y], p.links[0].end, "gap {gap}, from {at:?}");
+                assert!(cuts.iter().all(|g| g.fixed == (g.from.dist(g.to) > d.machine.trim_distance)), "{t:?}");
+                // covered by an object sewn after it: only a way within the trim distance is sewn
+                let mut c = d.clone();
+                c.objects.push(line("c", "t", &[(-1.0, 0.0), (25.0 + gap, 0.0)]));
+                let p = Engine::new().plan(&c);
+                let sewn = p.stitches.iter().filter(|s| s.is(flags::TRIM)).count() - 1;
+                assert_eq!(sewn, cuts.iter().filter(|g| g.fixed).count() + p.links.iter().filter(|l| l.kind == ConnectionKind::Trim).count(), "gap {gap}, from {at:?}");
+                if gap == 2.0 {
+                    assert_eq!(cuts.len(), usize::from(at.0 > 0.0), "from {at:?}");
+                }
+            }
+        }
+        assert!(Engine::new().object_trims(&Document::default(), "x", None).is_none());
+    }
+
+    #[test]
+    fn object_trims_of_the_bench_line_and_of_a_layered_3d() {
+        // NOVAstitch (module 0, B61 cause 7, with r): the line in two paths of the bench design f10 from nine
+        // arrivals (three without a cut inside, six with one), and a layered 3D from either head: the ends and the
+        // cuts of the plan
+        let mut x = line("x", "t", &[(32.2, 23.0), (33.5, 25.2), (34.6, 27.4), (35.6, 29.6)]);
+        x.paths.extend(line("y", "t", &[(36.6, 31.8), (37.6, 34.0), (38.6, 36.2)]).paths);
+        let mut l3 = line("x", "t", &[(0.0, 0.0), (30.0, 0.0)]);
+        l3.stitch = serde_json::from_value(serde_json::json!({ "type": "layered3d", "width": 8.0 })).unwrap();
+        let around = |c: (f64, f64), h: (f64, f64)| {
+            let mut v: Vec<(f64, f64)> = (0..8).map(|k| k as f64 * std::f64::consts::FRAC_PI_4).map(|a| (c.0 + (h.0 + 4.0) * a.cos(), c.1 + (h.1 + 4.0) * a.sin())).collect();
+            v.push(c);
+            v
+        };
+        let mut seen = Vec::new();
+        for (obj, arrivals) in [(x, around((35.4, 29.6), (3.2, 6.6))), (l3, vec![(-6.0, 0.0), (36.0, 0.0)])] {
+            for at in arrivals {
+                let mut d = Document::default();
+                d.threads = vec![thread("t", "#000000")];
+                d.objects = vec![line("a", "t", &[(at.0 - 3.0, at.1), at]), obj.clone()];
+                let p = Engine::new().plan(&d);
+                let t = Engine::new().object_trims(&d, "x", Some(pt(at.0, at.1))).unwrap();
+                assert_eq!([t.first.x, t.first.y], p.links[0].end, "from {at:?}");
+                let end = p.stitches.iter().rev().find(|s| s.flags & (flags::COMMANDS | flags::TIE) == 0).unwrap();
+                assert!(t.last.dist(pt(end.x, end.y)) < 1e-6, "from {at:?}: {t:?}, the plan ends at {}, {}", end.x, end.y);
+                let trims = p.stitches.iter().filter(|s| s.is(flags::TRIM)).count() - 1 - usize::from(p.links[0].kind == ConnectionKind::Trim);
+                let cuts = t.gaps.iter().filter(|g| g.cut).count();
+                assert_eq!(cuts, trims, "from {at:?}: {t:?}");
+                seen.push((cuts, t.first));
+            }
+        }
+        assert_eq!(seen[..9].iter().filter(|c| c.0 == 0).count(), 3, "{seen:?}");
+        assert!(seen[9].1.dist(seen[10].1) > 20.0, "the 3D begins at the head the thread comes to: {seen:?}");
+    }
+
+    #[test]
     fn a_visible_connection_over_the_sew_through_length_is_trimmed() {
         // NOVAstitch (contract rev 1891): Filum's 2 mm, fixed, is now the machine's
         // `sew_through` (3 mm by default) and the trim distance 10 mm by default
@@ -1513,6 +1880,38 @@ mod trim_tests {
         let set = plan(vec![first, line("2", "a", &[(26.0, 0.0), (40.0, 0.0)])]);
         assert_eq!(trims(&set), 1);
     }
+
+    #[test]
+    fn a_letterings_own_length_for_a_trim() {
+        // NOVAstitch (contract rev 2553)
+        let text = |mut o: Object, group: &str, over: Option<f64>| {
+            o.lettering = Some(crate::model::Lettering { group: group.into(), trim_over: over });
+            o
+        };
+        let gap = |g: f64, over: Option<f64>, other: &str| {
+            let (a, b) = (line("1", "a", &[(0.0, 0.0), (20.0, 0.0)]), line("2", "a", &[(20.0 + g, 0.0), (60.0, 0.0)]));
+            trims(&plan(vec![text(a, "g", over), text(b, other, over)]))
+        };
+        assert_eq!([gap(2.5, None, "g"), gap(6.0, None, "g")], [1, 2], "none: the design's 3 mm");
+        assert_eq!([gap(0.8, Some(1.0), "g"), gap(2.5, Some(1.0), "g")], [1, 2], "1 mm: 2.5 mm over nothing is trimmed");
+        assert_eq!([gap(6.0, Some(8.0), "g"), gap(9.0, Some(8.0), "g")], [1, 2], "8 mm: 6 mm is not");
+        assert_eq!(gap(14.0, Some(15.0), "g"), 1, "more than the trim distance (10 mm) too");
+        assert_eq!(gap(6.0, Some(8.0), "h"), 2, "from a lettering to another: the design's");
+        // covered: as without it
+        let back = |over| trims(&plan(vec![text(line("1", "a", &[(0.0, 0.0), (20.0, 0.0)]), "g", over), text(line("2", "a", &[(26.0, 0.0), (15.0, 0.0), (15.0, 10.0)]), "g", over)]));
+        assert_eq!([back(None), back(Some(1.0))], [1, 1], "covered: sewn, whatever the length");
+        // the object's own minimum jump wins
+        let mut first = text(line("1", "a", &[(0.0, 0.0), (20.0, 0.0)]), "g", Some(1.0));
+        first.min_jump = Some(8.0);
+        assert_eq!(trims(&plan(vec![first, text(line("2", "a", &[(26.0, 0.0), (40.0, 0.0)]), "g", Some(1.0))])), 1);
+        // as read from a design; resting; and never written
+        let read = |nova: &str| serde_json::from_str::<Object>(&format!(r#"{{"id":"1","thread":"a","paths":[],"text":{{"group":"g","content":"x","nova":{nova}}}}}"#)).unwrap();
+        assert_eq!(read(r#"{"trimOver":5}"#).lettering.as_ref().unwrap().trim_over, Some(5.0));
+        assert_eq!(read(r#"{"trimOver":5,"trimOverRests":true}"#).lettering.as_ref().unwrap().trim_over, None);
+        assert_eq!(read(r#"{"trimOver":"5"}"#).lettering.as_ref().unwrap().trim_over, None);
+        assert!(!serde_json::to_string(&read(r#"{"trimOver":5}"#)).unwrap().contains("trimOver"));
+    }
+
     /// Every command record (trim, stop, colour change, end) sits where the needle is.
     fn commands_at_the_needle(p: &StitchPlan) {
         let mut cur: Option<Point> = None;

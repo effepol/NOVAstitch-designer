@@ -16,8 +16,9 @@ export const FILES = ["telai", "telai-macchine", "varieta"];
 /** The text of base.json: each file's presets, one a line. */
 export function baseJson() {
   const files = FILES.map((f) => {
-    const { presets } = JSON.parse(readFileSync(path.join(here, `${f}.nsd`), "utf8"));
-    return `  ${JSON.stringify(f)}: [\n${presets.map((p) => `    ${JSON.stringify(p)}`).join(",\n")}\n  ]`;
+    const { presets, license } = JSON.parse(readFileSync(path.join(here, `${f}.nsd`), "utf8"));
+    // the licence of the file goes with each preset (SPEC §14), so a copy of one has it
+    return `  ${JSON.stringify(f)}: [\n${presets.map((p) => `    ${JSON.stringify(license && !p.license ? { ...p, license } : p)}`).join(",\n")}\n  ]`;
   });
   return `{\n${files.join(",\n")}\n}\n`;
 }

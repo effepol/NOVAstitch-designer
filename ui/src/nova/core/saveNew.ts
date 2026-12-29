@@ -1,4 +1,4 @@
-// The assistant's save (module 0 for module p, Signor Poletti 05/12): it never writes over a file.
+// The assistant's save (module 0 for module p, the human decision-maker 05/12): it never writes over a file.
 // A design that came from a file is saved next to it under the first free name, «Stemma (assistente 1).nsd»,
 // then 2, 3…; the file is created only if it does not exist (the check and the write are one step, in
 // src-tauri/src/nova_files.rs, nova_project_write_new). A design never saved asks for a name in the Save
@@ -10,6 +10,7 @@ import { nsdBytes } from "../format/serialize";
 import { CommandError } from "./commands";
 import { emit } from "./events";
 import { t } from "./i18n";
+import { finishFirst, unfinished, warnPendingWork } from "./pendingWork";
 
 export interface SaveNewDeps {
   /** Creates `path` only if it does not exist: false when it does (nothing written). `beside`: the design's file. */
@@ -42,6 +43,8 @@ const MAX_TRIES = 999;
 
 /** Saves the open design as a new file; the path written, or null if the Save dialog was cancelled. */
 export async function saveAsNew(deps: SaveNewDeps = tauriSaveNewDeps): Promise<string | null> {
+  if (unfinished() && !(await finishFirst())) return null; // NOVAstitch (module q, data, Architect, B69): the lettering being edited first
+  warnPendingWork(); // NOVAstitch (module m, B40, rev 2462): a work not finished is not in the file
   const s = useStore.getState();
   const doc = s.doc;
   const bytes = nsdBytes(doc);

@@ -15,6 +15,8 @@ import { pendingThreadList, THREAD_LIST_EXT } from "./threadList";
 import { freshCopies } from "./copies";
 import { checkDoc } from "./docCheck";
 import { emit } from "../nova/core/events";
+import { finishFirst, unfinished, warnPendingWork } from "../nova/core/pendingWork"; // NOVAstitch (module m, B40, rev 2462): Save and Export say what is not in the file yet
+import { dropWriting } from "./textOps"; // NOVAstitch (module q, data, Architect, B69)
 import { projectFormat, takeOtherFiles, type ProjectRead } from "../nova/core/project";
 import { modulesReady } from "../nova/core/modules";
 import { withHoop } from "../nova/core/hoopChoice";
@@ -59,7 +61,17 @@ export function confirmDiscard(): boolean {
   return s.saved || !s.doc.objects.length || confirm(t("filum.messaggi.discard_unsaved_changes"));
 }
 
+/** NOVAstitch (module q, B69): a lettering being edited is finished; if it can't be, it is dropped, and the design counts
+ *  as not saved: the question comes. */
+export async function beforeDiscard(): Promise<void> {
+  if (!unfinished() || (await finishFirst())) return;
+  dropWriting();
+  useStore.getState().set({ saved: false });
+}
+
 export function newDocument() {
+  // NOVAstitch (module q, data, Architect, B69): finished first, so the question on unsaved changes counts it
+  if (unfinished()) return void beforeDiscard().then(newDocument);
   if (!confirmDiscard()) return;
   loadDoc(newDesign(), null);
 }
@@ -198,6 +210,7 @@ export const openBytes = (name: string, path: string | null, bytes: Uint8Array) 
  */
 async function openAll(files: OpenedFile[], mode: "open" | "import" | "launch") {
   await modulesReady();
+  await beforeDiscard();
   const [f, ...rest] = await takeOtherFiles(files);
   if (!f) return;
   // a restored design with unsaved changes is asked about at launch too
@@ -276,6 +289,8 @@ export async function openDroppedFiles(files: Iterable<File>) {
 }
 
 export async function saveDocument(saveAs = false): Promise<boolean> {
+  if (unfinished() && !(await finishFirst())) return false; // NOVAstitch (module q, data, Architect, B69): the lettering being edited first
+  warnPendingWork(); // NOVAstitch (module m, B40, rev 2462): before the file window, both branches
   const s = useStore.getState();
   const doc = s.doc;
   let path: string | null;
@@ -311,6 +326,8 @@ export async function saveDocument(saveAs = false): Promise<boolean> {
 
 /** Export; `fileName` (without extension) defaults to the document name. */
 export async function exportDesign(format: string, opts: ExportOptions = {}, fileName?: string) {
+  if (unfinished() && !(await finishFirst())) return; // NOVAstitch (module q, data, Architect, B69): the lettering being edited first
+  warnPendingWork(); // NOVAstitch (module m, B40, rev 2462)
   const s = useStore.getState();
   try {
     const bytes = await engine.export(s.doc, format, opts);
@@ -323,6 +340,7 @@ export async function exportDesign(format: string, opts: ExportOptions = {}, fil
 }
 
 export async function optimizeOrder() {
+  if (unfinished() && !(await finishFirst())) return; // NOVAstitch (module q, data, Architect, B69): the lettering being edited first
   const s = useStore.getState();
   if (!s.doc.objects.length) return;
   // NOVAstitch (contract rev 1888): a module's replacement (module r's optimizer) runs instead (nova/core/actionReplacement)
@@ -362,25 +380,13 @@ export function centerInHoop() {
   s.commit((d) => ({ ...d, objects: d.objects.map((o) => (ids.includes(o.id) ? transformObject(o, m) : o)) }));
 }
 
-/** Hand-off slots for dialogs opened by other parts of the UI. */
-/** What the digitizer opens with: a picture, and the output (shapes or cross stitch). */
-export const pending: { image: { name: string; bytes: Uint8Array } | null; output: "shapes" | "cross" | null } = {
-  image: null,
-  output: null,
-};
-
-/** Open the digitizer, optionally set to an output (cross stitch from a picture). */
-export function openDigitizer(output?: "shapes" | "cross") {
-  pending.output = output ?? null;
-  useStore.getState().setDialog("digitize");
-}
-
 /** Linked clones of the selection (Alt+D): they follow their originals. */
 export function cloneSelection() {
   const s = useStore.getState();
   const sel = s.doc.objects.filter((o) => s.selection.includes(o.id));
   if (!sel.length) return;
-  const clones = sel.map((o) => makeClone(o));
+  const columns = new Map<string, string>(); // NOVAstitch (module q, data, Architect, B112): the visits of one column stay one column
+  const clones = sel.map((o) => makeClone(o, 5, columns));
   s.addObjects(clones);
   s.select(clones.map((c) => c.id));
   s.toast(tn("filum.messaggi.n_clones_follow", clones.length));

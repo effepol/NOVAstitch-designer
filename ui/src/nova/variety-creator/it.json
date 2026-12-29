@@ -7,6 +7,7 @@
   "q.v.new.satin": "Nuova per satin",
   "q.v.selection": "Dall'oggetto selezionato",
   "q.v.selection.none": "Seleziona un tatami o un satin che ha una varietà.",
+  "q.v.credits.locked": "Viene dalla varietà NOVAstitch copiata e non si cambia.",
   "q.v.base": "Copia di una varietà NOVAstitch",
   "q.v.base.fill": "Tatami",
   "q.v.base.carve": "Carving",
@@ -61,6 +62,10 @@
   "q.v.warn.long": "Punti lunghi: {mm} mm",
   "q.v.warn.groove": "Punti d'ago uno sotto l'altro per {rows} righe: può formarsi un solco",
   "q.v.warn.grooveAll": "Punti d'ago uno sotto l'altro in tutte le righe: si forma un solco",
+  "q.v.family": "Famiglia",
+  "q.v.family.hint": "Dove si trova nella finestra «Scegli…»",
+  "q.v.family.none": "Nessuna",
+  "q.v.family.other": "{name} (da un altro programma)",
   "q.v.create": "Crea varietà",
   "q.v.create.title": "Apre il Varietà Creator con la varietà di questo oggetto"
 }

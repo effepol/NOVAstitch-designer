@@ -32,7 +32,7 @@ mod u01;
 mod vp3;
 mod xxx;
 
-pub use color::{delta_e76, nearest_index, red_mean_distance, srgb_to_lab};
+pub use color::{delta_e2000, delta_e76, nearest_index, red_mean_distance, srgb_to_lab};
 
 /// Stitch command bits used in [`Stitch::flags`].
 pub mod cmd {
@@ -369,12 +369,13 @@ pub fn detect(bytes: &[u8], filename: Option<&str>) -> Option<Format> {
 /// PES file version.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum PesVersion {
-    /// Version 1 (what Ink/Stitch writes): colours are slots of Brother's
-    /// 64-colour thread table — read by every Brother machine.
-    #[default]
+    /// Version 1: colours are slots of Brother's 64-colour thread table only,
+    /// for very old machines (chosen by hand).
     V1,
     /// Version 6: additionally the design's exact thread list (code, RGB,
-    /// name, brand), shown by machines and software that read it.
+    /// name, brand), shown by machines and software that read it. The default
+    /// (NOVAstitch P10).
+    #[default]
     V6,
 }
 
@@ -419,11 +420,15 @@ pub fn machine_colors(p: &Pattern, f: Format, opts: &WriteOptions) -> Vec<Machin
         }
         Format::Vp3 | Format::Xxx => {
             let settings = if f == Format::Vp3 { vp3::SETTINGS } else { xxx::SETTINGS };
-            let e = encoder::encode(p, settings, opts.long_stitch_as_jumps);
+            let mut e = encoder::encode(p, settings, opts.long_stitch_as_jumps);
+            if f == Format::Vp3 {
+                e.stops_as_near_colors();
+            }
             (0..e.threads.len()).map(|i| MachineColor { thread: e.thread(i), shown: Some(e.thread(i)), slot: None, exact: true }).collect()
         }
         Format::Sew => {
-            let e = encoder::encode(p, sew::SETTINGS, opts.long_stitch_as_jumps);
+            let mut e = encoder::encode(p, sew::SETTINGS, opts.long_stitch_as_jumps);
+            e.stops_as_near_colors();
             sew::color_indices(&e)
                 .into_iter()
                 .enumerate()

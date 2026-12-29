@@ -5,6 +5,7 @@
 import type { StitchDocument } from "../../types";
 import type { TextSpec } from "../../lib/text";
 import { generateText } from "../../lib/text";
+import { lettersAsBefore } from "../core/textPasses";
 import { baseLetters } from "./lettering";
 
 /** Lay out the letterings «a rami» of a design whose letters are not kept yet. */
@@ -18,6 +19,8 @@ export async function warmBases(doc: StitchDocument): Promise<void> {
       const { letter: _l, glyph: _g, ...spec } = text;
       void _l, void _g;
       // laid out through the passes: module k's keeps the letters as the layout made them
+      // NOVAstitch (module 0, B152): nothing measured, the result is not used
+      lettersAsBefore.add(spec);
       await generateText(spec as TextSpec);
     } catch (e) {
       console.warn(`nova: lettering ${group} not laid out (its S/E by hand wait for its next change)`, e);

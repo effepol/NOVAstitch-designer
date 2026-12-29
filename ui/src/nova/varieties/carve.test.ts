@@ -1,4 +1,4 @@
-// Module n, carving in the «Varietà» list (Signor Poletti, 05/12; contract «Carving nelle Varietà e
+// Module n, carving in the «Varietà» list (the human decision-maker, 05/12; contract «Carving nelle Varietà e
 // carving da file», part A): Filum's five carvings are entries of the tatami's list, with pictures and
 // the size in mm; carving and variety are one choice; Filum's «Carving» row is hidden for a tatami;
 // files with `carve` open with that carving chosen.

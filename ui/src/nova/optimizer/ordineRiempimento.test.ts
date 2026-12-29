@@ -1,4 +1,4 @@
-// Module r: the order rule of contract rev 2186 (Signor Poletti). A stretch of a column (a visit) that lies on a fill
+// Module r: the order rule of contract rev 2186 (the human decision-maker). A stretch of a column (a visit) that lies on a fill
 // of its thread drawn before the column is sewn after that fill: the judge holds it as an order bound (a route that
 // breaks it is not taken), and the net «mai peggio» counts a buried column as a red (planMeasure buried()).
 // - or.1 case 19 with a satin of two rails: the fill, then the satin whole, no trim between them (one trim, the
@@ -14,13 +14,14 @@ import { FLAG } from "../../types";
 import { emptyDoc } from "../../store";
 import { defaultStitch } from "../../lib/geometry";
 import "../font-creator/fontkit";
-import { StitchEngine } from "../../wasm/pkg/filum_wasm";
-import { optimizeDesignAWith, planWith, type StradaAEngine } from "./stradaAEngine";
+import { optimizerEngine } from "./optimizerEngine";
+import { optimizeDesignAWith, planWith } from "./stradaAEngine";
 import { buried } from "./planMeasure";
+import { PROGRAM_SEARCH } from "./params";
 
-const eng = new StitchEngine() as unknown as StradaAEngine;
+const eng = optimizerEngine();
 const K = { id: "k", name: "Nero", color: "#000000", brand: "", code: "" };
-const P = { rounds: 150, tries: 400 };
+const P = PROGRAM_SEARCH;
 const mk = (id: string, stitch: DesignObject["stitch"], paths: { closed: boolean; pts: number[][] }[]): DesignObject =>
   ({ id, name: id, thread: "k", visible: true, locked: false, trimAfter: false, stopAfter: false, stitch,
      paths: paths.map((q) => ({ closed: q.closed, nodes: q.pts.map((p) => ({ p })) })) }) as DesignObject;
