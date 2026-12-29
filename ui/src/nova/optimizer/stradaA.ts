@@ -233,7 +233,7 @@ export interface StradaAResult {
   candidates: StradaACandidate[];
 }
 
-export interface StradaACandidate { route: Route; tot: Record<string, number>; moves: StradaAResult["moves"]; corners: StradaAResult["corners"] }
+export interface StradaACandidate { route: Route; tot: Record<string, number>; moves: StradaAResult["moves"]; corners: StradaAResult["corners"]; /** Board B262: a walk found beyond the first ones, tried on the real plan last. */ more?: true }
 
 /** A joint's name, for the corner contacts the real plan forbids. */
 export const jointId = (j: { a: string; b: string; at: Vec2 }) => `${j.a}|${j.b}|${j.at[0].toFixed(3)},${j.at[1].toFixed(3)}`;
@@ -3046,6 +3046,10 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     const by = (r: Pick<Round, "tot" | "shown">) => [r.tot.extra ?? 0, r.tot.overNo, r.tot.trims, r.tot.jumps, r.shown, r.tot.sparseLen, r.tot.empty];
     const first = (x: number[], y: number[]) => x.reduce((d, v, i) => d || (Math.abs(v - y[i]) > 1e-9 ? v - y[i] : 0), 0);
     add([...all, ...aside].filter((r) => !r.tot.order).sort((a, b) => first(by(a), by(b))), candidates.length + p.candidates!);
+    // board B262: the other walks found, once the ones above are chosen
+    const n = candidates.length;
+    add([...ranked, ...aside.filter((r) => !r.tot.order)], Infinity);
+    for (const c of candidates.slice(n)) c.more = true;
   }
   return { ...candidates[0], timing, nodes: N, candidates, roundsLog };
 }
@@ -3673,7 +3677,7 @@ function designOnce(
   // rev 2209: «links», the candidates made into visits and passages (each once, kept: the same objects as before, made
   // here rather than when first planned)
   {
-    const todo = parts.flatMap((q) => (q.r ? (opts.planOf && q.r.candidates.length > 1 ? q.r.candidates.map((_, i) => [q, i] as const) : [[q, 0] as const]) : []));
+    const todo = parts.flatMap((q) => (q.r ? (opts.planOf && q.r.candidates.length > 1 ? q.r.candidates.flatMap((c, i) => (c.more ? [] : [[q, i] as const])) : [[q, 0] as const]) : []));
     send("links", 0);
     todo.forEach(([q, i], j) => { objectsOf(q, i); send("links", (j + 1) / todo.length); });
   }
@@ -3696,7 +3700,8 @@ function designOnce(
     };
     const less = candidateLess;
     // up to 0.9 of «check»: the rest is the net's plans before and after (stradaAAnswer), which ends it
-    let toCheck = parts.reduce((n, q) => n + (q.r && q.r.candidates.length > 1 ? q.r.candidates.length : 0), 0);
+    const firstOnes = (r: StradaAResult) => r.candidates.filter((c) => !c.more).length;
+    let toCheck = parts.reduce((n, q) => n + (q.r && q.r.candidates.length > 1 ? firstOnes(q.r) : 0), 0);
     let checked = 0;
     send("check", 0);
     for (const q of parts) {
@@ -3706,15 +3711,22 @@ function designOnce(
       send("check", (0.9 * checked) / toCheck, thread, true);
       // rev 2221 (passes): a candidate with a column visited more often than allowed only when every one has
       const minExtra = Math.min(...q.r.candidates.map((c) => c.tot.extra ?? 0));
-      const check = (from: number) => { for (let i = from; i < q.r!.candidates.length; i++) { if ((q.r!.candidates[i].tot.extra ?? 0) > minExtra) { send("check", (0.9 * ++checked) / toCheck, thread); continue; } q.pick = i; const sc = score(docOf()); if (!bestS || less(sc, bestS)) (bestS = sc), (bestI = i); send("check", (0.9 * ++checked) / toCheck, thread); } };
+      const check = (from: number, more = false) => { for (let i = from; i < q.r!.candidates.length; i++) { if (!!q.r!.candidates[i].more !== more) continue; if ((q.r!.candidates[i].tot.extra ?? 0) > minExtra) { send("check", (0.9 * ++checked) / toCheck, thread); continue; } q.pick = i; const sc = score(docOf()); if (!bestS || less(sc, bestS)) (bestS = sc), (bestI = i); send("check", (0.9 * ++checked) / toCheck, thread); } };
       check(0);
       // the best still has a piece over the sewing not allowed: the way is searched again, once, with the joints as the
       // engine sews them, and those candidates are checked too; the best of all stays
-      if (q.exact && bestS![NET_KEYS.findIndex((k) => k.key === "piecesLen")] > NET_TOL) {
+      const over = () => bestS![NET_KEYS.findIndex((k) => k.key === "piecesLen")] > NET_TOL;
+      if (q.exact && over()) {
         const n = q.r.candidates.length, more = q.exact()?.candidates ?? [];
         q.r = { ...q.r, candidates: [...q.r.candidates, ...more] };
-        toCheck += more.length;
+        toCheck += more.filter((c) => !c.more).length;
         check(n);
+      }
+      // board B262: the search only estimates the thread in sight, so every other walk it found is tried too, as the engine
+      // sews it. Not while a piece over the sewing is left: a walk with a shorter one would win here and lose at the end
+      if (!over()) {
+        toCheck += q.r.candidates.filter((c) => c.more).length;
+        check(0, true);
       }
       q.pick = bestI;
     }
