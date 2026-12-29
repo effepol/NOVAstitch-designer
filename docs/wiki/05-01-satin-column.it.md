@@ -66,11 +66,11 @@ Seleziona una colonna satin aperta di una linea sola, scegli la **Colonna satin*
 - I punti si spostano con **Modifica nodi** ([3.4](03-04-nodes.it.md)).
 - La direzione dei punti si guida con lo strumento **Direzioni** ([4.8](04-08-direction.it.md)); gli angoli vivi con i pulsanti degli angoli ([5.4](05-04-corners.it.md)).
 
-## La penna: una colonna dalla linea di mezzo
+## La penna satin: una colonna dalla linea di mezzo
 
-Con la **Penna** non disegni i due bordi: tracci la linea di mezzo e dai uno spessore a ogni nodo. Esce una colonna satin vera, con i due bordi e i pioli. Varietà, sottopunto, angoli, Dividi e dirigi e Ottimizza valgono come per ogni satin.
+Con la **Penna satin** non disegni i due bordi: tracci la linea di mezzo e dai uno spessore a ogni nodo. Esce una colonna satin vera, con i due bordi e i pioli. Varietà, sottopunto, angoli, Dividi e dirigi e Ottimizza valgono come per ogni satin.
 
-Il pulsante **Penna** sta nella colonna degli strumenti, subito dopo quello del satin. Non è la Penna dei tracciati (`P`, [3.2](03-02-pen.it.md)): nel programma hanno lo stesso nome, ma questa fa una colonna satin.
+Il pulsante **Penna satin** sta nella colonna degli strumenti, subito dopo quello del satin. Non è la **Penna** dei tracciati (`P`, [3.2](03-02-pen.it.md)): quella disegna un tracciato, la penna satin una colonna satin.
 
 | Mentre tracci | Che cosa fa |
 |---|---|
@@ -79,14 +79,14 @@ Il pulsante **Penna** sta nella colonna degli strumenti, subito dopo quello del 
 | Rotellina o `[` `]` sul nodo | Lo spessore del nodo |
 | `Invio`, o un clic sull'ultimo nodo | Fine: esce la colonna |
 
-Il pannello **Penna** ha:
+Il pannello **Penna satin** ha:
 - **Spessore**: quello del **Nodo scelto** e quello di **Tutti i nodi**. Fra due nodi lo spessore passa piano dall'uno all'altro;
 - **Capi**: **Inizio** e **Fine**, ognuno **Tondo** o **Dritto**. «Dritto» è tagliato in squadra sulla linea di mezzo;
 - **Nodo**: **Spigolo vivo**, **Sì** o **No**.
 
 Se a un nodo la curva è più stretta di metà spessore, il pannello lo dice: dentro la curva i punti si accavallano. Allarga la curva o assottiglia.
 
-**Doppio clic** su una colonna fatta con la penna la riapre con la penna, con i suoi nodi, spessori e capi. Se la colonna è stata cambiata con altri strumenti, prima il programma chiede: **Riapri con la penna** (quel lavoro si perde) o **Lascia com'è**. La penna si salva nel file `.nsd`, e la colonna si riapre così anche dopo averla salvata e riaperta.
+**Doppio clic** su una colonna fatta con la penna satin la riapre con la penna satin, con i suoi nodi, spessori e capi. Se la colonna è stata cambiata con altri strumenti, prima il programma chiede: **Riapri con la penna satin** (quel lavoro si perde) o **Lascia com'è**. La penna satin si salva nel file `.nsd`, e la colonna si riapre così anche dopo averla salvata e riaperta.
 
 ## Esempio: una colonna che si assottiglia
 

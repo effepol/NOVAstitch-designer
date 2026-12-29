@@ -66,11 +66,11 @@ Select an open single-line satin column, choose the **Satin column** and click o
 - The points are moved with **Edit nodes** ([3.4](03-04-nodes.en.md)).
 - The stitch direction is guided with the **Directions** tool ([4.8](04-08-direction.en.md)); sharp corners with the corner buttons ([5.4](05-04-corners.en.md)).
 
-## The pen: a column from its centre line
+## The satin pen: a column from its centre line
 
-With the **Pen** you do not draw the two rails: you draw the centre line and give each node a width. A real satin column comes out, with its two rails and rungs. Variety, underlay, corners, Split and direct and Optimise work as for any satin.
+With the **Satin pen** you do not draw the two rails: you draw the centre line and give each node a width. A real satin column comes out, with its two rails and rungs. Variety, underlay, corners, Split and direct and Optimise work as for any satin.
 
-The **Pen** button is in the tool column, just after the satin one. It is not the path Pen (`P`, [3.2](03-02-pen.en.md)): in the program they have the same name, but this one makes a satin column.
+The **Satin pen** button is in the tool column, just after the satin one. It is not the path **Pen** (`P`, [3.2](03-02-pen.en.md)): that one draws a path, the satin pen a satin column.
 
 | While you draw | What it does |
 |---|---|
@@ -79,14 +79,14 @@ The **Pen** button is in the tool column, just after the satin one. It is not th
 | Wheel or `[` `]` on the node | The node's width |
 | `Enter`, or a click on the last node | Finish: the column comes out |
 
-The **Pen** panel has:
+The **Satin pen** panel has:
 - **Width**: of the **Node chosen** and of **All nodes**. Between two nodes the width goes smoothly from one to the other;
 - **Ends**: **Start** and **End**, each **Round** or **Square**. «Square» is cut square on the centre line;
 - **Node**: **Sharp corner**, **Yes** or **No**.
 
 If at a node the line bends tighter than half the width, the panel says so: inside the bend the stitches overlap. Open the bend or make it thinner.
 
-A **double-click** on a column made with the pen opens it again with the pen, with its nodes, widths and ends. If the column was changed with other tools, the program asks first: **Open again with the pen** (that work is lost) or **Leave it as it is**. The pen is saved in the `.nsd` file, so the column opens like this also after saving and opening it again.
+A **double-click** on a column made with the satin pen opens it again with the satin pen, with its nodes, widths and ends. If the column was changed with other tools, the program asks first: **Open again with the satin pen** (that work is lost) or **Leave it as it is**. The satin pen is saved in the `.nsd` file, so the column opens like this also after saving and opening it again.
 
 ## Example: a tapering column
 

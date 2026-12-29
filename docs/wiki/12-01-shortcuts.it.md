@@ -133,7 +133,7 @@ Sono i comandi di **Oggetto ▸ Ordine di cucitura** ([8.3](08-03-order.it.md#ca
 |---|---|
 | `Maiusc`+clic o `Ctrl`+clic | Aggiunge l'oggetto alla selezione, o lo toglie |
 | `Alt`+clic | Sceglie un oggetto dentro un gruppo |
-| Doppio clic su un oggetto | Ne modifica i nodi; su una scritta, il testo; su una colonna fatta con la Penna della colonna satin, la riapre con quella penna ([5.1](05-01-satin-column.it.md#la-penna-una-colonna-dalla-linea-di-mezzo)) |
+| Doppio clic su un oggetto | Ne modifica i nodi; su una scritta, il testo; su una colonna fatta con la **Penna satin**, la riapre con la penna satin ([5.1](05-01-satin-column.it.md#la-penna-satin-una-colonna-dalla-linea-di-mezzo)) |
 | `Alt` + trascina un oggetto | Sposta una copia |
 | `Maiusc` mentre trascini | Sposta solo in orizzontale o in verticale; ruota a passi di 15° |
 | `Maiusc` sulle maniglie di scala | Mantiene le proporzioni; con `Alt` scala dal centro |
