@@ -22,7 +22,7 @@ import { limitOf, tooFar } from "../core/trattoScoperto";
 import { passageStitch, rails } from "./postman";
 import { engineCalls, planWith, type StradaAEngine } from "./stradaAEngine";
 import { ZERO_TOL } from "./pezziInteri";
-import { ALONG, overAlong, type AlongRule, type OverAlong } from "./nelVerso";
+import { ACROSS_MAX, ALONG, overAlong, type AlongRule, type OverAlong } from "./nelVerso";
 // r's texts as `text` (here `t` is a local name in places, which would hide the import)
 import { t as text } from "./texts";
 import { derivedName } from "../../lib/objectName"; // NOVAstitch (module m, B14): a name made from an object with no name stays none (rev 2385)
@@ -115,8 +115,7 @@ export const BIG = 10;
 /** Rev 2226: the full map's step (mm) for the big groups (the tribals: 4–5 mm none across, 6 and more worse; 1 mm
  *  short pieces at the columns' ends crossed on the way out). */
 export const BIG_STEP = 5;
-/** Rev 2227 (the human decision-maker): a passage over the sewing across, at most this long (mm); longer, another way. */
-export const ACROSS_MAX = 2.5;
+export { ACROSS_MAX };
 
 /** A spare trim: from column `from` (the thread at `a`) to column `to` (at `b`). */
 export interface SpareTrim { from: string; to: string; a: Vec2; b: Vec2 }

@@ -11,7 +11,7 @@ import { optimizeDesignA, PROGRESS_SPAN, type DesignA, type ObjectTrims, type St
 import { buried, buriedByColour, measurePlan, unsewn } from "./planMeasure";
 import { netSide, neverWorse, wholeSide, type NetSide, type NetVerdict } from "./maiPeggio";
 import { limitOf } from "../core/trattoScoperto";
-import { cutStretches, drawnByHand, type Sewn } from "./tratti";
+import { cutPieces, cutStretches, drawnByHand, type Sewn } from "./tratti";
 import { contradiction, inOrder } from "./vincoli";
 import { countedOdd } from "./contaColonne";
 import { drawnLines, filledLetterings, lostLines, noLetterPiece, overMaxOf } from "./doc";
@@ -157,7 +157,7 @@ function answer(eng: StradaAEngine, data: { doc: StitchDocument; params?: Strada
     /** The last steps of a route: its design as it comes out, its numbers and what it lost. */
     const ended = (route: StitchDocument) => {
       // every group's record names its objects in the result (pieceIds, linkIds): found by m's tools, kept on saving
-      const way = settled(sew(back(withoutLetterPieces(withGroupRecords(route))))), cut = cutStretches(way, drawnLong, sew);
+      const way = settled(sew(back(withoutLetterPieces(withGroupRecords(route))))), cut = cutPieces(cutStretches(way, drawnLong, sew), limits.overMax, sew);
       const doc = cut === way ? way.doc : withGroupRecords(cut.doc), pa = cut.plan;
       const lost = unsewn({ objects: src.objects, plan: ps }, { objects: doc.objects, plan: pa }, undefined, limits.drawn);
       // Contract rev 2186: a column buried under a fill of its thread drawn before it and sewn after it is a red too.
