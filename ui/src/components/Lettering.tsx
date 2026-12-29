@@ -624,9 +624,9 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
   // NOVAstitch (module q, data, Architect; decision of the human decision-maker, rev 2632): whose fonts are shown; until one is chosen, the
   // person's own where there is one
   const [picked, setTab] = useState<Tab | null>(null);
-  const tab: Tab = picked ?? (imported.some((f) => f.kind === "embroidery") || (current && fontKind(current) === "embroidery") ? "embroidery" : "outline");
+  const tab: Tab = picked ?? (imported.some((f) => f.kind === "embroidery" && f.source !== "bundled") || (current && fontKind(current) === "embroidery") ? "embroidery" : "outline");
   const [chosen, setWhose] = useState<"mine" | "included" | "all" | null>(null);
-  const mine = imported.filter((f) => f.kind === tab).length;
+  const mine = imported.filter((f) => f.kind === tab && f.source !== "bundled").length;
   const whose = chosen ?? (mine ? "mine" : "all");
   useEffect(() => {
     importedFonts().then(setImported);
@@ -655,7 +655,11 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
   }, [library]);
   const list = useMemo(() => {
     // installed Ink/Stitch fonts (imported, copies, made from letters) first among the embroidery fonts
-    const [own, included] = [whose === "included" ? [] : imported.filter((f) => f.kind === tab), whose === "mine" ? [] : tab === "embroidery" ? library : BUNDLED_OUTLINE];
+    const [own, included] = [
+      whose === "included" ? [] : imported.filter((f) => f.kind === tab && f.source !== "bundled"),
+      // NOVAstitch (module q, data, Architect, B205): the font files that come with the program first
+      whose === "mine" ? [] : tab === "embroidery" ? [...imported.filter((f) => f.kind === tab && f.source === "bundled"), ...library] : BUNDLED_OUTLINE,
+    ];
     let all = tab === "embroidery" ? [...own, ...included] : tab === "outline" ? [...included, ...own] : system ?? [];
     if (tab === "embroidery" && whose !== "mine" && tag) all = all.filter((f) => f.keywords?.includes(tag));
     const q = query.trim().toLowerCase();
@@ -769,7 +773,7 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
       <div className="font-tabs">
         <div className="seg">
           <button className={tab === "embroidery" ? "on" : ""} onClick={() => setTab("embroidery")}>
-            {t("filum.pannelli.embroidery_fonts_library", { library: library.length })}</button>
+            {t("filum.pannelli.embroidery_fonts_library", { library: library.length + imported.filter((f) => f.kind === "embroidery" && f.source === "bundled").length })}</button>
           <button className={tab === "outline" ? "on" : ""} onClick={() => setTab("outline")}>
             {t("filum.pannelli.outline_fonts")}
           </button>
