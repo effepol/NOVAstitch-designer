@@ -40,6 +40,8 @@ On a plain **satin column** (without **Bisatin**, not over 3D foam, not **Blanke
 
 Farther from an end, the marker only gives the way the column is sewn.
 
+In a column wider than it is long, **S** and **E** go to the nearer end. With **Split above** on, the stitch that closes at **E** is split as the rows are too. With **S** and **E** at the same end, the column ends at **E**.
+
 With **Bisatin** on, the same holds when **S** is on an end, or when there is **E** alone on an end: the first stitch is at **S**, the last at **E**, even with **E** partway along the column. The bisatin comes back to the end it begins from: **E**'s end, if **E** is on one, otherwise **S**'s. If **S** is on the other end, the thread runs from **S** to that end under the centre of the column, hidden. The half sewn first is the one on **S**'s rail.
 
 On an open **line** made of a single stretch, with **Run**, **Triple** or **Heavy** (with an odd number of **Repeats**: 1, 3, 5…), if **S** is within 1 mm of an end and **E** is on the same end or partway along the line, the line goes out and back:
@@ -83,7 +85,7 @@ After every object there is a connection to the next one. You choose among four:
 |---|---|---|
 | **Trim** | Makes the lock stitch, cuts the thread and goes to the next object | Red |
 | **Jump** | Makes the lock stitch and jumps to the next object **without cutting** the thread; at the start of the next object it makes the lock stitch again | Blue |
-| **Sew through** | Sews to the next object in running stitch, with stitches of 2.5 mm at most, without lock stitches and without cutting, at any distance | Green |
+| **Sew through** | Sews to the next object in running stitch, with stitches of 2.5 mm at most, without lock stitches and without cutting, at any distance. Where a needle would fall on bare fabric, outside what is sewn, a stretch up to 5 mm is one stitch | Green |
 | **Automatic** | The program decides (see below) | Faint |
 
 Lock stitches are made only where they are on (see [Lock stitches](#lock-stitches)).

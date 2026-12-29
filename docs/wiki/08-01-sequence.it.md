@@ -22,7 +22,7 @@ Sulla prima riga, da sinistra:
 |---|---|
 | **Maniglia** (i puntini) | «Trascina per cambiare l'ordine di cucitura» |
 | **Occhio** | Nasconde o mostra l'oggetto: «Nascondi … (Alt+clic: mostra solo questo)». Gli oggetti nascosti non si cuciono ([8.4](08-04-organize.it.md)) |
-| **Lucchetto** | Blocca o sblocca l'oggetto: «Blocca …», «Sblocca …». Su un oggetto bloccato: «Bloccato: non si sposta, non si modifica e Ottimizza non lo riordina. Clic per sbloccare» ([8.4](08-04-organize.it.md#bloccare)) |
+| **Lucchetto** | Tre stati: **Libero**, **Bloccato**, **Non ottimizzare**. Il clic passa al prossimo; il tasto destro apre il menu per scegliere ([8.4](08-04-organize.it.md#bloccare)) |
 | **Numero** | Il posto dell'oggetto nell'ordine di cucitura, da 1 |
 | **Anteprima** | La forma dell'oggetto, nel colore del suo filo |
 | **Nome** | Il nome dell'oggetto. Un triangolo davanti al nome avvisa: «La cucitura verso l'oggetto successivo resta scoperta» ([8.2](08-02-start-end.it.md)) |

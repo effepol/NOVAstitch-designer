@@ -22,7 +22,7 @@ On the first line, from the left:
 |---|---|
 | **Handle** (the dots) | «Drag to change the sewing order» |
 | **Eye** | Hides or shows the object: «Hide … (Alt-click: show only this)». Hidden objects are not sewn ([8.4](08-04-organize.en.md)) |
-| **Lock** | Locks or unlocks the object: «Lock …», «Unlock …». On a locked object: «Locked: it is not moved, not changed and Optimise does not reorder it. Click to unlock» ([8.4](08-04-organize.en.md#locking)) |
+| **Lock** | Three states: **Free**, **Locked**, **Don't optimise**. A click moves to the next one; a right click opens the menu to choose ([8.4](08-04-organize.en.md#locking)) |
 | **Number** | The object's place in the sewing order, from 1 |
 | **Preview** | The object's shape, in its thread colour |
 | **Name** | The object's name. A triangle before the name warns: «The sewn connection to the next object stays uncovered» ([8.2](08-02-start-end.en.md)) |

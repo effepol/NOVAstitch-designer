@@ -40,6 +40,8 @@ Su una **colonna satin** semplice (senza **Bisatin**, non su schiuma 3D, non **F
 
 Più lontano da un capo, il segnalino dice solo il verso in cui si cuce la colonna.
 
+In una colonna più larga che lunga, **S** ed **E** vanno sul capo più vicino. Con **Dividi sopra** acceso anche il punto che chiude su **E** è diviso come le file. Con **S** ed **E** sullo stesso capo, la colonna finisce su **E**.
+
 Con **Bisatin** acceso vale lo stesso quando **S** è su un capo, o quando c'è la sola **E** su un capo: il primo punto è in **S**, l'ultimo in **E**, anche con **E** a metà colonna. Il Bisatin torna al capo da cui comincia: quello di **E**, se **E** è su un capo, altrimenti quello di **S**. Se **S** è sull'altro capo, il filo va da **S** a quel capo sotto il centro della colonna, nascosto. La prima metà cucita è quella sul binario di **S**.
 
 Su una **linea** aperta, fatta di un solo tratto, con **Punto dritto**, **Triplo** o **Marcato** (con **Ripetizioni** dispari: 1, 3, 5…), se **S** è a meno di 1 mm da un capo ed **E** è sullo stesso capo o a metà linea, la linea va e torna:
@@ -83,7 +85,7 @@ Dopo ogni oggetto c'è un collegamento verso il successivo. Si sceglie tra quatt
 |---|---|---|
 | **Rasafilo** | Fa la fermatura, taglia il filo e va all'oggetto dopo | Rossa |
 | **Salto** | Fa la fermatura e salta all'oggetto dopo **senza tagliare** il filo; all'inizio dell'oggetto dopo fa di nuovo la fermatura | Blu |
-| **Cucitura** | Cuce fino all'oggetto dopo in punto dritto, con punti di 2,5 mm al massimo, senza fermature e senza tagliare, a qualunque distanza | Verde |
+| **Cucitura** | Cuce fino all'oggetto dopo in punto dritto, con punti di 2,5 mm al massimo, senza fermature e senza tagliare, a qualunque distanza. Dove un ago cadrebbe sul tessuto scoperto, fuori da quello che è cucito, il tratto fino a 5 mm è un punto solo | Verde |
 | **Automatico** | Decide il programma (vedi sotto) | Tenue |
 
 Le fermature si fanno solo dove sono accese (vedi [Le fermature](#le-fermature)).
