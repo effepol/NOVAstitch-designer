@@ -64,8 +64,9 @@ export interface StradaAParams {
    * design's machine.sewThrough (rev 1999). Absent: TRIM_BASE (3).
    */
   sewThrough?: number;
-  /** Board B270: only the moves whose rung points are within sewThrough, not those with less than that on the cloth. */
-  rungsOnly?: boolean;
+  /** Board B270: also the moves with less than sewThrough on the cloth, from border to border, whose rung points are
+   *  farther. Absent: they are only counted (timing.clothMoves). optimizeDesignA asks for them where trims are left. */
+  cloth?: boolean;
   /** Study rev 2058–2059 (option «Ottimizza anche punto dritto e triplo», rev 1981): the running and triple lines in the
    *  route. Absent: the design's nova.optimizer.optimizeRuns, else true (on by default). */
   runs?: boolean;
@@ -1254,7 +1255,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   for (const [k, l] of railsAt) for (const { r } of l) for (const q of r) half = Math.max(half, d2(nodes[k].p, q));
   const REACH = TRIM + 2 * half + STEP;
   const G2 = new Map<string, number[]>();
-  const railNodes = [...railsAt.keys(), ...(p.rungsOnly ? [] : lineAt.keys())].sort((x, y) => x - y);
+  const railNodes = [...railsAt.keys(), ...lineAt.keys()].sort((x, y) => x - y);
   for (const i of railNodes) { const k = `${Math.floor(nodes[i].p[0] / REACH)},${Math.floor(nodes[i].p[1] / REACH)}`; (G2.get(k) ?? G2.set(k, []).get(k)!).push(i); }
   const byRails = new Set<string>();
   const nearest = new Map<string, { i: number; j: number; open: number }>(); // from a node to another column, and to its ends: the least thread on the cloth
@@ -1266,7 +1267,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       const a = nodes[i].p, b = nodes[j].p, dd = d2(a, b);
       if (!isOver(dd, TRIM) || (!railsAt.has(i) && !railsAt.has(j))) continue;
       if (isOver(railGap(i, j), TRIM)) {
-        if (p.rungsOnly || colsAt(i).some((c) => colsAt(j).includes(c))) continue;
+        if (colsAt(i).some((c) => colsAt(j).includes(c))) continue;
         // board B270: the rung points farther than TRIM, the cloth between the two columns not: below, the best ones only
         const open = openOf(a, b, [...colsAt(i), ...colsAt(j)]);
         if (open < Infinity) for (const [x, y] of [[i, j], [j, i]]) for (const col of colsAt(y)) for (const at of nodes[y].junction ? ["", "end"] : [""]) {
@@ -1281,9 +1282,12 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   }
   // (only toward a column that node had no way to yet: one more there is only more to search)
   const reached = new Set<string>();
+  let cloth = 0;
   for (const { u, v } of baseConns) for (const [x, y] of [[u, v], [v, u]]) for (const col of colsAt(y)) reached.add(`${x}|${col}`);
   for (const [k, { i, j }] of nearest) {
     if (byRails.has(`${i}-${j}`) || reached.has(k.slice(0, k.lastIndexOf("|")))) continue;
+    cloth++;
+    if (!p.cloth) continue;
     const a = nodes[i].p, b = nodes[j].p;
     baseConns.push({ u: i, v: j, w: d2(a, b), key: `${i}-${j}`, pl: [a, b], cov: covers(a, b) });
     byRails.add(`${i}-${j}`);
@@ -1374,7 +1378,9 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       if (isHub(j)) continue;
       const q = nodes[j].p, { v, d } = nearV(r, q);
       // (board B270: from a column the cloth between them, not the way to its centre)
-      if (!isOver(d, TRIM) || (!p.rungsOnly && d < REACH && railsAt.has(j) && openOf(q, v, colsAt(j)) < Infinity)) baseConns.push({ u: r.h, v: j, w: d, key: `r${r.h}-${j}`, pl: [v, q], cov: d < 1e-6 ? null : covers(v, q) });
+      const more = isOver(d, TRIM) && d < REACH && railsAt.has(j) && openOf(q, v, colsAt(j)) < Infinity;
+      if (more) cloth++;
+      if (!isOver(d, TRIM) || (more && p.cloth)) baseConns.push({ u: r.h, v: j, w: d, key: `r${r.h}-${j}`, pl: [v, q], cov: d < 1e-6 ? null : covers(v, q) });
       else if (nodes[j].junction) baseConns.push({ u: r.h, v: j, w: d, key: `r${r.h}-${j}t`, pl: [v, q], cov: null, trim: true });
     }
     for (const f of hubs) {
@@ -1592,6 +1598,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   baseConns.forEach((c, i) => (c.id = i));
   const orderHubs = new Set(hubs.map((f) => f.h));
   if (below.size) for (const c of baseConns) for (const [h, nd] of [[c.u, c.v], [c.v, c.u]]) if (orderHubs.has(h)) (hubMoves.get(`${h}:${nd}`) ?? hubMoves.set(`${h}:${nd}`, []).get(`${h}:${nd}`)!).push(c.key);
+  timing.clothMoves = cloth;
   timing.moves = Date.now() - t1;
 
   // rev 2457 (board B58): the mm of a move no column (of ours, or sewn later) lies on, every 0.1 mm of its line
@@ -3476,7 +3483,7 @@ function designOnce(
       }
     : undefined;
   // per thread: the objects that stay, and the route's candidates (made into visits and passages when asked)
-  const parts: { fixed: DesignObject[]; r: StradaAResult | null; satins: DesignObject[]; fills: DesignObject[]; lines: DesignObject[]; th: string; block: number; made: Map<number, DesignObject[]>; pick: number; exact?: () => StradaAResult | null; rungs?: () => StradaAResult | null }[] = [];
+  const parts: { fixed: DesignObject[]; r: StradaAResult | null; satins: DesignObject[]; fills: DesignObject[]; lines: DesignObject[]; th: string; block: number; made: Map<number, DesignObject[]>; pick: number; exact?: () => StradaAResult | null; cloth?: () => StradaAResult | null }[] = [];
   // the lines of a held lettering with a filled letter: covers only. As ways, every pair of nodes near a row was a way of
   // its own along metres of to and fro (400 nodes on a line of 12 m: Optimize did not end)
   const held = doc.objects.filter((o) => heldByOptimize(o) && o.text?.group !== undefined), rows = held.length ? filledLetterings({ ...doc, objects: held }) : new Set<string>();
@@ -3674,7 +3681,7 @@ function designOnce(
       const r = sSat.length || sFill.length || sLine.length ? route({}) : null, from = needle;
       // the same search with the joints as the engine sews them (needles): only where the real plan shows it is needed
       const exact = r && needles ? () => ((needle = from), route({ needles, roundsDone: undefined })) : undefined;
-      parts.push({ fixed: sg.fixed, r, satins: sSat, fills: sFill, lines: sLine, th, block: ti, made: new Map(), pick: 0, ...(exact ? { exact } : {}), ...(r ? { rungs: () => route({ rungsOnly: true, roundsDone: undefined }) } : {}) });
+      parts.push({ fixed: sg.fixed, r, satins: sSat, fills: sFill, lines: sLine, th, block: ti, made: new Map(), pick: 0, ...(exact ? { exact } : {}), ...(r ? { cloth: () => ((needle = from), route({ cloth: true, roundsDone: undefined })) } : {}) });
     });
   }
   // rev 2058: the hidden objects (no thread's part: they are not sewn) back in their place, each after what the object
@@ -3743,12 +3750,15 @@ function designOnce(
     };
     const less = candidateLess;
     // up to 0.9 of «check»: the rest is the net's plans before and after (stradaAAnswer), which ends it
+    // board B270 (rev 2904, 2946): trims are left (the thread's last one aside), and there are ways with less than «Cucitura
+    // dritta fino a» on the cloth that the search was not given
+    const cutsLess = (q: (typeof parts)[number], i: number) => !!q.cloth && (q.r!.timing.clothMoves ?? 0) > 0 && q.r!.candidates[i].tot.trims > 1;
     const firstOnes = (r: StradaAResult) => r.candidates.filter((c) => !c.more).length;
-    let toCheck = parts.reduce((n, q) => n + (q.r && q.r.candidates.length > 1 ? firstOnes(q.r) : 0), 0);
+    let toCheck = parts.reduce((n, q) => n + (q.r && (q.r.candidates.length > 1 || cutsLess(q, 0)) ? firstOnes(q.r) : 0), 0);
     let checked = 0;
     send("check", 0);
     for (const q of parts) {
-      if (!q.r || q.r.candidates.length < 2) continue;
+      if (!q.r || (q.r.candidates.length < 2 && !cutsLess(q, 0))) continue;
       let bestS = null as number[] | null, bestI = 0;
       const thread = { index: q.block + 1, of: blocks.length };
       send("check", (0.9 * checked) / toCheck, thread, true);
@@ -3775,9 +3785,9 @@ function designOnce(
         if (was.over && over()) (bestS = was.s), (bestI = was.i);
       };
       others(0);
-      // board B270: every way found has such a piece: searched once more without the moves the cloth alone allows
-      if (q.rungs && over()) {
-        const n = q.r.candidates.length, more = q.rungs()?.candidates ?? [];
+      // searched again with those, and the best of all stays
+      if (cutsLess(q, bestI)) {
+        const n = q.r.candidates.length, more = q.cloth!()?.candidates ?? [];
         q.r = { ...q.r, candidates: [...q.r.candidates, ...more] };
         toCheck += more.filter((c) => !c.more).length;
         check(n);

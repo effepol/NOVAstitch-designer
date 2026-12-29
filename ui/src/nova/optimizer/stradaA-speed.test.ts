@@ -123,16 +123,13 @@ const cases: { name: string; satins: DesignObject[]; fills?: DesignObject[]; joi
 // Board B226, B227 (module r): more routes checked at the end, chosen with the thread over sewn pieces counted. Every
 // candidate of before is still there, first and the same to the bit; one more comes after them in knot (4 → 5) and in comb
 // (1 → 2) (were knot 08827527:44232 off, d60a1073:44443 on, comb 5ff5940f:8125); the others stay
-// Board B270 (module r): the moves the cloth between two columns allows, from border to border. The first candidate has the
-// same trims (2, 1, 1) and nothing in sight, with less empty way: knot 37.4 → 37.3 off, 24.9 on; ring 11.5 → 5.1; comb
-// 38.4 → 38.0 (were knot ebcd56b8:54803 off, 628cbe5b:55185 on, ring bab51113:11221, comb 680925e1:15259); the others stay
 const BEFORE: Record<string, string | { off: string; on: string }> = {
   L: "4747e7a3:2349",
-  knot: { off: "6ec15a42:53803", on: "feee93ab:53939" },
-  ring: { off: "102fe0ca:21983", on: "e86c6349:67333" },
+  knot: { off: "ebcd56b8:54803", on: "628cbe5b:55185" },
+  ring: "bab51113:11221",
   fillhub: "816692fd:5288",
   barbell: "21ed60f8:9708",
-  comb: "45be8ad6:14837",
+  comb: "680925e1:15259",
 };
 
 const print = (globalThis as unknown as { process?: { env: Record<string, string | undefined> } }).process?.env.STRADA_A_FP;
