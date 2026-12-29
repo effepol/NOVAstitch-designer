@@ -7,7 +7,10 @@
 // gives each object back the padlock it had (its own `locked`, untouched here).
 
 import type { DesignObject, StitchDocument } from "../../types";
+import { defaultDesignOptions } from "../../lib/geometry";
+import { DEFAULT_CUT_OVER } from "../../lib/cuts";
 import { ownersOf } from "./optimizedRows";
+import { SEW_STRAIGHT } from "./trattoScoperto";
 
 type Entry = { objectIds?: unknown };
 
@@ -68,21 +71,61 @@ const FREE_FIELDS = new Set(["visible", "locked"]);
 
 const sameValue = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
 
+/** The design's settings that change the stitches (B274, the Architect): each with the value it has when absent, so
+ *  writing the value already in force is not a change. Free: name, hoop, guides, images, group names; of the machine
+ *  spm, trimSeconds, colorChangeSeconds and profile (a profile that changes one of these is refused whole); of the
+ *  options origin and stopPosition; nova.optimizer (it changes nothing until Ottimizza runs again). */
+const MACHINE_HELD: Record<string, unknown> = {
+  trimDistance: undefined,
+  sewThrough: SEW_STRAIGHT,
+  jumpUpTo: 0,
+  jumpLockOver: 0,
+  ties: undefined,
+  lockStart: "halfStitch",
+  lockEnd: "halfStitch",
+  lockScale: 100,
+  lockLength: 0.7,
+  minStitch: undefined,
+  maxStitch: undefined,
+  cutter: "trims",
+  cutOver: DEFAULT_CUT_OVER,
+};
+const OPTIONS_HELD = ["threadWeight", "basting", "bastingMargin", "bastingLength"];
+
+function settingsChanged(before: StitchDocument, after: StitchDocument): boolean {
+  if (!sameValue(before.fabric, after.fabric)) return true;
+  const preset = (d: StitchDocument) => d.nova?.fabricPreset ?? null;
+  if (!sameValue(preset(before), preset(after))) return true;
+  if (after.machine !== before.machine) {
+    const a = before.machine as unknown as Record<string, unknown>, b = after.machine as unknown as Record<string, unknown>;
+    for (const [k, unset] of Object.entries(MACHINE_HELD)) if (!sameValue(a?.[k] ?? unset, b?.[k] ?? unset)) return true;
+  }
+  if (after.options !== before.options) {
+    const base = defaultDesignOptions() as unknown as Record<string, unknown>;
+    const a = before.options as unknown as Record<string, unknown> | undefined, b = after.options as unknown as Record<string, unknown> | undefined;
+    const keys = new Set([...OPTIONS_HELD, ...Object.keys(base), ...Object.keys(a ?? {}), ...Object.keys(b ?? {})].filter((k) => OPTIONS_HELD.includes(k) || k.startsWith("knockdown")));
+    for (const k of keys) if (!sameValue(a?.[k] ?? base[k], b?.[k] ?? base[k])) return true;
+  }
+  return false;
+}
+
 /** Whether `after` changes something Ottimizza holds in `before`: a held object taken out, or changed in anything but
  *  `visible` and `locked`; the order of the held objects; or an object that was already there put between two of them
  *  (rev 2231); the colour or the weight of a thread they are sewn with, or that thread taken out. New objects, wherever
  *  they go, do not count (rev 2264). A change of the record itself (a new nova.optimizations: Ottimizza, De-ottimizza,
  *  another design opened) is not an edit and is never refused — so any edit that writes a new nova.optimizations passes
  *  whatever else it changes. On 29/12 only r's commands do: Ottimizza, De-ottimizza and r.afterEdit (which marks an
- *  entry «following», or optimizes it again): whoever adds another must check it here. The design's own
- *  settings (straight sewing up to, trims, options, hoop) change the stitches without touching an object: not held
- *  here, asked of the Architect (0 on #710). */
+ *  entry «following», or optimizes it again): whoever adds another must check it here. The design's
+ *  settings that change the stitches are held too (B274): see MACHINE_HELD. */
 export function changesHeld(before: StitchDocument, after: StitchDocument): boolean {
-  if (after === before || (after.objects === before.objects && after.threads === before.threads)) return false;
+  if (after === before) return false;
   const opt = (d: StitchDocument) => (d.nova as { optimizations?: unknown } | undefined)?.optimizations;
   if (opt(after) !== opt(before)) return false;
   const held = optimizedHeld(before);
   if (!held.size) return false;
+  // the settings that change the stitches (B274), also when the objects and the threads are the same
+  if (settingsChanged(before, after)) return true;
+  if (after.objects === before.objects && after.threads === before.threads) return false;
   const now = new Map(after.objects.map((o) => [o.id, o]));
   for (const o of before.objects) {
     if (!held.has(o.id)) continue;
