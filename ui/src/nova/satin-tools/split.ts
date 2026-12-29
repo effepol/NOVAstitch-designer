@@ -33,7 +33,8 @@
 // a pure command cannot call it, so its rule (the ends of a section split at
 // half its length) is followed here.
 
-import { limitOf, tooFar } from "../core/trattoScoperto";
+import { isOver, limitOf, tooFar } from "../core/trattoScoperto";
+import { satinRails } from "../../lib/multicolorSatin";
 import { letterCellOpen } from "../core/registry";
 import type { DesignObject, Fabric, FillParams, SatinParams, SplitGroup, StitchDocument, StitchParams, SubPath, Vec2 } from "../../types";
 import type { NovaMode } from "../../types";
@@ -2670,10 +2671,50 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
   const underlaid = new Set([regionAt(S)]);
   let run: Vec2[] = [];
   let links = 0;
+  // NOVAstitch (module m, B167; the human decision-maker's rule, rev 2893–2896): beyond «Cucitura dritta fino a» the thread is
+  // cut, always. A run left uncovered on the cloth, on no column of the group, longer than that (core/trattoScoperto's isOver) is not
+  // sewn: the piece before it is trimmed and the run starts again where the stretch ends, back on a column. In a font's
+  // letter too: a run is sewn at every size.
+  const limit = limitOf(doc);
+  const cutAfter = new Set<string>();
+  // what covers the run: a column of the group, sewn before it or after (the shape's own outline is not enough: between
+  // two columns, or along the edge, the cloth can show)
+  const cover = made.map((m) => satinRails(m)).filter((r): r is [Vec2[], Vec2[]] => !!r).map(([a, b]) => [...a, ...[...b].reverse()]);
+  const inPoly = (poly: Vec2[], q: Vec2) => {
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [xi, yi] = poly[i], [xj, yj] = poly[j];
+      if (yi > q[1] !== yj > q[1] && q[0] < ((xj - xi) * (q[1] - yi)) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  };
+  const inShape = (q: Vec2) => cover.some((poly) => inPoly(poly, q));
+  const afterLongStretch = (pts: Vec2[]): Vec2[] | null => {
+    let from: Vec2[] | null = null, out = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i], n = Math.max(1, Math.ceil(len(sub(b, a)) / 0.1));
+      for (let k = 1; k <= n; k++) {
+        const q = add(a, mul(sub(b, a), k / n));
+        if (!inShape(q)) out += len(sub(b, a)) / n;
+        else {
+          if (isOver(out, limit)) from = [q, ...pts.slice(k === n ? i + 1 : i)];
+          out = 0;
+        }
+      }
+    }
+    return isOver(out, limit) ? [] : from;
+  };
   // (the last run, to E, is kept however short: the group ends on E)
   const flush = (last = false) => {
-    const pts = run.filter((q, i) => i === 0 || len(sub(q, run[i - 1])) > 1e-6);
+    let pts = run.filter((q, i) => i === 0 || len(sub(q, run[i - 1])) > 1e-6);
     run = [];
+    const rest = pts.length > 1 ? afterLongStretch(pts) : null;
+    // after the trim the run is sewn from where the stretch ends, its own way (not the nearer end to the trim)
+    const fixed = !!rest && rest.length > 1;
+    if (rest) {
+      if (ordered.length) cutAfter.add(ordered[ordered.length - 1].id);
+      pts = rest;
+    }
     if (pts.length < 2 || (!last && pts.slice(1).reduce((l, q, i) => l + len(sub(q, pts[i])), 0) < 0.3)) return;
     links++;
     ordered.push({
@@ -2687,7 +2728,7 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
       trimAfter: false,
       stopAfter: false,
       // the last run is sewn towards E, wherever the satin before it ended
-      ...(last ? { start: pts[0], end: pts[pts.length - 1] } : {}),
+      ...(last || fixed ? { start: pts[0], end: pts[pts.length - 1] } : {}),
     });
   };
   for (const st of steps) {
@@ -2720,7 +2761,6 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
   // NOVAstitch (module m, B127, rev 2905; the human decision-maker's rule, rev 2896): a jump to a part standing apart up
   // to «Cucitura dritta fino a» stays a jump (locked, no trim); beyond it the thread is cut. The length is
   // core/trattoScoperto's, as after «Ottimizza» (optimizer/gruppo.ts partJumps)
-  const limit = limitOf(doc);
   // in a font's letter the jump stays a jump: the lettering cuts it at its real size
   const keepJumps = params.keepJumps ?? letterCellOpen();
   ordered.forEach((x, k) => {
@@ -2728,7 +2768,7 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
       const { link: _drop, ...rest } = x;
       void _drop;
       ordered[k] = rest;
-    } else if (!keepJumps && x.link === "jump" && tooFar(endsOfObject(x)[1], endsOfObject(ordered[k + 1])[0], limit)) {
+    } else if (cutAfter.has(x.id) || (!keepJumps && x.link === "jump" && tooFar(endsOfObject(x)[1], endsOfObject(ordered[k + 1])[0], limit))) {
       const { link: _drop, ...rest } = x;
       void _drop;
       ordered[k] = { ...rest, trimAfter: true };
