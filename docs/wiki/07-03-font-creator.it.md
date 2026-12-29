@@ -270,6 +270,10 @@ I file sono quelli dei font di Ink/Stitch, così il font si può usare anche lì
 
 Ogni salvataggio scrive accanto anche `font-work.nsd`: le lettere come le hai disegnate, con i contorni. È il tuo lavoro, e il Creatore di font riapre il font da lì. Se i file di Ink/Stitch sono stati cambiati fuori dal programma, il Creatore di font apre quelli e lo dice. Il lavoro di prima non si perde: al salvataggio successivo resta nella cartella, nel file `font-work.old.nsd`.
 
+Due cose che il salvataggio non cambia:
+- **Il file `LICENSE`** che c'è già nella cartella del font resta com'è, riga per riga: lo tengono **Salva**, **Esporta font .nsd** e **Esporta zip per Inkscape**. Se non c'è, il programma lo scrive dalla licenza della tappa 1; quello scritto dal programma segue la licenza quando la cambi.
+- **La larghezza di ogni lettera:** se in una cartella cambiata fuori dal programma la larghezza di una lettera e i suoi margini non vanno d'accordo, vale la larghezza scritta nel file. La lettera resta dove il file la mette.
+
 Il font salvato è subito nella finestra **Font** delle scritte. Se lo salvi di nuovo, la scritta successiva usa la versione nuova.
 
 ### Condividere

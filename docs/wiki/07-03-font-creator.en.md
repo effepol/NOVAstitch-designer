@@ -270,6 +270,10 @@ The files are those of Ink/Stitch's fonts, so the font can be used there too: `f
 
 Every save also writes `font-work.nsd` beside them: the letters as you drew them, with the outlines. It is your work, and the Font Creator opens the font again from there. If the Ink/Stitch files were changed outside the program, the Font Creator opens those and says so. Your earlier work is not lost: at the next save it stays in the folder, in the file `font-work.old.nsd`.
 
+Two things a save does not change:
+- **The `LICENSE` file** already in the font's folder stays as it is, line by line: **Save**, **Export .nsd font** and **Export zip for Inkscape** keep it. If there is none, the program writes it from the licence of step 1; the one the program wrote follows the licence when you change it.
+- **The width of each letter:** if, in a folder changed outside the program, a letter's width and its margins do not agree, the width written in the file holds. The letter stays where the file puts it.
+
 The saved font is in the **Fonts** window of lettering at once. If you save it again, the next lettering uses the new version.
 
 ### Sharing
