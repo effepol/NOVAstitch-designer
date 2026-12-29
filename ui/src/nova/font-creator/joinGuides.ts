@@ -61,7 +61,7 @@ export function readJoins(v: unknown): Joins | null {
   return { arrive, leave, ...(high ? { high } : {}), ...(j.arriveIsHint ? { arriveIsHint: true } : {}) };
 }
 
-/** Whether the font's key has a joins field that can't be read (the Font Creator says so). */
+/** Whether the font's key has a joinGuides field that can't be read (the panel says so). */
 export const unreadableJoins = (v: unknown): boolean => isObj(v) && v.joinGuides !== undefined && readJoins(v) === null;
 
 /** The join guides of a font being made (font.json's key). */
@@ -184,9 +184,9 @@ export function sideStroke(objs: DesignObject[], side: "arrive" | "leave", xHeig
   const edge = (l: Vec2[][]) => (side === "arrive" ? minX(l) : -maxX(l));
   const { o, l } = pieces.reduce((a, b) => (edge(b.l) < edge(a.l) ? b : a));
   const r = o.stitch.type === "satin" ? satinRailIndices(o.paths) : null;
-  let at: Vec2;
-  let toward: Vec2;
-  let width: number;
+  let at: Vec2 | null = null;
+  let toward: Vec2 = [0, 0];
+  let width = 0;
   if (r) {
     const [a, b] = [flatten(o.paths[r[0]], 16), flatten(o.paths[r[1]], 16)];
     // the rails' end on this side (the same end of both, as the column is sewn)
@@ -195,10 +195,18 @@ export function sideStroke(objs: DesignObject[], side: "arrive" | "leave", xHeig
     const atFirst = side === "arrive" ? first[0] <= last[0] : first[0] >= last[0];
     const k = Math.min(8, a.length - 1, b.length - 1);
     if (k < 1) return null;
-    at = atFirst ? first : last;
-    toward = atFirst ? mid(a[k], b[k]) : mid(a[a.length - 1 - k], b[b.length - 1 - k]);
-    width = atFirst ? Math.hypot(a[0][0] - b[0][0], a[0][1] - b[0][1]) : Math.hypot(a[a.length - 1][0] - b[b.length - 1][0], a[a.length - 1][1] - b[b.length - 1][1]);
-  } else {
+    const end = atFirst ? first : last;
+    const w = atFirst ? Math.hypot(a[0][0] - b[0][0], a[0][1] - b[0][1]) : Math.hypot(a[a.length - 1][0] - b[b.length - 1][0], a[a.length - 1][1] - b[b.length - 1][1]);
+    // only when that end is the column's edge on this side (within its own width): a round column («c», «o») has its
+    // edge in the middle of its length, and is measured by the slice there
+    const rim = side === "arrive" ? minX(l) : maxX(l);
+    if (Math.abs(end[0] - rim) <= w + INSIDE) {
+      at = end;
+      toward = atFirst ? mid(a[k], b[k]) : mid(a[a.length - 1 - k], b[b.length - 1 - k]);
+      width = w;
+    }
+  }
+  if (!at) {
     const x0 = minX(l);
     const x1 = maxX(l);
     if (!(x1 - x0 > INSIDE + STEP)) return null;

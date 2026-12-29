@@ -2,6 +2,7 @@
 // for the font, the three marks with their numbers (the same for every letter), «a brush script», the neighbours in
 // transparency and whether the marks show. What this letter's stroke does at its sides is written under them.
 
+import { HIGH_KEY } from "../../lib/fonts";
 import "./texts";
 import { t } from "../core/i18n";
 import { decimal } from "../core/numbers";
@@ -9,7 +10,7 @@ import { Num, Toggle } from "../../components/ui";
 import { useStore } from "../../store";
 import { CHARS } from "./charset";
 import { guideValue } from "./guides";
-import { arriveMark, highExitOf, isLowercase, joinsOf, leaveMark, sideStroke, START_JOINS, withJoins, type JoinMark, type Joins } from "./joinGuides";
+import { arriveMark, highExitOf, isLowercase, joinsOf, unreadableJoins, leaveMark, sideStroke, START_JOINS, withJoins, type JoinMark, type Joins } from "./joinGuides";
 import { setJoinsView, useJoinsView } from "./joinGuidesView";
 import { glyphOf, type FontProject } from "./model";
 import { cellFrame } from "./cell";
@@ -46,6 +47,7 @@ export function JoinGuidesSection({ f, ch }: { f: FontProject; ch: string }) {
   const { letters: high, suffix } = highExitOf(f.info);
   if (!isLowercase(ch, suffix)) return null;
   const j = joinsOf(f.info);
+  const unreadable = unreadableJoins(f.info[HIGH_KEY]);
   const drawn = [...CHARS, ...Object.keys(f.glyphs).filter((c) => !CHARS.includes(c)).sort()].filter((c) => isLowercase(c, suffix) && !(suffix && c.endsWith(suffix)) && glyphOf(f, c).objects.length);
   return (
     <div data-nova-anchor="k.joins" style={{ marginTop: 8, paddingTop: 6, borderTop: "1px solid var(--border)" }}>
@@ -56,7 +58,7 @@ export function JoinGuidesSection({ f, ch }: { f: FontProject; ch: string }) {
         <Toggle on={!!j} title={t(j ? "k.joins.off" : "k.joins.on")} onChange={(on) => put(on ? START_JOINS : null)} />
       </div>
       {!j ? (
-        <p className="hint">{t("k.joins.none")}</p>
+        <p className="hint">{t(unreadable ? "k.joins.unreadable" : "k.joins.none")}</p>
       ) : (
         <>
           <p className="hint">{t("k.joins.units")}</p>

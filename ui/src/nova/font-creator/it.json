@@ -434,6 +434,7 @@
   "k.joins.on": "Metti le guide dell'attacco in questo font",
   "k.joins.off": "Togli le guide dell'attacco dal font",
   "k.joins.none": "Per i corsivi continui: dove arriva il tratto della lettera prima e dove parte quello per la lettera dopo. Uguali per tutto il font; non cambiano nessun punto.",
+  "k.joins.unreadable": "Le guide scritte in questo font non si leggono. Accenderle mette quelle di partenza al loro posto.",
   "k.joins.units": "Altezza e spessore in parti dell'altezza delle minuscole, dalla riga di base; inclinazione in gradi, positiva se il tratto sale verso destra. Valgono per tutte le minuscole: si spostano anche trascinando i segni nella casella.",
   "k.joins.heightTitle": "Altezza del centro del tratto",
   "k.joins.widthTitle": "Spessore del tratto",

@@ -434,6 +434,7 @@
   "k.joins.on": "Put join guides in this font",
   "k.joins.off": "Take the join guides out of the font",
   "k.joins.none": "For joined scripts: where the stroke of the letter before arrives and where the one to the next letter leaves. The same for the whole font; they change no stitch.",
+  "k.joins.unreadable": "The guides written in this font can't be read. Turning them on puts the starting ones in their place.",
   "k.joins.units": "Height and thickness in parts of the x-height, from the baseline; angle in degrees, positive when the stroke rises to the right. They hold for every lowercase letter: the marks can also be dragged in the cell.",
   "k.joins.heightTitle": "Height of the middle of the stroke",
   "k.joins.widthTitle": "Thickness of the stroke",

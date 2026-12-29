@@ -11,7 +11,7 @@ import type { DesignObject } from "../../types";
 import { joinIssues } from "./checks";
 import { memStore, satin } from "./fontkit";
 import { guideValue } from "./guides";
-import { joinsOf, readJoins, START_JOINS, withJoins, type Joins } from "./joinGuides";
+import { joinsOf, readJoins, sideStroke, START_JOINS, unreadableJoins, withJoins, type Joins } from "./joinGuides";
 import { emptyGlyph, newFont, type FontProject } from "./model";
 import { fontFile, readFontFile } from "./nsdFont";
 import { readWork, writeWork } from "./workFile";
@@ -63,6 +63,16 @@ same("jg.2 a brush script: the arriving mark is an indication, nothing said", ki
 same("jg.2 …the leaving one still is", kinds(fontWith({ ...j, arriveIsHint: true }, { e: letter(0.6, 0.6) })), ["joinLeave:e"]);
 same("jg.2 a font without guides: nothing said", kinds(fontWith(null, { m: letter(0.6, 0.6) })), []);
 same("jg.2 the guides a font starts with are readable", readJoins({ joinGuides: START_JOINS }), START_JOINS);
+
+// a round letter without an entry stroke (0's «c»): an arc of 240° open to the right, its left edge at x = 0 and at
+// half the x-height; the column's ends are far from that edge: measured where the edge is
+const R = 0.4 * xH, w = 0.15 * xH, cy = -0.5 * xH, cx = R + w / 2;
+const rail = (r: number) => ({ closed: false, nodes: Array.from({ length: 25 }, (_, i) => { const a = ((60 + (240 * i) / 24) * Math.PI) / 180; return { p: [cx + r * Math.cos(a), cy - r * Math.sin(a)] as [number, number] }; }) });
+const c = { ...satin("c", 0, 0, 1, 0, w), paths: [rail(R + w / 2), rail(R - w / 2)], thread: "k1" } as DesignObject;
+const sc = sideStroke([c], "arrive", xH)!;
+check(Math.abs(sc.height - 0.5) < 0.03 && sc.at[0] < 0.1 * xH, `jg.2 «c» round: it arrives at its left edge, at half height (${sc.height.toFixed(2)}, x ${sc.at[0].toFixed(2)})`);
+same("jg.2 «c» with the arrive mark at half height: nothing said", kinds(fontWith({ ...j, arrive: { height: 0.5, width: 0.12, angle: 40 } }, { c: [c] })).filter((k) => k.startsWith("joinArrive")), []);
+check(unreadableJoins({ joinGuides: { arrive: j.arrive } }) && !unreadableJoins({}) && !unreadableJoins({ joinGuides: j }), "jg.1 unreadable guides are told apart from no guides (the panel says so)");
 
 done("Le guide dell'attacco (B114, B158–B160)");
 })();
