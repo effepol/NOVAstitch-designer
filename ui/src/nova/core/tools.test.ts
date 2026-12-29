@@ -82,7 +82,8 @@ const bars = read("components/Bars.tsx");
 check(/railTools\(\)/.test(bars) && /data-nova=\{d\.module\}/.test(bars), "Bars.tsx: the registered tools are in Filum's tool rail, marked data-nova");
 const canvas = read("canvas/Canvas.tsx");
 check(/toolPointer\(/.test(canvas) && /toolKey\(/.test(canvas) && /activateDrawingTool\(/.test(canvas), "Canvas.tsx: pointer events, keys and tool changes reach the registry");
-check(/onContextMenu[\s\S]{0,200}drawingTool\(/.test(canvas), "Canvas.tsx: no context menu on the right button of a registered tool");
+// module m (B138): ownsCanvas, a registered tool that draws on its own (a draft tool, as the pen, works as Filum's)
+check(/onContextMenu[\s\S]{0,200}(drawingTool|ownsCanvas)\(/.test(canvas), "Canvas.tsx: no context menu on the right button of a registered tool");
 check(/\$\{string\}\.\$\{string\}/.test(read("types.ts")), "types.ts: a tool can be a registered one (\"<module>.<name>\")");
 // Filum's global keys (App.tsx) leave Esc, Backspace and Delete to the canvas while a registered tool is active
 // (before: Esc switched to Select and Backspace deleted the selection, and the tool never got them)
