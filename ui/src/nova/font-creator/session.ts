@@ -20,6 +20,7 @@ import type { Issue } from "../../lib/issues";
 import { glyphIssues, type FontIssue } from "./checks";
 import { accentOf, applyToAll, composeAccent, groupsChanged, makeRtl, trimPieces, type ApplyGroup } from "./tools";
 import { cellHoop, fromCell, toCell } from "./cell";
+import { jumpsForFont } from "../satin-tools/split"; // module m, B127
 import { designOf } from "./glyphs";
 import { emptyGlyph, glyphOf, newFont, type FontProject, type GlyphStatus, LETTER_SIDES, type LetterSide } from "./model";
 import { asSewn, type AsSewn } from "./recipe/asSewn";
@@ -253,7 +254,8 @@ function writeBack(): void {
   lastDoc = doc;
   const f = state.font;
   const g = glyphOf(f, ch);
-  const objects = fromCell(f, doc.objects);
+  // module m (B127): in a font's letter a jump to a part apart stays a jump (the lettering cuts it at its real size)
+  const objects = fromCell(f, jumpsForFont(doc));
   const threads = doc.threads.map((x) => ({ ...x }));
   if (state.variant === "rtl") {
     set({ font: { ...f, threads, glyphs: { ...f.glyphs, [ch]: { ...emptyGlyph(), ...g, rtlObjects: objects } } }, dirty: true });

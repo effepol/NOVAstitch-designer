@@ -129,7 +129,6 @@ const [stem, dot] = g.contourUnderlayIds!;
   check(objs.filter((o) => o.name.endsWith("contour underlay")).length === 2 && objs.length === d.objects.filter((o) => o.group === g.id).length, "made again: two underlays, as many objects as before (no double)");
 }
 
-done("sottopunto-elenco");
 
 // B127 (rev 2905; the human decision-maker's rule, rev 2896): a jump to a part standing apart, up to «Cucitura dritta fino
 // a» a jump, beyond it the thread cut; the length as core/trattoScoperto measures it
@@ -147,3 +146,5 @@ done("sottopunto-elenco");
   const near = jumpIn(4, 10);
   check(near.link === "jump" && !near.trim, `…with «Cucitura dritta fino a» 10 mm: a jump, not cut (${JSON.stringify([near.link, near.trim])})`);
 }
+
+done("sottopunto-elenco");
