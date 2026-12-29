@@ -529,6 +529,16 @@ export function measurePlan(
     const o = objects[plan.objects[from]], q = o?.stitch.type === "running" && plan.objects[i] !== plan.objects[from] ? o.paths[0]?.nodes : undefined;
     return !!q?.length && [q[0], q[q.length - 1]].some((n) => d2(n.p as Vec2, [X(i), Y(i)]) < 0.01);
   };
+  /** Rev 2971 (the human decision-maker): the column's last half stitch before its tie. From the end of the column's last stitch
+   *  back along that same stitch, to its middle at most, by an object that is tied there: not thread over the sewing. */
+  const lastHalf = (h: number, i: number): boolean => {
+    const o = objects[plan.objects[h]], g = h - 1;
+    if (o?.stitch.type !== "satin" || o.thread !== thOf(i) || g < 0 || plan.objects[g] !== plan.objects[h] || last.get(plan.objects[h]) !== h) return false;
+    if (plan.flags[g] & (CMD | FLAG.UNDERLAY | FLAG.TRAVEL) || plan.objects[i] === plan.objects[h]) return false;
+    if (i + 1 >= n || !(plan.flags[i + 1] & FLAG.TIE) || plan.objects[i + 1] !== plan.objects[i]) return false;
+    const a: Vec2 = [X(h), Y(h)], b: Vec2 = [X(g), Y(g)], q: Vec2 = [X(i), Y(i)];
+    return segD(q, a, b) <= JOIN_TOL && d2(a, q) <= d2(a, b) / 2 + JOIN_TOL;
+  };
   const ways = stretchCounter(FILL_MAX, PIECE_STEP), closeWay = ways.end;
   let lastI: number | null = null;
   let pend: { trim?: boolean; jump?: boolean; other?: boolean; cc?: boolean } | null = null;
@@ -614,7 +624,7 @@ export function measurePlan(
       const others = afUnder ? under.filter((s) => s !== af) : under;
       // rev 2965 (the human decision-maker): the stitches of a tie, back and forth where the thread is, are not thread over the
       // sewing; the thread that arrives there from another object is
-      const tie = !!(plan.flags[i] & FLAG.TIE), locks = tie && plan.objects[lastI] === plan.objects[i];
+      const tie = !!(plan.flags[i] & FLAG.TIE), locks = (tie && plan.objects[lastI] === plan.objects[i]) || lastHalf(lastI, i);
       const overAt = (q: Vec2, t: number) => others.some((s) => s.test(q)) || (afUnder && af!.test(q) && !underBit(af!, a, p, t, L));
       for (let t = 0.1; t < 1; t += 0.2) {
         const q: Vec2 = [a[0] + (p[0] - a[0]) * t, a[1] + (p[1] - a[1]) * t];

@@ -124,4 +124,14 @@ const sat = (id: string, visitOf?: string) => ({ id, name: id, thread: "t", stit
   check(long(loose) > 2 && netSide(loose).pieces === 1, `r.2965 the same stitches, not a tie: thread over the sewing (${long(loose).toFixed(2)})`);
 }
 
+// r.2971 (the human decision-maker): the column's last half stitch before its tie, back along its last stitch, does not count
+{
+  const rows = Array.from({ length: 42 }, (_, i): [number, number, number, number] => [i % 2 ? 6 : 0, i * 0.1, 0, 0]); // ends at (6, 4.1)
+  const from = (to: [number, number], tie: number) => measurePlan([sat("A"), run("B-rp1")], planOfPts([...rows, [...to, 1, 0], [5, 4.08, 1, tie], [...to, 1, tie]]), { overMax: 1, sewThrough: 3 });
+  const long = (x: ReturnType<typeof from>) => Math.max(0, ...x.pieces.map((p) => p.length));
+  const half = from([3, 4.05], FLAG.TIE), whole = from([1, 4.02], FLAG.TIE), across = from([4, 2], FLAG.TIE), free = from([3, 4.05], 0);
+  check(long(half) === 0 && netSide(half).pieces === 0, `r.2971 the last half stitch, tied: not over the sewing (${long(half).toFixed(2)})`);
+  check([whole, across, free].every((x) => long(x) > 1), `r.2971 beyond the half, across the rows, or not tied: as before (${[whole, across, free].map((x) => long(x).toFixed(2)).join(", ")})`);
+}
+
 done("r empty travel");
