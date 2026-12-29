@@ -55,7 +55,8 @@ export interface FontEntry {
 const BASE = "/embroidery-fonts";
 const PX = 25.4 / 96;
 
-/** Row of embroidery-fonts/index.json (written by scripts/bundle-fonts.mjs). */
+/** Row of embroidery-fonts/index.json, the index of an Ink/Stitch collection. The program comes without one:
+ *  with no index the collection is empty (embroideryIndex). */
 export interface IndexRow {
   id: string;
   name: string;
@@ -277,8 +278,7 @@ async function inkPacks(): Promise<[string, InkPack][]> {
 
 /**
  * Pack an Ink/Stitch embroidery font folder (font.json + the Inkscape files of
- * its variants, e.g. "→.svg" or a "→" folder) like the bundled collection
- * (lib/inkFontPack.mjs). Used by Import Ink/Stitch font and by the optional
+ * its variants, e.g. "→.svg" or a "→" folder) with lib/inkFontPack.mjs. Used by Import Ink/Stitch font and by the optional
  * downloads (Preferences ▸ Downloads).
  */
 export async function packInkFolder(files: { path: string; text: () => Promise<string> }[]): Promise<InkPack & { info: Record<string, unknown>; root: string }> {
@@ -638,7 +638,7 @@ async function loadOutline(key: string): Promise<OutlineFont> {
   return { kind: "outline", key, font: opentype.parse(buf) };
 }
 
-/** font.json.gz as written by scripts/bundle-fonts.mjs (px units). */
+/** An Ink/Stitch font packed by lib/inkFontPack.mjs (px units): one imported with Import Ink/Stitch font. */
 type FontFile = PackedFont;
 
 // no size / viewBox: one user unit is one px, exactly as Ink/Stitch treats glyphs
