@@ -972,3 +972,26 @@ export async function shapeBoolean(op: ShapeBooleanOpName): Promise<boolean> {
     return false;
   }
 }
+
+// NOVAstitch (module m, B127, 0 on #702): «the cell of a letter is open». Registered by the Font Creator; false when
+// nobody does. A letter of a font is drawn at one size and sewn at any: in it «Dividi e dirigi» leaves the jump to a part
+// standing apart at any distance (the lettering trims it at its real size). A call's parameter, never in the file.
+let letterCell: (() => boolean) | null = null;
+
+/** The Font Creator says when the open design is the cell of a letter. Returns the function that removes it. */
+export function registerLetterCell(fn: () => boolean): () => void {
+  letterCell = fn;
+  return () => {
+    if (letterCell === fn) letterCell = null;
+  };
+}
+
+/** The open design is the cell of a letter of the Font Creator. */
+export function letterCellOpen(): boolean {
+  try {
+    return !!letterCell?.();
+  } catch (err) {
+    console.error("nova: letter cell failed", err);
+    return false;
+  }
+}

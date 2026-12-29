@@ -93,14 +93,17 @@ export function applySplitContext(ctx: SplitContext): void {
 
 /** m.split.edit's plan, as editGroup makes it (null: the group gone, or changed by hand: the main thread unlinks it).
  *  B83: of a start and end, or an overlap, as setGroupEnds and setGroupOverlap make it. */
+/** B127: the letter cell's «keep the jumps», told by the main thread (the worker has no Font Creator). */
+const keep = (p: SplitParams) => (p.keepJumps !== undefined ? { keepJumps: p.keepJumps } : {});
+
 function editPlan(doc: StitchDocument, edit: NonNullable<SplitJob["edit"]>, p: SplitParams): SplitPlan | null {
   const g = doc.nova?.splitGroups?.find((x) => x.id === edit.group);
   if (!g || splitGroupState(doc, g).state !== "ok") return null;
   if (edit.change) {
     const over = changeOver(edit.change);
-    return over ? groupPlan(doc, g, over) : null;
+    return over ? groupPlan(doc, g, { ...over, ...keep(p) }) : null;
   }
-  return groupPlan(doc, g, { cuts: p.cuts, rungs: p.directions, ...(p.laps ? { laps: p.laps } : {}) });
+  return groupPlan(doc, g, { cuts: p.cuts, rungs: p.directions, ...(p.laps ? { laps: p.laps } : {}), ...keep(p) });
 }
 
 /** The plan of Enter, as today's (planSplit on the design at Enter); of a group's new lines, as m.split.edit's. */

@@ -33,6 +33,8 @@
 // a pure command cannot call it, so its rule (the ends of a section split at
 // half its length) is followed here.
 
+import { limitOf, tooFar } from "../core/trattoScoperto";
+import { letterCellOpen } from "../core/registry";
 import type { DesignObject, Fabric, FillParams, SatinParams, SplitGroup, StitchDocument, StitchParams, SubPath, Vec2 } from "../../types";
 import type { NovaMode } from "../../types";
 import { defaultStitch, flatten, uid } from "../../lib/geometry";
@@ -77,6 +79,12 @@ export interface SplitParams {
   piecesOnly?: boolean;
   /** The group's overlap (mm); none: the fabric preset's. */
   overlap?: number;
+  /**
+   * NOVAstitch (module m, B127, 0 on #702): the jump to a part standing apart stays a jump at any distance (the cell of a
+   * letter: the lettering trims it at its real size). None: whether the Font Creator's letter cell is open (core/registry
+   * letterCellOpen). A parameter of the call: not in the group's record, not in the file.
+   */
+  keepJumps?: boolean;
   /**
    * Overlap corners (Signor Poletti, 03/12): each a line from a corner's inner vertex
    * to its outer one. No cut: each arm goes on to the corner's outer tip, the two
@@ -2709,11 +2717,21 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
   ordered.push(...byId.values());
   // inside the group the thread is never cut: each object joins the next (sewn through,
   // no locks), but where the sequence jumps; after the last one Filum decides as usual
+  // NOVAstitch (module m, B127, rev 2905; the human decision-maker's rule, rev 2896): a jump to a part standing apart up
+  // to «Cucitura dritta fino a» stays a jump (locked, no trim); beyond it the thread is cut. The length is
+  // core/trattoScoperto's, as after «Ottimizza» (optimizer/gruppo.ts partJumps)
+  const limit = limitOf(doc);
+  // in a font's letter the jump stays a jump: the lettering cuts it at its real size
+  const keepJumps = params.keepJumps ?? letterCellOpen();
   ordered.forEach((x, k) => {
     if (k === ordered.length - 1) {
       const { link: _drop, ...rest } = x;
       void _drop;
       ordered[k] = rest;
+    } else if (!keepJumps && x.link === "jump" && tooFar(endsOfObject(x)[1], endsOfObject(ordered[k + 1])[0], limit)) {
+      const { link: _drop, ...rest } = x;
+      void _drop;
+      ordered[k] = { ...rest, trimAfter: true };
     } else if (x.link !== "jump") ordered[k] = { ...x, link: "join" };
   });
   // the satins and their links are one group (in the shape's group, if it had one)
@@ -2747,6 +2765,19 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
   const splitGroups = at >= 0 ? others.map((x, k) => (k === at ? record : x)) : [...others, record];
   const withGroup: StitchDocument = { ...out, nova: { schemaVersion: out.nova?.schemaVersion ?? 1, ...out.nova, splitGroups } };
   return { doc: withGroup, parts: made.length, auto: autoDir, blocked, overlap, made: made.map((m) => m.id), proposals: [], uncovered: 0, ends: { start: S, end: E }, record: record.id, cuts: params.cuts ?? [], ...(countersLeft.length ? { countersLeft } : {}) };
+}
+
+/** Where an object of a group starts and ends being sewn (as group.ts reads it). */
+function endsOfObject(o: DesignObject): [Vec2, Vec2] {
+  if (o.stitch.type === "satin" && o.paths.length >= 2) {
+    const a = o.paths[0].nodes.map((n) => n.p), b = o.paths[1].nodes.map((n) => n.p);
+    const k = Math.min(a.length, b.length) - 1;
+    const mid = (p: Vec2, q: Vec2): Vec2 => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+    const e: [Vec2, Vec2] = [mid(a[0], b[0]), mid(a[k], b[k])];
+    return (o.stitch as SatinParams).reverse ? [e[1], e[0]] : e;
+  }
+  const n = o.paths[0]?.nodes ?? [];
+  return [o.start ?? n[0]?.p ?? [0, 0], o.end ?? n[n.length - 1]?.p ?? [0, 0]];
 }
 
 /**
