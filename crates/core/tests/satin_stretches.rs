@@ -165,7 +165,7 @@ fn a_column_under_the_underlay_threshold_has_none_with_the_automatic_underlay() 
 
 #[test]
 fn an_underlay_chosen_by_hand_stays_under_every_visit_of_a_narrow_column() {
-    // Signor Poletti (the Architect, 08/12): the choice by hand wins, as in the column sewn whole;
+    // the human decision-maker (the Architect, 08/12): the choice by hand wins, as in the column sewn whole;
     // the 1.2 mm threshold is for the automatic underlay only (the letters of b's 01, 0.9 mm)
     let zigzag = SatinParams { underlay_auto: false, center_walk: false, contour_underlay: false, zigzag_underlay: true, ..SatinParams::default() };
     let c = column_w(1.0, SatinParams::default());
@@ -435,7 +435,7 @@ fn a_visit_ends_on_the_rail_its_passage_leaves_from() {
     }
 }
 
-/// NOVAstitch (module 0, rev 2045, Signor Poletti): what the plan does after the first of two visits of a
+/// NOVAstitch (module 0, rev 2045, the human decision-maker): what the plan does after the first of two visits of a
 /// column, `a`, followed by a short line `x` 1 mm away (below any trim distance) and the last visit `b`.
 fn after_first_visit(a: Object, c: &Object) -> (usize, usize) {
     let mut x = obj("x", vec![line(&[(25.0, 3.0), (25.0, 8.0)])], StitchParams::Running(RunningParams::default()));

@@ -1,4 +1,4 @@
-//! NOVAstitch (contract rev 1906 / 1907, decided by Signor Poletti): the jump without a trim between
+//! NOVAstitch (contract rev 1906 / 1907, decided by the human decision-maker): the jump without a trim between
 //! shapes, as an option of the engine. A connection nobody chose between two objects, that the engine
 //! would trim (in view over «Sew through up to», or over the trim distance), becomes a jump without a
 //! trim when it is at most `jumpUpTo` long. A short jump (up to `jumpLockOver`) has no lock stitches,

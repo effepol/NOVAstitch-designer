@@ -1,7 +1,7 @@
 //! Module p, phase 4, block 1: the connections, against fake providers on 127.0.0.1. What is checked:
 //! the requests as each provider wants them (address, key and version headers, body), the answers read,
 //! and every error with its code (wrong key, no credit, model missing, busy, Ollama off, a bad address).
-//! Claude and Ollama themselves: not verifiable from here (Signor Poletti's test).
+//! Claude and Ollama themselves: not verifiable from here (the human decision-maker's test).
 
 use serde_json::json;
 
