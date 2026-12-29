@@ -29,6 +29,7 @@ import type { TextNova, TextSpec } from "../../lib/text";
 import { flattenSubPath } from "../../lib/bezier";
 import { satinRails } from "../../lib/multicolorSatin";
 import { satinRailsOnce } from "../core/railsOnce";
+import { todaysLetter } from "./recipe/todayWord";
 import { autoEnds } from "../satin-tools/split";
 import type { LetterPlace } from "../../lib/textLayout";
 import { marked } from "./recipe/letters";
@@ -76,6 +77,9 @@ export interface PlacedLetter {
   follows?: boolean;
   /** From a font file (.nsd), in more than one colour or with a stop (fabric to lay): only the font's order is right (B98, B100). */
   inOrder?: boolean;
+  // NOVAstitch (module q, data, Architect, rev 2985)
+  /** From a font file (.nsd), where the letter has a recipe: the letter as the font draws it, with the lines the file keeps apart. */
+  drawn?: DesignObject[];
 }
 
 const sub = (a: Vec2, b: Vec2): Vec2 => [a[0] - b[0], a[1] - b[1]];
@@ -504,12 +508,14 @@ const lost = (steps: number, all: number): boolean => steps * UNDER_STEP >= LOST
  * has its own contour underlay, as far from the sides and with the stitches of the font's; where it had a line and is left with
  * nothing under it, its own centre walk. Of the column itself: it stays under it in whatever order it is sewn afterwards.
  */
-function fontUnderlay(out: DesignObject[], objs: DesignObject[]): DesignObject[] {
-  // the font's: not a line the program made the time before
-  const runs = new Set(travelRuns(objs.filter((o) => !isLetterLink(o))).map((t) => t.id));
+export function fontUnderlay(out: DesignObject[], objs: DesignObject[]): DesignObject[] {
+  // the font's (from -ltr900 on: recipe/todayWord.ts), not a line the program made the time before
+  const runs = new Set(travelRuns(objs.filter((o) => !isLetterLink(o) || /-ltr9\d\d$/.test(o.id))).map((t) => t.id));
   if (!runs.size) return out;
   const linesBefore = (l: DesignObject[], k: number) => sewnOf(l.slice(0, k)).filter((o) => o.stitch.type === "running").map((o) => ({ o, pts: lineOf(o) }));
-  return out.map((o, k) => {
+  // the stretches of a divided column are one column: as its first
+  const seen = new Map<string, DesignObject["stitch"]>();
+  const under = (o: DesignObject, k: number): DesignObject => {
     const st = o.stitch;
     if (st.type !== "satin" || st.contourUnderlay || st.underlayAuto) return o;
     const m = objs.findIndex((x) => x.stitch.type === "satin" && (x.id === o.id || o.id.startsWith(`${x.id}-`)));
@@ -541,6 +547,13 @@ function fontUnderlay(out: DesignObject[], objs: DesignObject[]): DesignObject[]
     const middle = (v: number[]) => r4([...v].sort((x, y) => x - y)[v.length >> 1]);
     if (lost(sides, all)) return { ...o, stitch: { ...st, contourUnderlay: true, contourInset: middle(insets), contourInsetPct: 0, contourUnderlayRepeats: 1, underlayStitchLength: middle(lengths) } } as DesignObject;
     return lost(bare, all) && !st.centerWalk && !st.zigzagUnderlay ? ({ ...o, stitch: { ...st, centerWalk: true } } as DesignObject) : o;
+  };
+  return out.map((o, k) => {
+    const column = o.span ? (o.visitOf ?? o.id) : null, known = column && seen.get(column);
+    if (known) return { ...o, stitch: known } as DesignObject;
+    const now = under(o, k);
+    if (column) seen.set(column, now.stitch);
+    return now;
   });
 }
 
@@ -628,7 +641,8 @@ export function sewLettering(letters: PlacedLetter[], nova: LetteringNova = {}, 
   return letters.map((l, i) => {
     const e = letterEnds(letters, i, nova, endsBy);
     // NOVAstitch (module q, data, Architect): a letter with a recipe in its font (.nsd) is sewn by it
-    const objs = recipes?.[i] ?? (e ? sewLetter(l.objs, e.start, e.end, endsBy) : l.objs.map((o) => ({ ...o })));
+    const way = recipes?.[i] ?? (e ? sewLetter(l.objs, e.start, e.end, endsBy) : l.objs.map((o) => ({ ...o })));
+    const objs = l.drawn ? fontUnderlay(way, l.drawn) : way;
     return tiesFree(i < lastSewn ? linked(objs, nova.link) : objs, true);
   });
 }
@@ -685,13 +699,19 @@ export function registerLetteringOwner(owns: Owns): () => void {
 }
 export const ownedElsewhere = (spec: TextSpec, doc: StitchDocument | undefined) => [...owners].some((owns) => owns(spec, doc));
 
+/** The letter as the font draws it, for its underlay: where the file keeps its lines apart (nsdFont.ts, `today`). */
+export const drawnOf = (l: PlacedLetter, at: LetterPlace | undefined): Pick<PlacedLetter, "drawn"> => {
+  const drawn = todaysLetter(l, at);
+  return drawn ? { drawn } : {};
+};
+
 export function letteringPass(spec: TextSpec, objs: DesignObject[], before?: DesignObject[], doc?: StitchDocument, places?: ReadonlyMap<number, LetterPlace>, recipes?: readonly (DesignObject[] | null)[], endsBy: EndsOf = endsOf): { objs: DesignObject[]; spec: TextSpec } {
   const letters = lettersOf(objs);
   if (!letters) return { objs, spec };
   if (places)
     for (const l of letters) {
       const at = places.get(l.letter);
-      Object.assign(l, fontEnds(l, at), at?.glyph.fromFile ? { ids: l.objs.map((o) => at.ids.get(o.id)) } : {}, at?.link ? { link: at.link, follows: at.follows } : {}, at?.glyph.fromFile && (new Set(at.glyph.colors).size > 1 || at.glyph.objects.some((o) => o.stopAfter)) ? { inOrder: true } : {});
+      Object.assign(l, fontEnds(l, at), drawnOf(l, at), at?.glyph.fromFile ? { ids: l.objs.map((o) => at.ids.get(o.id)) } : {}, at?.link ? { link: at.link, follows: at.follows } : {}, at?.glyph.fromFile && (new Set(at.glyph.colors).size > 1 || at.glyph.objects.some((o) => o.stopAfter)) ? { inOrder: true } : {});
     }
   keepBase(spec.group, letters);
   const given = (spec.nova ?? {}) as LetteringNova;

@@ -289,6 +289,10 @@ check(letterMarkers(fx.doc.objects)?.length === 4 && fx.doc.objects.some(isLette
   check(!of(none, "stem").contourUnderlay && !of(none, "stem").centerWalk, "B223 a font with no underlay: none added");
   check(of(sides, "stem").contourUnderlay && Math.abs(of(sides, "stem").contourInset - 0.3) < 0.02 && !of(sides, "arm").contourUnderlay && !sides.some((o) => o.id === "edges"), "B223 lines along both sides: the column's own, as far from them, and only where they were");
   check(of(middle, "stem").centerWalk && !of(middle, "stem").contourUnderlay, "B223 one line in the middle: the column's own centre walk");
+  // a letter with a recipe: the font file keeps its lines apart (`drawn`), and they count as well
+  const drawn = [{ ...line("x-ltr900", [[-0.7, 0.2], [-0.7, 9.8], [0.7, 9.8], [0.7, 0.2]]) }, ...columns()];
+  const [kept, without] = [{ drawn }, {}].map((more) => sewLettering([{ letter: 1, char: "t", objs: columns(), ...more }])[0]);
+  check(of(kept, "stem").contourUnderlay && !of(without, "stem").contourUnderlay, "B223 the lines the font file keeps apart: the same");
 }
 
 done("the lettering «a rami»: the letter's sewing (k.41–k.48, k.57, k.58)");

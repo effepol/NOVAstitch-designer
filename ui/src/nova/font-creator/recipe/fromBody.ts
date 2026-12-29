@@ -9,7 +9,7 @@ import type { DesignObject, StitchDocument, Vec2 } from "../../../types";
 import type { TextPassContext } from "../../core/textPasses";
 import { satinRails } from "../../../lib/multicolorSatin";
 import { isOver, limitOf } from "../../core/trattoScoperto";
-import { letterEnds, lettersOf, refOf, sewLetter, tiesFree, withoutTravel, type LetteringNova, type PlacedLetter } from "../lettering";
+import { drawnOf, fontUnderlay, letterEnds, lettersOf, refOf, sewLetter, tiesFree, withoutTravel, type LetteringNova, type PlacedLetter } from "../lettering";
 import { distToRails, endsOf } from "../rtl";
 import { fontEnds } from "./letters";
 import { measure, type Planner } from "./measured";
@@ -36,7 +36,7 @@ export function toSign(before: DesignObject[], letter: DesignObject[], reach: nu
  *  «Ottimizza» starts from the letter as it was. Null: a piece was parted, it can't be told. */
 export function fromBody(l: PlacedLetter, e: { start: Vec2; end: Vec2 }, limit: number): DesignObject[] | null {
   const pieces = withoutTravel(l.objs);
-  const out = tiesFree(sewLetter(l.objs, e.start, e.end, endsOf, limit), true);
+  const out = tiesFree(l.drawn ? fontUnderlay(sewLetter(l.objs, e.start, e.end, endsOf, limit), l.drawn) : sewLetter(l.objs, e.start, e.end, endsOf, limit), true);
   const start = refOf(pieces, e.start), end = refOf(pieces, e.end);
   if (!start || !end || pieces.some((o) => !out.some((x) => x.id === o.id))) return null;
   return out.map((o) => {
@@ -54,6 +54,7 @@ export async function fromBodyPass(spec: TextSpec, objects: DesignObject[], objs
   const nova = (spec.nova ?? {}) as LetteringNova;
   const laid = lettersOf(objects), now = lettersOf(objs)?.map((l) => l.objs);
   if (!laid || !now || laid.length !== now.length || (nova.ends ?? "font") !== "font") return objs;
+  for (const l of laid) Object.assign(l, drawnOf(l, ctx.letters?.get(l.letter)));
   const limit = limitOf(doc);
   const word = laid.map((l) => ctx.letters?.get(l.letter)?.word ?? -1);
   let changed = false;
