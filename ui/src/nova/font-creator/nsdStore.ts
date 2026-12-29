@@ -10,7 +10,7 @@ import { forgetFont } from "../../lib/fonts";
 import { writeAtomic } from "../format/atomic";
 import { newId } from "../preset-files/identity";
 import { FONT_DIR, folderName, tmpOf, type FontStore } from "./folder";
-import { bytesOf, letteringFont, licenceOf, readFontFile, sameFontKey, type FontFile } from "./nsdFont";
+import { bytesOf, groupsOf, letteringFont, licenceOf, readFontFile, sameFontKey, type FontFile } from "./nsdFont";
 import { includedFont, includedFonts } from "./included";
 import { userFonts } from "./source";
 import { fileOps } from "./workFile";
@@ -60,7 +60,7 @@ export function registerFontFiles(storeOf: () => FontStore | null): () => void {
     list: async () => {
       const own = (await all()).map(({ font: { font } }): SourceFont => {
         const f = letteringFont({ doc: {}, font }, font.id);
-        return { key: font.id, name: font.name, ...(typeof font.description === "string" ? { description: font.description } : {}), ...(f.lowercase ? { lowercase: f.lowercase } : {}), size: f.size, minScale: f.minScale, maxScale: f.maxScale, glyphs: f.names.size, direction: f.direction };
+        return { key: font.id, name: font.name, ...(typeof font.description === "string" ? { description: font.description } : {}), ...(f.lowercase ? { lowercase: f.lowercase } : {}), ...(groupsOf(font) ? { groups: groupsOf(font) } : {}), size: f.size, minScale: f.minScale, maxScale: f.maxScale, glyphs: f.names.size, direction: f.direction };
       });
       const more = (await includedFonts()).filter((x) => !own.some((y) => y.key === x.key));
       return [...own, ...more.map(({ file: _f, license: _l, original: _o, ...x }): SourceFont => (void _f, void _l, void _o, { ...x, included: true }))];

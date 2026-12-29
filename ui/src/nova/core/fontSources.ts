@@ -5,7 +5,7 @@
 // Ink/Stitch fonts (lib/fonts.ts). A source tells when its list changed (the open window reloads it),
 // and a font saved again leaves the cache (forgetFont in lib/fonts.ts). No source: nothing changes.
 
-import type { EmbroideryFont, LowercaseNote } from "../../lib/fonts";
+import type { EmbroideryFont, FontGroup, LowercaseNote } from "../../lib/fonts";
 
 /** One font a source offers (shown as an installed embroidery font). */
 export interface SourceFont {
@@ -15,6 +15,8 @@ export interface SourceFont {
   description?: string;
   /** NOVAstitch (module q, data, Architect, B166): what its lower-case keys give, when it is not lower case. */
   lowercase?: LowercaseNote;
+  /** NOVAstitch (module q, data, Architect, B213): the groups of the font window it is in. */
+  groups?: FontGroup[];
   /** Image URL of a preview. */
   preview?: string;
   /** Size in mm at 100 % and the recommended scale range, as Ink/Stitch's font.json. */
