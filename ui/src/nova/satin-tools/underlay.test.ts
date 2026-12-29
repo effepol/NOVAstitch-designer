@@ -1,4 +1,4 @@
-// SplitGroup.underlay (standard, nsd-format #21; Designer #294; Signor Poletti, 06/12, «RD8,
+// SplitGroup.underlay (standard, nsd-format #21; Designer #294; the human decision-maker, 06/12, «RD8,
 // seguito»): "perPart" (the default, missing) or "first". For now the Designer reads it and keeps
 // it: every making again of the group (lines, start and end, overlap, corners, the program's own
 // start and end, a whole move, a file saved and opened again) leaves it as it was. A group with

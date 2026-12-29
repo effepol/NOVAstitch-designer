@@ -538,7 +538,7 @@ export function Canvas() {
           });
         if (dragRef.current?.kind === "corner") cornersOv = [];
       }
-      // NOVAstitch: a module's drawing tool gives its own label (registry hint(), Signor Poletti 01/12): bottom centre, same 10 s
+      // NOVAstitch: a module's drawing tool gives its own label (registry hint(), the human decision-maker 01/12): bottom centre, same 10 s
       if (drawingTool(s.tool)) {
         const text = drawingToolHint(s.tool);
         iRef.current.tooltip = text ? { p: novaHoverRef.current ?? [NaN, NaN], text } : null;
@@ -1552,7 +1552,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
         const hit = pick(p);
         if (hit) {
           // groups and letterings are picked as a whole
-          // NOVAstitch (Signor Poletti, 03/12): Ctrl / Cmd adds or removes like Shift (the whole group or
+          // NOVAstitch (the human decision-maker, 03/12): Ctrl / Cmd adds or removes like Shift (the whole group or
           // lettering); Alt picks one object inside a group. Alt on an object already selected keeps the
           // selection for an Alt-drag copy, and picks the one object only if released without dragging.
           const { ids, altPick } = clickSelection(s.selection, hit.id, unitIds(s.doc, hit), { shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, alt: e.altKey });

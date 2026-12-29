@@ -1,4 +1,4 @@
-// Corrections of 0.2, points 1, 2 and 4 (module 0; Signor Poletti, 02/12; tests c.1, c.2, c.4):
+// Corrections of 0.2, points 1, 2 and 4 (module 0; the human decision-maker, 02/12; tests c.1, c.2, c.4):
 // c.1 no «filza» in the Italian catalogues (Filum's and the modules'): «punto dritto»; English unchanged;
 // c.2 new designs lock «back and forth» at the start and the end; files without their own lock style
 //     sew as before (the core's default does not change);

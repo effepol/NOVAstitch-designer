@@ -99,7 +99,7 @@ export interface GroupRouteResult {
    *  passages across only), not worse than `before`. */
   admitted: boolean;
   /**
-   * Rev 2224 (Signor Poletti): the trims beyond the last, each where a crossing between two columns cannot be hidden
+   * Rev 2224 (the human decision-maker): the trims beyond the last, each where a crossing between two columns cannot be hidden
    * under any piece: `from` and `to` in parts of the group that do not touch (groupParts). The rule of zero allows
    * these and no other trim.
    */
@@ -115,7 +115,7 @@ export const BIG = 10;
 /** Rev 2226: the full map's step (mm) for the big groups (the tribals: 4–5 mm none across, 6 and more worse; 1 mm
  *  short pieces at the columns' ends crossed on the way out). */
 export const BIG_STEP = 5;
-/** Rev 2227 (Signor Poletti): a passage over the sewing across, at most this long (mm); longer, another way. */
+/** Rev 2227 (the human decision-maker): a passage over the sewing across, at most this long (mm); longer, another way. */
 export const ACROSS_MAX = 2.5;
 
 /** A spare trim: from column `from` (the thread at `a`) to column `to` (at `b`). */
@@ -237,7 +237,7 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
       rounds: p.rounds ?? ROUNDS_BASE, tries: p.tries ?? TRIES_BASE, candidates: p.candidates ?? CANDIDATES_BASE,
     });
     let objects = withPartFixed(r.doc.objects.filter((o) => !fixedIds.has(o.id)), partFixed, part);
-    // rev 2233 (Signor Poletti, the «i»): between parts that do not touch a jump with the ties, as today, not a trim
+    // rev 2233 (the human decision-maker, the «i»): between parts that do not touch a jump with the ties, as today, not a trim
     // (rev 2231: no spare trim unless asked)
     const jumped = p.spare ? { objects, n: 0 } : partJumps(objects, part, limitOf(doc));
     objects = jumped.objects;

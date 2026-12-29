@@ -1,4 +1,4 @@
-// Module r: «mai peggio di oggi» for strada A (Signor Poletti, rev 1970). The design as it is (before) and strada A's
+// Module r: «mai peggio di oggi» for strada A (il decisore umano, rev 1970). The design as it is (before) and strada A's
 // design (after) are planned by the engine and measured with b's metro; after is kept only if it is better:
 // 0. a red of the sewing check (unsewn, rev 1966) in after: after never;
 // 1. pieces over the sewing beyond the design's thresholds.overMax (1 mm when it has none, rev 1987, 1989): their number, then

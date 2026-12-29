@@ -133,7 +133,7 @@ function offsetLine(P: Vec2[], w: number, closed: boolean): Vec2[] {
 }
 
 /**
- * Contract rev 2164–2165 (Signor Poletti, case 19): a satin of one line, the centre line of its width, as the engine
+ * Contract rev 2164–2165 (the human decision-maker, case 19): a satin of one line, the centre line of its width, as the engine
  * reads it (satin.rs satin_geometry): the line flattened (turned if `reverse`), its rails the line offset by half the
  * width each side (closed: cyclically, the first point repeated at the end), swapped if `swapRails`. Rev 2323: the line
  * flattened as the engine flattens it (outline.ts, 0.05 mm), no longer 12 steps a segment.
@@ -218,7 +218,7 @@ export type Centres = ((o: DesignObject) => Vec2[] | null) & { engine?: Set<stri
  */
 /** How far the study's centre may go off the engine's before the engine's is taken (mm). */
 const OFF = 0.2;
-// rev 2052 (Signor Poletti, the patch frame's corner): a visit's end on a ring's seam, when it cannot be the seam
+// rev 2052 (the human decision-maker, the patch frame's corner): a visit's end on a ring's seam, when it cannot be the seam
 // itself (a start going backward, an end coming backward: the engine reads the seam point as s = 0 for a start and
 // s = total for an end, satin.rs 1847), goes this far inside its arc (mm): under the engine's END (0.01, satin.rs
 // 1842), so the engine still reads the arc (the direction) from it and takes the seam's row (at_start / at_end, 1855)
@@ -410,7 +410,7 @@ export interface LineStep {
 }
 
 /**
- * Rev 2093 (Signor Poletti, with 0's engine): a passage over column `k`, already sewn, as a sparse zigzag across it from
+ * Rev 2093 (the human decision-maker, with 0's engine): a passage over column `k`, already sewn, as a sparse zigzag across it from
  * `from` to `to` (points the engine takes onto its centre): the column's copy «<column>-rzN» with span.sparse.
  */
 export interface SparseStep {
@@ -748,7 +748,7 @@ export function rowSnap(centreOf: (id: string) => EngineCentre | null) {
     if (end) s = near !== null ? (near < 0.5 ? 0 : c.total) : s < c.total / 2 ? 0 : c.total;
     else if (c.ring && seam) {
       // a ring's seam end: on its own side of the seam, no row moved (08/12, the O of HOTEL: read as a middle end, each
-      // half lost the row next to the seam). Rev 1990 (Signor Poletti, b's patch: the frame's corner): always 1e-4
+      // half lost the row next to the seam). Rev 1990 (the human decision-maker, b's patch: the frame's corner): always 1e-4
       // inside, the engine began a visit at the row after the seam and ended the other at the row before it, and the
       // seam's row was sewn by neither: now exactly on the seam where the engine reads it on this side
       const low = proj(seam.inner) < c.total / 2; // the visit lies just after s = 0 (else just before s = total)
@@ -906,7 +906,7 @@ export function asStretches(
         return [{ ...o, span: undefined }];
       })
     : out;
-  // rev 2070 (Signor Poletti rev 2068, with 0): the column's underlay once, the whole column's, sewn by its first visit
+  // rev 2070 (the human decision-maker rev 2068, with 0): the column's underlay once, the whole column's, sewn by its first visit
   // left (in sewing order), from span.from and back to it («column»); the others none. The engine's rules stay (left out
   // on narrow columns, the one chosen by hand), measured on the whole column. Before: «own», under every visit
   const seen = new Set<string>();
@@ -1014,7 +1014,7 @@ function objectsOf<T extends DesignObject>(
         : [onLine(s), s.line[1]]
       : s.line;
   let cut = false;
-  // rev 2026–2038 (Signor Poletti): a column or fill with the user's «rasafilo dopo» or «stop dopo» ends the thread after
+  // rev 2026–2038 (the human decision-maker): a column or fill with the user's «rasafilo dopo» or «stop dopo» ends the thread after
   // its LAST visit (the engine's rule, assemble.rs column_ends_here): the moves up to the next piece are not sewn (no
   // passage), the piece before ends with its tie and the next one starts with its tie, as after r's own trims
   const lastOf = new Map<number, Step>();
@@ -1154,7 +1154,7 @@ function objectsOf<T extends DesignObject>(
     if (s.type === "visit") {
       const o = doc.objects[s.k];
       lastText = o;
-      // rev 2047 (Signor Poletti, 0's measure of assemble.rs:471): the user's trim, stop and forced tie only on the column's
+      // rev 2047 (the human decision-maker, 0's measure of assemble.rs:471): the user's trim, stop and forced tie only on the column's
       // LAST visit (the engine applies them there alone, and reading them on the others misplaces their ends)
       const last = lastOf.get(s.k) === s;
       // rev 2443: a column sewn whole between two trims, by itself, with its S on the rail the thread is nearest to (a visit
@@ -1184,7 +1184,7 @@ function objectsOf<T extends DesignObject>(
         ...noLetterPiece(like),
         id: `${like.id}-rp${++np}`,
         name: derivedName(like.name, `${like.name} · ${text("r.passage")}`),
-        // a passage is a running object (contract rev 1888). Rev 2078/2081 (Signor Poletti): always plain straight stitch,
+        // a passage is a running object (contract rev 1888). Rev 2078/2081 (the human decision-maker): always plain straight stitch,
         // one pass, with the stitch length of the design's first PLAIN running, else the base (2.5 mm); never a triple,
         // ripple or motif copied (bandiera 18: every passage of 2.0 mm was 3.83 mm in sight over the field)
         stitch: passageStitch(doc.objects),

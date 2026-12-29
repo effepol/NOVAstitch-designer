@@ -1,4 +1,4 @@
-// NOVAstitch (module 0, Signor Poletti rev 1988 point 7, texts approved in rev 1993): an Ink/Stitch file
+// NOVAstitch (module 0, the human decision-maker rev 1988 point 7, texts approved in rev 1993): an Ink/Stitch file
 // whose objects carry a minimum jump (often 3 mm, as Ink/Stitch's fonts) would trim every jump over it,
 // not over the design's «trim jumps over». Opening or importing it asks «Align with the design's values?»:
 // «Align» drops the minimum jump before the design gets the objects (one step with the import);

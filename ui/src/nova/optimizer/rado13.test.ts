@@ -3,7 +3,7 @@
 // M's serif omxdr7auh5v1iyp a sparse copy «-rz1», span 1.59 mm, on a column narrower than 1 mm; before rev 2325 the
 // engine sewed it with no row (only travel along the centre) and the judge priced it with one: the copy is kept here as
 // the route made it (rado-13-copia.json).
-// - rz13.1 rev 2323/2325 (Signor Poletti): the engine sews the copy with at least one row, rail to rail; every stitch a
+// - rz13.1 rev 2323/2325 (the human decision-maker): the engine sews the copy with at least one row, rail to rail; every stitch a
 //   travel (the first: the needle down where the thread lands, alone in its plan);
 // - rz13.2 rev 2120: its stitches at least 0.4 mm inside both heads;
 // - rz13.3 the judge's model (sparseAsSewn, rev 2122) against the engine on the copy: the first and last stitch within

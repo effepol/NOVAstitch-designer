@@ -1,5 +1,5 @@
 // Module k (Font Creator), k-13: the right-to-left version of a glyph, its
-// start and end mirrored (Signor Poletti and the Architect, 04/12).
+// start and end mirrored (the human decision-maker and the Architect, 04/12).
 //
 // - The axis: the vertical through the middle of the glyph's cell, between the
 //   margins that space it.

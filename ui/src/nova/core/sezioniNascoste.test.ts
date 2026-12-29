@@ -1,4 +1,4 @@
-// Filum sections hidden by a module (Signor Poletti, 04/12; module j first: foam and free edge).
+// Filum sections hidden by a module (the human decision-maker, 04/12; module j first: foam and free edge).
 // A module declares, for an object, which of Filum's sections of the properties panel to hide
 // (registerHiddenSections); a hidden section is not shown, the object's values do not change;
 // with no hook registered the panel is exactly as today.

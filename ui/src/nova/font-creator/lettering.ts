@@ -1,4 +1,4 @@
-// Module k (Font Creator): the lettering «a rami» (release 1.0; Signor Poletti, 05/12 10:17–10:25 and
+// Module k (Font Creator): the lettering «a rami» (release 1.0; the human decision-maker, 05/12 10:17–10:25 and
 // 06/12 00:38, plan approved 06/12 01:21, contract «Scritte: ogni lettera come un gruppo a rami»).
 //
 // Each letter of a lettering is sewn as a group of module m: one start, one end, no jumps but for the
@@ -608,7 +608,7 @@ export function letteringPass(spec: TextSpec, objs: DesignObject[], before?: Des
       if (next.nova) own.nova = next.nova;
       else delete own.nova;
       // the font's minimum jump (3 mm on every glyph) and its forced lock (on each glyph's last object,
-      // protect.ts) stay in the font: the lettering follows the design's thresholds (Signor Poletti, 07/12)
+      // protect.ts) stay in the font: the lettering follows the design's thresholds (the human decision-maker, 07/12)
       // and locks only where a trim is (rev 1988 point 6); the ones set on the lettering by hand are carried
       // by carryOver (module 0)
       const { minJump: _font, forceLock: _lock, ...rest } = o;

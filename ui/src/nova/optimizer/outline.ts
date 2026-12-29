@@ -1,5 +1,5 @@
 /**
- * Rev 2323 (Signor Poletti): the drawn outline with its curves, one definition for everything that measures.
+ * Rev 2323 (the human decision-maker): the drawn outline with its curves, one definition for everything that measures.
  *
  * A path's curved sides (nodes with handles) are read as the engine reads them: the same flattening (crates/core
  * model.rs SubPath::flatten, kurbo 0.13 `flatten`), at the engine's own tolerance for the stitch type. Before, the

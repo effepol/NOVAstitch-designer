@@ -1,4 +1,4 @@
-// Module 0, contract rev 2050–2051 (Signor Poletti): «Remove hidden stitching» (removeOverlaps), taken from Filum,
+// Module 0, contract rev 2050–2051 (the human decision-maker): «Remove hidden stitching» (removeOverlaps), taken from Filum,
 // is gone, from the program and from the standard (nsd-format ec6d4b3). NOVAstitch sews everything. A file with
 // the old settings opens with no warning and sews whole; saved again it keeps them intact (SPEC §9, unknown
 // fields); a new design never has them; nothing in the menus, the Design and Selection panels or the density

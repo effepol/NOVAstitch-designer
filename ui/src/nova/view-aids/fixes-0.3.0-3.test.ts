@@ -1,4 +1,4 @@
-// Module c, corrections 6 and 7 of build 0.3.0-3 (Signor Poletti, 03/12).
+// Module c, corrections 6 and 7 of build 0.3.0-3 (the human decision-maker, 03/12).
 // 6) A grid step chosen from Filum's menu (View ▸ Show ▸ Grid spacing: automatic,
 //    1, 2, 2.5, 5, 10 mm) becomes module c's saved setting: the bar button shows it
 //    and it is still there at the next start. Cross-stitch cells do not change it.

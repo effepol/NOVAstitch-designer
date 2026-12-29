@@ -1,4 +1,4 @@
-// Module 0 for module p (Signor Poletti, 05/12): whether the user is dragging something that changes the
+// Module 0 for module p (the human decision-maker, 05/12): whether the user is dragging something that changes the
 // design — on the canvas (moving, scaling, rotating, editing points; not panning the view or drawing a
 // selection box), a slider of a panel, or a drag transform. A command run in that moment would land
 // inside the drag's undo step, so the assistant's bridge refuses then (isDragging()).

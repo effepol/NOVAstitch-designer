@@ -24,7 +24,7 @@ check(/--bundles msi,nsis/.test(wf), "Windows: .msi and .exe (NSIS)");
 check(/--bundles dmg/.test(wf) && /universal-apple-darwin/.test(wf), "(macOS, when it is back: .dmg, one for Apple silicon and Intel)");
 check(/--bundles deb,appimage/.test(wf), "Linux: .deb and .AppImage");
 check(/tauri-apps\/tauri-action@v0/.test(wf) && /prerelease:\s*true/.test(wf) && /releaseDraft:\s*\$\{\{ inputs\.draft \}\}/.test(wf), "the installers go to a release marked pre-release (published unless «draft» is chosen)");
-// the technical build (Signor Poletti, 02/12): Windows .exe only, a draft release, its own line; the defaults keep the usual build
+// the technical build (the human decision-maker, 02/12): Windows .exe only, a draft release, its own line; the defaults keep the usual build
 const input = (name: string) => wf.slice(wf.indexOf(`      ${name}:`), wf.indexOf("\n      ", wf.indexOf(`      ${name}:`) + 10) + 200);
 check(/type: boolean\s*\n\s*default: false/.test(input("windows_exe_only")) && /type: boolean\s*\n\s*default: false/.test(input("draft")) && /notes:/.test(wf), "options: Windows .exe only, draft, notes (by default: the usual published build)");
 check(/exe='\{"os":"windows-latest","args":"--bundles nsis"\}'/.test(wf) && /if \[ "\$\{\{ inputs\.windows_exe_only \}\}" = "true" \]; then list="\$exe"; else list="\$windows,\$linux"; fi/.test(wf), "Windows .exe only: just the NSIS installer, no .msi and no Linux");

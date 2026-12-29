@@ -1,5 +1,5 @@
 // Module m — «Satin a due binari»: tests m.1, m.2, m.3 and m.8 (contract,
-// section 4, with the Signor Poletti's change of 18/11) on the pure parts of
+// section 4, with the the human decision-maker's change of 18/11) on the pure parts of
 // the tool — the click sequence, the preview marks — and on the command
 // m.satin.fromClicks run through runCommand. m.7 (cursor cross) waits for module c.
 

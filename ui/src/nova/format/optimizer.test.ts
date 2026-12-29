@@ -1,5 +1,5 @@
 // The path optimizer's fields in the .nsd (module r; agreement of modules a and r
-// approved by Signor Poletti, contract rev 1888, «Piano del modulo r: decisioni»):
+// approved by the human decision-maker, contract rev 1888, «Piano del modulo r: decisioni»):
 // nova.optimizer (the current settings and their preset) and nova.optimizations
 // (what was optimized, with a copy of the values, the algorithm's version, the
 // status and, for letterings, the fills' starts and ends). Everything optional:

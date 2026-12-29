@@ -1,4 +1,4 @@
-// Font sources for module k's Font Creator (module 0; Signor Poletti, 03/12): a registered source's
+// Font sources for module k's Font Creator (module 0; the human decision-maker, 03/12): a registered source's
 // fonts show in the lettering's font window with the bundled and downloaded ones; the source can say
 // its list changed and the open window reloads it; a font saved again leaves the cache (forgetFont),
 // so the next lettering uses the new version; no source: everything as today.

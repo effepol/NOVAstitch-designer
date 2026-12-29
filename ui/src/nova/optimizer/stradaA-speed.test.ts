@@ -95,7 +95,7 @@ const cases: { name: string; satins: DesignObject[]; fills?: DesignObject[]; joi
 // Rev 2046 (module r, cases 7–11 of rule 1980): visits cut where two columns' rails come nearest, short moves whose
 // needle points are farther than the limit dropped, the entry on the worse rail: knot and comb have columns whose rails
 // come within the limit and change (were knot ef5d3e0a:11509, comb 2ecd8a87:14319); L, ring, fillhub, barbell stay
-// Rev 2140–2141 (prova B, Signor Poletti): a piece over the sewing not allowed costs more than a trim and stays priced
+// Rev 2140–2141 (prova B, the human decision-maker): a piece over the sewing not allowed costs more than a trim and stays priced
 // so in every later round: comb's best walk had one (overNo 1, every candidate); now the walks without it are found
 // (overNo 0, the same trim), and sparse off and on differ (was comb 5e79396f:14279 for both); the others stay
 // PR 5 (b) (module r, Architect 15/12): a fill left by a move ends on its outline where the move crosses it. In fillhub
@@ -106,7 +106,7 @@ const cases: { name: string; satins: DesignObject[]; fills?: DesignObject[]; joi
 // sparse on a better best (empty 22.93 → 22.45 mm) (were comb efd75989:72841 off, c96c5399:50901 on); the others stay
 // With #413 (the judge divides a passage with the written passage length) under it, comb on keeps the same walk: one
 // sparse piece of T2 ends 0.001 mm away (15.33288 → 15.33302), sight 1.19923 → 1.19820 mm (was c02b4b36:43867 on)
-// Rev 2368 (Signor Poletti, module r): the joint stitch between two visits of the same column, over the satin already
+// Rev 2368 (the human decision-maker, module r): the joint stitch between two visits of the same column, over the satin already
 // sewn, allowed up to VISIT_JOIN_OVER_SEWN (3 mm): comb changes, a better best with the same trim and no piece over not
 // allowed (empty 22.93 → 22.45 mm off, 22.45 → 20.58 mm on; were comb 37e7b94c:87699 off, 8e344b95:43867 on); the others stay
 // Rev 2457 and board B64 (module r: the mm in sight, the judge follows the thread as it is sewn, a move over the sewing

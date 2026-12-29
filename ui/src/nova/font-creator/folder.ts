@@ -274,7 +274,7 @@ async function readInkFolder(store: FontStore, dir: string, engine: FontEngine):
   return { ...f, glyphs, threads: variant.threads, rtl: f.rtl || !!rtlText };
 }
 
-// --- «Apri font da un'altra cartella…» (Signor Poletti, 06/12 08:48) ----------------------------
+// --- «Apri font da un'altra cartella…» (the human decision-maker, 06/12 08:48) ----------------------------
 
 /** A folder the user picked anywhere: its name and its files (paths relative to it, "/" separated). */
 export interface PickedFolder {

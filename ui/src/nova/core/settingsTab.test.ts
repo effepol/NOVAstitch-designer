@@ -1,4 +1,4 @@
-// A module's own tab in Preferences (module 0 for module p, Signor Poletti 05/12: «Assistito»), through
+// A module's own tab in Preferences (module 0 for module p, the human decision-maker 05/12: «Assistito»), through
 // the "settings" space of nova/core/slots.ts. 1: with nothing registered Preferences are Filum's, as
 // today; 2: a registered tab comes after Filum's, marked data-nova, and shows its component when chosen
 // (openSettings takes its id); 3: removed, Preferences are as before; a tab needs a name.

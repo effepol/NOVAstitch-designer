@@ -10,11 +10,11 @@
 // - De-ottimizza: with before, the design before comes back whole (what was changed since is lost, Undo brings it
 //   back); without it, only the columns are put back together (the first visit of each in its place, as the column)
 //   and the passages go.
-// - Rev 2259 (Signor Poletti, the session of the app): an entry is good only while its objects are in the design (at
+// - Rev 2259 (the human decision-maker, the session of the app): an entry is good only while its objects are in the design (at
 //   least one, the rule of the save, nova/format/serialize.ts); after «cancella tutto» the new design is one never
 //   optimized. De-ottimizza never brings back an object the user deleted: of the design before, only the objects with a
 //   piece still in the design (itself or a visit of it; the optimizer's passages and sparse copies are not pieces).
-// - Rev 2264 (Signor Poletti): De-ottimizza keeps the objects added after «Ottimizza disegno», after the design before,
+// - Rev 2264 (the human decision-maker): De-ottimizza keeps the objects added after «Ottimizza disegno», after the design before,
 //   in their order; the confirmation does not count them as lost.
 // - Rev 2651: the design before comes back where the design is now (doveSta.ts).
 

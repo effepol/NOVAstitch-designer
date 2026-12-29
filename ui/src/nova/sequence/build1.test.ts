@@ -1,4 +1,4 @@
-// Module b — from the trials of build 1 (Signor Poletti, 25/11):
+// Module b — from the trials of build 1 (the human decision-maker, 25/11):
 // 1) Sequence panel colours: a lock stitch on = green, off = red; the connection icon
 //    in the colours of its line (red trim, blue jump, green sewn through).
 // 2) Selecting an object marks on the design the last stitch of the object before it

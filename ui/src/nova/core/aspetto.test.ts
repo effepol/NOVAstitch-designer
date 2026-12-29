@@ -1,4 +1,4 @@
-// Red look and NS icon (contract, module 0, «Aspetto rosso e icona NS», Signor Poletti 18/11):
+// Red look and NS icon (contract, module 0, «Aspetto rosso e icona NS», the human decision-maker 18/11):
 // tests r.1–r.6. The first swatch's label («Rosso NOVAstitch Designer») is module i's.
 
 import { check, done } from "./testkit";

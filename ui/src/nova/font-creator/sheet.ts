@@ -115,6 +115,6 @@ export function testSheet(f: FontProject, hoop: Hoop): { parts: SheetPart[]; too
   return { parts, tooBig };
 }
 
-/** The file name of a part ("Poletti Serif - prova 1 di 3.dst"). */
+/** The file name of a part ("Anna Serif - prova 1 di 3.dst"). */
 export const partFileName = (f: FontProject, i: number, n: number, ext: string, word: string, of: string) =>
   `${String(f.info.name || "Font").replace(/[\\/:*?"<>|]/g, "_")} - ${word}${n > 1 ? ` ${i + 1} ${of} ${n}` : ""}.${ext}`;

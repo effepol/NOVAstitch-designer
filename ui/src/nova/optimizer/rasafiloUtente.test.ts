@@ -1,4 +1,4 @@
-// Module r: the user's «rasafilo dopo» and «stop dopo» on strada A (Signor Poletti, rev 2026–2038).
+// Module r: the user's «rasafilo dopo» and «stop dopo» on strada A (the human decision-maker, rev 2026–2038).
 // - u.1 after the column's last visit no passage: the next object is a piece, not «-rpN»;
 // - u.2 the piece before ends with its tie, the next one starts with its tie (rev 2026: at every trim, both ties);
 // - u.3 on the engine's plan: the trim (or trim and stop) after the column, then a start tie, no stitch of a passage;

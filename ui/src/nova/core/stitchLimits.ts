@@ -1,4 +1,4 @@
-// The limits of the stitch values (module 0, Signor Poletti, 05/12): one table, read by Filum's stitch
+// The limits of the stitch values (module 0, the human decision-maker, 05/12): one table, read by Filum's stitch
 // panel (components/Dock.tsx, StitchOptions) and by module p's assistant bridge. Values are in the
 // design's own units (mm, degrees, a 0–1 ratio, a percent, a count); where the panel shows a ratio as a
 // percent, `panel` is the factor (100). A field the panel leaves without a maximum (or minimum) has

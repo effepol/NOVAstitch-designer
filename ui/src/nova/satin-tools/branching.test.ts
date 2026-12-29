@@ -1,6 +1,6 @@
 // Module m — branching: the sewing order of a group, and groups that do not come
 // apart (contract, «Branching: ordine di cucitura e gruppi che non si sciolgono»,
-// Signor Poletti, 04/12).
+// the human decision-maker, 04/12).
 // A. From the start, each branch not yet sewn is reached with running stitches
 //    along its middle and sewn coming back, covering them; links pass only under
 //    columns sewn after, no jump and no trim inside the group. The «k» from the

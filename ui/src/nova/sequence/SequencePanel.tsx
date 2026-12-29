@@ -67,7 +67,7 @@ export function SequencePanel() {
 }
 
 const KIND_ICON = { trim: Trim, jump: Jump, join: StitchRunning };
-/** A lock stitch icon: green on, red off (Signor Poletti, 25/11). */
+/** A lock stitch icon: green on, red off (the human decision-maker, 25/11). */
 const tieStyle = (lit: boolean, flip = false): CSSProperties => ({ color: lit ? TIE_COLOR.on : TIE_COLOR.off, ...(flip ? { transform: "scaleX(-1)" } : {}) });
 /**
  * The connection after a row, as its line on the canvas: red trim, blue jump, green
