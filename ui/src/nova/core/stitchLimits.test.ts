@@ -1,4 +1,4 @@
-// The one table of stitch limits (module 0 for module p, Signor Poletti, 05/12): Filum's stitch panel
+// The one table of stitch limits (module 0 for module p, the human decision-maker, 05/12): Filum's stitch panel
 // (components/Dock.tsx, StitchOptions) takes every range from it, the assistant's bridge checks values
 // against it. 1: the table holds the panel's ranges of 05/12 (the panel does not change); 2: the panel
 // has no range of its own left; 3: values out of their limits are refused with a code, the field and

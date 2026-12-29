@@ -1,4 +1,4 @@
-// Contract test r.4 (module r; Signor Poletti, 07/12), on the model: a fill is sewn as drawn. The
+// Contract test r.4 (module r; the human decision-maker, 07/12), on the model: a fill is sewn as drawn. The
 // optimizer moves only its start and end, on its border, toward the piece before and the piece after;
 // it is one whole piece in the order, and nothing else of it changes. Rows, angle, density and
 // underlay are fields of the object that the optimizer never writes: checked on the document in phase 2.

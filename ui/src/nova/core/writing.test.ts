@@ -20,7 +20,7 @@ import { docWithShapes, planWithoutDrafts } from "./writingView";
 import { finishOrRefuse, runCommandAsync } from "./commands";
 import { installTextCommands } from "./textCommands";
 import { finishFirst, mustWait, stuck, unfinished } from "./pendingWork";
-import { registerTextPass } from "./textPasses";
+import { lettersNotJoined, registerTextPass } from "./textPasses";
 import { wireAppEngine } from "../font-creator/fontkit";
 import type { PlanData } from "../../types";
 
@@ -35,11 +35,12 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const S = () => useStore.getState();
 
 (async () => {
+  // the layouts counted are the ones of the writing: where the letters meet comes after (meeting.test.ts)
   let hold: Promise<void> | null = null;
   let laid: string[] = [];
   await wireAppEngine();
   installTextCommands();
-  registerTextPass({ id: "q.test", module: "q", pass: async (spec, objs) => { laid.push(spec.content); if (hold) await hold; return objs; } });
+  registerTextPass({ id: "q.test", module: "q", pass: async (spec, objs) => { if (!lettersNotJoined.has(spec)) return objs; laid.push(spec.content); if (hold) await hold; return objs; } });
   const group = await createTextAt([10, 40], "A", { font: "emb:amitaclo", size: 12 });
   const text = () => textSpec(group)?.content;
   laid = [];

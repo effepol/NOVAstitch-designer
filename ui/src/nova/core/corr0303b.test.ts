@@ -1,4 +1,4 @@
-// Corrections of build 0.3.0-3, second part (Signor Poletti, 03/12): item 6 (the Italian
+// Corrections of build 0.3.0-3, second part (the human decision-maker, 03/12): item 6 (the Italian
 // texts that still named the Layers panel) and module w's reports.
 
 import { check, done } from "./testkit";

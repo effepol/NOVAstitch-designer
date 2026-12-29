@@ -1,4 +1,4 @@
-// Module m — the satin's corners: Normale, Mitred, Capped (0.3, Signor Poletti's
+// Module m — the satin's corners: Normale, Mitred, Capped (0.3, the human decision-maker's
 // sketch of 02/12; contract, «Angoli del satin»). They take the place of
 // Filum's «Angoli» button and apply to every sharp corner of the selected satin
 // together (a two-rail satin, «a forma», or a centre-line one, «su percorso»).
@@ -10,7 +10,7 @@
 //            across the corner's bisector: a triangle towards the outer vertex,
 //            sewn along the cut, and the two arms with their directions.
 //
-//   Overlap  no cut (Signor Poletti, 03/12): each arm goes on to the corner's outer
+//   Overlap  no cut (the human decision-maker, 03/12): each arm goes on to the corner's outer
 //            tip, the two overlapping in the corner; a direction line in each arm
 //            just before the corner keeps its stitches' direction to the tip.
 //

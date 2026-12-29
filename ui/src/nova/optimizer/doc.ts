@@ -15,7 +15,7 @@
 // Back into the design (applyRoute):
 // - The pieces in the route's order, each with its start and end (satins also with their direction).
 // - Every run the route makes is a real running-stitch object «-rpN» after the piece before it, sewn
-//   in stitches of at most 2.5 mm (Signor Poletti on #318), except a straight one no longer than «Sew
+//   in stitches of at most 2.5 mm (the human decision-maker on #318), except a straight one no longer than «Sew
 //   straight up to»: the machine sews that straight by itself.
 // - Jumps and trims are the machine's: nothing is set on the objects (the user's choices stay).
 // - The objects outside the scope do not move. The objects in scope take the place of the first one.
@@ -47,6 +47,7 @@ import {
 import { t } from "./texts";
 import { FLAT, fillRings, flattenSubPath } from "./outline";
 import { append } from "./lists";
+import { isOver, limitOf, tooFar } from "../core/trattoScoperto";
 import { derivedName } from "../../lib/objectName"; // NOVAstitch (module m, B14): a name made from an object with no name stays none (rev 2385)
 import { heldByOptimize } from "../core/noOptimize"; // module m, B96: locked or «Non ottimizzare»
 
@@ -78,7 +79,7 @@ export interface Optimization {
 export const ALGORITHM = "r/1";
 /** The algorithm of «Ottimizza disegno» on strada A (rev 1947; its record with the design before: rev 2031). */
 export const ALGORITHM_A = "r/A";
-/** The longest stitch of a passage the optimizer adds (mm; Signor Poletti on #318). */
+/** The longest stitch of a passage the optimizer adds (mm; the human decision-maker on #318). */
 export const PASSAGE_STITCH_MAX = 2.5;
 
 type NovaWithR = NonNullable<StitchDocument["nova"]> & {
@@ -109,10 +110,10 @@ export function overMaxOf(doc: StitchDocument): number {
 /** The machine's two thresholds of a design (Machine section). */
 export function machineOf(doc: StitchDocument): Required<Machine> {
   const m = doc.machine as unknown as
-    | { sewThrough?: number; trimDistance?: number }
+    | { trimDistance?: number }
     | undefined;
   return thresholdsOf({
-    sewThrough: m?.sewThrough,
+    sewThrough: limitOf(doc),
     trimDistance: m?.trimDistance,
   });
 }
@@ -150,7 +151,7 @@ export function linksOf(doc: StitchDocument): {
 }
 
 const drawnOf = new WeakMap<StitchDocument, ReadonlySet<string>>();
-const fontTravel = (o: DesignObject, satins: DesignObject[]): boolean => satins.length > 0 && (travelRuns([...satins, o]).length > 0 || mostlyInside(o, satins));
+const fontTravel = (o: DesignObject, satins: DesignObject[], filled: boolean): boolean => satins.length > 0 && ((!filled && travelRuns([...satins, o]).length > 0) || mostlyInside(o, satins));
 const TRAVEL_INSIDE = 0.5; // of the run's length
 const SATIN_EDGE = 0.3; // mm: k's INSIDE (lettering.ts)
 function mostlyInside(run: DesignObject, satins: readonly DesignObject[]): boolean {
@@ -190,7 +191,7 @@ function insideOf(run: DesignObject, satins: readonly DesignObject[]): { all: nu
  * but the connections: the passages (-rpN), the letters' links, the groups' own links and contour underlays (linksOf)
  * and the font's travel runs: k's travelRuns, run by run (a run lying wholly inside its letter's satins), and the runs that
  * leave the satins for less than half of their length (AGS Garamond's J: 7.5 mm of 23.8). A letter's embroidered line lies
- * mostly out of its satins. In doubt a run is a passage, as before: the measure never hides thread in sight.
+ * mostly out of its satins; in a letter with a filling that alone tells (its rows end under the border). In doubt a run is a passage, as before: the measure never hides thread in sight.
  */
 export function drawnLines(doc: StitchDocument): ReadonlySet<string> {
   const had = drawnOf.get(doc);
@@ -199,10 +200,14 @@ export function drawnLines(doc: StitchDocument): ReadonlySet<string> {
   const runs = doc.objects.filter((o) => o.stitch.type === "running" && (o.group || o.text) && !isPassage(o) && !(o.text && isLetterLink(o)) && !/underlay|sottopunto/i.test(o.name ?? ""));
   if (runs.length) {
     const { links, underlays, partUnderlays } = linksOf(doc);
-    const satins = new Map<string, DesignObject[]>(), letter = (o: DesignObject) => `${o.text?.group}/${o.text?.letter}`;
+    const satins = new Map<string, DesignObject[]>(), letters = new Map<string, DesignObject[]>(), letter = (o: DesignObject) => `${o.text?.group}/${o.text?.letter}`;
+    for (const o of doc.objects) if (o.text) letters.set(letter(o), [...(letters.get(letter(o)) ?? []), o]);
+    const fillings = new Map<string, boolean>();
+    // a letter with a grid or rows in it: they start and end under its border, as a travel run does
+    const filled = (o: DesignObject): boolean => { const k = letter(o), had = fillings.get(k); if (had !== undefined) return had; const is = hasFilling(letters.get(k) ?? []); fillings.set(k, is); return is; };
     for (const o of doc.objects) if (o.text && o.stitch.type === "satin") satins.set(letter(o), [...(satins.get(letter(o)) ?? []), o]);
     for (const o of runs)
-      if (!links.has(o.id) && !underlays.has(o.id) && !partUnderlays.has(o.id) && !(o.text && fontTravel(o, satins.get(letter(o)) ?? []))) out.add(o.id);
+      if (!links.has(o.id) && !underlays.has(o.id) && !partUnderlays.has(o.id) && !(o.text && fontTravel(o, satins.get(letter(o)) ?? [], filled(o)))) out.add(o.id);
   }
   drawnOf.set(doc, out);
   return out;
@@ -544,13 +549,13 @@ function gap(
   const d = dist(from, to);
   if (prev && (prev.trimAfter || prev.stopAfter))
     return { kind: "jump", from, to, trim: true };
-  if (d <= model.sewThrough + 1e-9)
+  if (!isOver(d, model.sewThrough))
     return { kind: "run", path: [from, to], sight: 0 };
   return {
     kind: "jump",
     from,
     to,
-    trim: d > (prev?.minJump ?? model.sewThrough) + 1e-9,
+    trim: isOver(d, prev?.minJump ?? model.sewThrough),
   };
 }
 
@@ -606,7 +611,7 @@ function inside(rings: Vec2[][], q: Vec2): Vec2 {
 
 /** Whether a run needs an object of its own (not a straight one the machine sews by itself). */
 const needsObject = (model: Model, path: Vec2[]) =>
-  !(path.length === 2 && dist(path[0], path[1]) <= model.sewThrough + 1e-9);
+  !(path.length === 2 && !tooFar(path[0], path[1], model.sewThrough));
 
 /** The objects of the route, in order: the pieces with their starts and ends, and the passages. */
 export function routeObjects(

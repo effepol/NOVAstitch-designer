@@ -1,4 +1,4 @@
-// Module m, «Direzioni» and the short lines (B58, decision of Signor Poletti, rev 2499).
+// Module m, «Direzioni» and the short lines (B58, decision of the human decision-maker, rev 2499).
 //
 // dr.1 «Direzioni» on a «Dividi e dirigi» group: dragging draws a new direction, even from another's end; an end moves
 //      only when its direction is chosen first with a click; the line just drawn is not chosen

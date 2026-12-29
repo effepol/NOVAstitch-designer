@@ -20,17 +20,18 @@
 // - Rev 2066 B: over the fill of another colour sewn before, a stretch is in sight, not «over the sewing» (the 1 mm
 //   limit stays over columns, and over the thread's own fills); allowed up to «Cucitura dritta fino a» (machine.sewThrough,
 //   3 mm when the design has none) in one piece: a longer piece is an error, as a piece over the sewing beyond its limit.
-// - Rev 2093 (Signor Poletti): the stitches of a sparse passage over a column already sewn (the object «-rzN», 0's engine:
+// - Rev 2093 (the human decision-maker): the stitches of a sparse passage over a column already sewn (the object «-rzN», 0's engine:
 //   all travel) are a measure of their own, «rado sopra colonna» (mm): neither in sight nor over the sewing, and they
 //   cover nothing; a piece over the sewing ends there. The stretch into its first stitch and out of its last are
 //   measured as any passage.
-// - Rev 2202 (Signor Poletti): a passage with Object.along is sewn by the engine in the holes of its line: its stretches
+// - Rev 2202 (the human decision-maker): a passage with Object.along is sewn by the engine in the holes of its line: its stretches
 //   on that line (within LINE_TOL) are covered, the line sewn after it or before it; off the line, as any passage.
 
 import { FLAG, type DesignObject, type PlanData, type Vec2 } from "../../types";
 import { append, maxOf, minOf } from "./lists";
 import { fillBand, fillRings } from "./outline";
 import { drawnRing } from "./postman";
+import { isOver, SEW_STRAIGHT, stretchCounter, type Stretch } from "../core/trattoScoperto";
 
 export interface PlanMeasure {
   trims: number;
@@ -45,12 +46,19 @@ export interface PlanMeasure {
   stitches: number;
   /** Continuous stretches (between trims). */
   runs: number;
-  /** The longest straight stitch in sight in one go (mm): consecutive stitches in sight, end to end. */
+  /** The longest stretch in sight in one go (mm): thread on the cloth, end to end. What is sewn later over a point of it ends
+   *  it there, and so does the line it runs along (rev 2465, 2588, 2090); what lies on a piece already sewn is not counted:
+   *  from border to border. */
   longestSight: number;
+  /** Those over `fillMax` («Cucitura dritta fino a»): the points they pass by and the plan's points they go from and to
+   *  (boards B243, B244). */
+  longStretches: Stretch[];
+  /** Every one of them, in sewing order. */
+  stretches: Stretch[];
   /** The stretches, for the pictures. */
   segments: { a: Vec2; b: Vec2; sight: boolean; over: boolean }[];
   /**
-   * The continuous pieces over columns or fills already sewn (rev 1928, Signor Poletti: each measured on its own,
+   * The continuous pieces over columns or fills already sewn (rev 1928, the human decision-maker: each measured on its own,
    * allowed up to 1 mm): length tried every 0.01 mm; a piece goes on into the next stretch when the two follow each
    * other (the same needle point, no command between). The bench's metro.mjs 3c3ad03.
    */
@@ -98,18 +106,17 @@ const FILO = 0.2;
 const BIT = 0.1;
 /** Rev 2066 A: a join stitch lies on the straight line of its connection, within this (mm). */
 const JOIN_TOL = 0.01;
-/** Study rev 2059 (Signor Poletti, rev 2060–2064 point 4): «on the line» of a running sewn after, the machine's resolution. */
+/** Study rev 2059 (the human decision-maker, rev 2060–2064 point 4): «on the line» of a running sewn after, the machine's resolution. */
 const LINE_TOL = 0.1;
 const STEP = 0.001;
-/** A piece over the sewing up to this long is allowed (rev 1928, Signor Poletti; the bench's SOGLIA_SOPRA). */
+/** A piece over the sewing up to this long is allowed (rev 1928, the human decision-maker; the bench's SOGLIA_SOPRA). */
 const OVER_PIECE = 1.0;
-/** Rev 2368 (Signor Poletti), «punto di giunta sopra il cucito, fino a»: one stitch alone at the join between two visits of
+/** Rev 2368 (il decisore umano), «punto di giunta sopra il cucito, fino a»: one stitch alone at the join between two visits of
  *  the same column (the last point of one visit to the first of the next, the same visitOf, both satin), over the satin
  *  already sewn, is allowed up to this long (mm); every other piece keeps OVER_PIECE (or the design's overMax). The one
  *  definition for the metro here and r's judge (stradaA.ts imports it); the engine does not read it. */
 export const VISIT_JOIN_OVER_SEWN = 3;
 /** Rev 2066 B: «Cucitura dritta fino a» when the design has none (mm, the machine's default). */
-const SEW_THROUGH = 3;
 const CMD = FLAG.COMMANDS;
 /** The satin test's grid (module s, step A): cells of G mm; a triangle over more than WIDE cells is tried apart. */
 /** Rev 2031 (with b's metro): a shape's box is this much wider than its widest test (mm). */
@@ -161,7 +168,7 @@ function inTri(q: Vec2, a: Vec2, b: Vec2, c: Vec2): boolean {
 function shapesOf(objects: readonly DesignObject[], plan: PlanData, joinPt: Uint8Array, travelObject: (o: DesignObject | undefined) => boolean): Shape[] {
   const shapes: Shape[] = [];
   // a satin, whole or a visit of it (object with span), covers what it really sews: the triangles between three
-  // consecutive top stitches of the plan with that object, and FILO around them («trifilo», Signor Poletti rev 1927:
+  // consecutive top stitches of the plan with that object, and FILO around them («trifilo», the human decision-maker rev 1927:
   // one measure for whole columns and visits; the bench's metro-var.mjs, VAR=trifilo)
   const stitchesOf = new Map<number, Vec2[]>();
   for (let i = 0; i < plan.flags.length; i++) {
@@ -264,8 +271,8 @@ function shapesOf(objects: readonly DesignObject[], plan: PlanData, joinPt: Uint
       });
       return;
     }
-    if (type === "running" && !travelObject(o)) {
-      // study rev 2059 (Signor Poletti): a stretch that runs on the line of a running or triple stitch sewn after it,
+    if ((type === "running" || type === "manual") && !travelObject(o)) {
+      // study rev 2059 (the human decision-maker): a stretch that runs on the line of a running or triple stitch sewn after it,
       // within LINE_TOL (0.1 mm, the machine's resolution), is covered, as in the triple: the line is its top stitches
       // in the plan, one after the other
       const e0 = entryOf.get(k), st = [...(e0 ? [e0] : []), ...(stitchesOf.get(k) ?? [])];
@@ -336,7 +343,7 @@ function shapesOf(objects: readonly DesignObject[], plan: PlanData, joinPt: Uint
   return shapes;
 }
 
-/** A passage of the optimizer: the object with id «-rpN», whatever its stitch (Signor Poletti, rev 1965). */
+/** A passage of the optimizer: the object with id «-rpN», whatever its stitch (the human decision-maker, rev 1965). */
 const passage = (o: DesignObject | undefined) => !!o && /-rp\d+$/.test(o.id);
 /** Rev 2093: a sparse passage over a column already sewn: the object with id «-rzN». */
 const sparseObject = (o: DesignObject | undefined) => !!o && /-rz\d+$/.test(o.id);
@@ -356,7 +363,7 @@ export function measurePlan(
   const travelObject = movesThread(limits.drawn);
   const OVER_MAX = limits.overMax ?? OVER_PIECE;
   const JOIN_MAX = Math.max(OVER_MAX, limits.visitJoin ?? VISIT_JOIN_OVER_SEWN);
-  const FILL_MAX = limits.sewThrough ?? SEW_THROUGH;
+  const FILL_MAX = limits.sewThrough ?? SEW_STRAIGHT;
   const n = plan.flags.length;
   const X = (i: number) => plan.coords[2 * i];
   const Y = (i: number) => plan.coords[2 * i + 1];
@@ -394,7 +401,7 @@ export function measurePlan(
   // the same thread (a fill of another colour sewn before: in sight)
   const overShape = (s: Shape, i: number) => !s.line && (s.col || s.th === thOf(i));
   const fillShape = (s: Shape, i: number) => !s.line && !s.col && s.th !== thOf(i);
-  // the last top stitch (no underlay, no travel) of every object. Rev 2074 (Signor Poletti, as b's metro): the join
+  // the last top stitch (no underlay, no travel) of every object. Rev 2074 (the human decision-maker, as b's metro): the join
   // stitches of the machine's connections (joinPt) are not the object's the connection leaves, here either: the column
   // ends where its own sewing ends, and the connection over it after that is over the sewing
   const last = new Map<number, number>();
@@ -467,6 +474,8 @@ export function measurePlan(
     stitches: plan.stats.stitches,
     runs: 0,
     longestSight: 0,
+    longStretches: [],
+    stretches: [],
     segments: [],
     pieces: [],
     overMax: OVER_MAX,
@@ -484,6 +493,7 @@ export function measurePlan(
     sparse: 0,
   };
   const PIECE_STEP = 0.01; // mm
+  const ALONG_STEP = 0.25; // mm: a line the thread runs along holds it here too, before or after; one it crosses does not
   let lastSegEnd: number | null = null;
   let cur: { length: number; parts: [Vec2, Vec2][]; partSegs: number[]; seg: number; segs: Set<number> } | null = null;
   // rev 2368: every stretch's stitches (the one before, its own), for the join between two visits of a column
@@ -500,7 +510,7 @@ export function measurePlan(
   const closeFill = () => {
     if (fcur) {
       out.fillPieces.push({ length: fcur.length, parts: fcur.parts });
-      if (fcur.length > FILL_MAX + 1e-9) out.fillNotAllowed += fcur.length;
+      if (isOver(fcur.length, FILL_MAX)) out.fillNotAllowed += fcur.length;
     }
     fcur = null;
   };
@@ -513,7 +523,13 @@ export function measurePlan(
     }
     cur = null;
   };
-  let chain = 0;
+  /** Whether the stitch to `i` goes from the last needle point of a line with a stem or a motif, beside the line, back to the
+   *  line's own end: it stays within the width just sewn, short of its border. */
+  const withinLine = (from: number, i: number): boolean => {
+    const o = objects[plan.objects[from]], q = o?.stitch.type === "running" && plan.objects[i] !== plan.objects[from] ? o.paths[0]?.nodes : undefined;
+    return !!q?.length && [q[0], q[q.length - 1]].some((n) => d2(n.p as Vec2, [X(i), Y(i)]) < 0.01);
+  };
+  const ways = stretchCounter(FILL_MAX, PIECE_STEP), closeWay = ways.end;
   let lastI: number | null = null;
   let pend: { trim?: boolean; jump?: boolean; other?: boolean; cc?: boolean } | null = null;
   let open = false;
@@ -548,9 +564,21 @@ export function measurePlan(
       if (isEmpty(i) || joinEnd[i]) { out.emptyWithThread += L; out.emptyPassages += L; }
       else if (isEmpty(lastI)) { out.emptyWithThread += L; out.emptyPassages += L; out.emptyLast += L; }
     }
+    // a jump without a trim that the program wrote between two pieces (`link`): thread left on the cloth, border to border
+    // like any stretch, and one with the passages before and after it (board B245.4). One made by a person's «Salto minimo» is theirs
+    const left = lastI !== null && !!pend?.jump && !pend.trim && !pend.other && objects[plan.objects[lastI]]?.link === "jump";
+    if (left && lastI !== null) {
+      const a: Vec2 = [X(lastI), Y(lastI)], L = d2(a, p), N = Math.max(1, Math.ceil(L / PIECE_STEP));
+      for (let m = 0; m < N; m++) {
+        const at = (t: number): Vec2 => [a[0] + (p[0] - a[0]) * t, a[1] + (p[1] - a[1]) * t], q = at((m + 0.5) / N), on = shapes.filter((s) => !s.line && s.test(q));
+        if (on.some((s) => (last.get(s.k) ?? -1) > i)) closeWay();
+        else ways.add(at(m / N), at((m + 1) / N), on.length ? 0 : L / N, lastI, i);
+      }
+    }
     if (lastI === null || pend?.trim || pend?.other) {
       if (open) out.runs++;
       open = true;
+      closeWay();
     } else if (!pend?.jump && sparseObject(objects[plan.objects[i]]) && (plan.objects[i] === plan.objects[lastI] || atSparseStart(i, lastI))) {
       // rev 2093: sewn sparse over the column. Its first stitch too when the thread is already at the start of the
       // sparse stretch (span.from): over a narrow column 0's engine crosses it in that one stitch (01 at 3 mm, -rz1:
@@ -559,7 +587,7 @@ export function measurePlan(
       closePiece();
       closeFill();
       lastSegEnd = null;
-      chain = 0;
+      closeWay();
     } else if (!pend?.jump && isTravel(i)) {
       const a: Vec2 = [X(lastI), Y(lastI)];
       const L = d2(a, p);
@@ -569,13 +597,14 @@ export function measurePlan(
       // rev 2545: only the shapes whose box meets the stretch's can hold a point of it (a hair wider: a point's rounding),
       // apart by what they say of it: sewn after (covered), sewn before and to be over, another colour's fill before
       const x0 = Math.min(a[0], p[0]) - 1e-6, x1 = Math.max(a[0], p[0]) + 1e-6, y0 = Math.min(a[1], p[1]) - 1e-6, y1 = Math.max(a[1], p[1]) + 1e-6;
-      const after: Shape[] = [], under: Shape[] = [], fills: Shape[] = [];
+      const after: Shape[] = [], under: Shape[] = [], fills: Shape[] = [], sewnLines: Shape[] = [], th = objects[plan.objects[i]]?.thread;
       let ownLine: Shape | undefined;
       for (const s of shapes) {
         if (!(s.box[0] <= x1 && s.box[2] >= x0 && s.box[1] <= y1 && s.box[3] >= y0)) continue;
         if (s.line && s.k === alongK) ownLine = s;
         const l = last.get(s.k);
         if (l === undefined) continue;
+        if (l < i && s.line && s.th === th) sewnLines.push(s);
         if (l > i) after.push(s);
         else if (l < i && overShape(s, i)) under.push(s);
         else if (l < i && fillShape(s, i)) fills.push(s);
@@ -603,7 +632,9 @@ export function measurePlan(
       // the continuous pieces over what is already sewn, tried every PIECE_STEP mm along the stretch
       const segNo = out.segments.length - 1;
       if (lastSegEnd !== lastI) { closePiece(); closeFill(); }
-      const N = Math.max(1, Math.ceil(L / PIECE_STEP));
+      const N = Math.max(1, Math.ceil(L / PIECE_STEP)), inLine = withinLine(lastI, i), tie = !!(plan.flags[i] & FLAG.TIE); // a tie goes back and forth on the thread itself
+      const [ux, uy] = L > 1e-9 ? [((p[0] - a[0]) / L) * ALONG_STEP, ((p[1] - a[1]) / L) * ALONG_STEP] : [0, 0];
+      const alongIt = (s: Shape, q: Vec2) => s.test([q[0] + ux, q[1] + uy]) || s.test([q[0] - ux, q[1] - uy]);
       for (let m = 0; m < N; m++) {
         const t = (m + 0.5) / N;
         const q: Vec2 = [a[0] + (p[0] - a[0]) * t, a[1] + (p[1] - a[1]) * t];
@@ -611,6 +642,13 @@ export function measurePlan(
         const overHere = seen && overAt(q, t);
         const q0f: Vec2 = [a[0] + ((p[0] - a[0]) * m) / N, a[1] + ((p[1] - a[1]) * m) / N];
         const q1f: Vec2 = [a[0] + ((p[0] - a[0]) * (m + 1)) / N, a[1] + ((p[1] - a[1]) * (m + 1)) / N];
+        // a line sewn later hides the thread that runs along it, not the one that crosses it or ends on it
+        const near = after.find((s) => s.test(q)), bare = !near || (!!near.line && !after.some((s) => s.test(q) && (!s.line || alongIt(s, q))));
+        // rev 2588: exactly along a line of its thread already sewn, it is that line sewn twice
+        const again = bare && sewnLines.some((s) => s.test(q) && alongIt(s, q));
+        if (bare && !again && !ownLine?.test(q)) {
+          ways.add(q0f, q1f, overHere || inLine || tie ? 0 : L / N, lastI, i);
+        } else closeWay();
         if (seen && !overHere && fills.some((s) => s.test(q))) {
           if (!fcur) fcur = { length: 0, parts: [], seg: -1 };
           fcur.length += L / N;
@@ -632,13 +670,12 @@ export function measurePlan(
         cur.seg = segNo;
       }
       lastSegEnd = i;
-      chain = vis > 1e-9 ? chain + vis : 0;
-      out.longestSight = Math.max(out.longestSight, chain);
-    } else chain = 0;
+    } else if (!left) closeWay();
     pend = null;
     lastI = i;
   }
   if (open) out.runs++;
+  closeWay();
   closePiece();
   closeFill();
   if (limits.bySeg) out.overOn = onL;
@@ -647,6 +684,9 @@ export function measurePlan(
     if (notAllowed.has(k)) out.overNotAllowed += onL[k];
     else out.overAllowed += onL[k];
   });
+  out.stretches = ways.list;
+  out.longStretches = ways.list.filter((s) => s.over);
+  out.longestSight = ways.longest();
   return out;
 }
 
@@ -675,11 +715,11 @@ export function comparePlans(a: PlanMeasure, b: PlanMeasure): number {
 export const better = (
   a: PlanMeasure,
   b: PlanMeasure,
-  sewThrough = 3,
+  sewThrough = SEW_STRAIGHT,
 ): boolean =>
   comparePlans(a, b) < 0 &&
   a.over <= b.over + 0.05 &&
-  a.longestSight <= Math.max(sewThrough, b.longestSight) + 0.05;
+  !isOver(a.longestSight, sewThrough);
 
 /** Rounded as the bench reports it. */
 export const benchNumbers = (m: PlanMeasure) => ({
@@ -711,9 +751,9 @@ export const emptyNumbers = (m: PlanMeasure) => ({
   vistaSottopunto: +m.sightUnderlay.toFixed(2),
 });
 
-/** Rev 1965 (Signor Poletti): a needle point of a column as it was is found again within this (mm) (b's RAGGIO_RITROVATI). */
+/** Rev 1965 (the human decision-maker): a needle point of a column as it was is found again within this (mm) (b's RAGGIO_RITROVATI). */
 export const FOUND_RADIUS = 0.6;
-/** Rev 1966 (Signor Poletti): a column is missing (red) from this many points not found again; one alone is yellow (b's MIN_MANCA). */
+/** Rev 1966 (the human decision-maker): a column is missing (red) from this many points not found again; one alone is yellow (b's MIN_MANCA). */
 export const MIN_MISSING = 2;
 /** Rev 1948: a visit's needle point just before or after it counts with it when on the column, inside or this near (mm). */
 const NEXT_TOL = 0.2;
@@ -726,7 +766,7 @@ const NEXT_TOL = 0.2;
  *   1963/1965, b's metro c73c91c) on the column (board B89: on it, or its thread across it; not the engine's way to the next object) must have, within `radius`, a needle point after of the column on its visits: their
  *   top stitches but the ties, and the needle point just before and just after each visit (the whole visit, underlay
  *   and travel in: b's correction of 10/12, rev 1948) when it is no command or tie and lies on the column (inside its
- *   drawn outline or within 0.2 mm); or, rev 2045 (Signor Poletti), within `radius` of the visit's thread: a stretch
+ *   drawn outline or within 0.2 mm); or, rev 2045 (the human decision-maker), within `radius` of the visit's thread: a stretch
  *   between two consecutive points of the plan, both of the visit, both top stitches (no command, underlay, travel or
  *   tie). Other objects' needle points and threads do not count. `lost` are those not found again. Rev 1966: `missing` (red) from MIN_MISSING points lost in a column; a single
  *   point lost is listed with `missing` false (yellow, «un punto non ritrovato»: to look at).
@@ -820,7 +860,7 @@ const edgeD = (q: Vec2, r: Vec2[]) => { let m = Infinity; for (let i = 0; i < r.
 const wellInside = (q: Vec2, rings: Vec2[][]) => rings.reduce((c, r) => c !== inRing(q, r), false) && !rings.some((r) => edgeD(q, r) <= FILO);
 
 /**
- * Contract rev 2186 (Signor Poletti): a column buried under a fill sewn after it, a red of the net «mai peggio» (the
+ * Contract rev 2186 (the human decision-maker): a column buried under a fill sewn after it, a red of the net «mai peggio» (the
  * same definition in b's metro). On the engine's plan after: a needle point of a column's top stitches (satin or 3D in
  * layers, its visits -vN in; no command, underlay, travel or tie) inside the outline of a fill of the same thread
  * (its closed paths, even-odd, farther than FILO 0.2 mm from their edges), the fill drawn before the column in the

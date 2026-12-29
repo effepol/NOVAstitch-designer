@@ -1,4 +1,4 @@
-// The command line for TIMEMACHINE (Signor Poletti, 04/12): the build workflow's «cli» option builds
+// The command line for TIMEMACHINE (the human decision-maker, 04/12): the build workflow's «cli» option builds
 // crates/cli for Linux x86_64 and publishes the `novastitch` binary alone in its own release
 // cli-<tag>, a pre-release and never a draft (a draft cannot be downloaded without credentials).
 // Off by default: then the workflow does exactly what it did.

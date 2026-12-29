@@ -170,3 +170,22 @@ export function pairedSides(o: DesignObject): Pair[] | null {
   if (x === undefined) known.set(o, (x = pairsOf(o, EVERY)));
   return x;
 }
+
+/** The two sides with as many points, `parts` + 1, at equal parts of the middle line. */
+export function evenSides(o: DesignObject, parts: number): [Vec2[], Vec2[]] | null {
+  const pairs = pairedSides(o);
+  if (!pairs) return null;
+  const total = pairs[pairs.length - 1].mm;
+  const [left, right]: [Vec2[], Vec2[]] = [[], []];
+  let i = 1;
+  for (let k = 0; k <= parts; k++) {
+    const x = (total * k) / parts;
+    while (i < pairs.length - 1 && pairs[i].mm < x) i++;
+    const [a, b] = [pairs[i - 1], pairs[i]];
+    const u = k === parts ? 1 : b.mm > a.mm ? Math.max(0, Math.min(1, (x - a.mm) / (b.mm - a.mm))) : 0;
+    const on = (p: Vec2, q: Vec2): Vec2 => [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u];
+    left.push(on(a.left, b.left));
+    right.push(on(a.right, b.right));
+  }
+  return [left, right];
+}

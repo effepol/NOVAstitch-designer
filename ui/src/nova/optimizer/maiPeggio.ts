@@ -1,4 +1,4 @@
-// Module r: «mai peggio di oggi» for strada A (Signor Poletti, rev 1970). The design as it is (before) and strada A's
+// Module r: «mai peggio di oggi» for strada A (il decisore umano, rev 1970). The design as it is (before) and strada A's
 // design (after) are planned by the engine and measured with b's metro; after is kept only if it is better:
 // 0. a red of the sewing check (unsewn, rev 1966) in after: after never;
 // 1. pieces over the sewing beyond the design's thresholds.overMax (1 mm when it has none, rev 1987, 1989): their number, then
@@ -7,12 +7,15 @@
 // 2. trims; 3. jumps without a trim; 4. straight stitch in sight; 5. (rev 2093) sewn sparse over columns already sewn;
 // 6. over the sewing allowed; 7. (rev 2198) the travel with the thread cut, from each trim or colour change to the
 //    first point sewn after it: last, it decides only when all the others are equal.
-// And before them (board B193, rev 2459): a passage in sight longer than «Cucitura dritta fino a», where there was none, is
-// never kept for less thread in sight in all: only for a trim less.
+// And before them (human decision-maker, rev 2893, boards B135, B193, B243): beyond «Cucitura dritta fino a» the thread is
+// cut. A design with a stretch in sight longer than that, not there in the drawn one, is never kept, whatever else gets
+// better (stretch by stretch, tratti.ts, board B244).
 // The first measure that differs decides; lengths are equal within 0.1 mm (the step b's metro writes them with). All
 // equal: before is kept (no change, no Undo step). Yellows are left out.
 
 import type { PlanMeasure } from "./planMeasure";
+import { newStretches } from "./tratti";
+import { isOver } from "../core/trattoScoperto";
 
 /** The measures the net compares, on the engine's plan with b's metro. */
 export interface NetSide {
@@ -37,7 +40,7 @@ export interface NetSide {
   /** Rev 2198: the travel with the thread cut (mm), from each trim or colour change to the first point sewn after it
    *  (the metro's afterTrim); absent: 0 (numbers written before rev 2198). */
   cutTravel?: number;
-  /** The longest passage in sight (mm), when it is over the design's machine.sewThrough; absent: none is, or not asked. */
+  /** The longest stretch in sight over the design's machine.sewThrough that the drawn design does not have (mm); absent: none, or not asked. */
   tooLong?: number;
 }
 
@@ -65,7 +68,7 @@ export function netSide(m: PlanMeasure): NetSide {
   const max = m.overMax ?? PIECE;
   const long = m.pieces.filter((p) => p.length > max + 1e-9);
   const fillMax = m.fillMax ?? Infinity;
-  const longFill = (m.fillPieces ?? []).filter((p) => p.length > fillMax + 1e-9);
+  const longFill = (m.fillPieces ?? []).filter((p) => isOver(p.length, fillMax));
   return {
     pieces: long.length,
     piecesLen: m.overNotAllowed,
@@ -80,11 +83,10 @@ export function netSide(m: PlanMeasure): NetSide {
   };
 }
 
-/** A passage longer than the limit by less than this is not (mm). */
-const LONG_TOL = 0.01;
-/** The net's numbers of a whole design, its longest passage in sight with them. */
-export function wholeSide(m: PlanMeasure): NetSide {
-  return { ...netSide(m), ...(m.longestSight > (m.fillMax ?? Infinity) + LONG_TOL ? { tooLong: m.longestSight } : {}) };
+/** The net's numbers of a whole design, with the longest of its stretches over the limit that the drawn design (its own `longStretches`) does not have. */
+export function wholeSide(m: PlanMeasure, drawn: PlanMeasure["longStretches"]): NetSide {
+  const over = newStretches(m, drawn);
+  return { ...netSide(m), ...(over.length ? { tooLong: Math.max(...over.map((s) => s.length)) } : {}) };
 }
 
 /** The value as compared and written: counts as they are, lengths to the tenth of a millimetre. */
@@ -113,7 +115,9 @@ const differs = (a: number, b: number, len: boolean) => (len ? Math.abs(a - b) >
 /** Before or after (see the head of this file). */
 export function neverWorse(before: NetSide, after: NetSide, reds: readonly string[] = []): NetVerdict {
   if (reds.length) return { keep: "before", why: "red", reds: [...reds] };
-  if (after.tooLong && !before.tooLong && after.trims >= before.trims) return { keep: "before", why: "worse", by: "tooLong", reds: [] };
+  // first no stretch over the limit, then the trims (LEGGIMI, rev 2898)
+  if (after.tooLong) return { keep: "before", why: "worse", by: "tooLong", reds: [] };
+  if (before.tooLong) return { keep: "after", by: "tooLong", reds: [] };
   for (const { key, len } of NET_KEYS) {
     const b = before[key] ?? 0, a = after[key] ?? 0;
     if (!differs(b, a, len)) continue;

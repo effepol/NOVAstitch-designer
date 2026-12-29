@@ -51,6 +51,14 @@ export function workerRunner(): BrotherRunner {
     });
 }
 
+// NOVAstitch (module m, B123 point 2, rev 2879): one runner for the app, shared with the change of a group's start and
+// end (splitRun), which asks the brother before it commits: one number of stitches, the final one
+let shared: BrotherRunner | null = null;
+export const brotherRunner = (): BrotherRunner => (shared ??= workerRunner());
+/** The makings whose brother's answer is already in the design (B123.2): the watch does not ask again. */
+const settledSigs = new Set<string>();
+export const markBrothered = (sig: string): void => void settledSigs.add(sig);
+
 /** The groups whose record a change replaced (made again by m). */
 function remade(before: StitchDocument, after: StitchDocument): SplitGroup[] {
   const old = new Map((before.nova?.splitGroups ?? []).map((g) => [g.id, g]));
@@ -58,7 +66,7 @@ function remade(before: StitchDocument, after: StitchDocument): SplitGroup[] {
 }
 
 /** Watches the design; returns the function that stops it. Every answer that arrives is returned by `settled`. */
-export function brotherWatch(run: BrotherRunner = workerRunner(), settled?: (p: Promise<void>) => void): () => void {
+export function brotherWatch(run: BrotherRunner = brotherRunner(), settled?: (p: Promise<void>) => void): () => void {
   // the groups' makings already given to the brother (and its own answers)
   const tried = new Set<string>();
   return useStore.subscribe((s, prev) => {
@@ -75,7 +83,7 @@ export function brotherWatch(run: BrotherRunner = workerRunner(), settled?: (p: 
       if (!st.past.includes(base)) return;
       for (const g of groups) {
         const sig = groupSignature(s.doc, g);
-        if (!sig || tried.has(sig)) continue;
+        if (!sig || tried.has(sig) || settledSigs.has(sig)) continue;
         tried.add(sig);
         const alone: StitchDocument = { ...s.doc, objects: s.doc.objects.filter((o) => o.group === g.id), nova: { ...s.doc.nova!, splitGroups: [g] } };
         const done = run(alone, g.id)

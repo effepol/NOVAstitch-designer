@@ -1,4 +1,4 @@
-// Interface of 0.3 (Signor Poletti, 02/12; test i3.3, module 0's part): the
+// Interface of 0.3 (the human decision-maker, 02/12; test i3.3, module 0's part): the
 // Layers tab is gone from the left panel (its functions are in module b's
 // Sequence panel: eye, lock, preview, groups, pictures), and with it its
 // «collapse groups» button. Thumb (an object's small picture) stays, exported

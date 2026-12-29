@@ -1,4 +1,4 @@
-// Corrections of build 0.3.0-3 (Signor Poletti, 03/12), items 1–5:
+// Corrections of build 0.3.0-3 (the human decision-maker, 03/12), items 1–5:
 // 1 the section icons of the properties panel in every language (by catalogue key);
 // 2 no text says Ctrl-click picks inside a group (since #158 it is Alt-click);
 // 3 Italian texts: «Punti», two distinct thin lines, «guide intelligenti», Deform styles;

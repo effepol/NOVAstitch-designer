@@ -12,7 +12,7 @@
 // from the nearest point of a piece sewn after it, with two jumps (there and
 // back); whether a jump is trimmed is the machine's setting.
 //
-// Branching (Signor Poletti, 04/12): the trunk goes from junction to junction
+// Branching (the human decision-maker, 04/12): the trunk goes from junction to junction
 // (a step onto the side of a piece counts more); on the trunk, the branches
 // hanging at the junction a satin ends on are reached after it, from there, so
 // nothing runs back over a satin just sewn; links into and out of a piece go along
@@ -261,7 +261,7 @@ function touchesOf(cols: Column[]): Touch[] {
     for (let j = i + 1; j < n; j++) {
       if (touches.some((t) => (t.a === i && t.b === j) || (t.a === j && t.b === i))) continue;
       // the corners of each outline in the other, or on its edge within the tolerance: both ways
-      // (Signor Poletti, 08/12: a piece lying along another's side has its corners on the
+      // (the human decision-maker, 08/12: a piece lying along another's side has its corners on the
       // other's edge, the other's corners inside it)
       // boxes apart by more than the tolerance: no contact
       const [A, B] = [cols[i].box, cols[j].box];
@@ -337,7 +337,7 @@ export function sequence(pieces: Piece[], start: Vec2 | null, end: Vec2 | null, 
   const S = start ?? ends.reduce((p, q) => (q[0] < p[0] ? q : p));
   const E = end ?? ends.reduce((p, q) => (q[0] > p[0] ? q : p));
 
-  // today's order changes only where there is a true new contact (Signor Poletti, 08/12): a
+  // today's order changes only where there is a true new contact (the human decision-maker, 08/12): a
   // corner alone is gone through only where the rule before 08/12 found it; the graph shows
   // every corner (kind «corner») and r decides
   const touches = touchesOf(cols).filter((t) => !t.corner || t.before);
@@ -560,7 +560,7 @@ export function sequence(pieces: Piece[], start: Vec2 | null, end: Vec2 | null, 
     // into the next piece from where the thread is (the end of this satin, or of the last branch sewn there)
     if (next !== undefined) entry = enter(next);
   }
-  // the group ends exactly on E (Signor Poletti, 04/12): along the last stitch of the satin
+  // the group ends exactly on E (the human decision-maker, 04/12): along the last stitch of the satin
   // that ends there (E within half a millimetre of a testata: a short stitch onto it)
   if (opts.exactEnd && lastRung && distToPoly(lastRung, E) <= 0.6) {
     // (from the rung's corner when the satin ends right on E: its last stitch is on a rail)

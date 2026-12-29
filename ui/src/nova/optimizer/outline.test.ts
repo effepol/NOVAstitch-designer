@@ -1,4 +1,4 @@
-// Rev 2323 (Signor Poletti): the drawn outline with its curves, one definition sampled as the engine samples it, for
+// Rev 2323 (the human decision-maker): the drawn outline with its curves, one definition sampled as the engine samples it, for
 // every shape type and for everything that measures. Circles, arcs and curves, not only the Stemma.
 import { check, done } from "../core/testkit";
 import type { DesignObject, PathNode, StitchDocument, SubPath, Vec2 } from "../../types";

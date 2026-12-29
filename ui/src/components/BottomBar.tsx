@@ -50,11 +50,11 @@ export function BottomBar() {
   for (const t of doc.threads) if (!sewOrder.some((x) => x.t.id === t.id) && doc.objects.some((o) => o.thread === t.id)) sewOrder.push({ t, n: 0 });
   // NOVAstitch (03/12): the threads no object uses yet (a thread just added), at once, after the ones in sewing order
   for (const t of doc.threads) if (!sewOrder.some((x) => x.t.id === t.id)) sewOrder.push({ t, n: 0 });
-  // NOVAstitch (Signor Poletti, 18/11): 0.5×, 1×, 2×, 4×, 6× (no 3×); 1× from the screen
+  // NOVAstitch (the human decision-maker, 18/11): 0.5×, 1×, 2×, 4×, 6× (no 3×); 1× from the screen
   // calibration a module registers (module c), else 96/25.4
   const zooms = [0.5, 1, 2, 4, 6];
   const actual = oneToOneScale();
-  // NOVAstitch (Signor Poletti, 25/11): every button stays reachable; without room the least used go into «More»
+  // NOVAstitch (the human decision-maker, 25/11): every button stays reachable; without room the least used go into «More»
   // the modules' buttons are in the title bar (02/12, i3.5); here only the zoom's notes (negative order)
   const registered = bottomBarButtons();
   const order = overflowOrder(Array.from(zooms, (z) => `zoom:${z}`), registered.map((b) => b.id));

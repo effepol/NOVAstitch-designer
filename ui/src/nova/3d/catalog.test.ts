@@ -1,4 +1,4 @@
-// Module j's Italian catalogue speaks the program's words (Signor Poletti,
+// Module j's Italian catalogue speaks the program's words (the human decision-maker,
 // 04/12; build 0.3.0-3): «Punto dritto» (not «punto steso», which reads as
 // satin), «Sottopunto» (not «underlay»), «Zig-zag» (not «Zigzag»), and the
 // layered 3D's spacing is called what it is, a distance in mm (not «Densità»).

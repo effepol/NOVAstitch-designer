@@ -1,4 +1,4 @@
-// NOVAstitch (module 0, Signor Poletti rev 1988 points 1 and 2):
+// NOVAstitch (module 0, the human decision-maker rev 1988 points 1 and 2):
 // 1. back-and-forth lock length: 0.7 mm at the start, at most 1 mm (Filum: 3) as the general setting: machine section,
 //    base and presets (the engine clamps the general value too, assemble.rs); an object's own lock is sewn as written (rev 2146);
 // 2. shortest stitch 0.3 mm in every new design, the Ink/Stitch preset included (Ink/Stitch: 0.1).

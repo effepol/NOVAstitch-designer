@@ -1,4 +1,4 @@
-// The group's contour underlay round every counter and every part (contract rev 2187, Signor Poletti):
+// The group's contour underlay round every counter and every part (contract rev 2187, the human decision-maker):
 // 1. a counter's round hangs on the point of the outline's round nearest it that sees it straight
 //    inside the shape, there and back on that point; where none sees it, the shortest way inside the
 //    shape. A counter is never left out silently: where it cannot be reached the plan says so.

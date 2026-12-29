@@ -80,7 +80,7 @@ export function transform(a: Args): Record<string, unknown> {
   return { objects: described(ids), design_inside_hoop: offHoop().length === 0, ...state() };
 }
 
-/** The narrowest a closed shape may be for a satin along its contour (Signor Poletti, 05/12): under it the
+/** The narrowest a closed shape may be for a satin along its contour (the human decision-maker, 05/12): under it the
  *  shape becomes a satin column that fills it (phase 3), with module m's «Dividi e dirigi» and no cut. */
 export const SATIN_CONTOUR_MIN_MM = 6;
 /** Module m's command (satin-tools/commands.ts). */

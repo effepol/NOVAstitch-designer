@@ -1,7 +1,7 @@
 // Module r, contract rev 2058: what strada A leaves as it is.
 // f.1 a locked satin stays as drawn (not cut into visits), its object unchanged
 // f.2 a satin over 3D foam (module j) the same; rev 2060: bisatin and multi-column too (the engine cannot cut them)
-// f.3 a satin of one line (no two rails): rev 2058 kept it as it was; contract rev 2164–2165 (Signor Poletti, case 19)
+// f.3 a satin of one line (no two rails): rev 2058 kept it as it was; contract rev 2164–2165 (the human decision-maker, case 19)
 //     takes it into the route like the others: it is cut into visits too, and A and C still go by the route
 // f.4 a hidden object stays in the design, unchanged, right after what the object before it became
 // f.5 with none of these the route is the same as without the new rules (the other columns still cut into visits)

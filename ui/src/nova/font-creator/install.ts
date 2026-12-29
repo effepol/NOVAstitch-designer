@@ -6,7 +6,7 @@
 import { createElement } from "react";
 import { Type } from "lucide-react";
 import "./texts";
-import { registerCanvasLayer, registerMenuItem, registerPanel, registerRailCorner } from "../core/registry";
+import { registerCanvasLayer, registerLetterCell, registerMenuItem, registerPanel, registerRailCorner } from "../core/registry";
 import { FontCreatorPanel } from "./FontCreatorPanel";
 import { cellLayer } from "./layer";
 import { exitLayer } from "./UscitaSezione";
@@ -45,6 +45,8 @@ export function install(): () => void {
     registerCanvasLayer({ id: "k.cell", module: "k", ...cellLayer }),
     // NOVAstitch (module p, P19–P22): the red circle of the exit check on the open letter
     registerCanvasLayer({ id: "p.exit", module: "p", ...exitLayer }),
+    // module m (B127): in the cell of a letter «Dividi e dirigi» keeps the jumps (the lettering trims at its real size)
+    registerLetterCell(() => session().mode && !!session().editing),
     registerIssueCheck({ id: "k.cell", module: "k", check: (doc) => cellIssues(doc) }),
     followDesign(),
     // the fonts saved in FONT, in the lettering (k.25)

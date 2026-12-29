@@ -1,4 +1,4 @@
-// Module c, correction 2 of build 0.3.0-2 (Signor Poletti, 03/12): with the Select
+// Module c, correction 2 of build 0.3.0-2 (the human decision-maker, 03/12): with the Select
 // tool the cross's normal colour is NOVAstitch red #CC1219 instead of grey; the
 // green «aligned» with its thicker line stays; every other tool stays grey; the
 // system pointer does not change.

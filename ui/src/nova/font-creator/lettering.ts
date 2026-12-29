@@ -1,4 +1,4 @@
-// Module k (Font Creator): the lettering «a rami» (release 1.0; Signor Poletti, 05/12 10:17–10:25 and
+// Module k (Font Creator): the lettering «a rami» (release 1.0; the human decision-maker, 05/12 10:17–10:25 and
 // 06/12 00:38, plan approved 06/12 01:21, contract «Scritte: ogni lettera come un gruppo a rami»).
 //
 // Each letter of a lettering is sewn as a group of module m: one start, one end, no jumps but for the
@@ -22,6 +22,7 @@
 //
 // Pure functions; the edit pass and the panels call them.
 
+import { limitOf, tooFar } from "../core/trattoScoperto";
 import { placesMapped } from "../../lib/geometry";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import type { TextNova, TextSpec } from "../../lib/text";
@@ -30,7 +31,6 @@ import { satinRails } from "../../lib/multicolorSatin";
 import { satinRailsOnce } from "../core/railsOnce";
 import { autoEnds } from "../satin-tools/split";
 import type { LetterPlace } from "../../lib/textLayout";
-import { thresholdsOf } from "../optimizer/graph";
 import { marked } from "./recipe/letters";
 import { fontEnds } from "./recipe/letters";
 import { endsOf, glyphEnds, sewGlyph, type EndsOf } from "./rtl";
@@ -429,7 +429,21 @@ function linesInSatins(objs: DesignObject[]): { travel: { id: string; in: string
   return area || inSight > most ? { travel: [], filled: true } : { travel: out, filled: false };
 }
 
-export function sewLetter(objs: DesignObject[], S: Vec2, E: Vec2, endsBy: EndsOf = endsOf): DesignObject[] {
+/** The letter's pieces, sewn in an order that is not the font's, with their ties left to the program (boards B179, B180): the
+ *  font allows them only where its own order starts and ends the letter, and the thread could start or be cut elsewhere with
+ *  none. Also where the font says «no ties» on the whole letter (human decision-maker, rev 2895). `own`: only where this order
+ *  starts, ends or cuts the thread; elsewhere, as at a jump, what the font says. */
+export function tiesFree(objs: readonly DesignObject[], own = false): DesignObject[] {
+  return objs.map((o, k) => {
+    if (!o.ties) return o;
+    const start = !own || o.ties === "both" || o.ties === "start" || !k || !!objs[k - 1].trimAfter;
+    const end = !own || o.ties === "both" || o.ties === "end" || k === objs.length - 1 || !!o.trimAfter;
+    return { ...o, ties: start && end ? "both" : start ? "start" : end ? "end" : "none" };
+  });
+}
+
+/** `bodyFirst` (rtl.ts): the letter's sign, the dot of an i or an accent, is reached from its body, up to so far (mm). */
+export function sewLetter(objs: DesignObject[], S: Vec2, E: Vec2, endsBy: EndsOf = endsOf, bodyFirst?: number): DesignObject[] {
   const base = glyphEnds(objs, endsBy);
   if (!base) return objs.map((o) => ({ ...o }));
   if (same(S, base.start, 1e-4) && same(E, base.end, 1e-4) && continuous(objs, endsBy)) return objs.map((o) => ({ ...o }));
@@ -441,11 +455,11 @@ export function sewLetter(objs: DesignObject[], S: Vec2, E: Vec2, endsBy: EndsOf
     return objs.map((o) => ({ ...o, ...(s && o === first ? { start: S } : {}), ...(e && o === last ? { end: E } : {}) }));
   }
   const origin = sewnOf(objs)[0].paths.find((sp) => sp.nodes.length)!.nodes[0].p;
-  const key = (endsBy === endsOf ? "" : "real ") + keyOf(objs, S, E, origin);
+  const key = (endsBy === endsOf ? "" : "real ") + (bodyFirst === undefined ? "" : `body ${bodyFirst} `) + keyOf(objs, S, E, origin);
   let plan = sewnCache.get(key);
   if (!plan) {
     sewings++;
-    const out = sewGlyph(withoutTravel(objs), S, E, "ltr", endsBy);
+    const out = sewGlyph(withoutTravel(objs), S, E, "ltr", endsBy, bodyFirst);
     // each object kept with the glyph object it comes from (its id and name follow that one's)
     plan = out.map((o) => {
       const from = objs.findIndex((x) => o.id === x.id || o.id.startsWith(`${x.id}-`));
@@ -478,7 +492,7 @@ export function linked(objs: DesignObject[], link: LetterLink | undefined): Desi
 export function fontLinked(objs: DesignObject[], { link, follows }: Pick<PlacedLetter, "link" | "follows">, next: DesignObject[] | undefined, doc: StitchDocument | undefined): DesignObject[] {
   if (link === "join") {
     const [a, b] = [glyphEnds(objs)?.end, next && glyphEnds(next)?.start];
-    if (!a || !b || Math.hypot(b[0] - a[0], b[1] - a[1]) > thresholdsOf({ sewThrough: doc?.machine?.sewThrough }).sewThrough) return objs;
+    if (!a || !b || tooFar(a, b, limitOf(doc))) return objs;
   }
   const last = objs.filter((o) => o.visible !== false).at(-1);
   return link && follows && last && !last.trimAfter && !last.link ? linked(objs, link) : objs;
@@ -502,7 +516,7 @@ export function sewLettering(letters: PlacedLetter[], nova: LetteringNova = {}, 
     const e = letterEnds(letters, i, nova, endsBy);
     // NOVAstitch (module q, data, Architect): a letter with a recipe in its font (.nsd) is sewn by it
     const objs = recipes?.[i] ?? (e ? sewLetter(l.objs, e.start, e.end, endsBy) : l.objs.map((o) => ({ ...o })));
-    return i < lastSewn ? linked(objs, nova.link) : objs;
+    return tiesFree(i < lastSewn ? linked(objs, nova.link) : objs, true);
   });
 }
 
@@ -594,7 +608,7 @@ export function letteringPass(spec: TextSpec, objs: DesignObject[], before?: Des
       if (next.nova) own.nova = next.nova;
       else delete own.nova;
       // the font's minimum jump (3 mm on every glyph) and its forced lock (on each glyph's last object,
-      // protect.ts) stay in the font: the lettering follows the design's thresholds (Signor Poletti, 07/12)
+      // protect.ts) stay in the font: the lettering follows the design's thresholds (the human decision-maker, 07/12)
       // and locks only where a trim is (rev 1988 point 6); the ones set on the lettering by hand are carried
       // by carryOver (module 0)
       const { minJump: _font, forceLock: _lock, ...rest } = o;
@@ -615,7 +629,7 @@ export function letteringPass(spec: TextSpec, objs: DesignObject[], before?: Des
 
 /** A link added inside a letter when it was sewn (it has no S/E of its own): k's -ltrN/-rtlN, and the
  *  runs module r's path optimizer adds (-rpN, agreed with r on 07/12). */
-export const isLetterLink = (o: DesignObject): boolean => /-(ltr|rtl|rp)\d+$/.test(o.id);
+export const isLetterLink = (o: DesignObject): boolean => o.stitch.type === "running" && /-(ltr|rtl|rp)\d+$/.test(o.id);
 
 const lineOfLetter = (objs: DesignObject[]) => sewnOf(objs).filter((o) => !isLetterLink(o));
 
@@ -655,7 +669,8 @@ export function keepBase(group: string, letters: PlacedLetter[]): void {
 /** The lettering's letters as the layout made them, if they still are the ones in the document. */
 export function baseLetters(group: string, objs: DesignObject[]): PlacedLetter[] | null {
   const base = bases.get(group);
-  const now = lettersOf(objs);
+  // a word may be sewn from its last letter (recipe/joined.ts)
+  const now = lettersOf(objs)?.sort((a, b) => a.letter - b.letter);
   if (!base || !now || base.length !== now.length) return null;
   return base.every((l, i) => l.letter === now[i].letter && l.char === now[i].char) ? base : null;
 }

@@ -18,6 +18,7 @@
 // Always the same answer: the limits are counts, never time; ties go to the first.
 
 import type { DesignObject, StitchDocument, Vec2 } from "../../../types";
+import { SEW_STRAIGHT } from "../../core/trattoScoperto";
 import { emptyDoc } from "./emptyDoc";
 import { mapGeometry } from "../../../lib/textLayout";
 import { satinRails } from "../../../lib/multicolorSatin";
@@ -74,7 +75,7 @@ const IN_SIGHT = 10;
 const HIDDEN = 0.25;
 /** The machine sews on to the next letter up to here, in sight (mm); beyond it cuts. It is the starting value of the
  *  machine's «sew straight up to» (sewThrough): a font's recipes do not depend on the settings of the machine at hand. */
-const SEWN_ON = 3;
+const SEWN_ON = SEW_STRAIGHT;
 /** What a cut between two letters weighs, in mm of thread between them. */
 const CUT = 20;
 /** Two letters meet when one starts this near the end of the other (mm), and a side is on the join when it meets at
@@ -89,7 +90,7 @@ const tidy = (p: Vec2): Vec2 => [r6(p[0]), r6(p[1])];
 const startOf = ({ steps }: LetterRecipe): Vec2 => steps[0].via?.[0] ?? steps[0].start;
 const endOf = ({ steps }: LetterRecipe): Vec2 => steps[steps.length - 1].end;
 /** The running stitch between the pieces, mm. */
-const hiddenWay = (steps: readonly RouteStep[]) => steps.reduce((s, { via }) => s + (via ? via.slice(1).reduce((l, q, i) => l + dist(via[i], q), 0) : 0), 0);
+export const hiddenWay = (steps: readonly RouteStep[]) => steps.reduce((s, { via }) => s + (via ? via.slice(1).reduce((l, q, i) => l + dist(via[i], q), 0) : 0), 0);
 
 /** A piece as it is drawn, with nothing that says how it was sewn before. */
 function bare(o: DesignObject): DesignObject {

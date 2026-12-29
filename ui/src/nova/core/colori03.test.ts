@@ -1,4 +1,4 @@
-// Interface of 0.3 (Signor Poletti, 02/12; tests i3.1 and i3.6):
+// Interface of 0.3 (the human decision-maker, 02/12; tests i3.1 and i3.6):
 // i3.1 the app colour in the appearance settings is «Rosso» / «Red» (it fits its box);
 // i3.6 the thread colours in the bottom bar: «+»; the selection's colour shown as
 //      active; a click without a selection makes the colour active; a click with

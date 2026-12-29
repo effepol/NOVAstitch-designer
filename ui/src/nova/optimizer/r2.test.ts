@@ -1,4 +1,4 @@
-// Contract test r.2 (module r; Signor Poletti, 07/12), on the model: a satin over 3D foam is left out
+// Contract test r.2 (module r; the human decision-maker, 07/12), on the model: a satin over 3D foam is left out
 // of the optimization altogether. It stays as drawn (start, end, its place in the order), it is not a
 // cover (no run is hidden under it), and the pieces before and after it are optimized on their own
 // side. The machine stop before it is the engine's (crates/core/src/stitches/foam.rs) and stays

@@ -1,4 +1,4 @@
-// Interface of 0.3, module 0's registry (Signor Poletti, 02/12; tests i3.2, i3.4, i3.5):
+// Interface of 0.3, module 0's registry (the human decision-maker, 02/12; tests i3.2, i3.4, i3.5):
 // i3.4 the left panel: fixed tabs Sequence and Issues; the other panels open from
 //      their View menu item, after Issues, with a ×, remembered at the next start;
 //      a panel with openWithTool opens when its tool is chosen;

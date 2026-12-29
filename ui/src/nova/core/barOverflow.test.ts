@@ -1,4 +1,4 @@
-// The bottom bar (module 0, from the trials of build 1, Signor Poletti 25/11):
+// The bottom bar (module 0, from the trials of build 1, the human decision-maker 25/11):
 // «Animate» could not be seen. Every button of the bar stays reachable: when
 // there is no room, the least used go into a «More» menu, never off screen.
 // «Animate» never goes into the menu.

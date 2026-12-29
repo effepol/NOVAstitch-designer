@@ -74,7 +74,7 @@ const sat = (id: string, visitOf?: string) => ({ id, name: id, thread: "t", stit
   // rev 1966: two points not found again in a column are red
   const two = unsewn(before, { objects: [sat("A-v1", "A"), sat("A-v2", "A")], plan: planOfPts(col.map(([x, y], i) => [i >= 3 ? x + 0.8 : x, y, i >= 3 ? 1 : 0, 0])) });
   check(two.length === 1 && two[0].lost.length === 2 && two[0].missing, `r.1966.1 two points not found again: red (${two.map((x) => `${x.lost.length}/${x.points}, ${x.missing ? "red" : "yellow"}`).join("")})`);
-  // rev 2045 (Signor Poletti): the point 0.8 mm from any needle point, but within 0.6 mm of the same visit's thread (the
+  // rev 2045 (the human decision-maker): the point 0.8 mm from any needle point, but within 0.6 mm of the same visit's thread (the
   // stretch from (3; 2) to the moved point passes 0.54 mm from it): found. Another object's thread there does not count,
   // nor a stretch with a tie at one end
   const one = unsewn(before, { objects: [sat("A-v1", "A")], plan: planOfPts(col.map(([x, y], i) => [i === 4 ? x + 0.8 : x, y, 0, 0])) });
