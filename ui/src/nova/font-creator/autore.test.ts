@@ -71,7 +71,7 @@ const json = (x: unknown) => JSON.stringify(x);
 const measured = (objs: DesignObject[]) => {
   const d = docOf(objs);
   const m = measurePlan(objs, planOf(d), { overMax: 1, sewThrough: 3, drawn: drawnLines(d) });
-  return { trims: m.trims, jumps: m.jumps.length, sight: m.sight, longest: m.longestSight, over: m.over, far: m.longStretches.reduce((mm, x) => mm + x.length, 0) };
+  return { trims: m.trims, pieces: m.pieces.filter((x) => x.length > 1).length, jumps: m.jumps.length, sight: m.sight, longest: m.longestSight, over: m.over, far: m.longStretches.reduce((mm, x) => mm + x.length, 0) };
 };
 /** The threads over the sewing for more than 1 mm. */
 const overOne = (objs: DesignObject[]) => {
@@ -368,7 +368,7 @@ const specOf = (font: string, content: string, nova?: unknown, size = 0): TextSp
     check(measuredCount() - n <= 2, `la.6 the lettering moved: its letters known, only the word measured where it stands (${measuredCount() - n})`);
     check(again.length === (await authorsPass(hotel, raw, {}, plan)).length, "la.6 …the same choice");
     let worse = 0, letters = 0;
-    for (const [font, word] of words) {
+    for (const [font, word] of [...words, [OUR.risacca, "Città"], [OUR.risacca, "è là"]] as const) {
       const spec = specOf(font, word);
       for (const l of lettersOf(await laid(spec))!) {
         const one = l.objs.map((o) => ({ ...o, text: { ...o.text!, letter: 1 } })) as DesignObject[];
@@ -377,11 +377,14 @@ const specOf = (font: string, content: string, nova?: unknown, size = 0): TextSp
         // the cuts to a dot or an accent and back are asked (la.13)
         const cuts = sewn.slice(0, -1).filter((o) => o.trimAfter).length;
         letters++;
-        // less thread over the limit (mm) comes first, a trim more or not (rev 2898); jumps and thread over the sewing never grow
-        if (b.far > a.far + 0.02 || b.jumps > a.jumps || b.over > a.over + 0.02 || (b.far > a.far - 0.02 && (b.trims > a.trims + cuts || b.sight > a.sight + 0.02 || b.longest > a.longest + 0.02))) worse++;
+        // the rule in its order (human decision-maker, rev 2898, 2908, 2988): less thread over the limit (mm); no piece more over the
+        // sewing longer than 1 mm, how many and not how long all together; no trim more; with as many, no more thread in sight. A jump
+        // that goes leaves its thread sewn, in sight: not worse
+        const same = b.trims === a.trims && b.jumps === a.jumps;
+        if (b.far > a.far + 0.02 || b.pieces > a.pieces || b.jumps > a.jumps || (b.far > a.far - 0.02 && (b.trims > a.trims + cuts || (same && b.sight > a.sight + 0.02)))) worse++;
       }
     }
-    check(!worse && letters > 20, `la.6 none of the ${letters} letters of the six words worse than before (${worse})`);
+    check(!worse && letters > 20, `la.6 none of the ${letters} letters of the words worse than before (${worse})`);
   }
   // --- la.14
   {
