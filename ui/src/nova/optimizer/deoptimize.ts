@@ -117,10 +117,11 @@ export function editedSince(doc: StitchDocument): boolean {
   });
 }
 
-/** The objects added after the entry (rev 2264): not among its objects, nor a passage or sparse copy of the optimizer. */
+/** The objects added after the entry (rev 2264): not among its objects. The passages and sparse copies of an optimized
+ *  design imported since are among them (the entry names all of its own). */
 function addedSince(x: Optimization, doc: StitchDocument): DesignObject[] {
   const had = new Set(x.objectIds);
-  return doc.objects.filter((o) => !had.has(o.id) && !madeByOptimizer(o.id));
+  return doc.objects.filter((o) => !had.has(o.id));
 }
 
 /** «De-ottimizza» (pure; the command is one Undo step). The design as it is when it cannot be done. */
