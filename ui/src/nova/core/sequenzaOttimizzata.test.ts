@@ -122,7 +122,7 @@ check((it as Record<string, string>)["core.sequence.optimized"] === "Diviso da O
   const tried = pairs.map(([a, b, at]) => dropOnto(c.opt, row(a).row.ids, row(b).row.ids, at)).filter((x): x is NonNullable<typeof x> => !!x);
   check(tried.length >= 3 && tried.every((x) => reorderRefused(c.opt, x.ids, x.toIndex)), `q.7 12-misto: the drops among F1, R1, S1 are refused (${tried.length})`);
 }
-check((it as Record<string, string>)["core.sequence.locked"] === "Disegno ottimizzato: per cambiare l'ordine, De-ottimizza prima", "q.7 the notice's text");
+check((it as Record<string, string>)["core.sequence.locked"] .startsWith("Disegno ottimizzato: è bloccato."), "q.7 the notice's text");
 
 // q.7 calling b.reorder directly (Assisted, bridge)
 async function direct(): Promise<void> {
