@@ -43,8 +43,8 @@ export function withGroupRecords(doc: StitchDocument): StitchDocument {
   const splitGroups = groups.map((g) => {
     const mine = doc.objects.filter((o) => o.group === g.id);
     if (!mine.length) return g;
-    const ids = new Set(mine.map((o) => o.id));
-    const under = (g.contourUnderlayIds ?? []).filter((x) => ids.has(x));
+    // in sewing order (board B241: the route puts them where it suits), the first the group's first object
+    const named = new Set(g.contourUnderlayIds ?? []), under = mine.map((o) => o.id).filter((x) => named.has(x));
     const pieceIds = mine.filter((o) => o.stitch.type === "satin").map((o) => o.id);
     const linkIds = mine.filter((o) => o.stitch.type !== "satin").map((o) => o.id);
     return {

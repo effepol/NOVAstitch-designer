@@ -3,7 +3,7 @@
 // main part (after the group's underlay), then the underlay of the part apart and its pieces. No way back and forth
 // between the parts, no underlay lost, no trim more than the group as m makes it. A part farther than «Sew straight up
 // to» is entered with the thread cut (board B245.4, human decision-maker, rev 2896: before, a jump without a trim, at any
-// distance): one trim there («:», «;»), as where the thread would lie over the sewing for more than 1 mm («!», rev 1978). The «ü» (two dots): only that nothing breaks.
+// distance): one trim there («:», «;»). The underlays are pieces of the search (board B241, rev 2891): the «!» ends at its dot and goes there straight. The «ü» (two dots): only that nothing breaks.
 // Before this: the part's underlay was taken for a connection and dropped (the net found it unsewn: red, design as it was).
 import { check, done } from "../core/testkit";
 import { readFileSync } from "node:fs";
@@ -34,7 +34,7 @@ const shapes: Record<string, Vec2[][]> = {
   ü: [[[0, 8], [1.8, 8], [1.8, 2], [4.2, 2], [4.2, 8], [6, 8], [6, 0], [0, 0]], R(0, 10, 2, 12), R(4, 10, 6, 12)],
 };
 /** The jumps of m's group that are cut now. */
-const CUT: Record<string, number> = { ":": 1, ";": 1, "!": 1 };
+const CUT: Record<string, number> = { ":": 1, ";": 1, "!": 0 };
 const made = (rings: Vec2[][]): StitchDocument => {
   const source = { id: "s", name: "s", thread: "T1", visible: true, locked: false, paths: rings.map((r) => ({ closed: true, nodes: r.map((p) => ({ p })) })), stitch: { type: "fill", method: "tatami", angle: 0, rowSpacing: 0.4, maxStitchLength: 3, underlay: true }, trimAfter: false, stopAfter: false } as unknown as DesignObject;
   const doc: StitchDocument = { ...emptyDoc(), fabric: I.fabric as never, threads: [{ id: "T1", name: "Nero", color: "#060606", brand: "", code: "" }], objects: [source] };
@@ -66,7 +66,9 @@ for (const [k, rings] of Object.entries(shapes)) {
     const i = runs.indexOf(`U${p}`);
     check(i >= 0 && runs[i + 1] === `P${p}`, `${k}: the underlay of part ${p} just before its pieces (${runs.join(" ")})`);
   }
-  check(runs[0] === "U*", `${k}: the group's own underlay first (${runs.join(" ")})`);
+  // board B241 (rev 2891): its only duty is to be sewn before the columns of its own part; which part comes first the search says
+  const mainAt = runs.indexOf("U*"), main = seq.findIndex((x) => x === `P${gg.parts.findIndex((_, p) => !(gg.partUnderlays ?? []).some((u) => u.part === p))}`);
+  check(mainAt >= 0 && main > seq.indexOf("U*"), `${k}: the group's own underlay before the pieces of its part (${runs.join(" ")})`);
   const b = side(doc), a = side(out);
   const left = measure(out).longStretches.length, cut = CUT[k] ?? 0;
   check(a.trims <= b.trims + cut && !left, `${k}: no trim more than m's group${cut ? ", but where the thread would lie over the limit" : ""} (${b.trims} → ${a.trims}, over 3 mm ${left})`);
