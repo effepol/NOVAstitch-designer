@@ -55,12 +55,18 @@ function shapeOf(o: DesignObject): Shape {
 }
 const boxOf = (pts: Vec2[]): Box =>
   pts.reduce<Box>((b, [x, y]) => [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)], [Infinity, Infinity, -Infinity, -Infinity]);
-function touches(a: Shape, b: Shape): boolean {
-  const reach = TOUCH + Math.max(0, ...a.lines.map((l) => l.past)) + Math.max(0, ...b.lines.map((l) => l.past));
+function touches(a: Shape, b: Shape, touch = TOUCH): boolean {
+  const reach = touch + Math.max(0, ...a.lines.map((l) => l.past)) + Math.max(0, ...b.lines.map((l) => l.past));
   if (a.box[0] > b.box[2] + reach || b.box[0] > a.box[2] + reach || a.box[1] > b.box[3] + reach || b.box[1] > a.box[3] + reach) return false;
   if (a.dots.some((p) => b.dots.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) <= reach))) return true;
   const inside = (p: Vec2, s: Shape) => insideRings(s.lines.map((l) => l.pts), p);
   return a.dots.some((p) => inside(p, b)) || b.dots.some((p) => inside(p, a));
+}
+
+/** Module q (B213): whether two letters' pieces touch, as in a joined script: within the needle's rounding. */
+export function meet(a: readonly DesignObject[], b: readonly DesignObject[]): boolean {
+  const [x, y] = [a, b].map((l) => l.map(shapeOf));
+  return x.some((p) => y.some((q) => p.dots.length > 0 && q.dots.length > 0 && touches(p, q, ON_WAY)));
 }
 
 /** For each piece of a letter, the sign it is of (its number, from 1), or 0: the letter's body. `every`: every part that touches no
