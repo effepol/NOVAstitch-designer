@@ -22,7 +22,7 @@ import { glyphOf, LETTER_SIDES, newFont, type FontProject, type GlyphEntry, type
 import { notOptimized } from "./noOptimize"; // NOVAstitch (module q, data, Architect, B132)
 import { pointSet } from "./recipe/hand";
 import { kerningRows } from "../../lib/letteringTools";
-import { SPACING_SAMPLE, TRY_SAMPLE, pairDistance, pairsOf, setLines, setPairDistance, shapesOf } from "./spacing";
+import { SPACING_SAMPLE, TRY_SAMPLE, closeUpFont, closeUpRefusal, handPairs, pairDistance, pairsOf, setLines, setPairDistance, shapesOf, type CloseUpReport } from "./spacing";
 import { inkBounds } from "./glyphs";
 import { accentOf, APPLY_GROUPS, pieceEnds, type ApplyGroup } from "./tools";
 import { applyAll, composeAccentCell, createRtl, exportSheet, trimOpenCell } from "./session";
@@ -32,7 +32,8 @@ import { openHelp } from "./help";
 import { presetHoops } from "../hoops/hoops";
 import { fontIssues, scaleLimits, type FontIssue } from "./checks";
 import { assignOutline, goToIssue, loadFontChars, loadOutlines, OUTLINE_EXTENSIONS, type PendingFont } from "./session";
-import { changeFont, closeCell, copyAs, enterFontCreator, exportNsd, exportZip, goTappa, session, openCell, openFolder, openFromFolder, openSaved, refreshCell, saveCurrent, savedFonts, setFreeEnds, setStatus, startFont, useSession } from "./session";
+import { fontIdentity } from "./workFile";
+import { changeFont, fontStore, closeCell, copyAs, enterFontCreator, exportNsd, exportZip, goTappa, session, openCell, openFolder, openFromFolder, openSaved, refreshCell, saveCurrent, savedFonts, setFreeEnds, setStatus, startFont, useSession } from "./session";
 
 const BOX: CSSProperties = { padding: 12, boxSizing: "border-box" };
 const FRAME: CSSProperties = { margin: "8px 0", padding: 8, border: "1px solid var(--border)", borderRadius: "var(--r-sm, 4px)" };
@@ -339,6 +340,103 @@ function TextView({ f, text }: { f: FontProject; text: string }) {
 
 const mm = (v: number) => (v > 0 ? "+" : v < 0 ? "−" : "") + guideTextOf(Math.abs(v));
 
+/**
+ * NOVAstitch (module p, board P19/P20): «Avvicina le lettere», the widths and pairs of the whole font by module v's rule
+ * (avvicina.ts). The user's pairs stay unless asked; the result says what was done and the pairs left wide; «Annulla»
+ * goes back to the font as it was, in one step.
+ */
+function CloseUp({ f, onPair }: { f: FontProject; onPair: (p: [string, string]) => void }) {
+  const [redo, setRedo] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState<{ report: CloseUpReport; before: FontProject; after: FontProject } | null>(null);
+  // a medallion is known by its id, in the saved file (v, V110)
+  const dir = useSession().dir;
+  const [id, setId] = useState<string | null>(null);
+  useEffect(() => {
+    const store = fontStore();
+    let alive = true;
+    if (store && dir) void fontIdentity(store, dir).then((w) => alive && setId(w?.id ?? null));
+    else setId(null);
+    return () => {
+      alive = false;
+    };
+  }, [dir]);
+  const refusal = closeUpRefusal(f, id);
+  const hand = handPairs(f).length;
+  const run = () => {
+    setBusy(true);
+    // the font is worked out after the hint is drawn (a few seconds on a whole font)
+    setTimeout(() => {
+      try {
+        const { font, report } = closeUpFont(f, redo);
+        changeFont(() => font);
+        setDone({ report, before: f, after: font });
+      } finally {
+        setBusy(false);
+      }
+    }, 30);
+  };
+  const undo = () => {
+    if (!done) return;
+    changeFont(() => done.before);
+    setDone(null);
+  };
+  const r = done && done.after === f ? done.report : null;
+  return (
+    <div data-nova-anchor="k.closeUp" style={{ border: "1px solid var(--border, #ccc)", borderRadius: 4, padding: 8, margin: "8px 0" }}>
+      <p>
+        <b>{t("k.closeUp.title")}</b>
+      </p>
+      <p className="hint">{t("k.closeUp.what")}</p>
+      {refusal ? (
+        <p className="hint">{t(`k.closeUp.refused.${refusal}`)}</p>
+      ) : (
+        <>
+          <div style={BAR}>
+            <button className="btn sm primary" disabled={busy} onClick={run}>
+              {t("k.closeUp.run")}
+            </button>
+            {busy && <span className="hint">{t("k.closeUp.busy")}</span>}
+          </div>
+          {hand > 0 && (
+            <label style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 4 }}>
+              <input type="checkbox" checked={redo} onChange={(e) => setRedo(e.target.checked)} />
+              {t("k.closeUp.redoHand", { n: hand })}
+            </label>
+          )}
+        </>
+      )}
+      {r && (
+        <div style={{ marginTop: 8 }}>
+          <p>{t("k.closeUp.done", { widths: r.widths, pairs: r.pairs })}</p>
+          {r.kept > 0 && <p>{t("k.closeUp.kept", { n: r.kept })}</p>}
+          {r.joined && <p className="hint">{t("k.closeUp.joined")}</p>}
+          {r.wide.length > 0 && (
+            <>
+              <p>
+                <b>{t("k.closeUp.wide")}</b>
+              </p>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 2 }}>
+                {r.wide.map(([a, b]) => (
+                  <button key={a + b} className="btn sm ghost" onClick={() => onPair([a, b])}>
+                    {a}
+                    {b}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+          <div style={{ ...BAR, marginTop: 6 }}>
+            <button className="btn sm ghost" onClick={undo}>
+              {t("k.closeUp.undo")}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** «Spaziatura»: a sample text, its pairs moved closer or farther (kerning). */
 function Spacing({ f }: { f: FontProject }) {
   const [text, setText] = useState(SPACING_SAMPLE);
@@ -351,6 +449,7 @@ function Spacing({ f }: { f: FontProject }) {
   return (
     <div data-nova-anchor="k.spacing">
       <p className="hint">{t("k.spacing.marginsHint")}</p>
+      <CloseUp f={f} onPair={setPair} />
       <Field label={t("k.spacing.text")}>
         <input style={{ width: "100%" }} value={text} onChange={(e) => setText(e.target.value)} />
       </Field>
