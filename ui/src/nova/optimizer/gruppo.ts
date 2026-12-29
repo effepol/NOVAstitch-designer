@@ -6,8 +6,8 @@
 //   start inside the rails.
 // - `start` and `end` are constraints (the user's E: the route adapts): the route begins at `start` and ends at `end`.
 // - The rule of zero: no trim but the last (a spare one only with `spare`, rev 2231), no jump but between parts of
-//   the group that do not touch (a jump with the ties, as today, rev 2233), no thread in sight, no over the sewing
-//   but along the satin under it (strada P: nelVerso.ts; `admitted`: passages across up to 2.5 mm each, rev 2227);
+//   the group that do not touch (a jump with the ties, as today, rev 2233), no thread in sight, nothing over the
+//   sewing (rev 3025, 3030: along the satin under it neither);
 //   trims and jumps never more than `before`'s; the answer given at zero or not (`zero`, rev 2226); on the engine's
 //   real plan of the group alone (`fixed` first), within ZERO_TOL. Then never worse than `before`.
 // - The answer: the visits (column, from, to), the links before each visit, the objects as «Ottimizza disegno» makes
@@ -22,7 +22,6 @@ import { limitOf, tooFar } from "../core/trattoScoperto";
 import { passageStitch, rails } from "./postman";
 import { engineCalls, planWith, type StradaAEngine } from "./stradaAEngine";
 import { ZERO_TOL } from "./pezziInteri";
-import { ACROSS_MAX, ALONG, overAlong, type AlongRule, type OverAlong } from "./nelVerso";
 // r's texts as `text` (here `t` is a local name in places, which would hide the import)
 import { t as text } from "./texts";
 import { derivedName } from "../../lib/objectName"; // NOVAstitch (module m, B14): a name made from an object with no name stays none (rev 2385)
@@ -44,9 +43,6 @@ export interface GroupRouteParams {
   passes?: number;
   /** Over the sewing allowed up to this per piece (mm); absent: the design's thresholds.overMax. */
   overMax?: number;
-  /** Strada P (rev 2222): over the sewing allowed only along the satin under it (absent: ALONG, ±20°, 5 mm a passage);
-   *  null: no allowance, every piece over the sewing counts (the divided groups, rev 3025; `across`: the ones over the limit). */
-  along?: AlongRule | null;
   /** The columns' real cover (the trifilo of the engine's top stitches) in the model, as optimizeDesignA's realCover. */
   realCover?: boolean;
   /** The map: reduced (true) or full (false); absent: reduced, full, full every BIG_STEP (a big group: the last only). */
@@ -63,7 +59,7 @@ export interface GroupRouteParams {
    *  columns. They go right before the first visit of that part (`objects` holds them there; `GroupVisit.before`
    *  names them); `fixed` stays the first part's only. */
   partFixed?: { part: string; objects: DesignObject[] }[];
-  /** Rev 2227: the reference already measured (groupMeasure of `before`, same overMax and along): not measured again
+  /** Rev 2227: the reference already measured (groupMeasure of `before`, same overMax): not measured again
    *  (today's route of a tribal took 2 s of the metro). */
   beforeMeasure?: GroupMeasure;
   /** Rev 2226: the answer is always given (`zero` tells whether it keeps to the rule); kept for the callers of before. */
@@ -89,15 +85,12 @@ export interface GroupRouteResult {
   links: Vec2[][][];
   /** The route's objects (passages and visits), as «Ottimizza disegno» makes them, without `fixed`. */
   objects: DesignObject[];
-  /** The group alone on the real plan, `fixed` first (the net's numbers), its over split along / other (strada P). */
+  /** The group alone on the real plan, `fixed` first (the net's numbers), its over the sewing in `other`. */
   measure: GroupMeasure;
   /** The reference, the same way (rev 2227: measured when first read, unless given as `beforeMeasure`). */
   readonly before: GroupMeasure;
   /** The rule of zero kept and not worse than `before`. */
   zero: boolean;
-  /** Rev 2227: the rule of zero with the passages across the sewing up to ACROSS_MAX mm each allowed (`zero` or short
-   *  passages across only), not worse than `before`. */
-  admitted: boolean;
   /**
    * Rev 2224 (the human decision-maker): the trims beyond the last, each where a crossing between two columns cannot be hidden
    * under any piece: `from` and `to` in parts of the group that do not touch (groupParts). The rule of zero allows
@@ -115,7 +108,6 @@ export const BIG = 10;
 /** Rev 2226: the full map's step (mm) for the big groups (the tribals: 4–5 mm none across, 6 and more worse; 1 mm
  *  short pieces at the columns' ends crossed on the way out). */
 export const BIG_STEP = 5;
-export { ACROSS_MAX };
 
 /** A spare trim: from column `from` (the thread at `a`) to column `to` (at `b`). */
 export interface SpareTrim { from: string; to: string; a: Vec2; b: Vec2 }
@@ -154,31 +146,30 @@ export function groupParts(columns: readonly DesignObject[]): Map<string, number
 }
 export { routeTrims };
 
-export type GroupMeasure = NetSide & OverAlong;
+export type GroupMeasure = NetSide & {
+  /** All the over the sewing (mm). */
+  other: number;
+  /** Rev 2226: the pieces over the sewing beyond the limit, each its length (mm), longest first. */
+  across: number[];
+  /** The over that never counts, though in `sight`: the ties, the last half stitch before them (rev 2965, 2971). */
+  overFree: number;
+};
 
-/** The rule of zero with strada P (m's tests, rev 2222): no trim but the last, no jump, nothing in sight but the over
- *  along (planMeasure's sight holds the over), nothing over
- *  another colour's fill, no sparse, and over the sewing only along (the rest within ZERO_TOL). */
-export const zeroAlong = (n: GroupMeasure, spare = 0, acrossMax = 0, jumps = 0): boolean =>
-  n.trims <= 1 + spare && n.jumps <= jumps && n.sight - n.overAlong - (acrossMax ? n.other : 0) <= ZERO_TOL && (n.fillPieces ?? 0) === 0 && (n.sparse ?? 0) <= ZERO_TOL
-  && (acrossMax ? longAcross(n, acrossMax) <= ZERO_TOL : n.other <= ZERO_TOL);
-/** Rev 2227: the passages across longer than `max` (mm, their sum). */
-export const longAcross = (n: GroupMeasure, max = ACROSS_MAX): number => n.across.reduce((x, l) => x + (l > max ? l : 0), 0);
-/** The net's numbers for never-worse with P: the over along taken out of the over and of the sight (planMeasure counts
- *  the over in sight too); the rest as overOk, no piece beyond the limit. */
-export const judged = (n: GroupMeasure, rule: AlongRule | null = ALONG): NetSide => (rule ? { ...n, sight: Math.max(0, n.sight - n.overAlong), pieces: 0, piecesLen: 0, overOk: n.other } : n);
+/** The group's rule of zero: no trim but the last, no jump, nothing in sight, nothing over the sewing nor over another
+ *  colour's fill, no sparse (within ZERO_TOL). */
+export const zeroGroup = (n: GroupMeasure, spare = 0, jumps = 0): boolean =>
+  n.trims <= 1 + spare && n.jumps <= jumps && n.sight <= ZERO_TOL && (n.fillPieces ?? 0) === 0 && (n.sparse ?? 0) <= ZERO_TOL && n.other <= ZERO_TOL;
 
 /** Rev 2227: a group's objects (`fixed` first) on the real plan, as groupRoute measures them (its `before` and `measure`):
  *  for the caller that has today's route measured once, to give it as `beforeMeasure`. */
-export function groupMeasure(doc: StitchDocument, objects: DesignObject[], eng: StradaAEngine, p: Pick<GroupRouteParams, "overMax" | "along"> = {}): GroupMeasure {
+export function groupMeasure(doc: StitchDocument, objects: DesignObject[], eng: StradaAEngine, p: Pick<GroupRouteParams, "overMax"> = {}): GroupMeasure {
   return measured(doc, objects, eng, p).measure;
 }
 
-function measured(doc: StitchDocument, objs: DesignObject[], eng: StradaAEngine, p: Pick<GroupRouteParams, "overMax" | "along">) {
-  const rule = p.along === undefined ? ALONG : p.along;
+function measured(doc: StitchDocument, objs: DesignObject[], eng: StradaAEngine, p: Pick<GroupRouteParams, "overMax">) {
   const limits = { overMax: p.overMax ?? overMaxOf(doc), sewThrough: limitOf(doc), bySeg: true, drawn: drawnLines(doc) };
   const plan = planWith(eng, { ...doc, objects: objs }), m = measurePlan(objs, plan, limits), n = netSide(m);
-  const measure: GroupMeasure = { ...n, ...(m.longStretches.length ? { tooLong: Math.max(...m.longStretches.map((s) => s.length)) } : {}), ...(rule ? overAlong(objs, plan, m, n, rule) : { overAlong: 0, overAlongPieces: 0, other: n.piecesLen + n.overOk, across: m.pieces.filter((x) => x.length > Math.max(limits.overMax, x.max ?? 0) + 1e-9).map((x) => x.length).sort((x, y) => y - x) }) };
+  const measure: GroupMeasure = { ...n, ...(m.longStretches.length ? { tooLong: Math.max(...m.longStretches.map((s) => s.length)) } : {}), other: n.piecesLen + n.overOk, overFree: m.overFree ?? 0, across: m.pieces.filter((x) => x.length > Math.max(limits.overMax, x.max ?? 0) + 1e-9).map((x) => x.length).sort((x, y) => y - x) };
   return { plan, m, measure };
 }
 
@@ -203,7 +194,6 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
   const fixedIds = new Set([...fixed, ...partFixed.flatMap((x) => x.objects)].map((o) => o.id));
   const nova = doc.nova ? { ...doc.nova, splitGroups: (doc.nova.splitGroups ?? []).map((g) => ({ ...g, linkIds: g.linkIds.filter((id) => !fixedIds.has(id)) })) } : doc.nova;
   const gd: StitchDocument = { ...doc, objects: [...fixed, ...pieces], nova };
-  const rule = p.along === undefined ? ALONG : p.along;
   const passes = p.passes ?? 2;
   let lastPlan: { plan: ReturnType<typeof planWith>; m: ReturnType<typeof measurePlan> } | null = null;
   const measureOf = (objs: DesignObject[]): GroupMeasure => {
@@ -215,12 +205,12 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
   const beforeOf = () => (before ??= measureOf(p.before ?? [...fixed, ...partFixed.flatMap((x) => x.objects), ...pieces]));
   // the map reduced first (rev 2222); a route not at zero there, the full map (a node every STEP: the hidden ways
   // between a column's end and a neighbour's middle the reduced map has not), at most `passes` visits all the same
-  type Try = { objects: DesignObject[]; measure: GroupMeasure; zero: boolean; admitted: boolean; key: number[]; spare: SpareTrim[]; jumps: number };
+  type Try = { objects: DesignObject[]; measure: GroupMeasure; zero: boolean; key: number[]; spare: SpareTrim[]; jumps: number };
   // rev 2224: the spare trims allowed, between parts of the group that do not touch
   const part = groupParts(pieces.filter((o) => o.stitch.type === "satin"));
   let best: Try | null = null;
   // the stretches the plan leaves in sight, all kinds together (a polish is kept only when this goes down, nothing else up)
-  const keyOf = (m: GroupMeasure) => m.trims * 1e6 + m.jumps * 1e4 + m.other * 10 + Math.max(0, m.sight - m.overAlong);
+  const keyOf = (m: GroupMeasure) => m.trims * 1e6 + m.jumps * 1e4 + m.other * 10 + m.sight;
   // a big group (more than BIG columns, m rev 2224: the tribals) the full maps only
   const satins = pieces.filter((o) => o.stitch.type === "satin").length;
   // rev 2226: the full map with a node every BIG_STEP mm (no piece that short at a column's end: the engine's way out
@@ -232,7 +222,7 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
     // taken (it skipped the second map on a slow computer: the route depended on its speed). The limit is the maps' number
     const r = optimizeDesignA(gd, {
       ...engineCalls(eng), sparse: false, reduced, passes, rowEnds: true, parts: part, ...(step ? { step } : {}),
-      start: p.start, end: p.end, ...(rule ? { along: rule } : {}), ...(p.realCover ? { realCover: true } : {}), ...(p.overMax !== undefined ? { over: p.overMax } : {}),
+      start: p.start, end: p.end, ...(p.realCover ? { realCover: true } : {}), ...(p.overMax !== undefined ? { over: p.overMax } : {}),
       rounds: p.rounds ?? ROUNDS_BASE, tries: p.tries ?? TRIES_BASE, candidates: p.candidates ?? CANDIDATES_BASE,
     });
     let objects = withPartFixed(r.doc.objects.filter((o) => !fixedIds.has(o.id)), partFixed, part);
@@ -260,26 +250,24 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
       const b = beforeOf();
       // no stretch over the limit first, then the trims (LEGGIMI, rev 2898)
       if (b.tooLong && !measure.tooLong) return true;
-      return measure.trims - spare.length <= b.trims && measure.jumps <= b.jumps && neverWorse(judged(b, rule), { ...judged(measure, rule), trims: measure.trims - spare.length }).why !== "worse";
+      return measure.trims - spare.length <= b.trims && measure.jumps <= b.jumps && neverWorse(b, { ...measure, trims: measure.trims - spare.length }).why !== "worse";
     };
     const nj = jumped.n;
     const ruled = !extra && spare.length === trims.length;
-    const admitted = ruled && zeroAlong(measure, spare.length, rule ? ACROSS_MAX : 0, nj) && notWorse();
-    const zero = ruled && zeroAlong(measure, spare.length, 0, nj) && notWorse();
-    // rev 2226, the order of preference: hidden, over along, a short passage across the sewing, only last a spare trim
-    // (the bare thread in sight before all of them): a spare trim never instead of a short passage across
-    // rev 2227: a passage across longer than ACROSS_MAX next to the bare thread, before the spare trims
-    const bare = Math.max(0, measure.sight - measure.overAlong - measure.other);
+    const zero = ruled && zeroGroup(measure, spare.length, nj) && notWorse();
+    // rev 2226, the order of preference: hidden, over the sewing, only last a spare trim
+    // (the bare thread in sight before all of them)
+    const bare = Math.max(0, measure.sight - measure.other);
     // rev 2233: a jump between parts apart, as a spare trim, after the bare thread; any other jump before it
-    const key = [extra, measure.trims - spare.length, Math.max(0, measure.jumps - nj), Math.round(bare * 10), Math.round(longAcross(measure, rule ? ACROSS_MAX : 0) * 10), spare.length + nj, Math.round(measure.other * 10), zero ? 0 : 1];
+    const key = [extra, measure.trims - spare.length, Math.max(0, measure.jumps - nj), Math.round(bare * 10), Math.round(measure.across.reduce((x, l) => x + l, 0) * 10), spare.length + nj, Math.round(measure.other * 10), zero ? 0 : 1];
     const i = best ? key.findIndex((v, k) => v !== best!.key[k]) : -1;
-    if (!best || (i >= 0 && key[i] < best.key[i])) best = { objects, measure, zero, admitted, key, spare, jumps: nj };
+    if (!best || (i >= 0 && key[i] < best.key[i])) best = { objects, measure, zero, key, spare, jumps: nj };
     if (zero && !spare.length) break;
   }
   // rev 2226: the answer even when not at zero, with its measures (m takes it when better than today)
   if (!best) return null;
   const { visits, links } = readVisits(best.objects);
-  const out = { visits, links, objects: best.objects, measure: best.measure, zero: best.zero, admitted: best.admitted, spareTrims: best.spare, partJumps: best.jumps, ms: Date.now() - t0 };
+  const out = { visits, links, objects: best.objects, measure: best.measure, zero: best.zero, spareTrims: best.spare, partJumps: best.jumps, ms: Date.now() - t0 };
   return Object.defineProperty(out, "before", { get: beforeOf, enumerable: true }) as GroupRouteResult;
 }
 
