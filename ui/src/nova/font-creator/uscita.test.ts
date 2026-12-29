@@ -4,7 +4,9 @@
 //      the same pieces, the same thread over the hole, the same «sticks out», the same columns not sewn (their bare part
 //      within one point in a hundred: here the column is drawn piece by piece, there as one shape);
 // us.2 the check on a font being made, as the user starts it: each row says at which size, from 3 mm a defect and from
-//      0.3 mm a warning, defects first; the red circle falls on the letter.
+//      0.3 mm a warning, defects first; the red circle falls on the letter;
+// us.3 what is not looked at is said (0 on #677): capitals under 7 mm, the parts skipped each in a row «Non guardato»;
+//      a letter the engine refuses is «Non guardato», and the others are still checked.
 
 import { check, done } from "../core/testkit";
 import type { DesignObject, Vec2 } from "../../types";
@@ -53,5 +55,14 @@ check(near(sticksOut(P.O, P.rr), P.expect.sporge) && !b0.length && !P.expect.sco
   const inside = !!top?.at && top.at[0] >= ink.x - 1 && top.at[0] <= ink.x + ink.w + 1 && top.at[1] >= ink.y - 1 && top.at[1] <= ink.y + ink.h + 1;
   check(sizes.length === 2 && atSize && !!top && /^(defect )*(warning )*(unseen ?)*$/.test(order + " "), `us.2 rows at the two sizes ${sizes.join(" and ")}, each saying which, defects first: ${r.rows.map((x) => `[${x.level}] ${x.text}`).join(" · ")}`);
   check(inside && !r.rows.some((x) => x.ch === "l"), `us.2 the red circle on the «b» (${JSON.stringify(top?.at)} in ${JSON.stringify(ink)}), nothing on the «l»`);
+  // --- us.3
+  const g = { ...f, guides: setCapHeight(f.guides, 5) };
+  const broken = { ...wasmEngine, plan: async (doc: Parameters<typeof wasmEngine.plan>[0]) => (doc.objects.length === 1 ? Promise.reject(new Error("prova")) : wasmEngine.plan(doc)) };
+  const r3 = await exitCheck(g, broken);
+  const un = r3.rows.filter((x) => x.level === "unseen").map((x) => x.text);
+  const lUnseen = r3.rows.some((x) => x.ch === "l" && x.level === "unseen" && /non guardata.*prova/.test(x.text));
+  const bLooked = r3.rows.some((x) => x.ch === "b" && x.level !== "unseen");
+  check(un.some((x) => /il pezzo non si cuce.*meno di 7 mm/.test(x)) && un.some((x) => /file di lettere.*meno di 7 mm/.test(x)), `us.3 under 7 mm, the parts skipped are said: ${un.filter((x) => /Non guardato/.test(x)).join(" · ")}`);
+  check(lUnseen && bLooked && !r3.stopped, `us.3 the «l» the engine refuses is «Non guardato», the «b» still checked: ${r3.rows.filter((x) => x.ch === "l").map((x) => x.text).join(" · ")}`);
   done("controllo d'uscita");
 })();

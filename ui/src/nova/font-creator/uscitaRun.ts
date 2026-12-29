@@ -255,7 +255,11 @@ export async function exitCheck(f: FontProject, engine: FontEngine, step: (done:
   let n = 0, stopped = false;
   work: for (const mm of sizes) {
     for (const ch of done) {
-      const r = await letterRows(f, ch, await lay(ch, mm), mm, engine, cut);
+      // a letter the lettering or the engine refuses: «not looked at» for it, and on with the others
+      const r = await Promise.resolve()
+        .then(() => lay(ch, mm))
+        .then((objs) => letterRows(f, ch, objs, mm, engine, cut))
+        .catch((e: unknown): ExitRow[] => [{ level: "unseen", ch, mm, text: t("k.exitCheck.letterUnseen", { ch, mm: size(mm), why: String((e as Error)?.message ?? e) }), at: null }]);
       out.push(...r);
       if (r.length) bad.add(ch);
       if (!(await step(++n, total))) {
@@ -264,7 +268,12 @@ export async function exitCheck(f: FontProject, engine: FontEngine, step: (done:
       }
     }
     for (const w of rows) {
-      out.push(...(await rowRows(f, w, await lay(w, mm), mm, engine)));
+      out.push(
+        ...(await Promise.resolve()
+          .then(() => lay(w, mm))
+          .then((objs) => rowRows(f, w, objs, mm, engine))
+          .catch((e: unknown): ExitRow[] => [{ level: "unseen", ch: null, mm, text: t("k.exitCheck.row.unseen", { w, mm: size(mm), why: String((e as Error)?.message ?? e) }), at: null }])),
+      );
       if (!(await step(++n, total))) {
         stopped = true;
         break work;

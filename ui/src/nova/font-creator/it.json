@@ -202,6 +202,8 @@
   "k.exitCheck.skip.bareFill": "Non guardato: «il pezzo non si cuce», nelle lettere con un riempimento ({list}).",
   "k.exitCheck.skip.rowsSmall": "Non guardato: le file di lettere, perché le maiuscole sono alte {mm} mm, meno di 7 mm.",
   "k.exitCheck.skip.rowsLarge": "Non guardato: le file di lettere, perché alla grandezza più piccola le maiuscole sono alte {mm} mm, da 75 mm in su.",
+  "k.exitCheck.letterUnseen": "«{ch}» a {mm} mm: non guardata, la cucitura non si può provare ({why})",
+  "k.exitCheck.row.unseen": "fila «{w}» a {mm} mm: non guardata, la cucitura non si può provare ({why})",
   "k.exitCheck.notLooked": "Non guardato: i punti che sporgono, nelle lettere con un riempimento ({list}).",
   "k.exitCheck.running": "Non guardato: il filo in vista nelle lettere tutte a punto dritto, dove il filo è la lettera ({list}).",
   "k.exitCheck.cannot": "Non guardato: la cucitura non si può provare ({why}).",

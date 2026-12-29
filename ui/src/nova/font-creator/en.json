@@ -202,6 +202,8 @@
   "k.exitCheck.skip.bareFill": "Not looked at: «a piece not sewn», in the letters with a fill ({list}).",
   "k.exitCheck.skip.rowsSmall": "Not looked at: the rows of letters, because the capitals are {mm} mm high, under 7 mm.",
   "k.exitCheck.skip.rowsLarge": "Not looked at: the rows of letters, because at the smallest size the capitals are {mm} mm high, 75 mm or more.",
+  "k.exitCheck.letterUnseen": "«{ch}» at {mm} mm: not looked at, the stitching cannot be tried ({why})",
+  "k.exitCheck.row.unseen": "row «{w}» at {mm} mm: not looked at, the stitching cannot be tried ({why})",
   "k.exitCheck.notLooked": "Not looked at: stitches that stick out, in the letters with a fill ({list}).",
   "k.exitCheck.running": "Not looked at: thread on top in the letters all of running stitch, where the thread is the letter ({list}).",
   "k.exitCheck.cannot": "Not looked at: the stitching cannot be tried ({why}).",
