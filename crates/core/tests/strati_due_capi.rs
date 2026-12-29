@@ -1,4 +1,4 @@
-//! NOVAstitch (module 0, contract rev 2166–2167, Signor Poletti): the layered 3D is always sewn
+//! NOVAstitch (module 0, contract rev 2166–2167, the human decision-maker): the layered 3D is always sewn
 //! whole, from either head, the one the caller chooses (its S, else the engine's hint of where the
 //! thread is). Its first and last point are those of the stitching generated (r reads them there).
 //! The caller's S on a head: the piece begins there and goes under the column to where its core

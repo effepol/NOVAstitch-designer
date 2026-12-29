@@ -1,4 +1,4 @@
-//! NOVAstitch (module 0, contract rev 2085/2093, Signor Poletti): a passage over a satin column
+//! NOVAstitch (module 0, contract rev 2085/2093, the human decision-maker): a passage over a satin column
 //! already sewn is a sparse zigzag across it (`span.sparse`): rail to rail, as wide as the column
 //! and in the direction of its stitches, 0.9 mm between the points of one rail, whatever the
 //! column's spacing and the fabric; no underlay, no pull compensation, a plain zigzag (also on

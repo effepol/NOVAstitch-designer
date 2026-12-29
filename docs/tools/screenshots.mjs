@@ -8,7 +8,7 @@
 // Needs ImageMagick (`magick`) for the WebP conversion. Each shot starts in a fresh browser profile, so it sees the
 // empty design of «New» and default settings (NOVAstitch, module 0, contract
 // rev 2051: the sample design "Mountain badge" is gone; module w waits for a new
-// design from Signor Poletti). The app's store is
+// design from the human decision-maker). The app's store is
 // imported from the dev server (/src/store.ts) to set views and selections.
 
 import { execFileSync } from "node:child_process";

@@ -827,7 +827,7 @@ struct Builder<'a> {
 }
 
 impl Builder<'_> {
-    /// NOVAstitch (Signor Poletti, rev 1988 point 1, rev 2146): the general back-and-forth length (machine
+    /// NOVAstitch (the human decision-maker, rev 1988 point 1, rev 2146): the general back-and-forth length (machine
     /// section, base 0.7, presets) is at most 1 mm; an object's own length is used as written.
     fn general_lock_length(&self) -> f64 {
         self.m.lock_length.min(crate::locks::MAX_BACK_FORTH)
@@ -974,7 +974,7 @@ impl Builder<'_> {
     }
 
     /// A connection nobody chose, sewn: NOVAstitch (contract rev 1891, choice A of the
-    /// Signor Poletti) — longer than the sew-through length it is sewn in running stitches
+    /// the human decision-maker) — longer than the sew-through length it is sewn in running stitches
     /// of 2.5 mm, as a link join, not as one long stitch under what covers it.
     /// NOVAstitch (contract rev 1906 / 1907): a connection nobody chose between two objects,
     /// that would be trimmed, is a jump without a trim up to `jump_up_to`: locked (as the link
@@ -1408,7 +1408,7 @@ mod tests {
 
     #[test]
     fn thread_use_follows_the_novastitch_formula() {
-        // NOVAstitch, module l (formula of Signor Poletti, replaces Madeira's):
+        // NOVAstitch, module l (formula of the human decision-maker, replaces Madeira's):
         // top = 5/3 · L + 15 mm · T, bobbin = 1/2 · L + 15 mm · T
         let fill = StitchParams::Fill(FillParams { underlay: false, ..Default::default() });
         let d = doc(vec![obj("a", square(0.0, 0.0, 30.0), fill)]);
