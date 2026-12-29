@@ -22,7 +22,7 @@ import { limitOf, tooFar } from "../core/trattoScoperto";
 import { passageStitch, rails } from "./postman";
 import { engineCalls, planWith, type StradaAEngine } from "./stradaAEngine";
 import { ZERO_TOL } from "./pezziInteri";
-import { ACROSS_MAX, ALONG, overAlong, type AlongRule, type OverAlong } from "./nelVerso";
+import { ACROSS_MAX, type AlongRule, type OverAlong } from "./nelVerso";
 // r's texts as `text` (here `t` is a local name in places, which would hide the import)
 import { t as text } from "./texts";
 import { derivedName } from "../../lib/objectName"; // NOVAstitch (module m, B14): a name made from an object with no name stays none (rev 2385)
@@ -166,19 +166,18 @@ export const zeroAlong = (n: GroupMeasure, spare = 0, acrossMax = 0, jumps = 0):
 export const longAcross = (n: GroupMeasure, max = ACROSS_MAX): number => n.across.reduce((x, l) => x + (l > max ? l : 0), 0);
 /** The net's numbers for never-worse with P: the over along taken out of the over and of the sight (planMeasure counts
  *  the over in sight too); the rest as overOk, no piece beyond the limit. */
-export const judged = (n: GroupMeasure): NetSide => ({ ...n, sight: Math.max(0, n.sight - n.overAlong), pieces: 0, piecesLen: 0, overOk: n.other });
+export const judged = (n: GroupMeasure): NetSide => ({ ...n, sight: Math.max(0, n.sight - n.overAlong) });
 
 /** Rev 2227: a group's objects (`fixed` first) on the real plan, as groupRoute measures them (its `before` and `measure`):
  *  for the caller that has today's route measured once, to give it as `beforeMeasure`. */
-export function groupMeasure(doc: StitchDocument, objects: DesignObject[], eng: StradaAEngine, p: Pick<GroupRouteParams, "overMax" | "along"> = {}): GroupMeasure {
+export function groupMeasure(doc: StitchDocument, objects: DesignObject[], eng: StradaAEngine, p: Pick<GroupRouteParams, "overMax"> = {}): GroupMeasure {
   return measured(doc, objects, eng, p).measure;
 }
 
-function measured(doc: StitchDocument, objs: DesignObject[], eng: StradaAEngine, p: Pick<GroupRouteParams, "overMax" | "along">) {
-  const rule = p.along === undefined ? ALONG : p.along;
+function measured(doc: StitchDocument, objs: DesignObject[], eng: StradaAEngine, p: Pick<GroupRouteParams, "overMax">) {
   const limits = { overMax: p.overMax ?? overMaxOf(doc), sewThrough: limitOf(doc), bySeg: true, drawn: drawnLines(doc) };
   const plan = planWith(eng, { ...doc, objects: objs }), m = measurePlan(objs, plan, limits), n = netSide(m);
-  const measure: GroupMeasure = { ...n, ...(m.longStretches.length ? { tooLong: Math.max(...m.longStretches.map((s) => s.length)) } : {}), ...(rule ? overAlong(objs, plan, m, n, rule) : { overAlong: 0, overAlongPieces: 0, other: n.piecesLen + n.overOk + (n.pieces ? 1 : 0), across: [] }) };
+  const measure: GroupMeasure = { ...n, ...(m.longStretches.length ? { tooLong: Math.max(...m.longStretches.map((s) => s.length)) } : {}), overAlong: 0, overAlongPieces: 0, other: n.piecesLen + n.overOk, across: m.pieces.filter((x) => x.length > Math.max(limits.overMax, x.max ?? 0) + 1e-9).map((x) => x.length).sort((a, b) => b - a) };
   return { plan, m, measure };
 }
 
@@ -203,7 +202,6 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
   const fixedIds = new Set([...fixed, ...partFixed.flatMap((x) => x.objects)].map((o) => o.id));
   const nova = doc.nova ? { ...doc.nova, splitGroups: (doc.nova.splitGroups ?? []).map((g) => ({ ...g, linkIds: g.linkIds.filter((id) => !fixedIds.has(id)) })) } : doc.nova;
   const gd: StitchDocument = { ...doc, objects: [...fixed, ...pieces], nova };
-  const rule = p.along === undefined ? ALONG : p.along;
   const passes = p.passes ?? 2;
   let lastPlan: { plan: ReturnType<typeof planWith>; m: ReturnType<typeof measurePlan> } | null = null;
   const measureOf = (objs: DesignObject[]): GroupMeasure => {
@@ -232,7 +230,7 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
     // taken (it skipped the second map on a slow computer: the route depended on its speed). The limit is the maps' number
     const r = optimizeDesignA(gd, {
       ...engineCalls(eng), sparse: false, reduced, passes, rowEnds: true, parts: part, ...(step ? { step } : {}),
-      start: p.start, end: p.end, ...(rule ? { along: rule } : {}), ...(p.realCover ? { realCover: true } : {}), ...(p.overMax !== undefined ? { over: p.overMax } : {}),
+      start: p.start, end: p.end, ...(p.realCover ? { realCover: true } : {}), ...(p.overMax !== undefined ? { over: p.overMax } : {}),
       rounds: p.rounds ?? ROUNDS_BASE, tries: p.tries ?? TRIES_BASE, candidates: p.candidates ?? CANDIDATES_BASE,
     });
     let objects = withPartFixed(r.doc.objects.filter((o) => !fixedIds.has(o.id)), partFixed, part);

@@ -18,7 +18,7 @@ export interface AlongRule { angle: number; length: number }
 /** Rev 2222 (the human decision-maker): ±20°, 5 mm a passage. */
 export const ALONG: AlongRule = { angle: 20, length: 5 };
 /** Rev 2227 (the human decision-maker): a passage over the sewing across, at most this long (mm); longer, another way. */
-export const ACROSS_MAX = 2.5;
+export const ACROSS_MAX = 1;
 const REACH = 0.3, EDGE = 0.2, STEP = 0.01, CELL = 1;
 
 /** The cover stitches of the satins in a plan: [x0, y0, x1, y1, object]. */
