@@ -77,6 +77,7 @@ Qui si dà al font il suo nome, la sua licenza e la sua altezza.
 - **La licenza** dice a chi riceve il font che cosa ne può fare. Senza licenza il font non si salva. Il campo propone le licenze più usate per i font (SIL Open Font License, CC0, CC BY, CC BY-SA, pubblico dominio), ma puoi scriverne un'altra.
 - **Non sono l'autore dei contorni**: va acceso quando le lettere ricalcano un font fatto da altri. Un font fatto dal TTF di un altro eredita la sua licenza: scrivi quella, e il nome del font originale, che diventa obbligatorio. Il programma salva il font originale anche nel file della licenza.
 - **La descrizione** e **le parole chiave**, separate da virgole, aiutano a trovare il font nella finestra **Font**, che le cerca.
+- **Non ottimizzare**: «Le lettere si cuciono come le hai disegnate, tagli compresi». Si accende da solo quando almeno una lettera su tre è piena; puoi accenderlo e spegnerlo, e la scelta si salva con il font. Acceso, dopo ogni lettera c'è un rasafilo, e una scritta fatta con il font nasce **Non ottimizzare** ([8.4](08-04-organize.it.md#il-lucchetto-a-tre-stati)). Spento, dopo le lettere non è scritto nessun rasafilo: decidono la scritta e Ottimizza.
 
 Sotto **Avanzate** ci sono le misure che servono quando il font si usa:
 

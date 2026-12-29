@@ -170,7 +170,9 @@ Da sinistra a destra:
 
 ## 11. La barra di stato
 
-L'ultima riga in basso ricorda cosa fanno il mouse e i tasti con lo strumento in uso. A destra dice quanti oggetti ha il disegno. Quando provi uno strumento nuovo, guarda qui.
+L'ultima riga in basso ricorda cosa fanno il mouse e i tasti con lo strumento in uso. A destra dice quanti oggetti ha il disegno. Quando provi uno strumento nuovo, guarda qui. Un gruppo **Dividi e dirigi** e una scritta contano un oggetto.
+
+La finestra sta tutta nello schermo da 900 px di larghezza in su. Quando è stretta si stringono prima il nome del disegno e le liste di tessuto e telaio, poi i campi X e Y; i pulsanti restano interi. La scritta d'aiuto in fondo alla tela va a capo fra una voce e l'altra.
 
 ## Cerca comandi
 

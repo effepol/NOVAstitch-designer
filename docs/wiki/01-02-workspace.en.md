@@ -170,7 +170,9 @@ From left to right:
 
 ## 11. The status bar
 
-The last line at the bottom reminds you what the mouse and the keys do with the tool in use. On the right it says how many objects the design has. When you try a new tool, look here.
+The last line at the bottom reminds you what the mouse and the keys do with the tool in use. On the right it says how many objects the design has. When you try a new tool, look here. A **Split and direct** group and a lettering count as one object.
+
+The window fits the screen from 900 px wide. When it is narrow, the design's name and the fabric and hoop lists shrink first, then the X and Y fields; the buttons stay whole. The help line at the foot of the canvas wraps between one item and the next.
 
 ## Command palette
 

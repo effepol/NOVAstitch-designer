@@ -77,6 +77,7 @@ Here the font gets its name, its licence and its height.
 - **The licence** tells whoever receives the font what they may do with it. Without a licence the font is not saved. The field offers the licences most used for fonts (SIL Open Font License, CC0, CC BY, CC BY-SA, public domain), but you can write another one.
 - **I am not the author of the outlines**: turn it on when the letters trace a font made by someone else. A font made from someone else's TTF inherits its licence: write that one, and the name of the original font, which becomes required. The program also saves the original font in the licence file.
 - **The description** and **the keywords**, separated by commas, help find the font in the **Fonts** window, which searches them.
+- **Don't optimize**: «The letters are sewn as you drew them, trims included». It turns on by itself when at least one letter in three is filled; you can turn it on and off, and the choice is saved with the font. On, there is a trim after every letter, and a lettering made with the font is born **Don't optimise** ([8.4](08-04-organize.en.md#the-lock-with-three-states)). Off, no trim is written after the letters: the lettering and Optimise decide.
 
 Under **Advanced** are the measures that matter when the font is used:
 
