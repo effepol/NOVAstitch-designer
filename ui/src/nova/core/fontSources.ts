@@ -1,11 +1,11 @@
-// Font sources (module 0; Signor Poletti, 03/12, for module k's Font Creator): a module registers a
+// Font sources (module 0; the human decision-maker, 03/12, for module k's Font Creator): a module registers a
 // source of embroidery fonts (the user's FONT folder in the app's config folder, in Ink/Stitch's
 // folder format). Its fonts are listed in the lettering's font window with the bundled and downloaded
 // ones, keyed "<source id>:<font key>" (the key the documents keep), and loaded like Filum's installed
 // Ink/Stitch fonts (lib/fonts.ts). A source tells when its list changed (the open window reloads it),
 // and a font saved again leaves the cache (forgetFont in lib/fonts.ts). No source: nothing changes.
 
-import type { EmbroideryFont } from "../../lib/fonts";
+import type { EmbroideryFont, LowercaseNote } from "../../lib/fonts";
 
 /** One font a source offers (shown as an installed embroidery font). */
 export interface SourceFont {
@@ -13,6 +13,8 @@ export interface SourceFont {
   key: string;
   name: string;
   description?: string;
+  /** NOVAstitch (module q, data, Architect, B166): what its lower-case keys give, when it is not lower case. */
+  lowercase?: LowercaseNote;
   /** Image URL of a preview. */
   preview?: string;
   /** Size in mm at 100 % and the recommended scale range, as Ink/Stitch's font.json. */

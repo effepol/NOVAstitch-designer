@@ -1,4 +1,4 @@
-// Corrections of build 0.3.0-3, third part (Signor Poletti, 04/12; module w's notes while
+// Corrections of build 0.3.0-3, third part (the human decision-maker, 04/12; module w's notes while
 // writing the wiki), items 1–5 and 7–9.
 
 import { check, done } from "./testkit";

@@ -184,7 +184,7 @@ for (const q of [
   if (made.some((o) => inside([outline(o)], q))) spill++;
 check(spill === 0, "m.4: the satins stay inside the A (counter and the gap between the legs stay empty)");
 
-// overlap (Signor Poletti, 02/12): cut 1 is an end of the top and of the legs, half each way
+// overlap (the human decision-maker, 02/12): cut 1 is an end of the top and of the legs, half each way
 check(!!top && near(bounds(top).y0, 6.9, 1e-4), "m.4: the top passes cut 1 by 0.1 mm");
 check(!!left && near(bounds(left).y1, 7.1, 1e-4) && !!right && near(bounds(right).y1, 7.1, 1e-4), "m.4: the legs pass cut 1 by 0.1 mm");
 // the flank cuts are an end of the bar and the legs' rail: the bar goes the whole 0.2 mm into each leg

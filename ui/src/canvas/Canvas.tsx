@@ -1,7 +1,7 @@
 // NOVAstitch (module q, data, Architect, B69): the shapes of a lettering being edited
 import { currentDrafts } from "../nova/core/writing";
 import { docWithShapes, writingGroups, planWithoutDrafts, selectionWithShapes } from "../nova/core/writingView";
-import { finishFirst, mustWait, unfinished } from "../nova/core/pendingWork";
+import { finishFirst, mustWait, stuck } from "../nova/core/pendingWork";
 import { clickSelection } from "../nova/core/clickSelect";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Menu } from "../components/MenuBar";
@@ -38,7 +38,7 @@ import { engine, type ShapeRegion } from "../engine/client";
 import { handlePoints, readTheme, Renderer, rotateHandle, RULER, type Overlay, type Theme } from "./render";
 import { StitchGL } from "./gl";
 import { threadWidth } from "../lib/materials";
-import { computeHandles, computeTextHandles, dragHandle, handleHit, reverseObject, type Handle } from "./handles";
+import { computeHandles, computeTextHandles, dragHandle, handleAt, reverseObject, type Handle } from "./handles";
 import { createTextAt, selectedTextGroup, shownSpec, updateText } from "../lib/textOps";
 import { members, type TextSpec } from "../lib/text";
 import type { InteractiveOverlay } from "./interactive";
@@ -397,6 +397,9 @@ export function Canvas() {
   const pivotRef = useRef<{ key: string; p: Vec2 } | null>(null);
   if (import.meta.env.DEV) Object.assign(window, { __pen: penRef });
   const iRef = useRef<InteractiveOverlay>({});
+  // NOVAstitch (module m, B117 point 3, rev 2860): an S or E pin being dragged moves only on screen (this object); the
+  // document, and so the plan of the whole design, changes once, at the release
+  const pinDragRef = useRef<DesignObject | null>(null);
   const handlesRef = useRef<Handle[]>([]);
   const spaceRef = useRef(false);
   const rafRef = useRef(0);
@@ -440,7 +443,7 @@ export function Canvas() {
         tg && tspec
           ? computeTextHandles(members(shownDoc.objects, tg), tspec.rotation, s.view.scale)
           : selIndex >= 0
-            ? computeHandles(s.doc.objects[selIndex], selIndex, s.plan, s.view.scale)
+            ? computeHandles(pinDragRef.current?.id === s.doc.objects[selIndex].id ? pinDragRef.current : s.doc.objects[selIndex], selIndex, s.plan, s.view.scale)
             : [];
       const threadColor = s.doc.threads.find((t) => t.id === (activeThreadOf(s) ?? s.doc.threads[0]?.id))?.color ?? "#b3203a";
       const pd = (s.tool === "pen" || s.tool === "satin" || s.tool === "curve") && penRef.current?.nodes.length ? penRef.current : null;
@@ -535,7 +538,7 @@ export function Canvas() {
           });
         if (dragRef.current?.kind === "corner") cornersOv = [];
       }
-      // NOVAstitch: a module's drawing tool gives its own label (registry hint(), Signor Poletti 01/12): bottom centre, same 10 s
+      // NOVAstitch: a module's drawing tool gives its own label (registry hint(), the human decision-maker 01/12): bottom centre, same 10 s
       if (drawingTool(s.tool)) {
         const text = drawingToolHint(s.tool);
         iRef.current.tooltip = text ? { p: novaHoverRef.current ?? [NaN, NaN], text } : null;
@@ -1423,11 +1426,11 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
     if (mustWait()) {
       const press: { e: React.PointerEvent; up: React.PointerEvent | null } = { e, up: null };
       heldPressRef.current = press;
-      void finishFirst().then(() => {
+      void finishFirst(false).then(() => {
         if (heldPressRef.current !== press) return;
         heldPressRef.current = null;
         // what could not be finished: the press is not done on it
-        if (unfinished()) return;
+        if (mustWait() || stuck()) return;
         onPointerDown(press.e);
         if (press.up) onPointerUp(press.up);
       });
@@ -1473,7 +1476,8 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
           return;
         }
         // parameter handles (reverse order: pins are drawn on top)
-        const hh = [...handlesRef.current].reverse().find((h) => handleHit(h, p, s.view.scale));
+        // NOVAstitch (module m, B125): the nearest pin, the whole drop and 22 px around it; overlapping, the second press the other
+        const hh = handleAt(handlesRef.current, p, s.view.scale, true);
         if (hh?.group) {
           const spec = shownSpec(hh.group);
           if (!spec) return;
@@ -1548,7 +1552,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
         const hit = pick(p);
         if (hit) {
           // groups and letterings are picked as a whole
-          // NOVAstitch (Signor Poletti, 03/12): Ctrl / Cmd adds or removes like Shift (the whole group or
+          // NOVAstitch (the human decision-maker, 03/12): Ctrl / Cmd adds or removes like Shift (the whole group or
           // lettering); Alt picks one object inside a group. Alt on an object already selected keeps the
           // selection for an Alt-drag copy, and picks the one object only if released without dragging.
           const { ids, altPick } = clickSelection(s.selection, hit.id, unitIds(s.doc, hit), { shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, alt: e.altKey });
@@ -1908,7 +1912,17 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
         return;
       }
       if (s.tool === "select") {
-        const hh = [...handlesRef.current].reverse().find((h) => handleHit(h, p, s.view.scale)) ?? null;
+        // NOVAstitch (module m, B125): over what a module's layer takes (a group's or a letter's S and E), the hand
+        if (!dragRef.current && layerHit(p, { scale: s.view.scale, ox: s.view.ox, oy: s.view.oy })) {
+          if (canvasRef.current) canvasRef.current.style.cursor = "grab";
+          if (iRef.current.hoverHandle) {
+            iRef.current.hoverHandle = null;
+            iRef.current.tooltip = null;
+            draw();
+          }
+          return;
+        }
+        const hh = handleAt(handlesRef.current, p, s.view.scale, false);
         const changed = hh?.kind !== iRef.current.hoverHandle?.kind || hh?.objId !== iRef.current.hoverHandle?.objId;
         iRef.current.hoverHandle = hh;
         iRef.current.tooltip = hh ? { p: hh.p, text: HANDLE_HINTS[hh.kind] } : null;
@@ -2415,7 +2429,8 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
       case "handle": {
         const res = dragHandle(d.orig, d.h, p, s.view.scale, e.shiftKey);
         d.moved = true;
-        s.liveUpdate((doc) => ({ ...doc, objects: doc.objects.map((o) => (o.id === res.object.id ? res.object : o)) }));
+        if (d.h.kind === "start" || d.h.kind === "end") pinDragRef.current = res.object;
+        else s.liveUpdate((doc) => ({ ...doc, objects: doc.objects.map((o) => (o.id === res.object.id ? res.object : o)) }));
         iRef.current.tooltip = { p, text: res.label };
         draw();
         return;
@@ -2478,6 +2493,14 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
     // the drag's transform is done: the plan follows the document again
     if (s.live) s.liveTransform(null);
     if (!d) return;
+    // NOVAstitch (module m, B117 point 3, rev 2860): an S or E pin's place written once, here, inside the undo step its
+    // press opened; nothing when it is let go where it was taken (within 2 screen pixels): an automatic S stays automatic
+    if (d.kind === "handle" && pinDragRef.current) {
+      const moved = pinDragRef.current;
+      pinDragRef.current = null;
+      const q = toMm(e);
+      if (Math.hypot(q[0] - d.h.p[0], q[1] - d.h.p[1]) > 2 / s.view.scale) s.liveUpdate((doc) => ({ ...doc, objects: doc.objects.map((o) => (o.id === moved.id ? moved : o)) }));
+    }
     // NOVAstitch (03/12): a drag that added, removed or moved objects goes through the modules' passes,
     // inside the undo step its press opened (nova/core/registry)
     const cp = liveCheckpoint();

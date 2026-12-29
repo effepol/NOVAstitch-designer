@@ -132,7 +132,7 @@ export function registerManualTool(): () => void {
     label: "d.manual.tool",
     icon: ManualIcon,
     // after module m's two-rail satin (1), «Split and direct» (2) and «Direction lines» (3)
-    // NOVAstitch (module 0, Signor Poletti rev 2155): Manual is the last of the five, after «Direction lines»
+    // NOVAstitch (module 0, the human decision-maker rev 2155): Manual is the last of the five, after «Direction lines»
     after: "guides",
     order: 4,
     // its key (contract, «Tasti rapidi degli strumenti dei moduli», 03/12): in the tooltip and the shortcut list

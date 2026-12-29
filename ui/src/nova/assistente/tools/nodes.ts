@@ -1,4 +1,4 @@
-// Module p, after phase 4: read_nodes and edit_nodes, the node tool from the chat (Signor Poletti, #317;
+// Module p, after phase 4: read_nodes and edit_nodes, the node tool from the chat (the human decision-maker, #317;
 // module 0's commands 0.nodes.*, #342). read_nodes reads an object's paths and nodes (changes nothing);
 // edit_nodes does one action per call, one Undo step: move, add, delete, or round corners with a radius.
 // The radius used at every corner is said (module 0's roundPlan: a short segment makes it smaller), never

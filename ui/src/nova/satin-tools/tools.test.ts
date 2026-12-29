@@ -212,7 +212,8 @@ drag("m.split", [6, 11], [6, 14], 2);
 const c4 = fakeCtx();
 drawCanvasLayers(c4.ctx, { scale: 4, ox: 0, oy: 0 }, "over");
 check(c4.log.some((x) => x.op === "fill" && x.color === COLORS.blocked), "a piece that is no column is red in the preview");
-check(c4.log.some((x) => x.op === "stroke" && x.color === COLORS.invalid && x.dash > 0), "…with the cut that would make it columns, grey and dashed");
+// B126 (rev 2886): yellow, dashed, over a dark edge
+check(c4.log.some((x) => x.op === "stroke" && x.color === COLORS.offer && x.dash > 0) && c4.log.some((x) => x.op === "stroke" && x.color === COLORS.offerEdge), "…with the cut that would make it columns, yellow and dashed over a dark edge");
 check(toolKey("m.split", "Enter") === true && doc().objects.length === 1 && doc().objects[0].id === "A", "Enter on it changes nothing");
 check(toasts().some((x) => x.startsWith("A piece is not a column")), "…and says why");
 toolKey("m.split", "Escape");

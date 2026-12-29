@@ -10,12 +10,16 @@ import { useStore } from "../../store";
 import { t } from "../core/i18n";
 import { runCommand } from "../core/commands";
 import { beginWork } from "../core/pendingWork";
+import { redrawCanvas } from "../core/registry";
 import { objectName } from "../../lib/objectName";
 import { keepAbsent } from "../../lib/docCheck";
 import { addSplitMemory, splitWarnings, type SplitParams, type SplitPlan } from "./split";
 
 import { answerOf, splitContext, type SplitAnswer, type SplitJob, type SplitPatch } from "./splitJob";
 import type { GroupChange } from "./group";
+import { brotherOn, groupSignature, withGroup } from "./fratello";
+import { brotherRunner, markBrothered } from "./fratelloWatch";
+import { letterCellOpen } from "../core/registry";
 import "./texts";
 
 /** How a job reaches the plan: the worker in the app; at once, on the main thread, where there is none (Node). */
@@ -71,6 +75,15 @@ const running = new Map<string, { shape: DesignObject; before: StitchDocument; p
 export const splitBusy = (id: string | null | undefined): boolean => !!id && running.has(id);
 /** B83: a group's change asked while it is being made again: started when the work is over (the last one asked). */
 const waitingChange = new Map<string, () => void>();
+/** B123.2: the shapes whose waiting change is a new start and end: the one being worked out is thrown away for it. */
+const waitingEnds = new Set<string>();
+const isEnds = (c: GroupChange | undefined): boolean => !!c && !("overlap" in c);
+/** B123.2: in the app (install.ts), a new start and end waits for the brother's route; in the tests as before. */
+let brotherFirst = false;
+export function setBrotherFirst(v: boolean): () => void {
+  brotherFirst = v;
+  return () => void (brotherFirst = false);
+}
 /** The shapes being split, as they were at Enter, with their lines (the tool draws them frozen). */
 export const busySplits = (): { shape: DesignObject; params: SplitParams; edit: boolean }[] => [...running.values()];
 
@@ -183,7 +196,14 @@ export interface PlannedEdit {
 
 /** The params of m.split.apply when the plan is already made (in the worker): the patch and the design at Enter. */
 export interface PlannedSplit {
-  planned: { before: StitchDocument; patch: SplitPatch };
+  planned: { before: StitchDocument; patch: SplitPatch; brother?: { record: SplitGroup; objects: DesignObject[] } };
+}
+
+/** B123.2: the plan on the design, then the brother's route of the group where it has one (in the same command). */
+export function applyPlanned(doc: StitchDocument, p: PlannedSplit["planned"]): StitchDocument {
+  const made = applySplitPatch(doc, p.before, p.patch);
+  if (!made) return doc;
+  return p.brother ? withGroup(made, p.brother.record, p.brother.objects) : made;
 }
 
 /**
@@ -195,12 +215,16 @@ export interface PlannedSplit {
  */
 export function startSplit(params: SplitParams, mode: NovaMode, hooks: SplitHooks, edit?: { group: string; change?: GroupChange }): boolean {
   const { back, select } = hooks;
+  // B127: in the cell of a letter the jumps stay (told here: the worker has no Font Creator)
+  if (params.keepJumps === undefined && letterCellOpen()) params = { ...params, keepJumps: true };
   const toast = (key: string, vars?: Record<string, string>, kind: "info" | "error" = "error") => useStore.getState().toast(t(key, vars), kind);
   /** The message's key: the group's own where it is a change of its lines (B83: or of its start, end, overlap). */
   const say = (key: string) => (edit ? key.replace("m.split.", edit.change ? "m.split.change." : "m.split.edit.") : key);
   if (running.has(params.id)) {
     if (edit?.change) {
       waitingChange.set(params.id, () => void startSplit(params, mode, hooks, edit));
+      if (isEnds(edit.change)) waitingEnds.add(params.id);
+      else waitingEnds.delete(params.id);
       return true;
     }
     toast(say("m.split.stillWorking"), undefined, "info");
@@ -217,19 +241,58 @@ export function startSplit(params: SplitParams, mode: NovaMode, hooks: SplitHook
   const was = what(before);
   running.set(params.id, { shape, before, params, edit: !!edit });
   const end = beginWork(() => t(say("m.split.notInFile"), { name: objectName(shape, before.objects) }));
+  const after = () => {
+    // B83: the change asked meanwhile (the last one), on the group as it is now
+    const next = waitingChange.get(params.id);
+    waitingChange.delete(params.id);
+    waitingEnds.delete(params.id);
+    next?.();
+  };
   const finish = (a: SplitAnswer | Error) => {
+    let later: Promise<void> | void = undefined;
     try {
-      done(a);
+      later = done(a);
     } finally {
-      // B83: the change asked meanwhile (the last one), on the group as it is now
-      const next = waitingChange.get(params.id);
-      waitingChange.delete(params.id);
-      next?.();
+      if (later) void later.finally(after);
+      else after();
     }
   };
-  const done = (a: SplitAnswer | Error) => {
+  const done = (a: SplitAnswer | Error): Promise<void> | void => {
+    // NOVAstitch (module m, B123 point 2, rev 2879): a group's new start and end waits for the brother's route before
+    // it goes on the design: the number of stitches changes once, to the final one; the work's notice stays meanwhile
+    // S or E moved again meanwhile: the last place counts, this one is not put on the design (one number, one Undo step)
+    const superseded = () => isEnds(edit?.change) && waitingEnds.has(params.id);
+    if (superseded()) return void drop();
+    const ends = isEnds(edit?.change) && brotherOn() && transport !== inline && brotherFirst && !(a instanceof Error) && a.kind === "made";
+    if (ends && !(a instanceof Error) && a.kind === "made") {
+      const made = applySplitPatch(useStore.getState().doc, before, a.patch);
+      const rec = made?.nova?.splitGroups?.find((g) => g.id === edit!.group);
+      if (made && rec) {
+        const alone: StitchDocument = { ...made, objects: made.objects.filter((o) => o.group === rec.id), nova: { ...made.nova!, splitGroups: [rec] } };
+        markBrothered(groupSignature(made, rec));
+        return brotherRunner()(alone, rec.id)
+          .then((d) => {
+            const r = d?.nova?.splitGroups?.find((g) => g.id === rec.id);
+            if (!d || !r) return undefined;
+            const objects = keepAbsent(made, d).objects.filter((o) => o.group === rec.id);
+            markBrothered(groupSignature(withGroup(made, r, objects), r));
+            return { record: r, objects };
+          })
+          .catch(() => undefined)
+          .then((brother) => (superseded() ? drop() : commit(a, brother)));
+      }
+    }
+    commit(a);
+  };
+  const drop = () => {
     running.delete(params.id);
     end();
+  };
+  const commit = (a: SplitAnswer | Error, brother?: { record: SplitGroup; objects: DesignObject[] }) => {
+    running.delete(params.id);
+    end();
+    // B123.2: «Rifaccio il gruppo…» goes away even when nothing changes on the design
+    redrawCanvas();
     // B40: the parts the worker worked out, in this thread's memory first: the edit passes and the preview that follow
     // the split find them, as after today's Enter (otherwise they would work them out again here, the program stopped)
     if (!(a instanceof Error) && a.memory && transport !== inline) addSplitMemory(a.memory);
@@ -247,7 +310,8 @@ export function startSplit(params: SplitParams, mode: NovaMode, hooks: SplitHook
     }
     if (a.kind === "nothing") return toast("m.split.nothing");
     if (a.kind === "blocked") {
-      toast("m.split.blocked");
+      // B126: the cut offered is promised only where there is one (the answer says whether every red piece has one)
+      toast(a.allCut === false ? "m.split.blocked.noCut" : "m.split.blocked");
       back();
       return;
     }
@@ -259,7 +323,7 @@ export function startSplit(params: SplitParams, mode: NovaMode, hooks: SplitHook
     const fresh = prev === before && !!a.info.record;
     madeNow = fresh ? a.info.record! : null;
     try {
-      if (edit?.change) runCommand("overlap" in edit.change ? "m.split.setOverlap" : "m.split.setEnds", { group: edit.group, ...edit.change, planned: { before, patch: a.patch } });
+      if (edit?.change) runCommand("overlap" in edit.change ? "m.split.setOverlap" : "m.split.setEnds", { group: edit.group, ...edit.change, planned: { before, patch: a.patch, ...(brother ? { brother } : {}) } });
       else if (edit) runCommand<PlannedEdit>("m.split.edit", { group: edit.group, cuts: params.cuts, rungs: params.directions, ...(params.laps ? { laps: params.laps } : {}), planned: { before, patch: a.patch } });
       else runCommand<SplitParams & PlannedSplit>("m.split.apply", { ...params, planned: { before, patch: a.patch } });
     } finally {
@@ -274,7 +338,8 @@ export function startSplit(params: SplitParams, mode: NovaMode, hooks: SplitHook
     // what it made is selected, as today, if the person has not selected something else meanwhile
     const added = after.doc.objects.filter((o) => !ids.has(o.id)).map((o) => o.id);
     const g = fresh ? after.doc.nova?.splitGroups?.find((x) => x.id === a.info.record) : undefined;
-    if (g) hooks.fresh?.(after.doc, g, a.info);
+    // B123.2: the brother's route has its own start, end and T's: worked out again, not the plan's
+    if (g && !brother) hooks.fresh?.(after.doc, g, a.info);
     if (added.length && (wasSelected || !after.selection.length)) select(added);
     // a change of a group's lines warns as before (the links uncovered), not as Enter
     if (edit) hooks.after?.();

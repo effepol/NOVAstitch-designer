@@ -1,4 +1,4 @@
-// Rev 2140–2141 (Signor Poletti): prova B and the metro's first point of the sparse copies.
+// Rev 2140–2141 (the human decision-maker): prova B and the metro's first point of the sparse copies.
 // - pb.1 a piece over the sewing not allowed costs more than a trim, and stays priced so in every later round: the comb
 //   (a spine with three teeth, every move a bridge), whose best walks all had one, gets a walk without it, same trim;
 // - pb.2 the stitch into the first point of a «-rzN» copy is the sparse satin when the thread is within one row

@@ -27,10 +27,12 @@ import { MACHINE_EXT } from "../lib/actions";
 import { members, sizeForFont, startSize, type TextSpec, type TextStyle } from "../lib/text";
 import { lockedToast, selectedTextGroup, textLocked, updateText, textSpec, emptyWriting, endWriting } from "../lib/textOps";
 import { onDownloadsChange } from "../lib/downloadStore";
+import { LowercaseNote, LowercaseOf } from "../nova/font-creator/LowercaseNote"; // NOVAstitch (module q, data, Architect, B166)
 import { onFontListChange } from "../nova/core/fontSources";
 // NOVAstitch: a module's section in the lettering's properties (nova/core/slots.ts)
 import { NovaSlot } from "../nova/core/Slot";
 import { LetterGapRow } from "../nova/core/LetterGapRow"; // NOVAstitch
+import { LetteringVariety } from "../nova/varieties/LetteringVariety"; // NOVAstitch
 import { FontPicture } from "../nova/font-creator/FontPicture"; // NOVAstitch (module q, rev 2632)
 import { t as nova } from "../nova/core/i18n"; // NOVAstitch
 import "../nova/font-creator/texts"; // NOVAstitch
@@ -287,6 +289,7 @@ export function TextProperties({ group }: { group: string }) {
             setDraft(textSpec(group) && !draft.trim() ? textSpec(group)!.content : spec.content);
           }}
         />
+        <LowercaseOf font={spec.font} />
         <Row label={t("filum.pannelli.font")}>
           <FontButton spec={spec} />
         </Row>
@@ -478,6 +481,8 @@ export function TextProperties({ group }: { group: string }) {
           <Row label={spec.style === "fillBorder" && outline ? t("filum.pannelli.fill_colour") : t("filum.pannelli.colour")}>{threadPick("thread")}</Row>
         )}
         {spec.style === "fillBorder" && outline && <Row label={t("filum.pannelli.edge_colour")}>{threadPick("borderThread")}</Row>}
+        {/* NOVAstitch (module q, data, Architect, rev 2791) */}
+        <LetteringVariety objects={groupObjects} />
       </Section>
       {/* NOVAstitch: modules' sections (module k: the lettering «a rami»), each in a box marked data-nova */}
       <NovaSlot name="lettering" props={{ group, spec, objects: groupObjects, embroidery: !outline }} />
@@ -843,6 +848,7 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
               )}
             </div>
             <b>{f.name}</b>
+            <LowercaseNote note={f.lowercase} />
             {f.description && f.source !== "system" && <span className="font-desc">{descShown(f.description)}</span>}
             {f.kind === "embroidery" && !!f.size && (
               <span className="font-meta">

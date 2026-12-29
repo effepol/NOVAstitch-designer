@@ -524,7 +524,7 @@ try {
     const eccezioni = Object.keys(json("eccezioni-i3.json").chiavi).filter((k) => k !== "filum.app.name");
     const prima = new Map(eccezioni.map((k) => [json("origine-0.2.1.json")[k].testo, `‹${k}›`]));
     const oggi = new Map(eccezioni.map((k) => [json("en.json")[k].replaceAll("{app}", appNow), `‹${k}›`]));
-    // una scritta intera, oppure (Signor Poletti, 02/12) la scritta di una chiave dentro una più lunga, come il
+    // una scritta intera, oppure (il decisore umano, 02/12) la scritta di una chiave dentro una più lunga, come il
     // suggerimento composto di un campione dei fili («… # m Click: select its objects · …»), letta come il giro la legge
     const clean = (x) => norm(x.replace(/\s+/g, " ").trim());
     const swap = (map) => {

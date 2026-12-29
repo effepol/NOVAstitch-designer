@@ -1,4 +1,4 @@
-// The selection after a click on an object with Select (module 0; Signor Poletti, 03/12,
+// The selection after a click on an object with Select (module 0; the human decision-maker, 03/12,
 // «Correzioni della build 0.3.0-2», point 4): no key: the object's group or lettering (as Filum);
 // Shift or Ctrl/Cmd: adds or removes it, the whole group or lettering; Alt: just that object
 // inside its group. Alt on an object already selected keeps the selection (an Alt-drag copies

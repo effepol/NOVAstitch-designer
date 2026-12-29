@@ -1,4 +1,4 @@
-// The left panel's tabs (module 0; Signor Poletti, 02/12, test i3.4): Sequence
+// The left panel's tabs (module 0; the human decision-maker, 02/12, test i3.4): Sequence
 // (b.sequence, fixed) and Issues always; the other registered panels (Lessons,
 // Patches, Split and direct…) open from their View menu item, sit after Issues
 // with a × that closes them, and are remembered in the settings at the next

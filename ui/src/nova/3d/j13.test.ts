@@ -1,4 +1,4 @@
-// Contract test j.13 (module j; Signor Poletti, 25/11), the interface's part:
+// Contract test j.13 (module j; the human decision-maker, 25/11), the interface's part:
 // the appliqué's placement and tack-down are sewn in the «Appliqué» thread the
 // program adds (a colour the design does not use), the cover in the object's
 // thread — and the «Appliqué» thread is on the work sheet (PDF). The plan's

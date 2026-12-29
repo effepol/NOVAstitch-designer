@@ -5,7 +5,7 @@
 // sews it today: a word that the recipes would cut more often than today is sewn so (recipe/measured.ts). No outlines.
 
 import type { DesignObject, Thread, Vec2 } from "../../types";
-import { finalLetters, HIGH_KEY, highLetters, type EmbroideryFont, type EmbroideryGlyph } from "../../lib/fonts";
+import { finalLetters, HIGH_KEY, highLetters, lowercaseNote, type EmbroideryFont, type EmbroideryGlyph } from "../../lib/fonts";
 import { APP, NOVA_SCHEMA } from "../format/nova";
 import { tidyStringify } from "../format/numbers";
 import { isTakenKey } from "../core/fontSources";
@@ -21,12 +21,15 @@ import { protectGlyph } from "./protect";
 import { spansFit } from "./recipe/divided";
 import { letterFingerprint } from "./recipe/fingerprint";
 import { handEnds, piecesOf } from "./recipe/hand";
+import { fontJoins } from "./recipe/joins";
 import type { FontPoint, RouteStep } from "./recipe/types";
 import { FONT_KEY } from "./workFile";
 
 const NSD_VERSION = 1;
 /** This program's data beside a letter (SPEC §9). */
 const LETTER_KEY = "app.novastitch.designer.letter";
+/** The routes of the letters worked out beforehand (recipe/joins.ts), in `nova.ext`: no part of what the font is. */
+export const JOINS_KEY = "app.novastitch.designer.joins";
 /** The licence file whole (LICENSE), in `nova.ext`: the OFL wants it with every copy of the font (B94). */
 const LICENSE_KEY = "app.novastitch.designer.licenseFile";
 type Data = Record<string, unknown>;
@@ -300,7 +303,10 @@ function todayOf(g: Data, objects: DesignObject[]): DesignObject[] | undefined {
 }
 
 /** The font as the lettering uses it. */
-export function letteringFont({ font }: FontFile, key: string): EmbroideryFont {
+export function letteringFont({ doc, font }: FontFile, key: string): EmbroideryFont {
+  /** Read with the first letter asked for: a font only listed or looked at does not need them. */
+  let joining: ReturnType<typeof fontJoins> | undefined;
+  const joinsOf = () => (joining ??= fontJoins(isObj(doc.nova) && isObj(doc.nova.ext) ? doc.nova.ext[JOINS_KEY] : undefined));
   const threads = (Array.isArray(font.threads) ? font.threads : []) as Thread[];
   const colors = threads.map((t) => String(t.color ?? "#000000").toLowerCase());
   if (!colors.length) colors.push("#000000");
@@ -323,6 +329,7 @@ export function letteringFont({ font }: FontFile, key: string): EmbroideryFont {
     const p = ([x, y]: Vec2): Vec2 => [x - b.x, y];
     const route = await routeOf(g);
     const today = route && todayOf(g, objects);
+    const joins = await joinsOf();
     return {
       name,
       objects: back(objects),
@@ -330,6 +337,7 @@ export function letteringFont({ font }: FontFile, key: string): EmbroideryFont {
       width: b.w,
       minX: b.x,
       fromFile: true,
+      ...(joins ? { joins } : {}),
       ...(route ? { route: route.map((s) => ({ ...s, start: p(s.start), end: p(s.end), ...(s.via ? { via: s.via.map(p) } : {}), ...(s.span ? { span: { ...s.span, from: p(s.span.from), to: p(s.span.to) } } : {}) })) } : {}),
       ...(today ? { today: back(today) } : {}),
       ...(pointAt(g.start) ? { start: pointAt(g.start) } : {}),
@@ -366,6 +374,7 @@ export function letteringFont({ font }: FontFile, key: string): EmbroideryFont {
     ...(font.noOptimize === true ? { noOptimize: true as const } : {}),
     high: highLetters(isObj(font.ext) ? font.ext[HIGH_KEY] : undefined),
     final: finalLetters(isObj(font.ext) ? font.ext[HIGH_KEY] : undefined),
+    lowercase: lowercaseNote(isObj(font.ext) ? font.ext[HIGH_KEY] : undefined),
     namesOf: (v) => names.get(listOf(v))!,
     glyph: (name, variant) => {
       const v = listOf(variant);

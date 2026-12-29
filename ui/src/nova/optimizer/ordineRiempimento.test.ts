@@ -1,4 +1,4 @@
-// Module r: the order rule of contract rev 2186 (Signor Poletti). A stretch of a column (a visit) that lies on a fill
+// Module r: the order rule of contract rev 2186 (the human decision-maker). A stretch of a column (a visit) that lies on a fill
 // of its thread drawn before the column is sewn after that fill: the judge holds it as an order bound (a route that
 // breaks it is not taken), and the net «mai peggio» counts a buried column as a red (planMeasure buried()).
 // - or.1 case 19 with a satin of two rails: the fill, then the satin whole, no trim between them (one trim, the

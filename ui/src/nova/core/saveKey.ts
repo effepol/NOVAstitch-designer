@@ -1,4 +1,4 @@
-// NOVAstitch (Signor Poletti, 04/12, Font Creator 3B): Ctrl S, Ctrl Shift S, File › Save, File › Save as
+// NOVAstitch (the human decision-maker, 04/12, Font Creator 3B): Ctrl S, Ctrl Shift S, File › Save, File › Save as
 // and the title bar's save button go to the module that took them (takeSaveKey) while its mode is on;
 // otherwise they save the design, as in Filum.
 

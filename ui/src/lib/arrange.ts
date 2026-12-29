@@ -16,6 +16,7 @@ import { pastedStitchDoc } from "./fillLayers";
 // NOVAstitch (module m, B18): the Sequence's two refusals for a new order (locked objects, Ottimizza's order)
 import { optimizedIds } from "../nova/core/optimizedRows";
 import { tellOrderLocked } from "../nova/core/orderLocked";
+import { userCount } from "../nova/satin-tools/userCount"; // NOVAstitch (module m, B117 point 2)
 
 type Mat = [number, number, number, number, number, number];
 
@@ -268,7 +269,7 @@ export function selectSimilar(by: "color" | "type" | "both") {
     .filter((o) => (by !== "type" ? o.thread === ref.thread : true) && (by !== "color" ? o.stitch.type === ref.stitch.type : true))
     .map((o) => o.id);
   s.select(ids);
-  s.toast(tn("filum.messaggi.n_objects_selected", ids.length));
+  s.toast(tn("filum.messaggi.n_objects_selected", userCount(s.doc, ids))); // NOVAstitch (module m, B117 point 2)
 }
 
 // ---------------------------------------------------------------------------

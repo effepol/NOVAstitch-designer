@@ -141,7 +141,7 @@ for (const [start, end] of [[[5, 0], [10, 10]], [[5, 0], [0, 10]], [[0, 10], [5,
   check(!!r && d2(q, E) <= 0.05, `gr.10 E on the outline: the needle's last point there (${q.map((v) => v.toFixed(2))}; ${line(r)})`);
 }
 
-// gr.11 rev 2233 (Signor Poletti, the «i»): between two parts apart a jump with the ties, as today, never more than today
+// gr.11 rev 2233 (the human decision-maker, the «i»): between two parts apart a jump with the ties, as today, never more than today
 {
   const stemI = satin("stemI", 1, 0, 1, 8, 2), dot = satin("dot", 1, 10, 1, 12, 2);
   const iDoc = docOf([stemI, dot]);

@@ -1,5 +1,5 @@
 // Module b, part 2 — tests b.9 and b.10 (contract, section 4, «b, parte 2»; Signor
-// Poletti's change of 18/11: «Connections» in place of «Trims»).
+// the human decision-maker's change of 18/11: «Connections» in place of «Trims»).
 
 import { check, done } from "../core/testkit";
 import { useStore, planOf } from "../../store";

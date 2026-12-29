@@ -1,4 +1,4 @@
-// The assistant's save (module 0 for module p, Signor Poletti 05/12): it never writes over a file.
+// The assistant's save (module 0 for module p, the human decision-maker 05/12): it never writes over a file.
 // 1: the names next to the original; 2: a design from a file, saved next to it, the original untouched;
 // 3: a design never saved goes through the Save dialog, and an existing name is refused; 4: the only way
 // to the disk is the create-new command (no atomic save, no write over), registered in the desktop app.

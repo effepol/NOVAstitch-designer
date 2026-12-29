@@ -6,6 +6,7 @@
 
 import type { DesignObject, Vec2 } from "../../../types";
 import { passageStitch } from "../../optimizer/postman";
+import { tiesFree } from "../lettering";
 import { canDivide, pairsAt, stepsByObject } from "./divided";
 import type { RouteStep } from "./types";
 
@@ -28,7 +29,7 @@ export function applyRecipe(
   idOf: (object: string) => string = (id) => id,
   place: (p: Vec2) => Vec2 = (p) => p,
 ): DesignObject[] | null {
-  const pieces = new Map(objects.map((o) => [o.id, o]));
+  const pieces = new Map(tiesFree(objects).map((o) => [o.id, o]));
   const by = stepsByObject(steps);
   if (!by) return null;
   const size = steps.some((s) => s.span) ? sizeOf(place) : 1;
@@ -58,7 +59,7 @@ export function applyRecipe(
         stitch,
         trimAfter: false,
         stopAfter: false,
-        ties: "none",
+        // its ties are left to the program: none where the thread goes on, a tie-in where it was cut before the run (B177)
         link: "join",
         ...(o.text ? { text: o.text } : {}),
       } as DesignObject;

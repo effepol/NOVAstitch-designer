@@ -1,6 +1,7 @@
 // Module k's test helpers: the real engine (WebAssembly, called as the app's
 // worker calls it), a font folder in memory, glyph objects.
 
+import { joinHere } from "./recipe/joinRun";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { exportSvg, importEmbroidery, importSvg } from "../../wasm/pkg/filum_wasm";
@@ -97,6 +98,7 @@ export const embroideryFile = (doc: StitchDocument, format: string): Uint8Array 
  * engine: what the lettering asks of it (lib/fonts.ts imports glyphs through it).
  */
 export async function wireAppEngine(): Promise<void> {
+  joinHere();
   const { engine } = await import("../../engine/client");
   const w = (engine as unknown as { worker: { postMessage: (m: unknown) => void; onmessage: ((e: { data: unknown }) => void) | null } }).worker;
   w.postMessage = (m: unknown) => {

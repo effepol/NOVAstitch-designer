@@ -1,4 +1,4 @@
-// Module r (optimizer): the parameters the user can choose (Signor Poletti, 07/12; field names agreed
+// Module r (optimizer): the parameters the user can choose (the human decision-maker, 07/12; field names agreed
 // with module a, contract rev 1888). The values live in doc.nova.optimizer (phase 2) and start from
 // the NOVAstitch preset below. r has no thresholds of its own (contract rev 1896): it uses the
 // machine's «Sew straight up to» (machine.sewThrough, 3 mm) and «Trim jumps over» (machine.trimDistance,

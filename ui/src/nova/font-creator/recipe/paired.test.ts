@@ -11,7 +11,7 @@ import { optimizerEngine } from "../../optimizer/optimizerEngine";
 import { engineCalls } from "../../optimizer/stradaAEngine";
 import { satin, wireAppEngine } from "../fontkit";
 import { emptyDoc } from "./emptyDoc";
-import { pairedSides } from "./paired";
+import { evenSides, pairedSides } from "./paired";
 
 const g = globalThis as unknown as { fetch: typeof fetch };
 const real = g.fetch;
@@ -61,7 +61,8 @@ const toLine = (p: Vec2, l: Vec2[]) => {
   const ring = (r: number, turned: boolean) => ({ closed: false, nodes: Array.from({ length: 41 }, (_, i) => { const a = ((turned ? 40 - i : i) * Math.PI) / 20; return { p: [10 + r * Math.sin(a), -10 - r * Math.cos(a)] as Vec2 }; }) });
   const rung = (a: number) => ({ closed: false, nodes: [6.8, 9.2].map((r) => ({ p: [10 + r * Math.sin(a), -10 - r * Math.cos(a)] as Vec2 })) });
   const o = { ...satin("o", 0, 0, 0, 5, 2), paths: [ring(9, false), ring(7, true), rung(1), rung(2.5), rung(4), rung(5.5)] } as DesignObject;
-  const off = Math.max(...pairedSides(o)!.map((p) => Math.abs(dist(p.mid, [10, -10]) - 8)));
+  const sides = evenSides(o, 60)!;
+  const off = Math.max(...sides[0].map((p, i) => Math.abs(dist([(p[0] + sides[1][i][0]) / 2, (p[1] + sides[1][i][1]) / 2], [10, -10]) - 8)));
   check(off < 0.2, `q.209 the middle of a ring stays between its sides (off by ${off.toFixed(2)} mm)`);
 
   done("paired");

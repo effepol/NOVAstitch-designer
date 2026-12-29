@@ -1,4 +1,4 @@
-// Module r: «Ottimizza disegno» of the menu on strada A (Signor Poletti, rev 1947). Filum's optimizeOrder asks 0's
+// Module r: «Ottimizza disegno» of the menu on strada A (the human decision-maker, rev 1947). Filum's optimizeOrder asks 0's
 // replacement; r's runs strada A in its worker (here a stand-in Worker answering with the worker's own function on
 // Node's engine) and the result is applied as one Undo step, with the message before → after.
 // - a.1 the menu's action gives strada A's design (visits of the columns), the same as the worker's function;

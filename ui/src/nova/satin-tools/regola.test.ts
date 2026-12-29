@@ -118,7 +118,7 @@ for (const [name, o, cuts, S, E] of LETTERS) {
 const t0 = planSplit(docOf(shape("t", [T_OUT])), { id: "t", cuts: [], directions: [] });
 check(!!t0 && t0.blocked.length === 1 && t0.parts === 0, "the «t» with no cut stays red");
 
-// --- the tribal shape (Signor Poletti, 05/12), his cuts and the two symmetric variants --------
+// --- the tribal shape (the human decision-maker, 05/12), his cuts and the two symmetric variants --------
 type Set = { cuts: Line[]; directions: Line[] };
 const T = tribal as unknown as { paths: DesignObject["paths"]; sua: Set; sinistra: Set; destra: Set };
 const TRI: DesignObject = { ...shape("tri", []), paths: T.paths };

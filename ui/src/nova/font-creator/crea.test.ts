@@ -119,6 +119,10 @@ const FULL = {
   for (const f of full.files) await store.write(`FONT/Prova Satin/${f.name}`, f.bytes);
   const back = await readFont(store, "FONT/Prova Satin", wasmEngine);
   check(["I", "L", "H", "O", "i"].every((c) => back.glyphs[c]?.objects.length === full.font.glyphs[c].objects.length && back.glyphs[c].status === "done"), "k.49 the Font Creator reads it back: the same objects, each letter done");
+  // module m, B127 (rev 2905; 0's finding on #702): the font is drawn at one size (here the «i»'s dot 4 mm away, over
+  // «Cucitura dritta fino a»), sewn at any: the letter keeps its jumps and no trim, so at 8 mm (1.6 mm) it is sewn (rule 2)
+  const iObjs = full.font.glyphs.i.objects;
+  check(iObjs.filter((x) => x.link === "jump").length === 2 && !iObjs.some((x) => x.trimAfter), `k.49 the «i» of a font made at 20 mm: two jumps and no trim, for any size it is sewn at (${iObjs.filter((x) => x.link === "jump").length} jumps, ${iObjs.filter((x) => x.trimAfter).length} trims)`);
   const satins = (c: string) => full.font.glyphs[c].objects.filter((o) => o.stitch.type === "satin").length;
   check(satins("I") === 1 && satins("L") === 2 && satins("H") === 3 && satins("O") >= 4 && satins("i") >= 2 && full.font.glyphs.i.objects.filter((x) => x.link === "jump").length === 2, `k.49 columns: I 1, L 2, H 3, O 4 (one more where E parts a column, as in Dividi e dirigi), i (the dot apart: two jumps, there and back, as module m sews it) (${["I", "L", "H", "O", "i"].map((c) => `${c} ${satins(c)}`).join(", ")})`);
 

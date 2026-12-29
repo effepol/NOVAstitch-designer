@@ -1,4 +1,4 @@
-// The node tool's actions as named commands (module 0 for module p, Signor Poletti, #317): what the
+// The node tool's actions as named commands (module 0 for module p, the human decision-maker, #317): what the
 // assistant's tools read_nodes / edit_nodes ask of an object's nodes. Each one is one undo step
 // (runCommand → store.commit once), its apply pure, and does what the node tool does, through the same
 // functions:

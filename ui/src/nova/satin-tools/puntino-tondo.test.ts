@@ -1,4 +1,4 @@
-// Module m, B97-B98 (Signor Poletti, 27/12): a round or oval piece of «Dividi e dirigi» with no cut is a column whose
+// Module m, B97-B98 (the human decision-maker, 27/12): a round or oval piece of «Dividi e dirigi» with no cut is a column whose
 // two rails are the two halves of its outline, parted by a line through its middle: no fan. Its stitches go the way of
 // its direction line, always; with none, a round one's horizontally, an oval's (longer than 1.1 times its width)
 // perpendicular to its length (its long axis), however it leans.

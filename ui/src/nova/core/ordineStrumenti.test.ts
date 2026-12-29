@@ -1,4 +1,4 @@
-// NOVAstitch (module 0, Signor Poletti rev 2155): the column of tools after Filum's Satin reads
+// NOVAstitch (module 0, the human decision-maker rev 2155): the column of tools after Filum's Satin reads
 // Satin a due binari, Dividi e dirigi, Linee di direzione, Angoli (rev 2267), Manuale — Manual last, whichever module starts first.
 
 import { check, done } from "./testkit";
