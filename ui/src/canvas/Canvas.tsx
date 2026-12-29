@@ -113,6 +113,7 @@ import { t as coreT } from "../nova/core/i18n";
 import { blankObject, nextName, shapeToolObject } from "../nova/core/filumObjects";
 import { registerDragProbe } from "../nova/core/dragging";
 import { decimal } from "../nova/core/numbers";
+import { clickCounter } from "../nova/core/clickCount"; // NOVAstitch (module m, B148)
 import { activateDrawingTool, activeStitchLine, drawingTool, drawingToolHint, oneToOneScale, setCanvasPointer, setFilumLastPoint, systemCursorHiddenFor, toolDeleteKey, toolKey, toolPointer, useRegistry, type ToolPointerEvent } from "../nova/core/registry";
 
 /** NOVAstitch: a canvas pointer event, as a registered drawing tool receives it (mm, left or right button). */
@@ -359,6 +360,9 @@ export function Canvas() {
   const themeRef = useRef<Theme | null>(null);
   const overlayRef = useRef<Overlay>({});
   const dragRef = useRef<Drag | null>(null);
+  // NOVAstitch (module m, B148): the clicks of the press under way, counted where the browser does not
+  const clickCounterRef = useRef(clickCounter());
+  const clicksRef = useRef(1);
   // NOVAstitch (05/12): the assistant's bridge does not change the design while a drag of the canvas does
   useEffect(
     () =>
@@ -1231,7 +1235,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
         dragRef.current = { kind: "pen-last", moved: false, keepIn: d.nodes[n - 1].i };
         return;
       case "anchor":
-        if (e.detail === 2) {
+        if (clicksRef.current === 2) {
           toggleSmoothInDraft(d, hit.index);
           draw();
           return;
@@ -1380,6 +1384,8 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
 
   const heldPressRef = useRef<{ e: React.PointerEvent; up: React.PointerEvent | null } | null>(null);
   const onPointerDown = (e: React.PointerEvent) => {
+    // NOVAstitch (module m, B148): the press's clicks, counted by the canvas where the browser gives 0 (Chromium)
+    clicksRef.current = clickCounterRef.current.press({ t: e.timeStamp, x: e.clientX, y: e.clientY, button: e.button, detail: e.detail });
     const s = useStore.getState();
     const c = canvasRef.current!;
     try {
@@ -1482,7 +1488,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
         if (hh?.group) {
           const spec = shownSpec(hh.group);
           if (!spec) return;
-          if (e.detail === 2) {
+          if (clicksRef.current === 2) {
             updateText(hh.group, hh.kind === "text-arc" ? { arc: 0 } : { letterSpacing: 0 });
             return;
           }
@@ -1502,7 +1508,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
             s.commit((d) => ({ ...d, objects: d.objects.map((x) => (x.id === o.id ? reverseObject(x, hh) : x)) }));
             return;
           }
-          if ((hh.kind === "start" || hh.kind === "end") && e.detail === 2) {
+          if ((hh.kind === "start" || hh.kind === "end") && clicksRef.current === 2) {
             s.commit((d) => ({ ...d, objects: d.objects.map((x) => (x.id === o.id ? { ...x, [hh.kind]: undefined } : x)) }));
             return;
           }
@@ -1524,7 +1530,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
           const pv = pivotOf(box);
           // Alt-drag the pivot to move it (Alt-double-click: back to the centre)
           if (e.altKey && dist(p, pv) < tol * 1.2) {
-            if (e.detail === 2) {
+            if (clicksRef.current === 2) {
               pivotRef.current = null;
               draw();
               return;
@@ -1558,7 +1564,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
           // selection for an Alt-drag copy, and picks the one object only if released without dragging.
           const { ids, altPick } = clickSelection(s.selection, hit.id, unitIds(s.doc, hit), { shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, alt: e.altKey });
           s.select(ids);
-          if (e.detail === 2) {
+          if (clicksRef.current === 2) {
             // NOVAstitch (03/12): a module may answer the double click (nova/core/registry); then not Nodes
             if (objectDoubleClick(hit, p)) return;
             if (hit.text) s.set({ editingText: hit.text.group });
@@ -1582,7 +1588,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
             altPick,
           };
         } else {
-          if (e.detail === 2) {
+          if (clicksRef.current === 2) {
             const r = referenceAt(p);
             if (r) {
               s.set({ refEdit: r.id });
@@ -1610,7 +1616,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
                     s.set({ nodeSel: [] });
                     return;
                   }
-                  if (part === "p" && e.detail === 2) {
+                  if (part === "p" && clicksRef.current === 2) {
                     const paths = o.paths.map((x, k) => (k === si ? toggleSmooth(x, ni) : x));
                     s.commit((doc) => syncGradientGeometry({ ...doc, objects: doc.objects.map((x) => (x.id === o.id ? { ...o, paths } : x)) }, { ...o, paths }));
                     return;
@@ -1722,7 +1728,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
             return;
           }
           if (gh.kind === "stop") {
-            if ((e.altKey || e.detail === 2) && gh.stops.length > 2) {
+            if ((e.altKey || clicksRef.current === 2) && gh.stops.length > 2) {
               setStops(gh.group, gh.stops.filter((_, i) => i !== gh.index));
               return;
             }
