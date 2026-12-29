@@ -125,7 +125,7 @@ const specOf = (font: string, content: string, nova?: unknown, size = 0): TextSp
     ["allegria20", "CASA 35", 6, 0, 0.5],
     ["inkstitch_masego", "TEF 57", 5, 0, 71],
     // module q (B204): 4 trims and 2 jumps, of 5.6 and 6.9 mm, before: a part apart is sewn on or cut, never jumped (rev 2908, 2931)
-    ["inkstitch_masego", "Jofft", 5, 0, 36.2],
+    ["inkstitch_masego", "Jofft", 4, 0, 38.7],
     ["learning_curve", "Città", 1, 0, 18.5],
     ["learning_curve", "È là", 2, 0, 9.6],
   ];
@@ -178,6 +178,14 @@ const specOf = (font: string, content: string, nova?: unknown, size = 0): TextSp
       const out = await withinReach(colon, docOf(colon), plan, () => true), m = measured(out);
       check(m.trims - one === trims && m.jumps === 0, `la.16 «:», ${gap} mm between its dots, a ${link} in the font: ${m.trims - one} trims, ${m.jumps} jumps`);
     }
+
+  {
+    // the upper line of «=» ends on its far side: sewn on from there the thread would cross it, 3 mm over the sewing
+    const line = (id: string, y: number, w: number) => ({ ...satin(id, 0, y, 8, y, w), text: { group: "g", letter: 0, glyph: "=" } }) as unknown as DesignObject;
+    const equal = [...linked([{ ...line("a", 0, 3), end: [8, -1.5] as Vec2 }], "trim"), { ...line("b", 4.5, 2), start: [8, 3.5] as Vec2 }], one = measured([line("a", 0, 3)]).trims;
+    const out = await withinReach(equal, docOf(equal), plan, () => true), m = measured(out);
+    check(m.trims === one && m.over <= 1, `la.16 «=», its line ends on the other side: ${m.trims - one} trims, ${m.over} over the sewing`);
+  }
 
   // --- la.4
   /** The letters of a choice not made: only the rule on the thread in sight touches them (board B253: no letter is left out). */
@@ -337,12 +345,14 @@ const specOf = (font: string, content: string, nova?: unknown, size = 0): TextSp
       const cuts = got.slice(0, -1).filter((o) => o.trimAfter).length;
       check(cuts === cut && !(await lettersTooFar(got, docOf([]), plan)).size, `la.14 a dot ${gap} mm above its stem, ${json(link)} in the font: ${cut ? "cut" : "sewn on"} (${cuts})`);
     }
-    // the stem sewn down to its foot, the dot 2 mm above it: sewn on, the thread would lie over the stem for its whole length
+    // the stem sewn down to its foot, the dot 2 mm above it: sewn on from there, the thread would lie over the stem for its whole length
+    // (rev 1978): the stem ends at its top instead, and the dot is sewn on (rev 2908)
     {
       const [stem, dot] = i(2, { trimAfter: true });
       const down = [{ ...stem, start: [0, -8], end: [0, 0] }, dot] as DesignObject[];
       const got = await withinReach(down.map((o, k) => (k ? o : { ...o, trimAfter: true })), docOf([]), plan, () => true);
-      check(got[0].trimAfter === true, "la.14 a dot reached only over the stem already sewn: the font's cut stays (rev 1978)");
+      const m = measured(got);
+      check(!got[0].trimAfter && m.over <= 1 && !m.far && !m.jumps, `la.14 a dot above a stem sewn down to its foot: sewn on from the top, ${m.over} mm over the sewing`);
     }
     // a run left from the body to the dot, after a cut or without one: it goes, and the thread is cut once
     for (const trimAfter of [true, false]) {

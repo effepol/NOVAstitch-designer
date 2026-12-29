@@ -232,6 +232,21 @@ export async function withinReach(objs: DesignObject[], doc: StitchDocument, pla
         for (const [l, i] of now) if (one(l) <= had.get(l)! + SEEN) good.add(i);
       }
       await sewOn(good);
+      // module q (B203, rev 2908): and where it would lie over the sewing, the column before it ends on the other side: a trim less («%»)
+      for (const [l, at] of whole ? left : [])
+        for (const i of at) {
+          if (good.has(i)) continue;
+          const was = objs, now = { out, seen };
+          let best: { objs: DesignObject[]; out: DesignObject[]; seen: typeof seen } | null = null;
+          for (const end of endsToward(was[i], was[i + 1])) {
+            objs = was.map((o, k) => (k === i ? end : o));
+            const its = await sewOn(new Set([...good, i]));
+            if (its(l) <= had.get(l)! + SEEN && seen.far.length <= now.seen.far.length && trimsOf(seen.plan) < trimsOf(now.seen.plan) && (!best || seen.bare < best.seen.bare)) best = { objs, out, seen };
+          }
+          if (best) good.add(i);
+          ({ out, seen } = best ?? now);
+          objs = best?.objs ?? was;
+        }
     }
   }
   // module q (B201–B203, rev 1978, 2908, 2923, 2931): no way between two pieces, of a letter or of two in a row, is left over the
@@ -272,6 +287,29 @@ export async function withinReach(objs: DesignObject[], doc: StitchDocument, pla
         if (out !== last) break;
       }
     if (out === last) break;
+  }
+  // module q (B203, rev 2908): before a thread too long is cut, the column it leaves ends on the side of the piece that follows, as
+  // above: where that brings it within the limit it is sewn, a trim less («%»)
+  for (let on = whole, had = new Set<string>(); on; ) {
+    on = false;
+    for (const { letter, from } of seen.far) {
+      let b = from + 1;
+      while (b < out.length && isLetterLink(out[b])) b++;
+      const l = out[from].text?.letter, way = `${out[from].id} ${out[b]?.id}`;
+      if (had.has(way) || isLetterLink(out[from]) || out[from].trimAfter || out[from].stopAfter || (l !== letter && !endFree(l!))) continue;
+      had.add(way);
+      const mm = seen.far.reduce((n, w) => n + w.mm, 0), sum = (p: PlanData, objs: DesignObject[]) => overSewn(objs, doc, p).reduce((n, x) => n + x.mm, 0), over = sum(seen.plan, out);
+      let best: { objs: DesignObject[]; seen: typeof seen } | null = null;
+      for (const end of endsToward(out[from], out[from + 1])) {
+        const objs = out.map((x, i) => (i === from ? end : x)), now = await within(objs, doc, plan, (k) => letters.has(k), across);
+        if (now.far.length >= seen.far.length || now.far.reduce((n, w) => n + w.mm, 0) > mm - SEEN || trimsOf(now.plan) > trimsOf(seen.plan) || sum(now.plan, objs) > over + SEEN) continue;
+        if (!best || now.bare < best.seen.bare) best = { objs, seen: now };
+      }
+      if (best) {
+        (out = best.objs), (seen = best.seen), (on = true);
+        break;
+      }
+    }
   }
   // each cut may turn the pieces around it (the engine ends them towards what comes next): looked at again until none is left.
   // A cut that leaves as much thread too far as before is not kept, and the next place is tried (as optimizer/tratti.ts does)
