@@ -56,8 +56,6 @@ const CUT = 20;
  *  there, and a column cut in two or an end left on top, against a mm in sight. */
 const HIDDEN = 0.02;
 const JOINT = 0.05;
-/** Longer than this (mm in the design) the machine trims: a dot so far from its body is cut off, before and after. */
-const TRIMMED = 3;
 /** The way to a dot or an accent is gone and come back: twice in sight. */
 const HOP = 2;
 
@@ -233,7 +231,7 @@ function leftIn(word: readonly JoinLetter[], routes: readonly (DividedRoute | nu
     if (!routes[i] && l.columns && l.now.run === undefined) trims++;
     const size = dist(l.place([0, 0]), l.place([1, 0]));
     for (const { hop } of routes[i]?.steps ?? [])
-      if (hop && hop.mm * size > TRIMMED) trims++;
+      if (hop && hop.mm * size > sewn) trims++;
       else if (hop) sight += HOP * hop.mm * size;
     if (!i) return;
     const d = gapOf(out(i - 1), into(i)).sight;
@@ -399,9 +397,9 @@ function joinWord(word: readonly JoinLetter[], sewn: number, memory: JoinMemory,
         let again = false;
         for (const i of new Set([0, word.length - 1])) {
           const r = routes[i];
-          if (!r || signed.has(i) || !word[i].body || hopIn(r) * size[i] <= TRIMMED) continue;
+          if (!r || signed.has(i) || !word[i].body || hopIn(r) * size[i] <= sewn) continue;
           signed.add(i);
-          const others = endsAtTheSign(i).filter((w) => hopIn(w.route!) * size[i] <= TRIMMED);
+          const others = endsAtTheSign(i).filter((w) => hopIn(w.route!) * size[i] <= sewn);
           if (!others.length) continue;
           ways[i] = others;
           again = true;
