@@ -129,7 +129,7 @@ const specOf = (font: string, content: string, nova?: unknown, size = 0): TextSp
   forgetMeasures();
   const words: [string, string, number, number, number][] = [
     ["lastra", "Hotel", 5, 0, 0.5],
-    ["terminale", "CASA 35", 9, 0, 2],
+    ["terminale", "CASA 35", 8, 0, 3],
     ["base", "TEF 57", 5, 0, 0.5],
     ["base", "Jofft", 5, 0, 0.5],
     ["lastra", "Città", 6, 0, 3],
