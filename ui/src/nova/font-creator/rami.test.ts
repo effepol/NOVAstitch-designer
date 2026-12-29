@@ -257,4 +257,21 @@ check(letterMarkers(fx.doc.objects)?.length === 4 && fx.doc.objects.some(isLette
   check(clean(own) === clean([...own].reverse()) && clean(own) === clean(own.map((_, k) => `n${k}`)), "B175 Ottimizza finds the letter as it was, whatever ids its objects have");
 }
 
+// B220, B222 (rev 2970, 2979): what a font sets on a column stays when the letter is sewn anew: its end, with the line after it
+// leaving from there, and the cut to the next column
+{
+  // a stem down, then an arm from its middle: the program goes back up inside the stem
+  const letter = (set: Partial<DesignObject> = {}) => [{ ...satin("stem", 0, 0, 0, 10, 1.6), ...set }, satin("arm", 0, 6, 6, 6, 1.6)];
+  const e = glyphEnds(letter())!;
+  const sewn = (set?: Partial<DesignObject>) => sewLetter(letter(set), e.start, e.end);
+  const stem = (l: DesignObject[]) => l.find((o) => o.id === "stem")!;
+  const after = (l: DesignObject[]) => l[l.indexOf(stem(l)) + 1];
+  const from = (l: DesignObject[]) => after(l).paths[0].nodes[0].p;
+  const [plain, end, same, cut] = [sewn(), sewn({ end: [0.8, 10] }), sewn({ end: [0, 10] }), sewn({ trimAfter: true })];
+  check(!stem(plain).end && isLetterLink(after(plain)) && near(from(plain), [0, 10]), "B220 nothing set: a line from the stem's middle");
+  check(near(stem(end).end, [0.8, 10]) && near(from(end), [0.8, 10]) && end.length === plain.length, "B220 the font's end is kept, and the line leaves from it");
+  check(JSON.stringify(same) === JSON.stringify(plain), "B220 an end where the column ends by itself changes nothing");
+  check(after(cut).id === "arm" && stem(cut).trimAfter && !stem(cut).link && cut.length === plain.length - 1, "B222 the font's cut is kept, without the line");
+}
+
 done("the lettering «a rami»: the letter's sewing (k.41–k.48, k.57, k.58)");

@@ -442,6 +442,53 @@ export function tiesFree(objs: readonly DesignObject[], own = false): DesignObje
   });
 }
 
+/**
+ * A letter sewn anew (`out`) keeps the start and the end its font (`objs`) gives a column, where the line that comes to it, or
+ * leaves it, is one the program made: that line comes to the font's point, or leaves from it (rev 2970). Where the font cuts the
+ * thread from a column to the next, there is no line: it is cut (rev 2979). The end of a column and
+ * the start of the next are one place in the font: they are kept where both columns are still one after the other and sewn the
+ * same way, else the thread would go the length of the column to meet the other half. Only a point elsewhere than where the column begins or
+ * ends by itself: said again, that one moves nothing, but the engine begins from the other side and the column ends on the
+ * other corner.
+ */
+function fontPoints(out: DesignObject[], objs: DesignObject[]): DesignObject[] {
+  if (!objs.some((o) => o.stitch.type === "satin" && (o.start || o.end || o.trimAfter))) return out;
+  const drawn = (o: DesignObject) => endsOf({ ...o, start: undefined, end: undefined } as DesignObject);
+  const columns = (l: DesignObject[]) => sewnOf(l).filter((o) => o.stitch.type === "satin");
+  const list = out.map((o) => ({ ...o }));
+  const [font, here] = [columns(objs), columns(list)];
+  const asFont = (x: DesignObject | undefined, src: DesignObject | undefined): boolean => {
+    if (!x || !src) return !x && !src;
+    const [a, b] = [drawn(src), drawn(x)];
+    return x.id === src.id && !!a && !!b && same(a[0], b[0], 0.05) && same(a[1], b[1], 0.05);
+  };
+  const made = (o: DesignObject | undefined) => (o && o.stitch.type === "running" && o.paths.length === 1 && o.paths[0].nodes.length > 1 && !objs.some((x) => x.id === o.id) ? o : null);
+  /** The made line's first or last point, moved from `was` to `to`. */
+  const move = (line: DesignObject | null, last: boolean, was: Vec2, to: Vec2): boolean => {
+    if (!line) return false;
+    const sp = line.paths[0], at = last ? sp.nodes.length - 1 : 0;
+    if (same(was, to, 0.05) || !same(sp.nodes[at].p, was, 0.05)) return false;
+    line.paths = [{ ...sp, nodes: sp.nodes.map((n, j) => (j === at ? { p: to } : n)) }];
+    if (last ? line.end : line.start) line[last ? "end" : "start"] = to;
+    return true;
+  };
+  here.forEach((o, n) => {
+    const m = font.findIndex((x) => x.id === o.id), src = font[m], k = list.indexOf(o);
+    if (!asFont(o, src)) return;
+    const [from, to] = drawn(o)!;
+    if (src.start && !o.start && asFont(here[n - 1], font[m - 1]) && move(made(list[k - 1]), true, from, src.start)) o.start = src.start;
+    if (src.end && !o.end && asFont(here[n + 1], font[m + 1]) && move(made(list[k + 1]), false, to, src.end)) o.end = src.end;
+  });
+  here.forEach((o, n) => {
+    const m = font.findIndex((x) => x.id === o.id), next = here[n + 1], line = list[list.indexOf(o) + 1];
+    if (!font[m]?.trimAfter || !next || o.trimAfter || !asFont(o, font[m]) || !asFont(next, font[m + 1]) || !made(line) || list[list.indexOf(line) + 1] !== next) return;
+    list.splice(list.indexOf(line), 1);
+    delete o.link;
+    o.trimAfter = true;
+  });
+  return list;
+}
+
 /** `bodyFirst` (rtl.ts): the letter's sign, the dot of an i or an accent, is reached from its body, up to so far (mm). */
 export function sewLetter(objs: DesignObject[], S: Vec2, E: Vec2, endsBy: EndsOf = endsOf, bodyFirst?: number): DesignObject[] {
   const base = glyphEnds(objs, endsBy);
@@ -459,7 +506,7 @@ export function sewLetter(objs: DesignObject[], S: Vec2, E: Vec2, endsBy: EndsOf
   let plan = sewnCache.get(key);
   if (!plan) {
     sewings++;
-    const out = sewGlyph(withoutTravel(objs), S, E, "ltr", endsBy, bodyFirst);
+    const out = fontPoints(sewGlyph(withoutTravel(objs), S, E, "ltr", endsBy, bodyFirst), objs);
     // each object kept with the glyph object it comes from (its id and name follow that one's)
     plan = out.map((o) => {
       const from = objs.findIndex((x) => o.id === x.id || o.id.startsWith(`${x.id}-`));
