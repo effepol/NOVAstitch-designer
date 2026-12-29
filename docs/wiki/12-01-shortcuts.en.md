@@ -133,7 +133,7 @@ These are the commands of **Object ▸ Stitch order** ([8.3](08-03-order.en.md#c
 |---|---|
 | `Shift`+click or `Ctrl`+click | Adds the object to the selection, or removes it |
 | `Alt`+click | Picks one object inside a group |
-| Double-click an object | Edits its nodes; on a lettering, its text |
+| Double-click an object | Edits its nodes; on a lettering, its text; on a column made with the satin column's Pen, opens it again with that pen ([5.1](05-01-satin-column.en.md#the-pen-a-column-from-its-centre-line)) |
 | `Alt` + drag an object | Moves a copy |
 | `Shift` while dragging | Moves only horizontally or vertically; rotates in 15° steps |
 | `Shift` on the scale handles | Keeps the proportions; with `Alt` scales from the centre |
