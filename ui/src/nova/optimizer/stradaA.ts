@@ -37,7 +37,7 @@ import { FLAT, fillRings, flattenSubPath } from "./outline";
 import { drawnRails, asStretches, centre, drawnRing, engineCentres, passageLength, rails, rowSnap, translate, type Centres, type EngineCentre, type Route, type RouteItem, plainLine } from "./postman";
 import { append } from "./lists";
 import { repairWalk } from "./riordino";
-import { NET_KEYS, NET_TOL, netSide, type NetSide } from "./maiPeggio";
+import { NET_KEYS, NET_TOL, netSide, neverWorse, type NetSide } from "./maiPeggio";
 import { ends } from "./engineLoop";
 import { towardKept } from "./uscitaFerma";
 import { overAlong } from "./nelVerso";
@@ -3224,6 +3224,9 @@ export function optimizeDesignA(
      *  end the rows start inside, and the thread to the tip was in sight). The visits still sew the column whole (the
      *  engine's own end, rowSnap). Needs centreOf. Absent or false: as «Ottimizza disegno». */
     rowEnds?: boolean;
+    /** Board B272 (b's bench of #722): a design of the route as it comes out in the end (stradaAEngine's last steps: the sides entered from, the
+     *  cuts), its numbers and its reds. With it, the way the second search chose is held against the first's once more. */
+    endOf?: (doc: StitchDocument) => { side: NetSide; reds: string[] };
   } = {},
 ): DesignA {
   // rev 2809: a column in stretches is one column for every route that comes through here (colonneDivise.ts)
@@ -3379,7 +3382,7 @@ function segDist(q: Vec2, a: Vec2, b: Vec2): number {
 /** One route of the whole design; `banned`: the corner contacts forbidden (null: no corner contact at all). */
 function designOnce(
   doc: StitchDocument,
-  opts: StradaAParams & { centreOf?: (docJson: string, id: string) => EngineCentre | null; visitStartsOf?: (docJson: string, id: string, exit?: Vec2, entry?: Vec2) => VisitStarts | null; joinPointsOf?: (docJson: string, ways: number[]) => Vec2[][]; objectTrimsOf?: (docJson: string, id: string, entry?: Vec2) => ObjectTrims | null; planOf?: (doc: StitchDocument) => PlanData; send?: ProgressSend; realCover?: boolean; rowEnds?: boolean },
+  opts: StradaAParams & { centreOf?: (docJson: string, id: string) => EngineCentre | null; visitStartsOf?: (docJson: string, id: string, exit?: Vec2, entry?: Vec2) => VisitStarts | null; joinPointsOf?: (docJson: string, ways: number[]) => Vec2[][]; objectTrimsOf?: (docJson: string, id: string, entry?: Vec2) => ObjectTrims | null; planOf?: (doc: StitchDocument) => PlanData; send?: ProgressSend; realCover?: boolean; endOf?: (doc: StitchDocument) => { side: NetSide; reds: string[] }; rowEnds?: boolean },
   banned: Set<string> | null,
 ): { doc: StitchDocument; threads: DesignA["threads"]; engineCalls: number; used: { id: string; line: Vec2[] }[]; outside: DesignA["outside"] } {
   const { links, underlays, partUnderlays } = linksOf(doc);
@@ -3485,7 +3488,7 @@ function designOnce(
       }
     : undefined;
   // per thread: the objects that stay, and the route's candidates (made into visits and passages when asked)
-  const parts: { fixed: DesignObject[]; r: StradaAResult | null; satins: DesignObject[]; fills: DesignObject[]; lines: DesignObject[]; th: string; block: number; made: Map<number, DesignObject[]>; pick: number; exact?: () => StradaAResult | null; cloth?: () => StradaAResult | null }[] = [];
+  const parts: { fixed: DesignObject[]; r: StradaAResult | null; satins: DesignObject[]; fills: DesignObject[]; lines: DesignObject[]; th: string; block: number; made: Map<number, DesignObject[]>; pick: number; first?: number; exact?: () => StradaAResult | null; cloth?: () => StradaAResult | null }[] = [];
   // the lines of a held lettering with a filled letter: covers only. As ways, every pair of nodes near a row was a way of
   // its own along metres of to and fro (400 nodes on a line of 12 m: Optimize did not end)
   const held = doc.objects.filter((o) => heldByOptimize(o) && o.text?.group !== undefined), rows = held.length ? filledLetterings({ ...doc, objects: held }) : new Set<string>();
@@ -3786,7 +3789,10 @@ function designOnce(
         check(from, true);
         if (was.over && over()) (bestS = was.s), (bestI = was.i);
       };
+      const wasOver = over();
+      q.first = bestI;
       others(0);
+      if (!wasOver) q.first = bestI;
       // searched again with those, and the best of all stays
       if (cutsLess(q, bestI)) {
         const n = q.r.candidates.length, more = q.cloth!()?.candidates ?? [];
@@ -3796,6 +3802,15 @@ function designOnce(
         others(n);
       }
       q.pick = bestI;
+    }
+    // the walks were compared as the route leaves them; the last steps may take away what made the first one lose (a piece
+    // over the sewing gone with the other side of a column): the two again as they come out, and the first stays if better
+    if (opts.endOf) for (const q of parts) {
+      if (q.first === undefined || q.first === q.pick) continue;
+      const last = q.pick, now = opts.endOf(docOf());
+      q.pick = q.first;
+      const was = opts.endOf(docOf());
+      if (!now.reds.length && neverWorse(now.side, was.side, was.reds).keep !== "after") q.pick = last;
     }
     if (partUnderlays.size) {
       let now = score(docOf());

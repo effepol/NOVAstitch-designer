@@ -69,8 +69,8 @@ export const engineCalls = (eng: StradaAEngine) => ({
 });
 
 /** «Ottimizza disegno» on strada A with the engine: rows of the engine and up to 12 candidates checked on the real plan. */
-export function optimizeDesignAWith(eng: StradaAEngine, doc: StitchDocument, p: StradaAParams = {}): DesignA {
-  return optimizeDesignA(doc, { ...p, ...engineCalls(eng) });
+export function optimizeDesignAWith(eng: StradaAEngine, doc: StitchDocument, p: StradaAParams = {}, endOf?: (doc: StitchDocument) => { side: NetSide; reds: string[] }): DesignA {
+  return optimizeDesignA(doc, { ...p, ...engineCalls(eng), endOf });
 }
 
 /** The objects without what a font's recipe wrote on them (nova.letterPiece): sewn again by the route, it no longer holds
@@ -149,23 +149,28 @@ function answer(eng: StradaAEngine, data: { doc: StitchDocument; params?: Strada
     if (no) throw new Error(no.message);
     const kept = inOrder(drawn.objects), moved = kept !== drawn.objects;
     const src = moved ? { ...drawn, objects: kept } : drawn;
-    const t = Date.now(), a0 = optimizeDesignAWith(eng, withoutFontEnds(src, data.authors), params);
-    routeMs += Date.now() - t;
     // a held lettering comes out as it was, its recipe's marks too
     const asWas = (o: DesignObject) => held.has(o.text?.group ?? "") || still.has(o.id) || heldPiece(o);
     const was = data.doc.objects.some(asWas) ? new Map(data.doc.objects.filter(asWas).map((o) => [o.id, o])) : null;
     const back = (d: StitchDocument): StitchDocument => (was ? { ...d, objects: d.objects.map((o) => was.get(o.id) ?? o) } : d);
-    // every group's record names its objects in the result (pieceIds, linkIds): found by m's tools, kept on saving
-    const way = settled(sew(back(withoutLetterPieces(withGroupRecords(a0.doc))))), cut = cutStretches(way, drawnLong, sew);
-    const a = { ...a0, doc: cut === way ? way.doc : withGroupRecords(cut.doc) };
-    const pa = cut.plan, ps = src === data.doc ? pb : planWith(eng, src);
-    const lost = unsewn({ objects: src.objects, plan: ps }, { objects: a.doc.objects, plan: pa }, undefined, limits.drawn);
-    // Contract rev 2186: a column buried under a fill of its thread drawn before it and sewn after it is a red too.
-    const under = buried(src.objects, { objects: a.doc.objects, plan: pa });
-    // board B82: and an object sewn under another colour that was drawn under it
-    const other = buriedByColour(src.objects, { objects: a.doc.objects, plan: pa });
-    const reds = [...lost.filter((x) => x.missing).map((x) => x.name), ...gone(a.doc, pa), ...[...under, ...other].filter((x) => x.red).map((x) => `${x.name} (sepolta)`)];
-    return { letters, clean, moved, src, ps, a, pa, routed: wholeSide(cut.m, drawnLong), lost, reds };
+    const ps = src === data.doc ? pb : planWith(eng, src);
+    /** The last steps of a route: its design as it comes out, its numbers and what it lost. */
+    const ended = (route: StitchDocument) => {
+      // every group's record names its objects in the result (pieceIds, linkIds): found by m's tools, kept on saving
+      const way = settled(sew(back(withoutLetterPieces(withGroupRecords(route))))), cut = cutStretches(way, drawnLong, sew);
+      const doc = cut === way ? way.doc : withGroupRecords(cut.doc), pa = cut.plan;
+      const lost = unsewn({ objects: src.objects, plan: ps }, { objects: doc.objects, plan: pa }, undefined, limits.drawn);
+      // Contract rev 2186: a column buried under a fill of its thread drawn before it and sewn after it is a red too.
+      const under = buried(src.objects, { objects: doc.objects, plan: pa });
+      // board B82: and an object sewn under another colour that was drawn under it
+      const other = buriedByColour(src.objects, { objects: doc.objects, plan: pa });
+      const reds = [...lost.filter((x) => x.missing).map((x) => x.name), ...gone(doc, pa), ...[...under, ...other].filter((x) => x.red).map((x) => `${x.name} (sepolta)`)];
+      return { doc, pa, side: wholeSide(cut.m, drawnLong), lost, reds };
+    };
+    const t = Date.now(), a0 = optimizeDesignAWith(eng, withoutFontEnds(src, data.authors), params, ended);
+    routeMs += Date.now() - t;
+    const { doc, pa, side, lost, reds } = ended(a0.doc);
+    return { letters, clean, moved, src, ps, a: { ...a0, doc }, pa, routed: side, lost, reds };
   };
   // module 0's proposal (#623): a lettering with a filled letter is held from the start, not looked for: its filling is
   // thousands of lines, a search of minutes for next to nothing. The rest of the design goes on as always
