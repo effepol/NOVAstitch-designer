@@ -112,7 +112,7 @@ check((it as Record<string, string>)["core.sequence.optimized"] === "Diviso da O
   check(/try \{\s*runCommand\("b\.reorder", target\);\s*\} catch \(err\) \{\s*if \(!\(err instanceof CommandError\)\) throw err;/.test(src), "q.7 a drop b.reorder refuses: the design as it is, the notice is b.reorder's");
   check(/locked: \(r: SequenceRow\) => \{[^}]*const kept = optimizedIds\(doc\);\s*if \(!r\.ids\.some\(\(id\) => kept\.has\(id\)\)\) return false;\s*void tellOrderLocked\(\);/.test(src), "q.7 the panel's notice, on every row whose order Ottimizza chose, is the same as b.reorder's");
   check(/if \(!handlers\.locked\(r\)\) setMenu\(\{ x, y, items: linkMenu\(/.test(src), "q.8 Studio: the connection's menu on a locked row is the notice");
-  check(/h\.locked\(r\) \|\| runCommand\("b\.setTrimAfter"/.test(src), "q.8 Assisted: the trim on a locked row is the notice");
+  check(/h\.locked\(r\) \|\| run(Command|FromPanel)\("b\.setTrimAfter"/.test(src), "q.8 Assisted: the trim on a locked row is the notice");
   check(/tie\("end"\)/.test(src) && !/h\.locked\(r\) \|\| tie/.test(src), "q.8 the end tie and stop stay editable (on the last piece)");
 }
 {
@@ -122,7 +122,7 @@ check((it as Record<string, string>)["core.sequence.optimized"] === "Diviso da O
   const tried = pairs.map(([a, b, at]) => dropOnto(c.opt, row(a).row.ids, row(b).row.ids, at)).filter((x): x is NonNullable<typeof x> => !!x);
   check(tried.length >= 3 && tried.every((x) => reorderRefused(c.opt, x.ids, x.toIndex)), `q.7 12-misto: the drops among F1, R1, S1 are refused (${tried.length})`);
 }
-check((it as Record<string, string>)["core.sequence.locked"] === "Disegno ottimizzato: per cambiare l'ordine, De-ottimizza prima", "q.7 the notice's text");
+check((it as Record<string, string>)["core.sequence.locked"] .startsWith("È bloccato.") && (it as Record<string, string>)["core.sequence.locked.title"] === "Disegno ottimizzato", "q.7 the notice's text");
 
 // q.7 calling b.reorder directly (Assisted, bridge)
 async function direct(): Promise<void> {

@@ -1,6 +1,8 @@
 // Module m, B110 (r's cause, B209): the letter «k» and the tribal 03 («sua»), optimized, then moved and turned as the
 // canvas does it (0.transform, with m's edit pass refreshAutoEnds installed), then «De-ottimizza».
-//   gv.1 after the move or the turn the design is still optimized and keeps the same objects;
+//   gv.1 B137 (rev 2935): the window no longer moves or turns an optimized design: 0.transform refuses («optimized»),
+//        nothing changes. A design moved or turned by a version before (saved, opened again) is still optimized and
+//        keeps the same objects;
 //   gv.2 «De-ottimizza» then gives the pieces before «Ottimizza», moved or turned the same way: the same objects and stitches.
 
 import { check, done } from "../core/testkit";
@@ -11,7 +13,8 @@ import { optimizerEngine } from "../optimizer/optimizerEngine";
 import { emptyDoc, useStore } from "../../store";
 import type { DesignObject, StitchDocument } from "../../types";
 import { setLanguage } from "../core/i18n";
-import { runCommand, runCommandAsync } from "../core/commands";
+import { CommandError, getCommand, runCommand, runCommandAsync } from "../core/commands";
+import { runEditPasses } from "../core/registry";
 import { setConfirmWholeOpener } from "../core/confirmWhole";
 import { planWith, stradaAAnswer } from "../optimizer/stradaAEngine";
 import { install } from "../optimizer/install";
@@ -78,7 +81,17 @@ void (async () => {
         check(false, `gv.0 ${name}: «Ottimizza» found nothing better here, the case not tried`);
         continue;
       }
-      runCommand("0.transform", { ids: opt.objects.map((o) => o.id), ...arg });
+      const params = { ids: opt.objects.map((o) => o.id), ...arg };
+      let refused: unknown = null;
+      try {
+        runCommand("0.transform", params);
+      } catch (e) {
+        refused = e;
+      }
+      await settle();
+      check(refused instanceof CommandError && refused.code === "optimized" && st().doc === opt, `gv.1 ${name} ${how}: refused, locked whole (B137)`);
+      // as a version before moved it, with m's pass, saved and opened again
+      st().setDoc(structuredClone(runEditPasses(opt, getCommand("0.transform")!.apply(opt, params as never) as StitchDocument)));
       await settle();
       const moved = st().doc;
       check(designOptimized(moved) && ids(moved) === ids(opt), `gv.1 ${name} ${how}: still optimized, the same ${opt.objects.length} objects (${designOptimized(moved)}, ${moved.objects.length})`);

@@ -16,7 +16,7 @@ import { Menu } from "../../components/MenuBar";
 import type { MenuItem } from "../../components/menuModel";
 import { planOf, useStore } from "../../store";
 import type { DesignObject, ReferenceImage, StitchDocument } from "../../types";
-import { runCommand } from "../core/commands";
+import { runCommand, runFromPanel } from "../core/commands";
 import { currentMode } from "../core/mode";
 import { t, useLanguage } from "../core/i18n";
 import { LINK_CHOICES, linkChoice, withTie, tiesOf, type LinkChoice } from "./commands";
@@ -82,7 +82,7 @@ function connectionLook(now: LinkChoice, kind: LinkKind | undefined): { kind: Li
 
 /** The menu of the connection after an object: trim, jump, sewn through, automatic; the one in force checked. */
 export function linkMenu(id: string, now: LinkChoice): MenuItem[] {
-  return LINK_CHOICES.map((c) => ({ label: t(`b.link.${c}`), checked: c === now, nova: "b", run: () => runCommand("b.setLink", { id, link: c }) }));
+  return LINK_CHOICES.map((c) => ({ label: t(`b.link.${c}`), checked: c === now, nova: "b", run: () => runFromPanel("b.setLink", { id, link: c }) }));
 }
 
 /** The menu of a row (right click): «Spezza in caratteri» on a lettering not split yet (module k); empty: no menu. */
@@ -253,7 +253,7 @@ interface Handlers {
 export function optimizeMenu(ids: string[], now: ShownState, kept = now === "fixed"): MenuItem[] {
   // a stitch type Ottimizza leaves as it is (B103): no Libero, it would promise what does not happen
   const shown = now === "fixed" ? "noOptimize" : now;
-  return OPTIMIZE_STATES.filter((state) => !kept || state !== "free").map((state) => ({ label: t(`b.opt.${state}.name`), checked: state === shown, nova: "b", run: () => runCommand("b.setOptimize", { ids, state }) }));
+  return OPTIMIZE_STATES.filter((state) => !kept || state !== "free").map((state) => ({ label: t(`b.opt.${state}.name`), checked: state === shown, nova: "b", run: () => runFromPanel("b.setOptimize", { ids, state }) }));
 }
 
 const stop = (e: { stopPropagation(): void }) => e.stopPropagation();
@@ -366,7 +366,7 @@ function RowView({
   const tie = (end: "start" | "end") => {
     const o = end === "start" ? r.first : r.last;
     const now = end === "start" ? r.startTie : r.endTie;
-    runCommand("b.setTies", { id: o.id, ties: withTie(tiesOf(o), end, !now) });
+    runFromPanel("b.setTies", { id: o.id, ties: withTie(tiesOf(o), end, !now) });
   };
   const tieTitle = (end: "start" | "end", lit: boolean) => (assisted ? t("b.tie.assisted") : t(`b.tie${end === "start" ? "Start" : "End"}.${lit ? "on" : "off"}`));
   return (
@@ -468,7 +468,7 @@ function RowView({
             aria-pressed={r.trimAfter}
             title={t(r.trimAfter ? "b.trim.on" : "b.trim.off")}
             aria-label={t(r.trimAfter ? "b.trim.on" : "b.trim.off")}
-            onClick={(e) => (stop(e), h.locked(r) || runCommand("b.setTrimAfter", { id: r.last.id, value: !r.trimAfter }))}
+            onClick={(e) => (stop(e), h.locked(r) || runFromPanel("b.setTrimAfter", { id: r.last.id, value: !r.trimAfter }))}
           >
             <Trim size={14} />
           </button>
@@ -501,7 +501,7 @@ function RowView({
           aria-pressed={r.stopAfter}
           title={t(r.stopAfter ? "b.stop.on" : "b.stop.off")}
           aria-label={t(r.stopAfter ? "b.stop.on" : "b.stop.off")}
-          onClick={(e) => (stop(e), runCommand("b.setStopAfter", { id: r.last.id, value: !r.stopAfter }))}
+          onClick={(e) => (stop(e), runFromPanel("b.setStopAfter", { id: r.last.id, value: !r.stopAfter }))}
         >
           <MachineStop size={14} />
         </button>
@@ -523,8 +523,8 @@ function EyeLock({ ids, hidden, opt, kept, some, name, h }: { ids: string[]; hid
         aria-pressed={!hidden}
         onClick={(e) => {
           stop(e);
-          if (e.altKey) runCommand("b.showOnly", { ids });
-          else runCommand("b.setVisible", { ids, visible: hidden });
+          if (e.altKey) runFromPanel("b.showOnly", { ids });
+          else runFromPanel("b.setVisible", { ids, visible: hidden });
         }}
       >
         {hidden ? <EyeOff size={14} /> : <Eye size={14} />}
@@ -537,7 +537,7 @@ function EyeLock({ ids, hidden, opt, kept, some, name, h }: { ids: string[]; hid
         title={t(`b.opt.${opt}`)}
         aria-label={t(`b.opt.${opt === "mixed" ? "mixed" : shown}.label`, { name })}
         aria-pressed={opt === "locked"}
-        onClick={(e) => (stop(e), runCommand("b.setOptimize", { ids, state: nextOptimize(opt, kept) }))}
+        onClick={(e) => (stop(e), runFromPanel("b.setOptimize", { ids, state: nextOptimize(opt, kept) }))}
         onContextMenu={(e) => (stop(e), e.preventDefault(), h.optMenu(ids, opt, kept, e.clientX, e.clientY))}
       >
         {opt === "noOptimize" || opt === "fixed" ? <NoOptimize size={13} /> : opt === "free" ? <Unlock size={13} /> : <Lock size={13} />}
@@ -554,8 +554,8 @@ function automatic(r: SequenceRow, which: "start" | "end"): void {
     if (g) setEnds({ group: g.id, start: which === "start" ? null : g.start, end: which === "end" ? null : g.end });
     return;
   }
-  if (which === "start") runCommand("b.setStart", { id: r.first.id, point: null });
-  else runCommand("b.setEnd", { id: r.last.id, point: null });
+  if (which === "start") runFromPanel("b.setStart", { id: r.first.id, point: null });
+  else runFromPanel("b.setEnd", { id: r.last.id, point: null });
 }
 
 /** A group's header: fold, name (double-click to rename), eye, lock; dragging it moves all of it. */
@@ -610,7 +610,7 @@ function GroupRow({ g, colors, sel, drop, opt, kept, h }: { g: GroupLayerRow; co
             aria-label={t("b.group.name")}
             onClick={stop}
             onBlur={(e) => {
-              runCommand("b.renameGroup", { group: g.group, name: e.target.value });
+              runFromPanel("b.renameGroup", { group: g.group, name: e.target.value });
               setRenaming(false);
             }}
             onKeyDown={(e) => {

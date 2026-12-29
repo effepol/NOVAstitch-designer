@@ -5,7 +5,7 @@
 //        the join a font writes between two letters does not hide the length; the person's does, and so do those inside a letter
 //   ro.4 «Ottimizza disegno» does not look at it: the same design as without it, and read again by the engine with the
 //        length still written it sews the same; the design changes even when no route is better
-//   ro.5 edited afterwards it holds again; a locked lettering keeps it through «Ottimizza»; «De-ottimizza» brings it back
+//   ro.5 edited afterwards: not made, the design is locked whole (B137); a locked lettering keeps it through «Ottimizza»; «De-ottimizza» brings it back
 import { check, done } from "./testkit";
 import { existsSync, readFileSync } from "node:fs";
 import { DEFAULT_TEXT, generateText, type TextSpec } from "../../lib/text";
@@ -85,7 +85,8 @@ void (async () => {
     useStore.setState({ doc: a.doc });
     await updateText("g", { letterSpacing: 1 });
     await finishWriting();
-    check(textSpec("g")?.nova?.trimOver === over && textSpec("g")?.nova?.trimOverRests === undefined, `ro.5 at ${over}: edited, it holds again (${JSON.stringify(textSpec("g")?.nova)})`);
+    // B137 (rev 2935): an optimized lettering is locked whole: the edit is not made, the length stays at rest
+    check(JSON.stringify(useStore.getState().doc.objects) === JSON.stringify(a.doc.objects) && textSpec("g")?.nova?.trimOver === over && textSpec("g")?.nova?.trimOverRests === true, `ro.5 at ${over}: optimized, the edit is not made (B137), still at rest (${JSON.stringify(textSpec("g")?.nova)})`);
 
     const locked = docOf(with_.objects.map((o) => ({ ...o, locked: true })));
     check(atRest(locked) === locked && atRest(without) === without, `ro.5 at ${over}: a locked lettering, or none with a length: the same design`);
