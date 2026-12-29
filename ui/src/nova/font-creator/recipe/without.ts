@@ -54,6 +54,15 @@ export function withoutRecipe(doc: StitchDocument): StitchDocument {
     if (same) last.push(o);
     else letters.push([o]);
   }
+  // a letter sewn in two times (its dots at the end of the word: signsLast.ts, B213) is one again, where it begins
+  for (let i = 0; i < letters.length; i++) {
+    const text = letters[i][0].text;
+    const again = text?.letter === undefined ? [] : letters.filter((l, k) => k > i && l[0].text?.group === text.group && l[0].text.letter === text.letter);
+    const whole = again.length ? [...letters[i], ...again.flat()] : null;
+    if (!whole || !clean(whole)) continue;
+    letters[i] = whole;
+    for (const l of again) letters.splice(letters.indexOf(l), 1);
+  }
   // the last letter even when hidden: a lettering is laid out with every letter in sight, and hidden after
   const lastOf = new Map(letters.map((l, i) => [l[0].text?.group, i]));
   const objects = letters.flatMap((objs, i) => {
