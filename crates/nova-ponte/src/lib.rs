@@ -2,7 +2,7 @@
 //! an assistant app starts, crates/cli/src/mcp.rs) and the open desktop app
 //! (src-tauri/src/nova_ponte.rs). No dependency on Tauri: both sides use it.
 //!
-//! How the two meet (Signor Poletti, 05/12):
+//! How the two meet (the human decision-maker, 05/12):
 //!
 //! - with the switch on (Preferences ▸ Assisted), the app listens on 127.0.0.1 only, on a port the
 //!   system picks, with a new random key each time ([`server::Bridge::start`]);

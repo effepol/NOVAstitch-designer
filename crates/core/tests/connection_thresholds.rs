@@ -1,5 +1,5 @@
 //! NOVAstitch (contract rev 1891, «soglie dei collegamenti automatici», decided by Signor
-//! Poletti): a connection nobody chose is sewn through up to 3 mm always; from 3 to 10 mm
+//! the human decision-maker): a connection nobody chose is sewn through up to 3 mm always; from 3 to 10 mm
 //! sewn when what is sewn later covers it, trimmed when in view; over 10 mm trimmed. Both
 //! lengths are machine settings saved in the design (`sewThrough`, new; `trimDistance`,
 //! 10 mm instead of 3): a value saved in a design is kept, a missing one is the new one.
@@ -91,7 +91,7 @@ fn longest_between(d: &Document) -> f64 {
 
 #[test]
 fn a_covered_connection_over_3_mm_is_sewn_in_running_stitches_of_2_5_mm() {
-    // choice A of the Signor Poletti (contract rev 1891): not one long stitch under the cover
+    // choice A of the human decision-maker (contract rev 1891): not one long stitch under the cover
     let d = design(6.0, true, NEW, None);
     assert_eq!(trims(&d), 0, "6 mm covered: sewn");
     let l = longest_between(&d);

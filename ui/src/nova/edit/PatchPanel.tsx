@@ -4,7 +4,7 @@
 // times, and «Centre in the hoop» (also offered when a patch goes beyond it).
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { runCommand } from "../core/commands";
+import { runFromPanel } from "../core/commands";
 import { on } from "../core/events";
 import { t, useLanguage } from "../core/i18n";
 import { Num, Row } from "../../components/ui";
@@ -20,7 +20,8 @@ export function createFromSelection(): void {
   const s = useStore.getState();
   if (!s.selection.length) return s.toast(t("f.patch.noSelection"), "error");
   const before = s.doc;
-  runCommand("f.patch.create", { ...getDraft(), sourceIds: s.selection });
+  // refused for what Ottimizza holds (B137): its notice alone (0 on #710)
+  if (!runFromPanel("f.patch.create", { ...getDraft(), sourceIds: s.selection })) return;
   if (useStore.getState().doc === before) s.toast(t("f.patch.refused"), "error");
 }
 
@@ -42,7 +43,7 @@ function GroupRow({ g }: { g: PatchGroup }) {
           className="select"
           data-nova-anchor="f.patch.order"
           value={g.order}
-          onChange={(e) => runCommand("f.patch.setOrder", { groupId: g.id, order: e.target.value })}
+          onChange={(e) => runFromPanel("f.patch.setOrder", { groupId: g.id, order: e.target.value })}
         >
           {ORDERS.map((o) => (
             <option key={o} value={o}>
@@ -59,7 +60,7 @@ function GroupRow({ g }: { g: PatchGroup }) {
             <input
               type="radio"
               checked={g.colorGrouping === mode}
-              onChange={() => runCommand("f.patch.setColorGrouping", { groupId: g.id, mode })}
+              onChange={() => runFromPanel("f.patch.setColorGrouping", { groupId: g.id, mode })}
             />
             <span>
               {t(`f.patch.grouping.${mode}`)} · {t("f.patch.changes", { n: colorChanges(doc, g.id, mode) })}
@@ -69,7 +70,7 @@ function GroupRow({ g }: { g: PatchGroup }) {
         );
       })}
       </div>
-      <button className="btn ghost" data-nova-anchor="f.patch.center" onClick={() => runCommand("f.patch.center", { groupId: g.id })}>
+      <button className="btn ghost" data-nova-anchor="f.patch.center" onClick={() => runFromPanel("f.patch.center", { groupId: g.id })}>
         {t("f.patch.center")}
       </button>
     </div>
@@ -97,7 +98,7 @@ export function PatchPanel() {
             <button
               className="btn primary"
               onClick={() => {
-                runCommand("f.patch.center", { groupId: outside.groupId });
+                runFromPanel("f.patch.center", { groupId: outside.groupId });
                 setOutside(null);
               }}
             >

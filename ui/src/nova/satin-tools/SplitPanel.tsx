@@ -4,7 +4,7 @@
 // is made again), its overlap («Sormonto», 02/12), «Modifica linee» (the tool on
 // the group) and «Scollega» (plain satins, no more lines).
 
-import { runCommand } from "../core/commands";
+import { runFromPanel } from "../core/commands";
 import { t, useLanguage } from "../core/i18n";
 import { useStore } from "../../store";
 import { groupOffers, splitGroupOf, splitGroupState } from "./group";
@@ -43,7 +43,7 @@ export function SplitPanel() {
       <button className="btn ghost" data-nova-anchor="m.split.editLines" onClick={() => editLines(g.pieceIds[0])}>
         {t("m.split.panel.editLines")}
       </button>
-      <button className="btn ghost" data-nova-anchor="m.split.unlink" onClick={() => runCommand("m.split.unlink", { group: g.id })}>
+      <button className="btn ghost" data-nova-anchor="m.split.unlink" onClick={() => runFromPanel("m.split.unlink", { group: g.id })}>
         {t("m.split.panel.unlink")}
       </button>
     </div>

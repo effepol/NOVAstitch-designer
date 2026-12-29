@@ -23,6 +23,8 @@ export interface SourceFont {
   maxScale?: number;
   glyphs?: number;
   direction?: string;
+  /** NOVAstitch (module q, data, Architect, B205): it comes with the program: among the «Included», not the person's. */
+  included?: true;
 }
 
 /** A packed Ink/Stitch font, as lib/fonts.ts keeps installed ones (InkPack; packInkFolder makes it from a folder). */

@@ -1,24 +1,24 @@
 // NOVAstitch (module q, data, Architect, B115): a lettering really optimised («Hotel», a font of the program, columns
 // divided), then handled with the window's own commands. Moved, turned by 90°, mirrored, copied, imported, saved and
 // opened again: the same stitches, each in its place; scaled: every row. Not optimised: nothing changes either.
-//   q.192 the commands of the window  ·  q.193 pasted, duplicated, imported  ·  q.194 saved and opened again
-//   q.195 a design saved broken by a version before: «De-ottimizza», then «Ottimizza» again, gives it back whole
-//   q.196 «De-ottimizza» after a move, a turn, a mirror, a scale: as the same done to the design not optimised (rev 2651)
+//   q.192 the commands of the window  ·  q.193 pasted, duplicated, imported (a copy of the optimised one: the design before, B140)  ·  q.194 saved and opened again
+// B137 (rev 2935): the window no longer moves, turns or mirrors an optimised design (it is locked whole); those commands
+// leave it as it is. q.195 and q.196 (files of a version before 0.8, moved optimised) are gone: those files do not
+// count (B139.2).
 
 import { check, done } from "../core/testkit";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { centerInHoop, mergeImported, nudge } from "../../lib/actions";
-import { copySelection, mirrorObjects, mirrorSelection, pasteClipboard, rotateSelection } from "../../lib/arrange";
+import { copySelection, mirrorSelection, pasteClipboard, rotateSelection } from "../../lib/arrange";
 import { loadFont } from "../../lib/fonts";
-import { objectBounds, rotateAbout, scaleAbout, transformObject, translateMat, unionBoxes, type Mat } from "../../lib/geometry";
+import { objectBounds, scaleAbout, transformObject, translateMat, unionBoxes } from "../../lib/geometry";
 import { DEFAULT_TEXT, type TextSpec } from "../../lib/text";
 import { layoutText } from "../../lib/textLayout";
 import { emptyDoc, useStore } from "../../store";
 import type { StitchDocument, Vec2 } from "../../types";
 import { readProject } from "../format/read";
 import { nsdBytes } from "../format/serialize";
-import { deoptimizeDesign } from "../optimizer/deoptimize";
 import { optimizerEngine } from "../optimizer/optimizerEngine";
 import { PROGRAM_SEARCH } from "../optimizer/params";
 import { stradaAAnswer } from "../optimizer/stradaAEngine";
@@ -65,6 +65,11 @@ void (async () => {
     const box = unionBoxes(doc.objects.map(objectBounds))!;
     const [cx, cy] = [box.x + box.w / 2, box.y + box.h / 2];
     const same = (what: string, now: StitchDocument, f: Move) => { const w = off(doc, now, f); check(w < 0.02, `${what}, ${name}: every stitch in its place (${w.toFixed(3)} mm)`); };
+    if (doc === opt) {
+      // B137: locked whole, the window's commands leave it as it is
+      for (const [what, run] of [["the arrows", () => nudge(37, -21)], ["centred in the hoop", centerInHoop], ["turned by 90°", () => rotateSelection(90)], ["mirrored", () => mirrorSelection("h")]] as [string, () => void][])
+        check(after(doc, run) === doc, `q.192 ${what}, optimised: not done (B137, locked whole)`);
+    } else {
     same("q.192 moved with the arrows", after(doc, () => nudge(37, -21)), ([x, y]) => [x + 37, y - 21]);
     same("q.192 centred in the hoop", after(doc, centerInHoop), ([x, y]) => [x + 300 - cx, y + 200 - cy]);
     const turned = after(doc, () => rotateSelection(90));
@@ -81,6 +86,7 @@ void (async () => {
       same(`q.192 mirrored (${axis}), from the same rail`, rails, ([x, y]) => (axis === "h" ? [2 * cx - x, y] : [x, 2 * cy - y]));
       check(Math.abs(sewn(now) / sewn(doc) - 1) < 0.02, `q.192 mirrored (${axis}), ${name}, as the window does it: whole (${sewn(now)} stitches, ${sewn(doc)})`);
     }
+    }
     for (const k of [0.8, 1.3]) {
       const big = { ...doc, objects: doc.objects.map((o) => transformObject(o, scaleAbout(k, k, cx, cy))) };
       const ref = sewn({ ...plain, objects: plain.objects.map((o) => transformObject(o, scaleAbout(k, k, cx, cy))) });
@@ -88,41 +94,20 @@ void (async () => {
       check(Math.abs(share - was) < 0.03, `q.192 at ${k}, ${name}: every row (${sewn(big)} stitches, ${ref} not optimised)`);
     }
     const only = (d: StitchDocument, had: StitchDocument) => { const ids = new Set(all(had)); return { ...d, objects: d.objects.filter((o) => !ids.has(o.id)) }; };
+    // B140 (rev 2939): the copy of an optimised design is the design before «Ottimizza», its columns whole
+    const copied = doc === opt ? plain : doc;
+    const like = (what: string, now: StitchDocument, f: Move) => { const w = off(copied, now, f); check(w < 0.02, `${what}, ${name}: every stitch in its place${doc === opt ? ", as the design before (B140)" : ""} (${w.toFixed(3)} mm)`); };
     const pasted = only(after(doc, () => { copySelection(); pasteClipboard(true); }), doc);
-    same("q.193 copied and pasted in place", pasted, (p) => p);
+    like("q.193 copied and pasted in place", pasted, (p) => p);
     useStore.setState({ doc, selection: all(doc) });
     copySelection();
-    same("q.193 pasted 5 mm further", only(after(doc, () => pasteClipboard()), doc), ([x, y]) => [x + 5, y + 5]);
-    const imported = mergeImported({ ...empty, objects: [] }, after(doc, () => nudge(37, -21))).doc;
+    like("q.193 pasted 5 mm further", only(after(doc, () => pasteClipboard()), doc), ([x, y]) => [x + 5, y + 5]);
+    const moved = { ...doc, objects: doc.objects.map((o) => transformObject(o, translateMat(37, -21))) };
+    const imported = mergeImported({ ...empty, objects: [] }, moved).doc;
     same("q.193 imported into another design", imported, ([x, y]) => [x + 300 - cx, y + 200 - cy]);
-    const read = readProject("a.nsd", nsdBytes(after(doc, () => nudge(37, -21)))).doc;
+    const read = readProject("a.nsd", nsdBytes(moved)).doc;
     same("q.194 moved, saved and opened again", read, ([x, y]) => [x + 37, y - 21]);
   }
 
-  const mid = unionBoxes(opt.objects.map(objectBounds))!, [mx, my] = [mid.x + mid.w / 2, mid.y + mid.h / 2];
-  const each = (d: StitchDocument, m: Mat, deg = 0) => ({ ...d, objects: d.objects.map((o) => transformObject(o, m, deg)) });
-  // the design's box can change a little with its passages: the mirror's axis is the optimised one's, for both
-  const byAxis = (d: StitchDocument, x: number) => ({ ...d, objects: mirrorObjects(d, all(d), "h").objects.map((o) => transformObject(o, translateMat(x, 0))) });
-  const boxX = (d: StitchDocument) => { const b = unionBoxes(d.objects.map(objectBounds))!; return 2 * b.x + b.w; };
-  for (const [what, a, b] of [
-    ["moved", after(opt, () => nudge(37, -21)), each(plain, translateMat(37, -21))],
-    ["turned by 30°", after(opt, () => rotateSelection(30)), each(plain, rotateAbout(30, mx, my), 30)],
-    ["at 1.3", each(opt, scaleAbout(1.3, 1.3, mx, my)), each(plain, scaleAbout(1.3, 1.3, mx, my))],
-    ["mirrored", after(opt, () => mirrorSelection("h")), byAxis(plain, boxX(opt) - boxX(plain))],
-  ] as [string, StitchDocument, StitchDocument][]) {
-    const w = off(b, deoptimizeDesign(a), (p) => p);
-    check(w < 0.03, `q.196 ${what}, then «De-ottimizza»: as the design not optimised ${what} (${w.toFixed(3)} mm)`);
-  }
-
-  // q.195: the versions before moved everything but the stretches
-  const moved = after(opt, () => nudge(10, 10));
-  const broken = readProject("a.nsd", nsdBytes({ ...moved, objects: moved.objects.map((o, i) => (o.span ? { ...o, span: opt.objects[i].span } : o)) })).doc;
-  check(sewn(broken) < sewn(opt) * 0.8, `q.195 saved broken by a version before: ${sewn(broken)} stitches of ${sewn(opt)}`);
-  const again = optimised(broken);
-  console.log(`     «Ottimizza» alone on it: ${again ? sewn(again) : "no change"}`);
-  const whole = deoptimizeDesign(broken);
-  check(off(plain, whole, ([x, y]) => [x + 10, y + 10]) < 0.02, `q.195 «De-ottimizza»: whole, where the design is now (rev 2651) (${sewn(whole)} stitches)`);
-  const redone = optimised(whole)!;
-  check(off(opt, redone, ([x, y]) => [x + 10, y + 10]) < 0.02, `q.195 optimised again: as the first time (${sewn(redone)} stitches)`);
   done("an optimised lettering, moved, copied, imported, saved");
 })();

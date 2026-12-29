@@ -3,7 +3,8 @@
 //      start or end set, with each, with both; three times, once, a closed line: not.
 // la.2 the six words of B150, through the program's own way (generateText): trims, jumps, thread in sight. In «Jofft» and
 //      «Città» some letters stay as they were: the author's would jump, or cut, once more.
-// la.3 a letter the author's way sews worse (Art Nouveau «A»: two trims more) stays as it was.
+// la.3 a letter the author's way sews worse (Art Nouveau «A»: two trims more) stays as it was, but for the thread
+//      over the sewing for more than the design allows (1 mm: module q, human decision-maker, rev 1978, 2931).
 //      NOVAstitch (module q, data, Architect, B110): it was Alchemy «0», whose filling is now sewn as its author made it.
 // la.4 not touched but for la.13: a start by hand, the rules «near» and «far»; a lettering with a locked object, and without the
 //      engine: as before.
@@ -22,6 +23,10 @@
 // la.13 the thread to a dot or an accent longer than the machine sews straight is cut, there and back (boards B232 and B249, a
 //      rule of the human decision-maker): learning_curve «ù», auberge_marif «i», 40 mm (it ends on the dot: one way); a shorter one stays (at 20 mm); with the machine
 //      set to sew farther, none is cut; no other letter changes.
+// la.15 (module q, rev 1978, 2931) from a letter to the next, no thread over the sewing for more than 1 mm, and no trim for it: the
+//      last column ends on the side of the next letter; where the font or the user chose its end, it is cut.
+// la.16 (module q, rev 2908, 2931) «:», a letter of two parts that touch nowhere, jumped or cut by its font: sewn on up to 3 mm, cut
+//      beyond, never jumped.
 // la.6 the same letter elsewhere: the same choice, not measured again; no letter of the six words worse than before.
 
 import { check, done } from "../core/testkit";
@@ -40,7 +45,7 @@ import { lettersTooFar, withinReach } from "./dotCuts";
 import { planOf, satin, wireAppEngine } from "./fontkit";
 import { install } from "./install";
 import { warmBases } from "./letteringBase";
-import { letteringPass, lettersOf } from "./lettering";
+import { letteringPass, lettersOf, linked } from "./lettering";
 import { withoutRecipe } from "./recipe/without";
 import { forgetMeasures, measuredCount, measuredPass } from "./recipe/measured";
 import { layoutText, type LetterPlace } from "../../lib/textLayout";
@@ -60,6 +65,11 @@ const measured = (objs: DesignObject[]) => {
   const d = docOf(objs);
   const m = measurePlan(objs, planOf(d), { overMax: 1, sewThrough: 3, drawn: drawnLines(d) });
   return { trims: m.trims, jumps: m.jumps.length, sight: m.sight, longest: m.longestSight, over: m.over, far: m.longStretches.reduce((mm, x) => mm + x.length, 0) };
+};
+/** The threads over the sewing for more than 1 mm. */
+const overOne = (objs: DesignObject[]) => {
+  const d = docOf(objs);
+  return measurePlan(objs, planOf(d), { overMax: 1, sewThrough: 3, drawn: drawnLines(d) }).pieces.map((x) => +x.length.toFixed(2)).filter((x) => x > 1);
 };
 const specOf = (font: string, content: string, nova?: unknown, size = 0): TextSpec => ({ ...DEFAULT_TEXT, group: "g", content, font: `emb:${font}`, size: size || 20, anchor: [0, 0], thread: "t1", ...(nova ? { nova } : {}) }) as unknown as TextSpec;
 
@@ -114,7 +124,8 @@ const specOf = (font: string, content: string, nova?: unknown, size = 0): TextSp
     ["allegria20", "Hotel", 5, 0, 0.5],
     ["allegria20", "CASA 35", 6, 0, 0.5],
     ["inkstitch_masego", "TEF 57", 5, 0, 71],
-    ["inkstitch_masego", "Jofft", 4, 2, 33.7],
+    // module q (B204): 4 trims and 2 jumps, of 5.6 and 6.9 mm, before: a part apart is sewn on or cut, never jumped (rev 2908, 2931)
+    ["inkstitch_masego", "Jofft", 4, 0, 38.7],
     ["learning_curve", "Città", 1, 0, 18.5],
     ["learning_curve", "È là", 2, 0, 9.6],
   ];
@@ -145,7 +156,35 @@ const specOf = (font: string, content: string, nova?: unknown, size = 0): TextSp
     const author = letteringPass(spec, raw, undefined, undefined, undefined, [lettersOf(raw)![0].objs]).objs;
     const [a, b] = [measured(author), measured(was)];
     check(a.trims > b.trims, `la.3 Art Nouveau «A» as its author made it: more trims (${a.trims}, was ${b.trims})`);
-    check(json(await authorsPass(spec, raw, {}, plan)) === json(was), "la.3 …so it stays as it was");
+    const now = await authorsPass(spec, raw, {}, plan), long = (o: DesignObject[]) => overOne(o);
+    check(json(now.map((o) => o.id)) !== json(author.map((o) => o.id)) && long(was).length > long(now).length && now.length <= was.length, `la.3 …so it stays as it was, but for the thread over the sewing (${long(was).join(" ")} → ${long(now).join(" ")} mm)`);
+  }
+
+  // --- la.15
+  {
+    const of = (o: DesignObject, letter: number) => ({ ...o, text: { group: "g", letter, glyph: "ab"[letter] } }) as unknown as DesignObject;
+    const two = [of({ ...satin("a", 0, 0, 0, 10, 4), end: [0, 10], link: "join" }, 0), of({ ...satin("b", 3.5, 8, 9, 8, 2), start: [3.5, 8] }, 1)];
+    const [chosen, freeEnd] = [await withinReach(two, docOf(two), plan, () => true), await withinReach(two, docOf(two), plan, () => true, true, () => true)];
+    const n = (o: DesignObject[]) => measured(o).trims - measured(two).trims;
+    check(overOne(two).length > 0 && !overOne(freeEnd).length && n(freeEnd) === 0, `la.15 to the next letter: ${overOne(two).join(" ")} mm over the sewing, none after, ${n(freeEnd)} trims more`);
+    check(!overOne(chosen).length && n(chosen) === 1, `la.15 the end chosen by the font or the user: cut (${n(chosen)} trim more)`);
+  }
+
+  // --- la.16
+  for (const [gap, trims] of [[2, 0], [5, 1]])
+    for (const link of ["jump", "trim"] as const) {
+      const dot = (id: string, y: number) => ({ ...satin(id, 0, y, 0, y + 2, 2), text: { group: "g", letter: 0, glyph: ":" } }) as unknown as DesignObject;
+      const colon = [...linked([dot("a", 0)], link), dot("b", 2 + gap)], one = measured([dot("a", 0)]).trims;
+      const out = await withinReach(colon, docOf(colon), plan, () => true), m = measured(out);
+      check(m.trims - one === trims && m.jumps === 0, `la.16 «:», ${gap} mm between its dots, a ${link} in the font: ${m.trims - one} trims, ${m.jumps} jumps`);
+    }
+
+  {
+    // the upper line of «=» ends on its far side: sewn on from there the thread would cross it, 3 mm over the sewing
+    const line = (id: string, y: number, w: number) => ({ ...satin(id, 0, y, 8, y, w), text: { group: "g", letter: 0, glyph: "=" } }) as unknown as DesignObject;
+    const equal = [...linked([{ ...line("a", 0, 3), end: [8, -1.5] as Vec2 }], "trim"), { ...line("b", 4.5, 2), start: [8, 3.5] as Vec2 }], one = measured([line("a", 0, 3)]).trims;
+    const out = await withinReach(equal, docOf(equal), plan, () => true), m = measured(out);
+    check(m.trims === one && m.over <= 1, `la.16 «=», its line ends on the other side: ${m.trims - one} trims, ${m.over} over the sewing`);
   }
 
   // --- la.4
@@ -306,12 +345,14 @@ const specOf = (font: string, content: string, nova?: unknown, size = 0): TextSp
       const cuts = got.slice(0, -1).filter((o) => o.trimAfter).length;
       check(cuts === cut && !(await lettersTooFar(got, docOf([]), plan)).size, `la.14 a dot ${gap} mm above its stem, ${json(link)} in the font: ${cut ? "cut" : "sewn on"} (${cuts})`);
     }
-    // the stem sewn down to its foot, the dot 2 mm above it: sewn on, the thread would lie over the stem for its whole length
+    // the stem sewn down to its foot, the dot 2 mm above it: sewn on from there, the thread would lie over the stem for its whole length
+    // (rev 1978): the stem ends at its top instead, and the dot is sewn on (rev 2908)
     {
       const [stem, dot] = i(2, { trimAfter: true });
       const down = [{ ...stem, start: [0, -8], end: [0, 0] }, dot] as DesignObject[];
       const got = await withinReach(down.map((o, k) => (k ? o : { ...o, trimAfter: true })), docOf([]), plan, () => true);
-      check(got[0].trimAfter === true, "la.14 a dot reached only over the stem already sewn: the font's cut stays (rev 1978)");
+      const m = measured(got);
+      check(!got[0].trimAfter && m.over <= 1 && !m.far && !m.jumps, `la.14 a dot above a stem sewn down to its foot: sewn on from the top, ${m.over} mm over the sewing`);
     }
     // a run left from the body to the dot, after a cut or without one: it goes, and the thread is cut once
     for (const trimAfter of [true, false]) {

@@ -10,7 +10,7 @@
 //! No other path can be written, renamed, removed or listed: the web view gets
 //! no general rename or remove permission.
 //!
-//! The assistant's save (module 0, Signor Poletti 05/12) never writes over a
+//! The assistant's save (module 0, the human decision-maker 05/12) never writes over a
 //! file: `nova_project_write_new` creates a `.nsd` only if it does not exist,
 //! in the folder of a file the user chose or at a name chosen in the Save dialog.
 

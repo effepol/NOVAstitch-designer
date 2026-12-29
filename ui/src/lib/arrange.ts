@@ -3,6 +3,7 @@
 // properties, select similar, colour blending, appliqué and outlines.
 // A lettering (objects sharing a text group) always acts as one unit.
 
+import { copiesOf } from "../nova/core/optimizedLock";
 import { t, tn } from "../nova/i18n/filum";
 import { shapeBoolean, shapeBooleanLook } from "../nova/core/registry";
 import { engine } from "../engine/client";
@@ -214,7 +215,7 @@ export function repeatSelection(opt: RepeatOptions): number {
   const names: Record<string, string> = {};
   for (const { m, rot, axis } of repeatTransforms(opt)) {
     // every repeat is a copy of its own: its groups, letterings, gradients and blends
-    const fresh = freshCopies(s.doc, sel, { inPlace: true });
+    const fresh = freshCopies(s.doc, copiesOf(s.doc, sel), { inPlace: true }); // NOVAstitch (B140)
     Object.assign(parents, fresh.parents);
     Object.assign(names, fresh.names);
     created.push(...placeCopies(fresh.objects, m, rot, (o, mm, r) => transformedCopy(o, mm, r, axis)));
@@ -544,7 +545,8 @@ let pastes = 0;
 /** The selection as clipboard text (and remembered for Paste). */
 export function copySelection(cut = false): string | null {
   const s = store();
-  const objects = s.doc.objects.filter((o) => s.selection.includes(o.id));
+  // NOVAstitch (B140): a piece Ottimizza holds is copied as the design before had it
+  const objects = copiesOf(s.doc, s.doc.objects.filter((o) => s.selection.includes(o.id)));
   if (!objects.length) return null;
   const used = new Set(objects.flatMap(threadsOf));
   const groups = new Set(objects.flatMap((o) => groupsOf(s.doc, o)));

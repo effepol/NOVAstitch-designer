@@ -224,7 +224,7 @@ async function sourceFonts(): Promise<FontEntry[]> {
       for (const f of await src.list()) {
         const key = src.bare ? f.key : `${src.id}:${f.key}`;
         fontNames.set(key, f.name);
-        out.push({ key, name: f.name, kind: "embroidery", source: "imported", description: f.description, lowercase: f.lowercase, preview: f.preview, size: f.size, minScale: f.minScale, maxScale: f.maxScale, glyphs: f.glyphs, direction: f.direction });
+        out.push({ key, name: f.name, kind: "embroidery", source: f.included ? "bundled" : "imported", description: f.description, lowercase: f.lowercase, preview: f.preview, size: f.size, minScale: f.minScale, maxScale: f.maxScale, glyphs: f.glyphs, direction: f.direction });
       }
     } catch (e) {
       console.error(`nova: font source "${src.id}" failed`, e);

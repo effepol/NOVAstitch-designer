@@ -38,7 +38,7 @@ import { closeUpFont, closeUpRefusal } from "./spacing";
 import { recipesInWorker, type RecipeRunner } from "./recipe/client";
 import { keptFrom, type FontRecipes, type Kept } from "./recipe/fontRecipes";
 import { recipeInput } from "./recipe/input";
-import { copyFontFolder, FONT_DIR, folderName, fontFolders, fontZip, licenseText, openFontFolder, openFont, pickFontFolder, saveFont, saveProblem, tauriFontStore, type FontStore, type PickedFolder } from "./folder";
+import { copyFontFolder, FONT_DIR, folderName, fontFolders, fontZip, keptLicence, licenseText, openFontFolder, openFont, pickFontFolder, saveFont, saveProblem, tauriFontStore, type FontStore, type PickedFolder } from "./folder";
 
 /** An exported font: how many letters have their way, and the ones to look at. */
 export interface Exported {
@@ -451,7 +451,7 @@ export async function saveCurrent(): Promise<void> {
   if (!store) return message("error", t("k.desktopOnly"));
   set({ busy: true });
   try {
-    const r = await saveFont(state.font, store, await appEngine());
+    const r = await saveFont(state.font, store, await appEngine(), null, state.dir);
     if (!r.ok) return message("error", r.message);
     set({ dir: r.dir, dirty: false });
     // the canvas shows the font's letter (or nothing), not the user's design: «Salvato» in the context bar (k-14)
@@ -549,7 +549,8 @@ export async function exportZip(): Promise<void> {
   try {
     const recipes = await recipesOf(font);
     if (!recipes) return message("ok", t("k.export.stopped"));
-    const r = await fontZip(font, await appEngine(), null, undefined, recipes.steps);
+    const store = storeOf();
+    const r = await fontZip(font, await appEngine(), null, undefined, recipes.steps, store && (await keptLicence(store, [state.dir])));
     if (!r.ok) return message("error", r.message);
     const path = await saveFile(r.name, r.bytes, [{ name: "Zip", extensions: ["zip"] }]);
     if (path) {
@@ -564,11 +565,13 @@ export async function exportZip(): Promise<void> {
 /** The LICENSE of the font just saved, as it is in its folder. */
 export async function savedLicence(store: FontStore, dir: string, font: FontProject): Promise<string> {
   const bytes = await store.read(`${dir}/LICENSE`);
-  try {
-    if (bytes?.length) return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
-  } catch {
-    // not a text that a file can carry: written again from the font
-  }
+  // an older text file, in the letters of Windows («©» in one byte): read as such, not one line of it lost (B209)
+  for (const code of ["utf-8", "windows-1252"])
+    try {
+      if (bytes?.length && (code === "utf-8" || !(bytes.includes(0) || bytes[0] >= 0xfe))) return new TextDecoder(code, { fatal: true, ignoreBOM: true }).decode(bytes);
+    } catch {
+      // not a text that a file can carry: written again from the font
+    }
   return licenseText(font);
 }
 

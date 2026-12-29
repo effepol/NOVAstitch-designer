@@ -18,7 +18,7 @@ const MIN_LEN: f64 = 0.1;
 /// More needle points than this on one line: something is wrong, stop there.
 const MAX_POINTS: usize = 100_000;
 
-// ---- narrow satins (Signor Poletti, 04/12): a satin stitch up to the variety's longest
+// ---- narrow satins (the human decision-maker, 04/12): a satin stitch up to the variety's longest
 // length is no longer left whole when the column is wider than 2 mm
 
 /// Satin columns this wide or narrower are never split by a variety (mm).
@@ -612,7 +612,7 @@ mod tests {
         }
     }
 
-    // ---- the library's tatami varieties (Signor Poletti, 01/12): one length, a shift per row
+    // ---- the library's tatami varieties (the human decision-maker, 01/12): one length, a shift per row
 
     /// The top rows of a 30×30 mm tatami at angle 0: (row number, inner needle points).
     fn numbered_rows(p: &FillParams) -> Vec<(i64, Vec<f64>)> {

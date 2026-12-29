@@ -46,7 +46,7 @@ const tabsOf = (html: string) => [...html.matchAll(/role="tab"[^>]*?(?:data-nova
   registerPanel({ id: "g.lessons", module: "g", title: "g.panel.title", order: 60, icon: Icon, render: () => "LEZIONI" });
   registerPanel({ id: "m.split", module: "m", title: "m.split.panel.title", order: 70, openWithTool: "m.split", render: () => "DIVIDI" });
   registerDrawingTool({ id: "m.split", module: "m", label: "m.split", icon: Icon, onPointer: () => {} });
-  check(panelFixed(panels().find((p) => p.id === "b.sequence")!) && !panelFixed(panels().find((p) => p.id === "g.lessons")!), "b.sequence is fixed (Signor Poletti's decision); the other panels are not");
+  check(panelFixed(panels().find((p) => p.id === "b.sequence")!) && !panelFixed(panels().find((p) => p.id === "g.lessons")!), "b.sequence is fixed (the human decision-maker's decision); the other panels are not");
 
   await (async () => {
     loadOpenPanels(await openPrefs(memory));
