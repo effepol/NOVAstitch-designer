@@ -8,7 +8,7 @@
 // - en.4 a column left at its far side, the next one near: the thread crosses it, 3 mm: one trim there, the third stays joined;
 // - en.5 the next begins on the column: the cut's tie would fall there, nothing is cut (rev 2980);
 // - en.6 the join of two visits of the same column, up to 3 mm, is allowed (rev 2368): not cut;
-// - en.7 nor is a passage a divided group's rules allow (rev 2222, 2226–2227).
+// - en.7 in a divided group the limit is the same: cut (rev 3025).
 
 import { check, done } from "../core/testkit";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
@@ -58,6 +58,6 @@ check(longest(own) > 1 && longest(own) <= 3 && cutPieces(own, 1, sew) === own &&
 check(netSide(own.m).pieces === 0 && netSide(other.m).pieces === 1, "en.6 nor does it count against a way in the choice (rev 2992); between two columns it does");
 const group = (d: StitchDocument): StitchDocument => ({ ...d, nova: { schemaVersion: 1, splitGroups: [{ id: "G", pieceIds: ["a", "b"], linkIds: [], source: d.objects[0] }] } as unknown as StitchDocument["nova"] });
 const inside = sew(group(nearer(joined, 2))), apart = sew(nearer(joined, 2));
-check(longest(inside) > 1 && longest(inside) <= 2.5 && cutPieces(inside, 1, sew) === inside && cutPieces(apart, 1, sew).m.trims === apart.m.trims + 1,
-  `en.7 in a divided group, ${longest(inside).toFixed(2)} mm: not cut (rev 2222, 2226–2227); the same columns with no group: cut`);
+check(longest(inside) > 1 && longest(inside) <= 2.5 && cutPieces(inside, 1, sew).m.trims === inside.m.trims + 1 && cutPieces(apart, 1, sew).m.trims === apart.m.trims + 1,
+  `en.7 in a divided group, ${longest(inside).toFixed(2)} mm: cut, as the same columns with no group (rev 3025)`);
 done("entrate");
