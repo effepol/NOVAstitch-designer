@@ -109,6 +109,13 @@ check(
   JSON.stringify(bE.objects) === want && JSON.stringify(bM.objects) === want && !editedSince(addedEnd) && !editedSince(addedMid) && optimizationsOf(bE).length === 0,
   `d.13 added after: kept after the design before (${bE.objects.map((o) => o.id).join()} / ${bM.objects.map((o) => o.id).join()}), not lost (${editedSince(addedEnd)} ${editedSince(addedMid)})`,
 );
+// an optimized design imported since: its copies keep the ends of their ids (lib/copies.ts), its passages stay with it
+const guest = [{ ...N1, id: "X-v1" }, { ...N2, id: "X-rp1" }, { ...N2, id: "X-rz1" }];
+const withGuest: StitchDocument = { ...out, objects: [...out.objects, ...guest] };
+check(
+  JSON.stringify(deoptimizeDesign(withGuest).objects) === JSON.stringify([...doc.objects, ...guest]) && !editedSince(withGuest),
+  `d.17 an optimized design imported since: whole (${deoptimizeDesign(withGuest).objects.map((o) => o.id).join()})`,
+);
 const addedNoA: StitchDocument = { ...out, objects: [N2, ...out.objects.filter((o) => !ofA(o)), N1] };
 const bNA = deoptimizeDesign(addedNoA);
 check(
