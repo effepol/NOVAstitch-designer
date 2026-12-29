@@ -76,7 +76,7 @@ Nella sezione **File**:
 | Opzione | Cosa fa | All'inizio | Valori |
 |---|---|---|---|
 | Nome del file | Il nome del file, senza estensione | il nome del disegno | |
-| **Versione PES** | Solo con il PES. **v1 · colori Brother**: «La più compatibile — colori dei fili Brother». **v6 · fili esatti**: aggiunge l'elenco esatto dei fili (marca, codice, nome, colore); le macchine più vecchie potrebbero non leggerlo | v1 | v1, v6 |
+| **Versione PES** | Solo con il PES. **v6 · fili esatti**: aggiunge l'elenco esatto dei fili (marca, codice, nome, colore); «le macchine più vecchie potrebbero non leggere il v6». **v1 · colori Brother**: «Per macchine molto vecchie — solo colori dei fili Brother». Se avevi scelto il v1, resta il v1 | v6 | v1, v6 |
 | **Origine** | **Centro**: il disegno è centrato sulla posizione dell'ago. **Punto**: un punto fisso diventa la posizione dell'ago; all'inizio è l'angolo in alto a sinistra del disegno, e si cambia con **X** e **Y** | Centro | |
 | **Telaio fuori agli stop** | **Resta**: il telaio resta dove avviene lo stop. **Vai al punto**: prima di ogni stop l'ago va nel punto **X**, **Y** del telaio, così puoi mettere il tessuto dell'applicazione o la schiuma | Resta | **Vai al punto** parte dal centro in alto del telaio |
 | **Ripetizioni** | Il disegno più volte nello stesso file: **↔** copie affiancate, **↕** copie una sotto l'altra, ognuna con la sua distanza in mm, da bordo a bordo | 1 × 1 | da 1 a 20 copie; distanza da −1000 a 1000 mm |
@@ -105,8 +105,9 @@ Se c'è un problema, il pulsante diventa rosso e dice **Esporta comunque**: «Pr
 **La sequenza dei colori sulla macchina.** Un rigo per ogni blocco di colore, nell'ordine di cucitura, con il filo da caricare. Dipende dal formato:
 
 - DST ed EXP non salvano i colori: «Questo formato non salva i colori: la macchina si ferma a ogni cambio — carica i fili in quest'ordine.»;
-- PES (v1) e PEC salvano i colori della tabella fili Brother, JEF e SEW quelli della tabella Janome: accanto al tuo filo c'è il colore che la macchina mostra, con la differenza **ΔE**. Con il PES, se il colore più vicino è oltre ΔE 10, il programma avverte: «… colori appaiono diversi sullo schermo della macchina»;
-- se il file salva i fili esatti, ogni riga dice **esatto**.
+- PES (v1) e PEC salvano i colori della tabella fili Brother, JEF e SEW quelli della tabella Janome: accanto al tuo filo c'è il colore che la macchina mostra, con la differenza **ΔE**. Il colore della tabella è scelto come lo vede l'occhio (CIEDE2000): un file salvato con una versione precedente può avere un numero di colore diverso. Con il PES, se il colore più vicino è oltre ΔE 10, il programma avverte: «… colori appaiono diversi sullo schermo della macchina»;
+- se il file salva i fili esatti, ogni riga dice **esatto**;
+- con il VP3 e il SEW, che non hanno le fermate, ogni fermata diventa un cambio colore verso un filo quasi uguale, e il riepilogo lo dice: «2 fermate salvate come cambio colore». La macchina si ferma al cambio colore. Il disegno aperto non cambia.
 
 ## Prima di ricamare
 
@@ -140,7 +141,7 @@ In **Modifica ▸ Preferenze…**, scheda **Esportazione**, scegli il **Formato*
 1. Premi `Ctrl+E`.
 2. In **Macchina** scegli **Brother 10 × 10 cm**.
 3. Clicca il telaio **M frame 10 × 10 cm**.
-4. Clicca **.PES** e lascia **Versione PES** su **v1 · colori Brother**.
+4. Clicca **.PES** e lascia **Versione PES** su **v6 · fili esatti**. Per una macchina molto vecchia scegli **v1 · colori Brother**.
 5. Scrivi il nome `Stemma scuola`: il programma scrive «Salvato come «Stemma_scuola.pes»».
 6. Controlla che i controlli siano verdi e leggi la **Sequenza dei colori sulla macchina**.
 7. Clicca **Esporta Stemma_scuola.pes** e salva il file sulla chiavetta.

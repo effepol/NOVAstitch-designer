@@ -76,7 +76,7 @@ In the **File** section:
 | Option | What it does | At the start | Values |
 |---|---|---|---|
 | File name | The name of the file, without extension | the design's name | |
-| **PES version** | Only with PES. **v1 · Brother colours**: «Most compatible — Brother thread colours». **v6 · exact threads**: adds the exact thread list (brand, code, name, colour); older machines may not read it | v1 | v1, v6 |
+| **PES version** | Only with PES. **v6 · exact threads**: adds the exact thread list (brand, code, name, colour); «older machines may not read v6». **v1 · Brother colours**: «For very old machines — Brother thread colours only». If you had chosen v1, it stays v1 | v6 | v1, v6 |
 | **Origin** | **Centre**: the design is centred on the needle position. **Point**: a fixed point becomes the needle position; at the start it is the top-left corner of the design, and it is changed with **X** and **Y** | Centre | |
 | **Frame out on stops** | **Stay**: the frame stays where the stop happens. **Move to point**: before every stop the needle goes to point **X**, **Y** of the hoop, so you can place appliqué fabric or foam | Stay | **Move to point** starts from the top centre of the hoop |
 | **Repeats** | The design several times in the same file: **↔** copies side by side, **↕** copies below each other, each with its distance in mm, edge to edge | 1 × 1 | 1 to 20 copies; distance −1000 to 1000 mm |
@@ -105,8 +105,9 @@ If there is a problem, the button turns red and says **Export anyway**: «The ma
 **The colour sequence on the machine.** One line for each colour block, in sewing order, with the thread to load. It depends on the format:
 
 - DST and EXP store no colours: «This format stores no colours: the machine stops at every change — load the threads in this order.»;
-- PES (v1) and PEC store colours of Brother's thread table, JEF and SEW those of Janome's: next to your thread is the colour the machine shows, with the difference **ΔE**. With PES, if the nearest colour is more than ΔE 10 away, the program warns: «… colours look different on the machine screen»;
-- if the file stores the exact threads, each line says **exact**.
+- PES (v1) and PEC store colours of Brother's thread table, JEF and SEW those of Janome's: next to your thread is the colour the machine shows, with the difference **ΔE**. The table colour is chosen as the eye sees it (CIEDE2000): a file saved with an earlier version may have a different colour number. With PES, if the nearest colour is more than ΔE 10 away, the program warns: «… colours look different on the machine screen»;
+- if the file stores the exact threads, each line says **exact**;
+- with VP3 and SEW, which have no stops, each stop becomes a colour change to a thread that is almost the same, and the summary says so: «2 stops saved as colour changes». The machine stops at the colour change. The open design does not change.
 
 ## Before you sew
 
@@ -140,7 +141,7 @@ In **Edit ▸ Preferences…**, **Export** tab, choose the **Format** and the **
 1. Press `Ctrl+E`.
 2. In **Machine** choose **Brother 10 × 10 cm**.
 3. Click the hoop **M frame 10 × 10 cm**.
-4. Click **.PES** and leave **PES version** on **v1 · Brother colours**.
+4. Click **.PES** and leave **PES version** on **v6 · exact threads**. For a very old machine choose **v1 · Brother colours**.
 5. Type the name `School crest`: the program writes «Saved as “School_crest.pes”».
 6. Check that the checks are green and read the **Colour sequence on the machine**.
 7. Click **Export School_crest.pes** and save the file on the USB stick.
