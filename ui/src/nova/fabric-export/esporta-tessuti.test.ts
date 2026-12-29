@@ -1,7 +1,8 @@
 // Module m, B106–B109, B116: «Esporta per tessuti», the rules of the human decision-maker (kept, rule 2 of rev 2824):
 // fe.1 the open design never changes; fe.2 box off: the preset and the saving only, order and passages as in the open
 // design (Ottimizza not run); box on: Ottimizza on every fabric; fe.3 a value changed by hand in an object stays;
-// fe.4 «Interrompi» keeps the files already written; fe.5 the names `<design>-<fabric>.<ext>`, every format.
+// fe.4 «Interrompi» keeps the files already written; fe.5 the names `<design>-<fabric>.<ext>`, every format;
+// fe.7 an optimized design (locked whole, B137/B274) starts too, box on and off.
 
 import { check, done } from "../core/testkit";
 import { readdirSync, readFileSync } from "node:fs";
@@ -88,6 +89,23 @@ void (async () => {
     const no = optimizeRefusal(rules, true);
     check(!!no && no.includes(a.name) && no.includes(b.name), `fe.6 order rules against each other: refused before it starts (${no})`);
     check(optimizeRefusal(rules, false) === null && optimizeRefusal(hand, true) === null, "fe.6 …not with the box off, nor with rules that hold");
+  }
+  // fe.7 (0, after B137/B274): an optimized design (locked whole) starts too, box on and off; the open design unchanged
+  {
+    const opt = { ...hand, objects: [...hand.objects].reverse(), nova: { ...hand.nova, schemaVersion: 1, optimizations: [{ id: "r-1", level: "design", algorithm: "r/A", params: {}, status: "optimized", objectIds: hand.objects.map((o) => o.id), before: { objects: hand.objects } }] } } as unknown as StitchDocument;
+    const still = JSON.stringify(opt);
+    for (const optimize of [false, true]) {
+      const log: string[] = [];
+      const out = io(log);
+      const r = await runFabricExport(opt, { ...choice, optimize }, out, new AbortController().signal);
+      const cot = (out as unknown as { written: Map<string, StitchDocument> }).written.get("/tmp/ricami/logo-hotel-cotone.dst")!;
+      const order = optimize ? [...hand.objects].reverse() : opt.objects;
+      check(
+        optimizeRefusal(opt, optimize) === null && !r.stopped && r.rows.length === 3 && r.rows.every((x) => x.files.length === 2 && !x.error) && log.filter((x) => x === "optimize").length === (optimize ? 3 : 0)
+          && cot.objects.map((o) => o.id).join() === order.map((o) => o.id).join() && JSON.stringify(opt) === still,
+        `fe.7 an optimized design, box ${optimize ? "on (from the design before)" : "off (as it is)"}: 3 fabrics, 2 files each, the open design unchanged`,
+      );
+    }
   }
   done("Esporta per tessuti (B116)");
 })();
