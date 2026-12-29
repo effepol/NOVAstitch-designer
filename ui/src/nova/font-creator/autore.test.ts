@@ -171,6 +171,12 @@ const specOf = (font: string, content: string, nova?: unknown, size = 0): TextSp
     const n = (o: DesignObject[]) => measured(o).trims - measured(two).trims;
     check(overOne(two).length > 0 && !overOne(freeEnd).length && n(freeEnd) === 0, `la.15 to the next letter: ${overOne(two).join(" ")} mm over the sewing, none after, ${n(freeEnd)} trims more`);
     check(!overOne(chosen).length && n(chosen) === 1, `la.15 the end chosen by the font or the user: cut (${n(chosen)} trim more)`);
+    // rev 2980 (the human decision-maker): the run to the next letter begins on the column. A cut would tie there, on the
+    // sewing: it is not made. The same, begun beside the column, is cut
+    const joined = (x: number) => [{ ...two[0], end: [-2, 10] as Vec2 }, of({ ...satin("b-ltr1", 0, 0, 1, 1, 1), paths: [{ closed: false, nodes: [{ p: [x, 9.5] }, { p: [6, 9.5] }] }], stitch: defaultStitch("running") }, 1), of(satin("c", 6, 6.5, 6, 12.5, 2), 1)];
+    const cuts = async (o: DesignObject[]) => (await withinReach(o, docOf(o), plan, () => true)).filter((x) => x.trimAfter).length;
+    for (const [where, x, n] of [["on the column", 0.5, 0], ["beside it", 2.6, 1]] as const)
+      check(overOne(joined(x)).length > 0 && (await cuts(joined(x))) === n, `la.15 the run to the next letter begins ${where}, ${overOne(joined(x)).join(" ")} mm over it: ${n ? "cut" : "not cut"}`);
   }
 
   // --- la.16

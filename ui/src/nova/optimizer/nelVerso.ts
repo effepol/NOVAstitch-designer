@@ -93,7 +93,8 @@ export function runsAlong(parts: readonly (readonly [Vec2, Vec2])[], way: (q: Ve
 }
 
 export interface OverAlong {
-  /** The over along the satin under it (mm, the net's way: each passage for its share of the over). */
+  /** The over along the satin under it (mm, the net's way: each passage for its share of the over), with the ties and the last
+   *  half stitch over it, which never count (rev 2965, 2971). */
   overAlong: number;
   /** The passages along. */
   overAlongPieces: number;
@@ -136,5 +137,5 @@ export function overAlong(objects: readonly DesignObject[], plan: PlanData, m: P
   let a = 0;
   if (m.overOn) { for (const [k, e] of seg) if (k >= 0 && e.all > 1e-12) a += (m.overOn[k] ?? 0) * (e.along / e.all); }
   else { let al = 0, all = 0; for (const e of seg.values()) (al += e.along), (all += e.all); a = all > 1e-9 ? (over * al) / all : 0; }
-  return { overAlong: Math.min(a, over), overAlongPieces: pieces, other: Math.max(0, over - a), across: across.sort((x, y) => y - x) };
+  return { overAlong: Math.min(a, over) + (m.overFree ?? 0), overAlongPieces: pieces, other: Math.max(0, over - a), across: across.sort((x, y) => y - x) };
 }
