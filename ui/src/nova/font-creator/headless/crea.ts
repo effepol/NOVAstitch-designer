@@ -294,6 +294,8 @@ async function makeLetter(f: FontProject, ch: string, l: SpecLettera, spec: Spec
     start: l.inizio ? fwd(l.inizio) : null,
     end: l.fine ? fwd(l.fine) : null,
     stitch: satinStitch,
+    // module m (B127): a font's letter keeps its jumps (the lettering trims them at its real size)
+    keepJumps: true,
   });
   if (!plan) return { objects: [], stato: "daFare", avvisi: [t("k.crea.noSplit")] };
   if (!l.inizio || !l.fine) avvisi.push(t("k.crea.endsAuto"));

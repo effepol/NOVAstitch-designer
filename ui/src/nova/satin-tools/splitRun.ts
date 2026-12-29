@@ -19,6 +19,7 @@ import { answerOf, splitContext, type SplitAnswer, type SplitJob, type SplitPatc
 import type { GroupChange } from "./group";
 import { brotherOn, groupSignature, withGroup } from "./fratello";
 import { brotherRunner, markBrothered } from "./fratelloWatch";
+import { letterCellOpen } from "../core/registry";
 import "./texts";
 
 /** How a job reaches the plan: the worker in the app; at once, on the main thread, where there is none (Node). */
@@ -214,6 +215,8 @@ export function applyPlanned(doc: StitchDocument, p: PlannedSplit["planned"]): S
  */
 export function startSplit(params: SplitParams, mode: NovaMode, hooks: SplitHooks, edit?: { group: string; change?: GroupChange }): boolean {
   const { back, select } = hooks;
+  // B127: in the cell of a letter the jumps stay (told here: the worker has no Font Creator)
+  if (params.keepJumps === undefined && letterCellOpen()) params = { ...params, keepJumps: true };
   const toast = (key: string, vars?: Record<string, string>, kind: "info" | "error" = "error") => useStore.getState().toast(t(key, vars), kind);
   /** The message's key: the group's own where it is a change of its lines (B83: or of its start, end, overlap). */
   const say = (key: string) => (edit ? key.replace("m.split.", edit.change ? "m.split.change." : "m.split.edit.") : key);

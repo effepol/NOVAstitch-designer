@@ -85,7 +85,7 @@ function withSource(doc: StitchDocument, g: SplitGroup): StitchDocument | null {
  */
 export const isOldGroup = (g: SplitGroup): boolean => g.overlap === undefined;
 
-type Over = { cuts?: Line[]; rungs?: Line[]; laps?: Line[]; start?: Vec2 | null; end?: Vec2 | null; overlap?: number; offers?: boolean; piecesOnly?: boolean };
+type Over = { cuts?: Line[]; rungs?: Line[]; laps?: Line[]; start?: Vec2 | null; end?: Vec2 | null; overlap?: number; offers?: boolean; piecesOnly?: boolean; keepJumps?: boolean };
 
 /** The underlay settings changed by hand on the group's pieces (their nova.edited). */
 function handUnderlayOf(doc: StitchDocument, g: SplitGroup): { handUnderlay?: string[] } {
@@ -111,6 +111,7 @@ export function groupPlan(doc: StitchDocument, g: SplitGroup, over: Over = {}): 
     overlap: over.overlap ?? g.overlap,
     ...(over.offers === false ? { offers: false } : {}),
     ...(over.piecesOnly ? { piecesOnly: true } : {}),
+    ...(over.keepJumps !== undefined ? { keepJumps: over.keepJumps } : {}),
     // kept as it was
     ...(underlayOf(g) ? { underlay: underlayOf(g) } : {}),
     // the underlay chosen by hand on the pieces wins (rev 1914)
@@ -608,7 +609,8 @@ export function groupGraph(doc: StitchDocument, groupId: string): GroupGraph | n
   objects.forEach((o, k) => {
     if (o.stitch.type === "satin") steps.push({ kind: "satin", id: o.id, reverse: !!(o.stitch as SatinParams).reverse });
     else steps.push({ kind: "run", path: o.paths[0]?.nodes.map((n) => n.p) ?? [] });
-    if (o.link === "jump" && k < objects.length - 1) steps.push({ kind: "jump", to: endsOf(objects[k + 1])[0] });
+    // (B127: a jump beyond «Cucitura dritta fino a» is a trim, the thread cut: the same step)
+    if ((o.link === "jump" || o.trimAfter) && k < objects.length - 1) steps.push({ kind: "jump", to: endsOf(objects[k + 1])[0] });
   });
   // the contour underlays of the parts standing apart (rev 2187-2188): each with the part it is in, found from the
   // shape (the part of the source holding its path), as the index in graph.parts
