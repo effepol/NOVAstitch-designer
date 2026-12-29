@@ -105,7 +105,7 @@ export function brotherDoc(doc: StitchDocument, groupId: string, eng: StradaAEng
   // NOVAstitch (module m, B170–B171): where split.ts's net cut a run too long on the cloth (a trim after a piece), the route
   // is looked for on the group made again without the net, as before it, and judged against that: the net is for what the
   // route does not find, it does not change what the route finds. No route: null, and today's group, with the net, stays
-  const cut = objectsOf(doc, g).some((o) => o.trimAfter && o.stitch.type === "satin");
+  const cut = objectsOf(doc, g).some((o) => o.trimAfter);
   if (cut && net) {
     const plain = groupPlan(doc, g, { net: false });
     const rec = plain?.doc.nova?.splitGroups?.find((x) => x.id === g.id);
@@ -149,6 +149,9 @@ export function brotherDoc(doc: StitchDocument, groupId: string, eng: StradaAEng
   // was thrown away: a loaded computer sewed the tribals as today). The limits are the counts: BROTHER_SEARCH, visits, maps
   if (!r) return null;
   if (!r.zero && !betterEverywhere(r.before, r.measure)) return null;
+  // rule 1 (rev 2893–2896): a route with a stretch beyond «Cucitura dritta fino a» is never taken (judged against the group
+  // without the net, which can have one, it could be better in every number)
+  if (r.measure.tooLong) return null;
   // rev 3025: no passage over the sewing beyond the limit, unless today's has one as long; rev 2229: never more trims than today's (the
   // spare trim between the stem and the dot of the «i» is a problem for the human decision-maker); rev 2233: nor more jumps
   if ((r.measure.across[0] ?? 0) > (r.before.across[0] ?? 0) + ZERO_TOL || r.measure.trims > r.before.trims || r.measure.jumps > r.before.jumps) return null;
