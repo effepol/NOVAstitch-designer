@@ -177,6 +177,14 @@ const specOf = (font: string, content: string, nova?: unknown, size = 0): TextSp
     const cuts = async (o: DesignObject[]) => (await withinReach(o, docOf(o), plan, () => true)).filter((x) => x.trimAfter).length;
     for (const [where, x, n] of [["on the column", 0.5, 0], ["beside it", 2.6, 1]] as const)
       check(overOne(joined(x)).length > 0 && (await cuts(joined(x))) === n, `la.15 the run to the next letter begins ${where}, ${overOne(joined(x)).join(" ")} mm over it: ${n ? "cut" : "not cut"}`);
+    // rev 2988: how many pieces over 1 mm, not how long. The letter's stroke ends on its column, the font cuts there; sewn on to
+    // the dot the piece over the column is only a little longer: the font's cut goes
+    const i = (o: DesignObject) => ({ ...o, text: { group: "g", letter: 0, glyph: "i" } }) as unknown as DesignObject;
+    const line = (id: string, p: [number, number][]) => i({ ...satin(id, 0, 0, 1, 1, 1), stitch: defaultStitch("running"), paths: [{ closed: false, nodes: p.map((q) => ({ p: q })) }] });
+    const font = [i({ ...satin("a", 0, 0, 0, 10, 4), end: [-2, 10], link: "join" }), { ...line("b", [[-1.9, 9.8], [1.5, 9]]), trimAfter: true }, i({ ...satin("c", 3, 9, 3, 11, 1), start: [3, 9] })];
+    const sewn = await withinReach(font, docOf(font), plan, () => true);
+    const [was, is] = [overOne(font), overOne(sewn)];
+    check(was.length === 1 && is.length === 1 && is[0] > was[0] && measured(sewn).trims === measured(font).trims - 1, `la.15 one piece over the sewing with the font's cut and without, ${was[0]} and ${is[0]} mm: the cut goes (rev 2988)`);
   }
 
   // --- la.16
