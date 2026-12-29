@@ -1231,14 +1231,17 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     return m;
   };
   /** Board B270 (rev 2904, 2946): the thread straight from a to b that lies on the cloth (mm), from border to border: on
-   *  none of the thread's own outlines, under nothing sewn later (read every OPEN mm). Infinity: in one go beyond TRIM. */
+   *  none of the thread's own outlines, under nothing sewn later (read every OPEN mm). Infinity: in one go beyond TRIM, or over a column
+   *  not of `cols`, those it joins (that way is two shorter ones). */
   const OPEN = 0.05;
-  const openOf = (a: Vec2, b: Vec2): number => {
+  const openOf = (a: Vec2, b: Vec2, cols: readonly string[]): number => {
     const L = d2(a, b), m = Math.max(1, Math.ceil(L / OPEN));
     let run = 0, all = 0;
     for (let k = 0; k < m; k++) {
       const q: Vec2 = [a[0] + ((b[0] - a[0]) * (k + 0.5)) / m, a[1] + ((b[1] - a[1]) * (k + 0.5)) / m];
-      if (satAt(q).some((i) => liesOn(q, sat[i])) || (later.length > 0 && laterAt(q))) { run = 0; continue; }
+      const on = satAt(q).filter((i) => liesOn(q, sat[i]));
+      if (on.some((i) => !cols.includes(sat[i].id))) return Infinity;
+      if (on.length || (later.length > 0 && laterAt(q))) { run = 0; continue; }
       if (((all += L / m), isOver((run += L / m), TRIM))) return Infinity;
     }
     return all;
@@ -1246,7 +1249,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   // (a line has no width: from its nodes to a column's the cloth between them counts too, not the way to the centre)
   const lineAt = new Map<number, string[]>();
   for (const g of segs) if (g.line) for (const k of [g.u, g.v]) if (!railsAt.has(k)) { const l = lineAt.get(k) ?? lineAt.set(k, []).get(k)!; if (!l.includes(g.col)) l.push(g.col); }
-  const colsAt = (k: number) => railsAt.get(k)?.map((x) => x.col) ?? lineAt.get(k)!;
+  const colsAt = (k: number): string[] => railsAt.get(k)?.map((x) => x.col) ?? lineAt.get(k) ?? [];
   let half = 0;
   for (const [k, l] of railsAt) for (const { r } of l) for (const q of r) half = Math.max(half, d2(nodes[k].p, q));
   const REACH = TRIM + 2 * half + STEP;
@@ -1263,9 +1266,9 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       const a = nodes[i].p, b = nodes[j].p, dd = d2(a, b);
       if (!isOver(dd, TRIM) || (!railsAt.has(i) && !railsAt.has(j))) continue;
       if (isOver(railGap(i, j), TRIM)) {
-        if (p.rungsOnly) continue;
+        if (p.rungsOnly || colsAt(i).some((c) => colsAt(j).includes(c))) continue;
         // board B270: the rung points farther than TRIM, the cloth between the two columns not: below, the best ones only
-        const open = openOf(a, b);
+        const open = openOf(a, b, [...colsAt(i), ...colsAt(j)]);
         if (open < Infinity) for (const [x, y] of [[i, j], [j, i]]) for (const col of colsAt(y)) for (const at of nodes[y].junction ? ["", "end"] : [""]) {
           const k = `${x}|${col}|${at}`, was = nearest.get(k);
           if (!was || open < was.open - 1e-9) nearest.set(k, { i, j, open });
@@ -1276,8 +1279,11 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       byRails.add(`${i}-${j}`);
     }
   }
-  for (const { i, j } of nearest.values()) {
-    if (byRails.has(`${i}-${j}`)) continue;
+  // (only toward a column that node had no way to yet: one more there is only more to search)
+  const reached = new Set<string>();
+  for (const { u, v } of baseConns) for (const [x, y] of [[u, v], [v, u]]) for (const col of colsAt(y)) reached.add(`${x}|${col}`);
+  for (const [k, { i, j }] of nearest) {
+    if (byRails.has(`${i}-${j}`) || reached.has(k.slice(0, k.lastIndexOf("|")))) continue;
     const a = nodes[i].p, b = nodes[j].p;
     baseConns.push({ u: i, v: j, w: d2(a, b), key: `${i}-${j}`, pl: [a, b], cov: covers(a, b) });
     byRails.add(`${i}-${j}`);
@@ -1368,7 +1374,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       if (isHub(j)) continue;
       const q = nodes[j].p, { v, d } = nearV(r, q);
       // (board B270: from a column the cloth between them, not the way to its centre)
-      if (!isOver(d, TRIM) || (!p.rungsOnly && d < REACH && railsAt.has(j) && openOf(q, v) < Infinity)) baseConns.push({ u: r.h, v: j, w: d, key: `r${r.h}-${j}`, pl: [v, q], cov: d < 1e-6 ? null : covers(v, q) });
+      if (!isOver(d, TRIM) || (!p.rungsOnly && d < REACH && railsAt.has(j) && openOf(q, v, colsAt(j)) < Infinity)) baseConns.push({ u: r.h, v: j, w: d, key: `r${r.h}-${j}`, pl: [v, q], cov: d < 1e-6 ? null : covers(v, q) });
       else if (nodes[j].junction) baseConns.push({ u: r.h, v: j, w: d, key: `r${r.h}-${j}t`, pl: [v, q], cov: null, trim: true });
     }
     for (const f of hubs) {
