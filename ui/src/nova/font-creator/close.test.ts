@@ -49,11 +49,11 @@ import { FontCreatorPanel } from "./FontCreatorPanel";
   check(/data-nova="k"/.test(b) && /data-nova-anchor="k.mode"/.test(b) && /Creatore di font/.test(b) && /data-nova-anchor="k.exit"/.test(b) && !/data-nova-anchor="k.tappe"/.test(b), "without a font open: the bar names the Font Creator and has «Esci», no steps yet");
 
   const f = newFont();
-  f.info = { ...f.info, name: "Poletti Serif", font_license: "OFL" };
+  f.info = { ...f.info, name: "Anna Serif", font_license: "OFL" };
   f.glyphs.A = { ...emptyGlyph(), status: "doing", objects: [satin("a1", 1, 0, 5, -15, 2)] };
   startFont(f);
   b = bar();
-  check(/Poletti Serif/.test(b) && ["setup", "outlines", "letters", "spacing", "save"].every((x) => b.includes(`data-tappa="${x}"`)), "a font open: its name and the five steps in the bar");
+  check(/Anna Serif/.test(b) && ["setup", "outlines", "letters", "spacing", "save"].every((x) => b.includes(`data-tappa="${x}"`)), "a font open: its name and the five steps in the bar");
   check(["1 Imposta", "2 Contorni", "3 Lettere", "4 Spazio e prova", "5 Controlla e salva"].every((x) => b.includes(x)), "…1 Imposta, 2 Contorni, 3 Lettere, 4 Spazio e prova, 5 Controlla e salva");
   goTappa("spacing");
   check(/aria-selected="true"[^>]*data-tappa="spacing"/.test(bar()) && session().tappa === "spacing", "a click on a step in the bar opens it");
@@ -99,7 +99,7 @@ import { FontCreatorPanel } from "./FontCreatorPanel";
   // «Salva»: saved, then out
   closeFontCreator();
   await answerClose("save");
-  check(!session().dirty && store.files.has("FONT/Poletti Serif/font.json"), "«Salva» saves the font");
+  check(!session().dirty && store.files.has("FONT/Anna Serif/font.json"), "«Salva» saves the font");
   check(session().font.glyphs.A.objects.length === 2, "…with the letter's last change");
   check(session().editing === null && useStore.getState().doc === userDoc && !cellLayer().visible!() && !activeModeBar() && !isPanelOpen(FONT_PANEL), "…then out: the user's design back, nothing left");
 

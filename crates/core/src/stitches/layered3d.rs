@@ -1,5 +1,5 @@
 //! NOVAstitch (module j): layered 3D (Punch; contract, module j; Signor
-//! Poletti, 24/11).
+//! the human decision-maker, 24/11).
 //!
 //! From a satin column the program makes the inner layers by itself, growing:
 //! first the core (the narrowest layer, over two underlay layers — the zig-zag
@@ -11,7 +11,7 @@
 //! within 0.3 mm (provisional) of one of the layer before — in the same holes
 //! the thread would break.
 //!
-//! NOVAstitch (module 0, contract rev 2166–2167, Signor Poletti): the whole piece,
+//! NOVAstitch (module 0, contract rev 2166–2167, the human decision-maker): the whole piece,
 //! inner layers too, in the object's own thread. The base thread (`base_thread`,
 //! the inner layers in another thread) is gone: still read in older files, not
 //! used; no colour change inside the piece.
@@ -219,7 +219,7 @@ mod tests {
 
     #[test]
     fn j8_the_whole_piece_in_the_objects_thread_the_base_thread_is_not_used() {
-        // NOVAstitch (module 0, contract rev 2166–2167, Signor Poletti): the base thread is gone; a file
+        // NOVAstitch (module 0, contract rev 2166–2167, the human decision-maker): the base thread is gone; a file
         // that has it is sewn all in the object's thread, with no colour change inside the piece
         let with = Layered3dParams { base_thread: Some("poly".into()), ..column(8.0, 3) };
         let plan_of = |p: Layered3dParams| Engine::new().plan(&doc(vec![obj("l", "metal", vec![line(pt(0.0, 0.0), pt(30.0, 0.0))], StitchParams::Layered3d(p))], &["poly", "metal"]));

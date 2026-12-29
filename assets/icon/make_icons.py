@@ -4,7 +4,7 @@
   python3 assets/icon/make_icons.py
 
 Sources: ns-1024.png, the NS drawn in white dots on #CC1219 (the Signor
-Poletti's draft, 1024 px), used as it is for the large sizes; and, for 16, 24,
+the human decision-maker's draft, 1024 px), used as it is for the large sizes; and, for 16, 24,
 30 and 32 px, where the dots run together, a simplified NS of full white
 letters, larger, without dots (ns-small.svg, drawn here). Writes:
 

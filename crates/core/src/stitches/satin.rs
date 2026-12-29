@@ -2527,7 +2527,7 @@ const SPARSE_SPACING_MIN: f64 = 0.6;
 /// The step from `SPARSE_SPACING` down to `SPARSE_SPACING_MIN`, mm.
 const SPARSE_SPACING_STEP: f64 = 0.05;
 
-/// NOVAstitch (module 0, contract rev 2085/2093, Signor Poletti): a passage over a column already
+/// NOVAstitch (module 0, contract rev 2085/2093, the human decision-maker): a passage over a column already
 /// sewn, from `from` to `to`, as a sparse zigzag across it: the column's own rows (its rails and
 /// guides: the direction of its stitches) every `SPARSE_SPACING` on each rail, whatever its
 /// spacing and the fabric; no pull compensation, no underlay, a plain zigzag (also on E-stitch or

@@ -1,4 +1,4 @@
-//! NOVAstitch (module 0, contract rev 2185–2186, 2194, Signor Poletti): a passage that runs under
+//! NOVAstitch (module 0, contract rev 2185–2186, 2194, the human decision-maker): a passage that runs under
 //! a line of straight stitch (`Object::along`), sewn in the line's own holes from A to B, so that
 //! under the line it is really hidden: no stitch of its own beside the line's (case 20 of module r,
 //! a vertex the running stitch would cut across, #403).

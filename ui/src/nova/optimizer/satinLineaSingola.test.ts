@@ -25,7 +25,7 @@ const obj = (id: string, stitch: DesignObject["stitch"], closed: boolean, pts: n
   ({ id, name: id, thread: "k", visible: true, locked: false, trimAfter: false, stopAfter: false, stitch,
      paths: [{ closed, nodes: pts.map((p) => ({ p })) }] }) as DesignObject;
 const satinOf = (extra: object = {}) => ({ ...defaultStitch("satin"), width: 3.4, ...extra }) as DesignObject["stitch"];
-// case 19 (the the human decision-maker's testmio.nsd, rebuilt): the fill 16.7–30.7 × 21.5–37.4, corners of 2 mm
+// case 19 (the human decision-maker's testmio.nsd, rebuilt): the fill 16.7–30.7 × 21.5–37.4, corners of 2 mm
 const FILL = obj("F", defaultStitch("fill") as DesignObject["stitch"], true, [[28.7, 21.5], [29.4654, 21.6522], [30.1142, 22.0858], [30.5478, 22.7346], [30.7, 23.5], [30.7, 35.4], [30.5478, 36.1654], [30.1142, 36.8142], [29.4654, 37.2478], [28.7, 37.4], [18.7, 37.4], [17.9346, 37.2478], [17.2858, 36.8142], [16.8522, 36.1654], [16.7, 35.4], [16.7, 23.5], [16.8522, 22.7346], [17.2858, 22.0858], [17.9346, 21.6522], [18.7, 21.5]]);
 const LINE = [[15.36, 26.3], [18, 27.4], [21, 28.1], [24, 28.8], [27, 29.6], [30, 30.5], [32.6, 31.4]];
 const doc = (x: DesignObject): StitchDocument => ({ ...emptyDoc(), threads: [K], objects: [FILL, x] });

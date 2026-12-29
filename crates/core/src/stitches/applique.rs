@@ -19,7 +19,7 @@ use crate::plan::flags;
 
 pub use super::layered3d::{is_thread_switch as is_thread_change, thread_switch as thread_change};
 
-/// NOVAstitch (Signor Poletti, 25/11): the placement line and the tack-down
+/// NOVAstitch (the human decision-maker, 25/11): the placement line and the tack-down
 /// are sewn in a thread of their own the program adds, «Appliqué», in a colour
 /// the design does not use; the cover in the object's thread. The change of
 /// thread after the tack-down stops every machine (in DST a stop and a colour
@@ -239,7 +239,7 @@ mod tests {
 
     #[test]
     fn three_steps_a_stop_and_a_thread_change() {
-        // NOVAstitch (Signor Poletti, 25/11): a stop after the placement, the
+        // NOVAstitch (the human decision-maker, 25/11): a stop after the placement, the
         // appliqué's own thread changed for the object's after the tack-down
         let runs = applique(&square(), &filum(), 0.0, 1.0);
         assert_eq!(runs.iter().filter(|r| is_stop(r)).count(), 1);
@@ -357,7 +357,7 @@ mod tests {
 
     #[test]
     fn j13_trim_and_stop_after_the_placement_trim_and_thread_change_after_the_tackdown() {
-        // NOVAstitch j.13 (Signor Poletti, 25/11): placement and tack-down in the
+        // NOVAstitch j.13 (the human decision-maker, 25/11): placement and tack-down in the
         // «Appliqué» thread the program adds (a colour the design does not use),
         // the cover in the object's thread; trim + stop after the placement,
         // trim + colour change after the tack-down, so every machine stops
