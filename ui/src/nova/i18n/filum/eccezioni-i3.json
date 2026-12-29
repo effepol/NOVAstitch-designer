@@ -17,7 +17,10 @@
     "filum.pannelli.only_for_flow_fills": "non nomina più il digitalizzatore automatico, tolto dal programma (sì del decisore, bacheca B202–B205)",
     "filum.esportazione.what_ink_stitch_writes_colours": "PES 6 è la scelta di base, il PES 1 resta a mano: il testo vecchio («What Ink/Stitch writes», «Most compatible») era diventato falso. «For very old machines», in italiano e in inglese (decisore, rev 2794; Architetto, P12)",
     "filum.esportazione.most_compatible_brother_thread_colours": "PES 6 è la scelta di base, il PES 1 resta a mano: il testo vecchio («What Ink/Stitch writes», «Most compatible») era diventato falso. «For very old machines», in italiano e in inglese (decisore, rev 2794; Architetto, P12)",
-    "filum.finestre.most_compatible_what_ink_stitch": "PES 6 è la scelta di base, il PES 1 resta a mano: il testo vecchio («What Ink/Stitch writes», «Most compatible») era diventato falso. «For very old machines», in italiano e in inglese (decisore, rev 2794; Architetto, P12)"
+    "filum.finestre.most_compatible_what_ink_stitch": "PES 6 è la scelta di base, il PES 1 resta a mano: il testo vecchio («What Ink/Stitch writes», «Most compatible») era diventato falso. «For very old machines», in italiano e in inglese (decisore, rev 2794; Architetto, P12)",
+    "filum.finestre.embroidery_fonts_come_from_the": "i font da ricamo inclusi sono i nostri 24 font aperti (.nsd, public/nsd-fonts); la raccolta Ink/Stitch non c'è più e il testo vecchio era diventato falso (decisore, B48, B49; PR dei font di w)",
+    "filum.finestre.every_ink_stitch_embroidery_font": "i font da ricamo inclusi sono i nostri 24 font aperti (.nsd, public/nsd-fonts); la raccolta Ink/Stitch non c'è più e il testo vecchio era diventato falso (decisore, B48, B49; PR dei font di w)",
+    "filum.pannelli.the_ink_stitch_community_collection": "i font da ricamo inclusi sono i nostri 24 font aperti (.nsd, public/nsd-fonts); la raccolta Ink/Stitch non c'è più e il testo vecchio era diventato falso (decisore, B48, B49; PR dei font di w)"
   },
   "_nota_schermate": "Eccezioni legate a una schermata (Architetto, 25/11): sulla schermata indicata la scritta «riferimento» di Filum 0.2.1 è ammessa come «oggi» (‹app› è il nome del programma). giro.mjs le legge.",
   "schermate": {
@@ -262,6 +265,46 @@
         "riferimento": "Exclude: where an odd number overlap",
         "oggi": "Exclude: A and the B shapes become one shape made of the parts covered once, where the B highest in the Sequence was.",
         "nota": "Combina forme di Filum tolto (rev 2332): il menu Oggetto ▸ Combina forme e la barra del Costruttore di forme eseguono le operazioni fra forme del modulo m, con i nomi e i suggerimenti dei pulsanti della barra di selezione"
+      }
+    ],
+    "finestra/licenses": [
+      {
+        "tolta": "‹filum.finestre.embroidery_fonts_come_from_the› (https://github.com/inkstitch/embroidery-fonts @ c#e#a#). Fonts may carry their own terms (most are SIL OFL #) — check a font's licence before selling designs made with it. Licence list generated #-#-#.",
+        "nota": "i font Ink/Stitch escono dal programma (decisore, B48; PR dei font di w): la raccolta Ink/Stitch e il suo commit non ci sono più"
+      },
+      {
+        "aggiunta": "‹filum.finestre.embroidery_fonts_come_from_the›. Fonts may carry their own terms (most are SIL OFL #) — check a font's licence before selling designs made with it. Licence list generated #-#-#.",
+        "nota": "i font Ink/Stitch escono dal programma (decisore, B48; PR dei font di w): la stessa scritta, senza la raccolta Ink/Stitch"
+      }
+    ],
+    "finestra/settings/downloads": [
+      {
+        "tolta": "# fonts · # MB · from",
+        "nota": "i font Ink/Stitch escono dal programma (decisore, B48; PR dei font di w): la voce degli 8 font non commerciali da scaricare non c'è più"
+      },
+      {
+        "tolta": "By downloading you accept the",
+        "nota": "i font Ink/Stitch escono dal programma (decisore, B48; PR dei font di w): la voce degli 8 font non commerciali da scaricare non c'è più"
+      },
+      {
+        "tolta": "CC BY-NC-SA #",
+        "nota": "i font Ink/Stitch escono dal programma (decisore, B48; PR dei font di w): la voce degli 8 font non commerciali da scaricare non c'è più"
+      },
+      {
+        "tolta": "https://creativecommons.org/licenses/by-nc-sa/#/",
+        "nota": "i font Ink/Stitch escono dal programma (decisore, B48; PR dei font di w): la voce degli 8 font non commerciali da scaricare non c'è più"
+      },
+      {
+        "tolta": "inkstitch on GitHub",
+        "nota": "i font Ink/Stitch escono dal programma (decisore, B48; PR dei font di w): la voce degli 8 font non commerciali da scaricare non c'è più"
+      },
+      {
+        "tolta": "inkstitch/embroidery-fonts",
+        "nota": "i font Ink/Stitch escono dal programma (decisore, B48; PR dei font di w): la voce degli 8 font non commerciali da scaricare non c'è più"
+      },
+      {
+        "tolta": "licence.",
+        "nota": "i font Ink/Stitch escono dal programma (decisore, B48; PR dei font di w): la voce degli 8 font non commerciali da scaricare non c'è più"
       }
     ]
   },
@@ -5778,6 +5821,30 @@
       ],
       "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
       "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.finestre.pacchetto.nc-fonts.condizioni",
+      "schermate": [
+        "finestra/settings/downloads"
+      ],
+      "motivo": "gli 8 font Ink/Stitch non commerciali da scaricare escono, con la loro voce in Preferenze ▸ Download (decisore, B48)",
+      "contratto": "B48, PR dei font di w"
+    },
+    {
+      "chiave": "filum.finestre.pacchetto.nc-fonts.descrizione",
+      "schermate": [
+        "finestra/settings/downloads"
+      ],
+      "motivo": "gli 8 font Ink/Stitch non commerciali da scaricare escono, con la loro voce in Preferenze ▸ Download (decisore, B48)",
+      "contratto": "B48, PR dei font di w"
+    },
+    {
+      "chiave": "filum.finestre.pacchetto.nc-fonts.titolo",
+      "schermate": [
+        "finestra/settings/downloads"
+      ],
+      "motivo": "gli 8 font Ink/Stitch non commerciali da scaricare escono, con la loro voce in Preferenze ▸ Download (decisore, B48)",
+      "contratto": "B48, PR dei font di w"
     }
   ],
   "_nota_sostituiti": "Strumenti di Filum sostituiti dallo strumento di un modulo (registerDrawingTool con replaces; NOVAstitch, «Dividi e dirigi», il decisore umano, 05/12). Contano solo quando lo strumento che sostituisce è registrato; senza, il giro confronta tutto come prima. Allora: la schermata strumento/<strumento> non è più dovuta (il giro la visita a parte, come modulo/<modulo>/strumento/<strumento>, per i.1 e i.4); la lettera del tasto non è più richiesta sulle schermate_tasto (ora è dello strumento del modulo, marcata, e non conta come scritta di Filum); nei menu il posto della voce tolta resta saltato davanti alla voce di Filum che la seguiva («prima», la sua chiave: il giro la legge nella lingua del giro), così i sottomenu dopo tengono il numero del riferimento. Le scritte delle voci tolte sono nell'elenco «tolte» (ancora_usata). Le funzioni sono in tolte.mjs (withoutReplaced, menuGaps).",

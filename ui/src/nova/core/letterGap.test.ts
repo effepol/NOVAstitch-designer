@@ -6,7 +6,7 @@
 //   dl.5 the value to start from: the mean of the font's, whatever the spacing, the arc or the value now
 //   dl.6 by the font, or on an arc or a path: nothing changes
 //   dl.7 a lettering made larger on the canvas keeps its shape when laid out again
-//   dl.8 an outline font; a font from right to left
+//   dl.8 an outline font; a font from right to left (module w, B49: of letters made here)
 //   dl.9 the panel: «Uguale» starts from the average, saved once; the text changes, the distance stays; back to the font's
 import { check, done } from "./testkit";
 import { existsSync, readFileSync } from "node:fs";
@@ -19,7 +19,8 @@ import { transformObject } from "../../lib/geometry";
 import { gapsOf, outlineOf, signName, type GapLetter } from "./letterGap";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { emptyDoc, useStore } from "../../store";
-import { planOf, wireAppEngine } from "../font-creator/fontkit";
+import { planOf, satin, wireAppEngine } from "../font-creator/fontkit";
+import { OUR, serveOurFonts } from "../font-creator/ourFonts"; // module w (B48): our fonts in place of the Ink/Stitch ones
 
 declare const process: { cwd(): string };
 const pub = existsSync("public") ? "public" : `${process.cwd()}/ui/public`;
@@ -27,6 +28,17 @@ globalThis.fetch = (async (u: unknown) => {
   const f = `${pub}/${String(u).replace(/^.*?(embroidery-fonts|fonts)\//, "$1/").split("?")[0]}`;
   return existsSync(f) ? new Response(readFileSync(f)) : new Response("", { status: 404 });
 }) as typeof fetch;
+serveOurFonts();
+
+/** Module w (B49): a font from right to left of four letters made here (it was Ink/Stitch's hebrew_font_large): each a satin
+ *  column, of its own width, as a bundled font has its letters. */
+const RTL = ["ש", "ל", "ו", "ם"];
+const rtlFont = () => {
+  const names = new Set(RTL);
+  const width: Record<string, number> = { "ש": 9, "ל": 7, "ו": 3, "ם": 8 };
+  return { kind: "embroidery", key: "emb:rtl", name: "RTL", size: 10, minScale: 0.5, maxScale: 2, leading: 14, space: 4, advDefault: 9, adv: Object.fromEntries(RTL.map((c) => [c, width[c] + 1])), kerning: {}, letterCase: "", defaultGlyph: "", direction: "rtl", colors: ["#000000"], names, variant: "rtl", variants: ["rtl"], reversible: true, autoSatin: false, namesOf: () => names,
+    glyph: async (n: string) => (names.has(n) ? { name: n, objects: [satin(`${n}0`, width[n] / 2, 0, width[n] / 2, -10, width[n])], colors: [0], width: width[n], minX: 0 } : null) } as unknown as Awaited<ReturnType<typeof loadFont>>;
+};
 
 const specOf = async (id: string, content: string, more: object = {}): Promise<TextSpec> => {
   const font = await loadFont(id);
@@ -44,9 +56,9 @@ const json = (o: unknown) => JSON.stringify(o, (k, v) => (k === "id" || k === "n
 
 void (async () => {
   await wireAppEngine();
-  const words = [["ags_garamond_latin_grec", "Tavola"], ["apex_simple_AGS", "James"], ["amitaclo", "Rosa"], ["allegria20", "Hotel"]] as const;
+  const words = [[OUR.base, "Tavola"], [OUR.lastra, "James"], [OUR.baseInclinato, "Rosa"], [OUR.terminale, "Hotel"]] as const;
   for (const [id, word] of words) {
-    const s = await specOf(`emb:${id}`, word);
+    const s = await specOf(id, word);
     for (const gap of [1, 2, 4]) {
       const objs = await lay({ ...s, nova: { letterGap: gap } });
       const got = gapsOf(lettersOf(objs));
@@ -68,7 +80,7 @@ void (async () => {
 
   // --- dl.3
   {
-    const s = await specOf("emb:apex_simple_AGS", "Lo l'Am ab");
+    const s = await specOf(OUR.lastra, "Lo l'Am ab");
     const [was, now] = [await lay(s), await lay({ ...s, nova: { letterGap: 1 } })];
     const n = [...new Map(was.map((o) => [o.text!.letter!, o.text!.glyph!]))].sort((a, b) => a[0] - b[0]);
     const step = (o: DesignObject[], i: number) => left(o, n[i][0]) - left(o, n[i - 1][0]);
@@ -83,7 +95,7 @@ void (async () => {
 
   // --- dl.4
   {
-    const s = await specOf("emb:apex_simple_AGS", "James", { nova: { letterGap: 1 } });
+    const s = await specOf(OUR.lastra, "James", { nova: { letterGap: 1 } });
     const [a, b] = [await lay(s), await lay({ ...s, letterSpacing: 2 })];
     check([1, 2, 3, 4, 5].every((n) => Math.abs(left(b, n) - left(b, 1) - (left(a, n) - left(a, 1)) - 2 * (n - 1)) < 0.05), "dl.4 2 mm more by hand: 2 mm more at every letter");
     const end = (o: DesignObject[]) => Math.max(...o.flatMap((x) => x.paths.flatMap((p) => p.nodes.map((q) => q.p[0]))));
@@ -92,8 +104,8 @@ void (async () => {
   }
 
   // --- dl.5
-  for (const [id, word, want] of [["ags_garamond_latin_grec", "Tavola", 2.2], ["apex_simple_AGS", "James", 3.8]] as const) {
-    const s = await specOf(`emb:${id}`, word);
+  for (const [id, word, want] of [[OUR.base, "Tavola", 1.1], [OUR.lastra, "James", 1.4]] as const) {
+    const s = await specOf(id, word);
     const font = await loadFont(s.font);
     const got = await fontLetterGap(s, font);
     check(got !== null && Math.abs(got - want) <= 0.4, `dl.5 «${word}»: ${got} mm (between the stitches ${want})`);
@@ -103,7 +115,7 @@ void (async () => {
 
   // --- dl.6
   {
-    const s = await specOf("emb:apex_simple_AGS", "James");
+    const s = await specOf(OUR.lastra, "James");
     const as = json(await lay(s));
     check(as === json(await lay({ ...s, nova: { ends: "font" } })), "dl.6 by the font: as before");
     for (const more of [{ arc: 90 }, { path: [[0, 0], [150, 20]] as Vec2[] }]) check(json(await lay({ ...s, ...more })) === json(await lay({ ...s, ...more, nova: { letterGap: 1 } })), `dl.6 ${Object.keys(more)[0]}: the font's distance`);
@@ -111,7 +123,7 @@ void (async () => {
 
   // --- dl.7
   {
-    const s = await specOf("emb:apex_simple_AGS", "James", { nova: { letterGap: 1.5 } });
+    const s = await specOf(OUR.lastra, "James", { nova: { letterGap: 1.5 } });
     const large = (await lay(s)).map((o) => transformObject(o, [1.5, 0, 0, 1.5, 0, 0]));
     const again = await lay(large[0].text as TextSpec);
     check(large[0].text!.nova!.letterGap === 2.25 && [1, 2, 3, 4, 5].every((n) => Math.abs(left(large, n) - left(again, n)) < 0.5), "dl.7 one and a half times larger: the distance too, and the letters stay (the compensation does not grow)");
@@ -124,8 +136,8 @@ void (async () => {
     const line = o.paths.map((sp, i) => ({ letter: i, follows: i !== 0 && i !== 3, sign: false, outline: [{ pts: [...sp.nodes.map((n) => n.p), sp.nodes[0].p], past: 0 }], at: [0, 0] as Vec2 }));
     const got = gapsOf(line);
     check(o.paths.length === 5 && got.length === 3 && got.every((g) => Math.abs(g - 1.5) < 0.05), `dl.8 outlines: ${got.map(r2).join(" ")}`);
-    const h = await specOf("emb:hebrew_font_large", "שלום");
-    const heb = await lay({ ...h, nova: { letterGap: 2 } });
+    const h = { ...DEFAULT_TEXT, group: "g", content: "שלום", font: "emb:rtl", size: 10, anchor: [0, 0] as Vec2, thread: "t", borderThread: "t" } as unknown as TextSpec;
+    const heb = await layoutText({ ...h, nova: { letterGap: 2 } }, rtlFont());
     const n = new Set(heb.map((x) => x.text!.letter)).size;
     // sewn from the right: the letters' numbers go from the left
     const g2 = gapsOf(lettersOf(heb));
@@ -134,7 +146,7 @@ void (async () => {
 
   // --- dl.9
   {
-    const s = await specOf("emb:apex_simple_AGS", "James");
+    const s = await specOf(OUR.lastra, "James");
     useStore.setState({ doc: { ...emptyDoc(), threads: [{ id: "t", name: "", color: "#000000" }], objects: await lay(s) } as unknown as StitchDocument });
     await chooseEqual("g");
     await finishWriting();

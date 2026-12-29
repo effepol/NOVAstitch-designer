@@ -5,20 +5,17 @@
 
 import { check, done } from "./testkit";
 import { readFileSync } from "node:fs";
-import * as zlib from "node:zlib";
 import path from "node:path";
-import { fontKind, fontLabel, forgetFont, importedFonts, loadFont, type EmbroideryFont, type InkPack } from "../../lib/fonts";
+import { fontKind, fontLabel, forgetFont, importedFonts, loadFont, packInkFolder, type EmbroideryFont, type InkPack } from "../../lib/fonts";
+import { terminaleFolder } from "../font-creator/ourFonts";
 import { fontListChanged, fontSources, onFontListChange, registerFontSource, sourceOf, type SourceFont } from "./fontSources";
 
 const src = (...p: string[]) => readFileSync(path.join(process.cwd(), "src", ...p), "utf8");
-// a real packed Ink/Stitch font (as packInkFolder makes it), from a bundled one
-const dir = path.join(process.cwd(), "public", "embroidery-fonts", "auberge_marif");
-// (the project's node typings know only part of zlib)
-const gunzip = (zlib as unknown as { gunzipSync: (b: Uint8Array) => { toString(enc: string): string } }).gunzipSync;
-const gz = (f: string) => JSON.parse(gunzip(readFileSync(path.join(dir, f))).toString("utf8"));
-const packed = (name: string): InkPack => {
-  const font = { ...gz("font.json.gz"), name };
-  return { font, data: Object.fromEntries(font.chunks.map((c: { file: string }) => [c.file, gz(c.file)])) };
+// a real packed Ink/Stitch font, as packInkFolder makes it from a folder: Terminale, one of the program's own fonts, in the
+// Ink/Stitch format (module w, B48: it was a bundled Ink/Stitch font)
+const packed = async (name: string): Promise<InkPack> => {
+  const { font, data } = await packInkFolder(terminaleFolder());
+  return { font: { ...font, name }, data };
 };
 
 (async () => {

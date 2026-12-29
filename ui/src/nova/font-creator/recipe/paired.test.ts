@@ -1,5 +1,5 @@
 // Module q (B126): a column's sides paired as the engine pairs them.
-//   q.208 the middle line is the engine's, on every letter of some bundled fonts, rungs, nodes and lines with a width included
+//   q.208 the middle line is the engine's, on every letter of some of the program's fonts, rungs, nodes and lines with a width included
 //   q.209 a ring with its sides drawn in opposite directions: the middle stays between them, and every part is sewn
 
 import { readFileSync } from "node:fs";
@@ -12,10 +12,12 @@ import { engineCalls } from "../../optimizer/stradaAEngine";
 import { satin, wireAppEngine } from "../fontkit";
 import { emptyDoc } from "./emptyDoc";
 import { evenSides, pairedSides } from "./paired";
+import { OUR, serveOurFonts } from "../ourFonts"; // module w (B48): our fonts in place of the Ink/Stitch ones
 
 const g = globalThis as unknown as { fetch: typeof fetch };
 const real = g.fetch;
 g.fetch = (async (u: string) => (String(u).startsWith("/embroidery-fonts/") ? new Response(readFileSync(path.join(process.cwd(), "public", u))) : real(u))) as typeof fetch;
+serveOurFonts();
 
 const dist = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const toLine = (p: Vec2, l: Vec2[]) => {
@@ -37,8 +39,9 @@ const toLine = (p: Vec2, l: Vec2[]) => {
   };
 
   // q.208
-  for (const name of ["geneva_simple", "roman_ags", "violin_serif", "emilio_20_simple", "medium_font", "dejavufont"]) {
-    const font = (await loadFont(`emb:${name}`)) as EmbroideryFont;
+  // module w (B48): some of the program's own fonts (they were six Ink/Stitch ones)
+  for (const name of [OUR.base, OUR.lastra, OUR.terminale, OUR.risacca, "app.novastitch.font.nova-trave", "app.novastitch.font.nova-telescrivente"]) {
+    const font = (await loadFont(name)) as EmbroideryFont;
     let [n, worst] = [0, 0];
     let where = "";
     for (const ch of "AEHORSaegos08") {
@@ -54,7 +57,7 @@ const toLine = (p: Vec2, l: Vec2[]) => {
         if (d > worst) [worst, where] = [d, `${ch} ${o.id}`];
       }
     }
-    check(n > 10 && worst < 0.1, `q.208 ${name}: ${n} columns, the middle line off the engine's by ${worst.toFixed(3)} mm at most (${where})`);
+    check(n > 10 && worst < 0.1, `q.208 ${font.name}: ${n} columns, the middle line off the engine's by ${worst.toFixed(3)} mm at most (${where})`);
   }
 
   // q.209

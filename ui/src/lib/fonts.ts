@@ -1,10 +1,10 @@
 // Font registry for lettering.
 //
-//  • Embroidery fonts: the Ink/Stitch embroidery-fonts collection is bundled
-//    (see scripts/bundle-fonts.mjs). Every glyph is pre-digitized (satin
-//    columns with rungs and underlay, running stitch, fills). Fonts whose
-//    licence doesn't allow bundling are listed too (`download` in the index)
-//    and load from the optional downloads once the user has fetched them.
+//  • Embroidery fonts: the program's own come as font files (.nsd, public/nsd-fonts,
+//    nova/font-creator/included.ts). NOVAstitch (module w, B48): the Ink/Stitch
+//    collection no longer comes with it; public/embroidery-fonts, when a build
+//    has it, is still read (`emb:` keys), and its index may list fonts of the
+//    optional downloads (`download`). Ink/Stitch fonts the person imports stay.
 //  • Outline fonts (TTF/OTF): bundled, imported (kept in IndexedDB) or the
 //    system's fonts via the Local Font Access API. Stitched as fill, satin
 //    border or outline.
@@ -23,7 +23,6 @@ import { mapGeometry, markerPaths } from "./textLayout";
 import { fontNameFromFiles, letterOfFile, withDefaultVariant, wrapGlyphLayer } from "./letteringTools";
 import type { FontPoint, RouteStep } from "../nova/font-creator/recipe/types";
 import type { DesignObject, StitchDocument, Vec2 } from "../types";
-import { bundledNoOptimize } from "../nova/font-creator/bundledNoOptimize"; // NOVAstitch (module q, data, Architect, B128)
 
 export type FontKind = "embroidery" | "outline";
 
@@ -80,10 +79,14 @@ export interface EmbroideryIndex {
 }
 
 let indexP: Promise<EmbroideryIndex> | null = null;
+const NO_INDEX: EmbroideryIndex = { source: "", commit: "", fonts: [] };
 export function embroideryIndex(): Promise<EmbroideryIndex> {
   if (!indexP) {
+    // NOVAstitch (module w, B48, human decision-maker): the program comes without the Ink/Stitch collection; with no
+    // index (the program's page in its place, or nothing) the collection is empty
     indexP = fetch(`${BASE}/index.json`)
-      .then((r) => r.json() as Promise<EmbroideryIndex>)
+      .then(async (r) => (r.ok && /json/.test(r.headers.get("content-type") ?? "json") ? ((await r.json()) as EmbroideryIndex) : NO_INDEX))
+      .catch(() => NO_INDEX)
       .then((ix) => {
         for (const f of ix.fonts) fontNames.set(`emb:${f.id}`, f.name);
         return ix;
@@ -151,7 +154,8 @@ export const BUNDLED_OUTLINE: FontEntry[] = [
   { key: "ttf:/fonts/Pacifico-Regular.ttf", name: "Pacifico", kind: "outline", source: "bundled", description: "Script", license: "SIL Open Font License 1.1" },
 ];
 
-export const DEFAULT_FONT = "emb:amitaclo";
+/** NOVAstitch (module w, B48, human decision-maker): the font a lettering starts with, Base (an included font file, nsd-fonts). */
+export const DEFAULT_FONT = "dc90c4fb-6eaf-4ec6-af77-1c95f31dfea8";
 
 /** Display names of known fonts (filled in as the index and fonts load). */
 const fontNames = new Map<string, string>(BUNDLED_OUTLINE.map((f) => [f.key, f.name]));
@@ -662,7 +666,9 @@ async function loadEmbroidery(key: string): Promise<EmbroideryFont> {
   if (key.startsWith("inkfont:") && !imported) throw new Error(t("filum.messaggi.font_x_not_installed", { font: key.slice(8) }));
   if (key.startsWith("emb:")) {
     const row = (await embroideryIndex()).fonts.find((f) => f.id === key.slice(4));
-    if (row?.download) {
+    // NOVAstitch (module w, B48, B49): a font no longer in the program, by its name, not the address of a missing file
+    if (!row) throw new Error(t("filum.messaggi.font_x_not_installed", { font: fontLabel(key) }));
+    if (row.download) {
       imported = ((await storedFont(row.id))?.pack as InkPack | undefined) ?? null;
       if (!imported) throw new Error(t("filum.messaggi.optional_download_licence", { name: row.name, license: row.license }));
     }
@@ -783,7 +789,7 @@ async function loadEmbroidery(key: string): Promise<EmbroideryFont> {
     autoSatin: meta.auto_satin !== false,
     scaleCrossStitch: meta.scale_cross_stitch_pattern === true,
     // NOVAstitch (module q, data, Architect, B128)
-    ...(bundledNoOptimize(key) || (meta as { noOptimize?: unknown }).noOptimize === true ? { noOptimize: true as const } : {}),
+    ...((meta as { noOptimize?: unknown }).noOptimize === true ? { noOptimize: true as const } : {}),
     high: highLetters((meta as unknown as Record<string, unknown>)[HIGH_KEY]),
     final: finalLetters((meta as unknown as Record<string, unknown>)[HIGH_KEY]),
     lowercase: lowercaseNote((meta as unknown as Record<string, unknown>)[HIGH_KEY]),

@@ -1,5 +1,5 @@
 // Licensing-clean build and the optional downloads (npm run test:match):
-// nothing with a non-redistributable licence is bundled, every download is
+// nothing with a non-redistributable licence is bundled (the fonts: module w, B48), every download is
 // described by a pinned pack, and the chart converter matches the build's.
 
 import { corelEntries, corelTitle, gplText } from "./corelPalette.mjs";
@@ -37,17 +37,14 @@ for (const p of packs) {
 }
 const byId = new Map(packs.map((p) => [p.id, p]));
 
-// --- fonts: non-commercial ones are listed, not bundled
-type Row = { id: string; license: string; download?: string };
-const fonts = json<{ fonts: Row[] }>("embroidery-fonts/index.json").fonts;
-const nc = (l: string) => /\bNC\b|non.?commercial/i.test(l);
-check(fonts.filter((f) => !f.download).every((f) => !nc(f.license)), "no bundled embroidery font has a non-commercial licence");
-check(fonts.filter((f) => nc(f.license)).every((f) => f.download === "nc-fonts"), "every non-commercial font is an optional download");
-const fontPack = byId.get("nc-fonts")!;
-check(fonts.filter((f) => f.download).every((f) => fontPack.items.some((i) => i.id === f.id)), "every downloadable font is in the font pack");
-check(fonts.filter((f) => f.download).every((f) => !existsSync(path.join(pub, "embroidery-fonts", f.id))), "downloadable fonts have no files in the app");
-check(fonts.filter((f) => !f.download).every((f) => existsSync(path.join(pub, "embroidery-fonts", f.id, "font.json.gz"))), "every bundled font has its files");
-check(fontPack.items.every((i) => i.files.some(([f]) => f.endsWith("/font.json")) && i.files.some(([f]) => f.endsWith(".svg"))), "font pack items have font.json and glyph files");
+// --- fonts: NOVAstitch (module w, B48): the program's own font files, each with a licence that lets them be shared, and
+// no font to download any more
+type Row = { key: string; name: string; file: string; license: string };
+const fonts = json<{ fonts: Row[] }>("nsd-fonts/index.json").fonts;
+const nc = (l: string) => /\bNC\b|non.?commercial|\bND\b|no.?deriv/i.test(l);
+check(fonts.length === 24 && fonts.every((f) => /SIL Open Font License|Apache License/.test(f.license) && !nc(f.license)), `the ${fonts.length} included fonts: open licences only (SIL OFL, Apache)`);
+check(fonts.every((f) => existsSync(path.join(pub, "nsd-fonts", f.file))) && new Set(fonts.map((f) => f.key)).size === fonts.length, "every included font has its file, and an id of its own");
+check(!existsSync(path.join(pub, "embroidery-fonts")) && !PACK_IDS.some((id) => /font/.test(id)) && !existsSync(path.join(pub, "downloads", "nc-fonts.json")), "no Ink/Stitch font in the app, and none to download");
 
 // --- thread charts: Embroidery Nerds charts are listed, not bundled
 type Chart = { id: string; source: string; download?: string };

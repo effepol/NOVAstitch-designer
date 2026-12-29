@@ -14,12 +14,14 @@ import { nsdBytes } from "../format/serialize";
 import type { DesignObject } from "../../types";
 import { authorsPass } from "./authorLetters";
 import { wireAppEngine } from "./fontkit";
+import { OUR, serveOurFonts } from "./ourFonts"; // module w (B48): our fonts in place of the Ink/Stitch ones
 
 const g = globalThis as unknown as { fetch: (u: string) => Promise<Response> };
 const f0 = g.fetch;
 g.fetch = async (u: string) => (String(u).startsWith("/") ? new Response(readFileSync(path.join(process.cwd(), "public", u))) : f0(u));
+serveOurFonts();
 const S = () => useStore.getState();
-const FONT = "emb:geneva_simple";
+const FONT = OUR.base;
 /** The objects as they come back from the file. */
 const again = (objects: DesignObject[]) => (JSON.parse(new TextDecoder().decode(nsdBytes({ ...S().doc, objects }))) as { objects: DesignObject[] }).objects;
 const kept = (what: string, objects: DesignObject[]) => {

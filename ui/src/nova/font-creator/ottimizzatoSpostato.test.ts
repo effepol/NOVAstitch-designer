@@ -24,10 +24,12 @@ import { PROGRAM_SEARCH } from "../optimizer/params";
 import { stradaAAnswer } from "../optimizer/stradaAEngine";
 import { planOf, wireAppEngine } from "./fontkit";
 import { letteringPass } from "./lettering";
+import { OUR, serveOurFonts } from "./ourFonts"; // module w (B48): our fonts in place of the Ink/Stitch ones
 
 const g = globalThis as unknown as { fetch: (u: string) => Promise<Response> };
 const before = g.fetch;
 g.fetch = async (u) => (String(u).startsWith("/embroidery-fonts/") ? new Response(readFileSync(path.join(process.cwd(), "public", String(u)))) : before(u));
+serveOurFonts();
 
 type Move = (p: Vec2) => Vec2;
 const sewn = (doc: StitchDocument) => planOf(doc).flags.reduce((n, f) => n + (f & 3 ? 0 : 1), 0);
@@ -53,8 +55,8 @@ const after = (doc: StitchDocument, run: () => void) => {
 
 void (async () => {
   await wireAppEngine();
-  const font = await loadFont("emb:amitaclo");
-  const spec = { ...DEFAULT_TEXT, group: "g", content: "Hotel", font: "emb:amitaclo", size: (font as unknown as { size: number }).size, anchor: [200, 150], thread: "filo", borderThread: "filo" } as TextSpec;
+  const font = await loadFont(OUR.base);
+  const spec = { ...DEFAULT_TEXT, group: "g", content: "Hotel", font: OUR.base, size: (font as unknown as { size: number }).size, anchor: [200, 150], thread: "filo", borderThread: "filo" } as TextSpec;
   const empty = { ...emptyDoc(), hoop: { ...emptyDoc().hoop, width: 600, height: 400 }, threads: [{ id: "filo", name: "", color: "#000000" }] } as StitchDocument;
   const plain: StitchDocument = { ...empty, objects: letteringPass(spec, await layoutText(spec, font)).objs };
   const opt = optimised(plain)!;

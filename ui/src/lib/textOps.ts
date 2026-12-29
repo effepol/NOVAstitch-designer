@@ -74,6 +74,17 @@ async function withPalette(spec: TextSpec): Promise<TextSpec> {
   return { ...spec, palette };
 }
 
+/** NOVAstitch (module w, B48, B49): the font last used, if the program still has it; otherwise the starting font (Base). */
+async function rememberedFont(key: string | undefined): Promise<string> {
+  if (!key || key === DEFAULT_FONT) return DEFAULT_FONT;
+  try {
+    await loadFont(key);
+    return key;
+  } catch {
+    return DEFAULT_FONT;
+  }
+}
+
 /** New lettering at `p` with the last used settings (and `patch`); returns its group. */
 export async function createTextAt(p: Vec2, content = t("filum.pannelli.text"), patch: Partial<TextSpec> = {}): Promise<string> {
   const s = useStore.getState();
@@ -84,7 +95,7 @@ export async function createTextAt(p: Vec2, content = t("filum.pannelli.text"), 
     ...DEFAULT_TEXT,
     ...d,
     letterSpacing: 0,
-    font: d.font ?? DEFAULT_FONT,
+    font: patch.font ?? (await rememberedFont(d.font)),
     content,
     group: uid("txt"),
     anchor: p,
@@ -481,7 +492,7 @@ export async function createLettering(content: string, anchor: Vec2, size: numbe
   const spec: TextSpec = {
     ...DEFAULT_TEXT,
     ...d,
-    font: font ?? d.font ?? DEFAULT_FONT,
+    font: font ?? (await rememberedFont(d.font)),
     content,
     size: Math.max(3, Math.round(size * 10) / 10),
     align: "center",

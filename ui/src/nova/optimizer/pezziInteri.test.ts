@@ -30,6 +30,7 @@ import { readFileSync } from "node:fs";
 import { loadFont, type EmbroideryFont } from "../../lib/fonts";
 import { install } from "../font-creator/install";
 import { glyphEnds } from "../font-creator/rtl";
+import { OUR, serveOurFonts } from "../font-creator/ourFonts"; // module w (B48): our fonts in place of the Ink/Stitch ones
 
 void defaultStitch;
 const eng = optimizerEngine();
@@ -119,14 +120,15 @@ for (const [name, end, rev] of [["to the bar's right end", [10, 10] as Vec2, fal
   check(!!b && !!d && bad(b.before) > bad(d.before) && zeroOk(b.measure), `pi.8 before: the reference as given (${bad(b?.before).toFixed(2)} against ${bad(d?.before).toFixed(2)} as drawn), the answer at zero`);
 }
 
-// pi.9 `along`: the «n» of a font of the program, its ends as the font has them: only a way along a column already sewn;
+// pi.9 `along`: the «n» of a font of the program (Base Largo Grassetto, module w, B48), its ends as the font has them: only a way along a column already sewn;
 // allowed when asked, told in the measure; a group with a clean way keeps it
 void (async () => {
   const net = globalThis.fetch, pub = `${process.cwd()}/public`;
   globalThis.fetch = (async (u: string) => (String(u).startsWith("/embroidery-fonts/") ? new Response(readFileSync(pub + u)) : net(u))) as typeof fetch;
+  serveOurFonts(undefined, { list: false });
   install();
   await wireAppEngine();
-  const font = (await loadFont("emb:amitaclo")) as EmbroideryFont;
+  const font = (await loadFont(OUR.baseLargoGrassetto)) as EmbroideryFont;
   const glyph = await font.glyph("n", font.variant);
   const thread = emptyDoc().threads[0]?.id ?? "t1";
   const n = glyph!.objects.filter((o) => o.stitch.type !== "running").map((o, i) => ({ ...o, id: `n${i}`, thread, visible: true, trimAfter: false, stopAfter: false, link: undefined, minJump: undefined, forceLock: undefined })) as DesignObject[];
