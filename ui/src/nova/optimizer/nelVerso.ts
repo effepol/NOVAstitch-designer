@@ -10,7 +10,7 @@
 // - in mm of the over (the net's 5 points a stretch), stretch by stretch for the share of its tried points along (b's
 //   quota, tried every 0.01 mm, rev 2224).
 
-import { FLAG, type DesignObject, type PlanData, type Vec2 } from "../../types";
+import { FLAG, type DesignObject, type PlanData, type StitchDocument, type Vec2 } from "../../types";
 import type { PlanMeasure } from "./planMeasure";
 import type { NetSide } from "./maiPeggio";
 
@@ -92,6 +92,35 @@ export function runsAlong(parts: readonly (readonly [Vec2, Vec2])[], way: (q: Ve
     }
   }
   return true;
+}
+
+/** The divided group («Dividi e dirigi») each of its pieces and links belongs to, by id; undefined: no group in the design. */
+export function groupOfEach(doc: StitchDocument): ReadonlyMap<string, string> | undefined {
+  const groups = doc.nova?.splitGroups ?? [];
+  return groups.length ? new Map(groups.flatMap((g) => [...g.pieceIds, ...g.linkIds].map((id) => [id, g.id] as const))) : undefined;
+}
+
+/** A piece over the sewing within a divided group: «along» the stitches under it (rev 2222), «across» them for at most ACROSS_MAX
+ *  (rev 2226–2227: only where the other way is a trim), null not allowed. Split where it turns back, as overAlong. */
+export function allowedInGroup(parts: readonly (readonly [Vec2, Vec2])[], way: (q: Vec2) => number | null, rule: AlongRule = ALONG): "along" | "across" | null {
+  let across = false;
+  for (const run of runsOf(parts)) {
+    const len = run.reduce((t, [a, b]) => t + Math.hypot(b[0] - a[0], b[1] - a[1]), 0);
+    if (len <= rule.length + 1e-9 && runsAlong(run, way, rule.angle)) continue;
+    if (len > ACROSS_MAX + 1e-9) return null;
+    across = true;
+  }
+  return across ? "across" : "along";
+}
+/** A piece's parts, a run for each time it does not turn back (more than 90° from the part before). */
+function runsOf(parts: readonly (readonly [Vec2, Vec2])[]): (readonly [Vec2, Vec2])[][] {
+  const out: (readonly [Vec2, Vec2])[][] = [];
+  for (const p of parts) {
+    const run = out[out.length - 1], q = run?.[run.length - 1];
+    if (q && (q[1][0] - q[0][0]) * (p[1][0] - p[0][0]) + (q[1][1] - q[0][1]) * (p[1][1] - p[0][1]) >= 0) run.push(p);
+    else out.push([p]);
+  }
+  return out;
 }
 
 export interface OverAlong {

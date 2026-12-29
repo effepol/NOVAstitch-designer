@@ -9,6 +9,7 @@ import type { DesignObject, PlanData, StitchDocument, Vec2 } from "../../types";
 import type { EngineCentre } from "./postman";
 import { optimizeDesignA, PROGRESS_SPAN, type DesignA, type ObjectTrims, type StradaAParams, type VisitStarts } from "./stradaA";
 import { buried, buriedByColour, measurePlan, unsewn } from "./planMeasure";
+import { groupOfEach } from "./nelVerso";
 import { netSide, neverWorse, wholeSide, type NetSide, type NetVerdict } from "./maiPeggio";
 import { limitOf } from "../core/trattoScoperto";
 import { cutPieces, cutStretches, drawnByHand, type Sewn } from "./tratti";
@@ -104,7 +105,7 @@ export function stradaAAnswer(eng: StradaAEngine, data: { doc: StitchDocument; p
 
 /** The design as it is, on the engine's plan with b's metro. */
 function answerSide(eng: StradaAEngine, data: { doc: StitchDocument; params?: StradaAParams }): NetSide {
-  const limits = { overMax: data.params?.over ?? overMaxOf(data.doc), sewThrough: data.params?.sewThrough ?? limitOf(data.doc), drawn: drawnLines(data.doc) };
+  const limits = { overMax: data.params?.over ?? overMaxOf(data.doc), sewThrough: data.params?.sewThrough ?? limitOf(data.doc), drawn: drawnLines(data.doc), groups: groupOfEach(data.doc) };
   return netSide(measurePlan(data.doc.objects, planWith(eng, data.doc), limits));
 }
 
@@ -113,7 +114,7 @@ function answer(eng: StradaAEngine, data: { doc: StitchDocument; params?: Strada
   const pb = planWith(eng, data.doc);
   // the net judges with the design's own limit (thresholds.overMax), the one the route was made with (rev 1987, 1989)
   const limits = { overMax: data.params?.over ?? overMaxOf(data.doc), sewThrough: data.params?.sewThrough ?? limitOf(data.doc), drawn: drawnLines(data.doc) };
-  const measuredWhole = (d: StitchDocument, plan: PlanData) => measurePlan(d.objects, plan, limits);
+  const measuredWhole = (d: StitchDocument, plan: PlanData) => measurePlan(d.objects, plan, { ...limits, groups: groupOfEach(withGroupRecords(d)) });
   // the stretches over the limit are asked one by one: only those the user drew stay (boards B244, B250)
   const mb = measuredWhole(data.doc, pb), drawnLong = drawnByHand({ doc: data.doc, plan: pb, m: mb }), before = wholeSide(mb, drawnLong);
   const measured = (d: StitchDocument, plan: PlanData) => wholeSide(measuredWhole(d, plan), drawnLong);
@@ -127,7 +128,7 @@ function answer(eng: StradaAEngine, data: { doc: StitchDocument; params?: Strada
     ...countedOdd({ objects: data.doc.objects, plan: pb }, { objects: d.objects, plan }).map((x) => x.name),
   ];
   // no worse than the other for the net, thread in sight aside, and nothing lost
-  const fine = (a: Sewn, b: Sewn) => { const [x, y] = [netSide(a.m), netSide(b.m)]; return x.pieces <= y.pieces && (x.fillPieces ?? 0) <= (y.fillPieces ?? 0) && x.trims <= y.trims && x.jumps <= y.jumps && !gone(a.doc, a.plan).length; };
+  const fine = (a: Sewn, b: Sewn) => { const [x, y] = [netSide(a.m), netSide(b.m)]; return x.pieces <= y.pieces && (x.fillPieces ?? 0) <= (y.fillPieces ?? 0) && x.trims <= y.trims && (x.acrossOk ?? 0) <= (y.acrossOk ?? 0) && x.jumps <= y.jumps && !gone(a.doc, a.plan).length; };
   // board B216: the letters of a route entered from their near side, before what is still over the limit is cut
   const nearSides = (x: Sewn): Sewn => (x.doc.objects.some((o) => o.text) ? enteredNear(x, { sew, limit: limits.sewThrough, fine }) : x);
   // board B265: and before that, no column left or begun across the rows just sewn, where its other side avoids it

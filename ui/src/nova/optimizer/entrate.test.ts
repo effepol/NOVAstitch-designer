@@ -17,7 +17,8 @@ import { defaultStitch } from "../../lib/geometry";
 import { planOf } from "../font-creator/fontkit";
 import { enteredNear, type EntryTools } from "./entrate";
 import { cutPieces, cutStretches, type Sewn } from "./tratti";
-import { netSide } from "./maiPeggio";
+import { netSide, neverWorse } from "./maiPeggio";
+import { allowedInGroup, groupOfEach } from "./nelVerso";
 import { measurePlan } from "./planMeasure";
 
 const K = { id: "k", name: "Nero", color: "#000000", brand: "", code: "" };
@@ -27,7 +28,7 @@ const column = (id: string, x: number, y0: number, y1: number, letter: number): 
      paths: [x, x + 3].map((v) => ({ closed: false, nodes: [{ p: [v, y0] as Vec2 }, { p: [v, y1] as Vec2 }] })) }) as unknown as DesignObject;
 const doc = (gap: number, text = true): StitchDocument => ({ ...emptyDoc(), threads: [K],
   objects: [column("a", 0, 0, 6, 0), column("b", 3 + gap, 0, 12, 1)].map((o) => (text ? o : { ...o, text: undefined })) });
-const sew = (d: StitchDocument): Sewn => { const plan = planOf(d); return { doc: d, plan, m: measurePlan(d.objects, plan, { overMax: 1, sewThrough: 3 }) }; };
+const sew = (d: StitchDocument): Sewn => { const plan = planOf(d); return { doc: d, plan, m: measurePlan(d.objects, plan, { overMax: 1, sewThrough: 3, groups: groupOfEach(d) }) }; };
 const tools: EntryTools = { sew, limit: 3, fine: (a, b) => a.m.trims <= b.m.trims && a.m.jumps.length <= b.m.jumps.length };
 const said = (s: Sewn) => `${s.m.trims} trims, ${s.m.longestSight.toFixed(2)} mm`;
 
@@ -60,4 +61,9 @@ const group = (d: StitchDocument): StitchDocument => ({ ...d, nova: { schemaVers
 const inside = sew(group(nearer(joined, 2))), apart = sew(nearer(joined, 2));
 check(longest(inside) > 1 && longest(inside) <= 2.5 && cutPieces(inside, 1, sew) === inside && cutPieces(apart, 1, sew).m.trims === apart.m.trims + 1,
   `en.7 in a divided group, ${longest(inside).toFixed(2)} mm: not cut (rev 2222, 2226–2227); the same columns with no group: cut`);
+const [inG, noG] = [netSide(inside.m), netSide(apart.m)], way = (deg: number, mm: number) => allowedInGroup([[[0, 0], [mm, 0]]], () => deg);
+check(inG.pieces === 0 && noG.pieces === 1, "en.8 in a divided group it does not count against a way (rev 2992); between two columns it does");
+check(way(0, 5) === "along" && way(0, 5.1) === null && way(90, 2.5) === "across" && way(90, 2.6) === null, "en.8 along the stitches under it up to 5 mm, across them up to 2.5 (rev 2222, 2227)");
+const over1 = { ...inG, acrossOk: 1 }, cut1 = { ...inG, trims: inG.trims + 1 };
+check(neverWorse(cut1, over1).keep === "after" && neverWorse(inG, over1).keep === "before", "en.8 across them: better than a trim, worse than the same trims without it (rev 2226–2227)");
 done("entrate");

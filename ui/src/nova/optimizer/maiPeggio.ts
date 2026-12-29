@@ -29,6 +29,8 @@ export interface NetSide {
   /** Their length (mm); absent: 0. */
   fillPiecesLen?: number;
   trims: number;
+  /** Pieces over the sewing across a divided group's stitches: after the trims, allowed only where the other way is a trim (rev 2226–2227); absent: 0. */
+  acrossOk?: number;
   /** Jumps without a trim. */
   jumps: number;
   /** Straight stitch in sight (mm). */
@@ -51,6 +53,7 @@ export const NET_KEYS: readonly { key: keyof NetSide; len: boolean }[] = [
   { key: "fillPieces", len: false },
   { key: "fillPiecesLen", len: true },
   { key: "trims", len: false },
+  { key: "acrossOk", len: false },
   { key: "jumps", len: false },
   { key: "sight", len: true },
   { key: "sparse", len: true },
@@ -66,7 +69,7 @@ const PIECE = 1.0;
 /** The net's numbers of a measure; the pieces judged with the limit the measure was made with (the design's, rev 1987). */
 export function netSide(m: PlanMeasure): NetSide {
   const max = m.overMax ?? PIECE;
-  // a piece allowed longer has its own limit (rev 2368: the join of two visits of a column)
+  // a piece allowed longer has its own limit (rev 2368: the join of two visits of a column; rev 2222, 2226–2227: within a divided group)
   const long = m.pieces.filter((p) => p.length > Math.max(max, p.max ?? 0) + 1e-9);
   const fillMax = m.fillMax ?? Infinity;
   const longFill = (m.fillPieces ?? []).filter((p) => isOver(p.length, fillMax));
@@ -76,6 +79,7 @@ export function netSide(m: PlanMeasure): NetSide {
     fillPieces: longFill.length,
     fillPiecesLen: m.fillNotAllowed ?? 0,
     trims: m.trims,
+    acrossOk: m.pieces.filter((p) => p.across).length,
     jumps: m.jumps.length,
     sight: m.sight,
     sparse: m.sparse ?? 0,

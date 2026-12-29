@@ -40,7 +40,8 @@ import { repairWalk } from "./riordino";
 import { NET_KEYS, NET_TOL, netSide, neverWorse, type NetSide } from "./maiPeggio";
 import { ends } from "./engineLoop";
 import { towardKept } from "./uscitaFerma";
-import { overAlong } from "./nelVerso";
+import { groupOfEach, overAlong } from "./nelVerso";
+import { withGroupRecords } from "./ricetta";
 import { isOver, limitOf, SEW_STRAIGHT, stretchCounter } from "../core/trattoScoperto";
 import { heldByOptimize } from "../core/noOptimize"; // module m, B96: locked or «Non ottimizzare»
 
@@ -3749,7 +3750,7 @@ function designOnce(
     // rev 2222 (strada P): the over along the satin under it taken out (nelVerso.ts), the rest as over allowed
     const score = (d: StitchDocument) => {
       planned++;
-      const pl = timed("plan", () => opts.planOf!(d)), m = timed("measure", () => measurePlan(d.objects, pl, { overMax: OV, sewThrough: opts.sewThrough, bySeg: !!opts.along, drawn: drawnLines(doc) }));
+      const pl = timed("plan", () => opts.planOf!(d)), m = timed("measure", () => measurePlan(d.objects, pl, { overMax: OV, sewThrough: opts.sewThrough, bySeg: !!opts.along, drawn: drawnLines(doc), ...(opts.along ? {} : { groups: groupOfEach(withGroupRecords(d)) }) }));
       if (!opts.along && !opts.parts) return candidateScore(m);
       const n = withCuts(m), o = opts.along ? overAlong(d.objects, pl, m, n, opts.along) : { overAlong: 0, other: n.overOk };
       // rev 2224: the spare trims (between parts of the group) not counted

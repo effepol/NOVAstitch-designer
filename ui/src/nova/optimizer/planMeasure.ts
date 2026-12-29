@@ -30,6 +30,7 @@
 import { FLAG, type DesignObject, type PlanData, type Vec2 } from "../../types";
 import { append, maxOf, minOf } from "./lists";
 import { fillBand, fillRings } from "./outline";
+import { allowedInGroup, satinStitches, wayUnder } from "./nelVerso";
 import { drawnRing } from "./postman";
 import { isOver, SEW_STRAIGHT, stretchCounter, type Stretch } from "../core/trattoScoperto";
 
@@ -62,7 +63,7 @@ export interface PlanMeasure {
    * allowed up to 1 mm): length tried every 0.01 mm; a piece goes on into the next stretch when the two follow each
    * other (the same needle point, no command between). The bench's metro.mjs 3c3ad03.
    */
-  pieces: { length: number; parts: [Vec2, Vec2][]; partSegs?: number[]; from?: number; to?: number; max?: number }[]; // from, to: the plan's points it goes between; max: the longest allowed for it (rev 2368: a join of two visits has its own)
+  pieces: { length: number; parts: [Vec2, Vec2][]; partSegs?: number[]; from?: number; to?: number; max?: number; across?: true }[]; // from, to: the plan's points it goes between; max: the longest allowed for it (rev 2368: a join of two visits has its own; rev 2222, 2226–2227: within a divided group, `across` the stitches under it)
   /** Rev 2224 (the fratello's «sopra nel verso», b's quota by stretch): each stretch's over (5 points), by `segments`
    *  index; with limits.bySeg only (and pieces[].partSegs, each part's stretch), the measure as before otherwise. */
   overOn?: number[];
@@ -371,7 +372,7 @@ export function measurePlan(
   objects: readonly DesignObject[],
   plan: PlanData,
   /** The design's values (rev 1987, 1989): a piece over the sewing allowed up to `overMax` mm (thresholds.overMax; absent: 1). */
-  limits: { overMax?: number; sewThrough?: number; bySeg?: boolean; visitJoin?: number; drawn?: ReadonlySet<string> } = {},
+  limits: { overMax?: number; sewThrough?: number; bySeg?: boolean; visitJoin?: number; drawn?: ReadonlySet<string>; groups?: ReadonlyMap<string, string> } = {},
 ): PlanMeasure {
   const travelObject = movesThread(limits.drawn);
   const OVER_MAX = limits.overMax ?? OVER_PIECE;
@@ -529,11 +530,16 @@ export function measurePlan(
     }
     fcur = null;
   };
+  let under: ((q: Vec2) => number | null) | undefined;
   const closePiece = () => {
     if (cur) {
       // rev 2368: a piece of one stretch, the join between two visits of the same column, up to VISIT_JOIN_OVER_SEWN
-      const lim = cur.segs.size === 1 && joinSeg([...cur.segs][0]) ? JOIN_MAX : OVER_MAX;
-      out.pieces.push({ length: cur.length, parts: cur.parts, ...(limits.bySeg ? { partSegs: cur.partSegs } : {}), from: cur.from, to: cur.to, max: lim });
+      let lim = cur.segs.size === 1 && joinSeg([...cur.segs][0]) ? JOIN_MAX : OVER_MAX;
+      // within a divided group, along the stitches under it or across them, as the group's own rules allow (nelVerso.ts)
+      const [g, h] = cur.length > lim && limits.groups ? [cur.from, cur.to].map((i) => limits.groups!.get(objects[plan.objects[i]]?.id)) : [];
+      const inside = g !== undefined && g === h ? allowedInGroup(cur.parts, (under ??= wayUnder(satinStitches(objects, plan)))) : null;
+      if (inside) lim = cur.length;
+      out.pieces.push({ length: cur.length, parts: cur.parts, ...(limits.bySeg ? { partSegs: cur.partSegs } : {}), from: cur.from, to: cur.to, max: lim, ...(inside === "across" ? { across: true as const } : {}) });
       if (cur.length > lim) for (const k of cur.segs) notAllowed.add(k);
     }
     cur = null;
