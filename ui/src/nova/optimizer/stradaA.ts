@@ -41,7 +41,7 @@ import { NET_KEYS, NET_TOL, netSide, type NetSide } from "./maiPeggio";
 import { ends } from "./engineLoop";
 import { towardKept } from "./uscitaFerma";
 import { overAlong } from "./nelVerso";
-import { isOver, limitOf, SEW_STRAIGHT } from "../core/trattoScoperto";
+import { isOver, limitOf, SEW_STRAIGHT, stretchCounter } from "../core/trattoScoperto";
 import { heldByOptimize } from "../core/noOptimize"; // module m, B96: locked or «Non ottimizzare»
 
 export interface StradaAParams {
@@ -1237,15 +1237,17 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   const OPEN = 0.05;
   const openOf = (a: Vec2, b: Vec2, cols: readonly string[]): number => {
     const L = d2(a, b), m = Math.max(1, Math.ceil(L / OPEN));
-    let run = 0, all = 0;
+    const ways = stretchCounter(TRIM); // (the metro's own count, core/trattoScoperto.ts)
     for (let k = 0; k < m; k++) {
       const q: Vec2 = [a[0] + ((b[0] - a[0]) * (k + 0.5)) / m, a[1] + ((b[1] - a[1]) * (k + 0.5)) / m];
       const on = satAt(q).filter((i) => liesOn(q, sat[i]));
       if (on.some((i) => !cols.includes(sat[i].id))) return Infinity;
-      if (on.length || (later.length > 0 && laterAt(q))) { run = 0; continue; }
-      if (((all += L / m), isOver((run += L / m), TRIM))) return Infinity;
+      if (on.length || (later.length > 0 && laterAt(q))) { ways.end(); continue; }
+      ways.add(a, b, L / m, 0, 1);
+      if (isOver(ways.longest(), TRIM)) return Infinity;
     }
-    return all;
+    ways.end();
+    return ways.list.reduce((n, w) => n + w.length, 0);
   };
   // (a line has no width: from its nodes to a column's the cloth between them counts too, not the way to the centre)
   const lineAt = new Map<number, string[]>();
