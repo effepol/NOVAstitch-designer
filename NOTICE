@@ -69,12 +69,15 @@ License 1.1, testo accanto a ogni font / text next to each font)
   Bebas Neue: Copyright © 2010 by Dharma Type.
   Pacifico: Copyright 2018 The Pacifico Project Authors.
 
-Font da ricamo / Embroidery fonts (ui/public/nsd-fonts, 24 font di
-NOVAstitch fatti da font aperti / NOVAstitch's own, made from open fonts).
+Font da ricamo / Embroidery fonts (ui/public/nsd-fonts, 26 font di
+NOVAstitch / NOVAstitch's own: 24 fatti da font aperti, 2 disegnati da zero /
+24 made from open fonts, 2 drawn from scratch).
 Ogni file .nsd contiene il testo intero della sua licenza, che vale per quel
 font (Aiuto → Licenze) / Each .nsd file holds the whole text of its licence,
 which applies to that font (Help → Licences):
-  SIL OFL 1.1: 23 · Apache 2.0: 1 (Lastra).
+  SIL OFL 1.1: 25 · Apache 2.0: 1 (Lastra).
+  Disegnati da zero / Drawn from scratch: Polsino 4 mm, Polsino 6 mm,
+  Copyright 2026 Poletti Centro Cucito, SIL OFL 1.1.
   Copyright dei font d'origine, come nelle licenze / Copyright of the
   original fonts, as in the licences:
   The Roboto Flex Project Authors (2017) · The Roboto Slab Project Authors
