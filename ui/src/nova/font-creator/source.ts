@@ -6,7 +6,7 @@
 // reloads it) and takes the old version out of the cache (forgetFont), so the
 // next lettering uses the new one, with no restart.
 
-import { forgetFont, HIGH_KEY, lowercaseNote, packInkFolder } from "../../lib/fonts";
+import { fontGroups, forgetFont, HIGH_KEY, lowercaseNote, packInkFolder } from "../../lib/fonts";
 import { fontListChanged, registerFontSource, type PackedInkFont, type SourceFont } from "../core/fontSources";
 import { appEngine } from "./engine";
 import { FONT_DIR, fontFolders, sewnFiles, type FontStore } from "./folder";
@@ -40,6 +40,7 @@ export async function userFonts(store: FontStore): Promise<SourceFont[]> {
         name: String(m.name || dir),
         ...(typeof m.description === "string" && m.description ? { description: m.description } : {}),
         ...(lowercaseNote(m[HIGH_KEY]) ? { lowercase: lowercaseNote(m[HIGH_KEY]) } : {}),
+        ...(fontGroups(m[HIGH_KEY]) ? { groups: fontGroups(m[HIGH_KEY]) } : {}),
         ...(png ? { preview: dataUrl(png) } : {}),
         size: Number(m.size) || undefined,
         minScale: Number(m.min_scale) || 1,
