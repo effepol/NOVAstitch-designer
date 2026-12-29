@@ -283,6 +283,9 @@ const pointAt = (pl: Vec2[], s: number): Vec2 => {
   return pl[pl.length - 1];
 };
 
+/** The ways with a piece over the sewing taken to the end, cut there (board B278). */
+const MENDED_TRIES = 4;
+
 /** A walk's pieces, each its own copy. A sparse stretch over more than one move names its first move (SparseRun): in the
  *  copy it names the copy, or whoever writes the route would not find it and leave the stretch out (board B262). */
 export function copyRoute<T extends Pick<Item, "sparse">>(route: readonly T[]): T[] {
@@ -3488,7 +3491,7 @@ function designOnce(
       }
     : undefined;
   // per thread: the objects that stay, and the route's candidates (made into visits and passages when asked)
-  const parts: { fixed: DesignObject[]; r: StradaAResult | null; satins: DesignObject[]; fills: DesignObject[]; lines: DesignObject[]; th: string; block: number; made: Map<number, DesignObject[]>; pick: number; first?: number; exact?: () => StradaAResult | null; cloth?: () => StradaAResult | null }[] = [];
+  const parts: { fixed: DesignObject[]; r: StradaAResult | null; satins: DesignObject[]; fills: DesignObject[]; lines: DesignObject[]; th: string; block: number; made: Map<number, DesignObject[]>; pick: number; first?: number; seen?: { i: number; s: number[] }[]; exact?: () => StradaAResult | null; cloth?: () => StradaAResult | null }[] = [];
   // the lines of a held lettering with a filled letter: covers only. As ways, every pair of nodes near a row was a way of
   // its own along metres of to and fro (400 nodes on a line of 12 m: Optimize did not end)
   const held = doc.objects.filter((o) => heldByOptimize(o) && o.text?.group !== undefined), rows = held.length ? filledLetterings({ ...doc, objects: held }) : new Set<string>();
@@ -3769,7 +3772,7 @@ function designOnce(
       send("check", (0.9 * checked) / toCheck, thread, true);
       // rev 2221 (passes): a candidate with a column visited more often than allowed only when every one has
       const minExtra = Math.min(...q.r.candidates.map((c) => c.tot.extra ?? 0));
-      const check = (from: number, more = false) => { for (let i = from; i < q.r!.candidates.length; i++) { if (!!q.r!.candidates[i].more !== more) continue; if ((q.r!.candidates[i].tot.extra ?? 0) > minExtra) { send("check", (0.9 * ++checked) / toCheck, thread); continue; } q.pick = i; const sc = score(docOf()); if (!bestS || less(sc, bestS)) (bestS = sc), (bestI = i); send("check", (0.9 * ++checked) / toCheck, thread); } };
+      const check = (from: number, more = false) => { for (let i = from; i < q.r!.candidates.length; i++) { if (!!q.r!.candidates[i].more !== more) continue; if ((q.r!.candidates[i].tot.extra ?? 0) > minExtra) { send("check", (0.9 * ++checked) / toCheck, thread); continue; } q.pick = i; const sc = score(docOf()); (q.seen ??= []).push({ i, s: sc }); if (!bestS || less(sc, bestS)) (bestS = sc), (bestI = i); send("check", (0.9 * ++checked) / toCheck, thread); } };
       check(0);
       // the best still has a piece over the sewing not allowed: the way is searched again, once, with the joints as the
       // engine sews them, and those candidates are checked too; the best of all stays
@@ -3811,6 +3814,22 @@ function designOnce(
       q.pick = q.first;
       const was = opts.endOf(docOf());
       if (!now.reds.length && neverWorse(now.side, was.side, was.reds).keep !== "after") q.pick = last;
+    }
+    // board B278 (human decision-maker, rev 2969): a way with a piece over the sewing is cut there alone, in those last steps. The
+    // ways that would then have fewer trims than the one chosen are taken to the end too, the most promising first
+    if (opts.endOf && !opts.along) for (const q of parts) {
+      const at = (key: string) => NET_KEYS.findIndex((k) => k.key === key), [P, T, V] = [at("pieces"), at("trims"), at("sight")];
+      const mended = (s: number[]) => s[P] + s[T], own = q.seen?.find((x) => x.i === q.pick);
+      if (!own) continue;
+      const tries = q.seen!.filter((x) => x.s[P] > 0 && x.i !== q.pick && mended(x.s) < mended(own.s)).sort((a, b) => mended(a.s) - mended(b.s) || a.s[V] - b.s[V]).slice(0, MENDED_TRIES);
+      if (!tries.length) continue;
+      let best = opts.endOf(docOf()), pick = q.pick;
+      for (const { i } of tries) {
+        q.pick = i;
+        const one = opts.endOf(docOf());
+        if (!one.reds.length && neverWorse(best.side, one.side, one.reds).keep === "after") (best = one), (pick = i);
+      }
+      q.pick = pick;
     }
     if (partUnderlays.size) {
       let now = score(docOf());
