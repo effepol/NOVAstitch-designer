@@ -42,7 +42,7 @@ const byId = new Map(packs.map((p) => [p.id, p]));
 type Row = { key: string; name: string; file: string; license: string };
 const fonts = json<{ fonts: Row[] }>("nsd-fonts/index.json").fonts;
 const nc = (l: string) => /\bNC\b|non.?commercial|\bND\b|no.?deriv/i.test(l);
-check(fonts.length === 24 && fonts.every((f) => /SIL Open Font License|Apache License/.test(f.license) && !nc(f.license)), `the ${fonts.length} included fonts: open licences only (SIL OFL, Apache)`);
+check(fonts.length === 26 && fonts.every((f) => /SIL Open Font License|Apache License/.test(f.license) && !nc(f.license)), `the ${fonts.length} included fonts: open licences only (SIL OFL, Apache)`);
 check(fonts.every((f) => existsSync(path.join(pub, "nsd-fonts", f.file))) && new Set(fonts.map((f) => f.key)).size === fonts.length, "every included font has its file, and an id of its own");
 check(!existsSync(path.join(pub, "embroidery-fonts")) && !PACK_IDS.some((id) => /font/.test(id)) && !existsSync(path.join(pub, "downloads", "nc-fonts.json")), "no Ink/Stitch font in the app, and none to download");
 
