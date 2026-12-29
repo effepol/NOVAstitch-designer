@@ -31,6 +31,7 @@ import { nextTappa, prevTappa, tappaNumber, type Tappa } from "./steps";
 import { openHelp } from "./help";
 import { presetHoops } from "../hoops/hoops";
 import { fontIssues, scaleLimits, type FontIssue } from "./checks";
+import { ExitSection } from "./UscitaSezione"; // NOVAstitch (module p, P19–P22)
 import { assignOutline, goToIssue, loadFontChars, loadOutlines, OUTLINE_EXTENSIONS, type PendingFont } from "./session";
 import { fontIdentity } from "./workFile";
 import { changeFont, fontStore, closeCell, copyAs, enterFontCreator, exportNsd, exportZip, goTappa, session, openCell, openFolder, openFromFolder, openSaved, refreshCell, saveCurrent, savedFonts, setFreeEnds, setStatus, startFont, useSession } from "./session";
@@ -288,7 +289,7 @@ function Guides({ f }: { f: FontProject }) {
 }
 
 /** «Controlla il font»: every warning, a click goes to it (they never stop a save). */
-function Checks({ issues, onClose }: { issues: FontIssue[]; onClose: () => void }) {
+function Checks({ f, issues, onClose }: { f: FontProject; issues: FontIssue[]; onClose: () => void }) {
   return (
     <div style={{ margin: "8px 0", padding: 8, border: "1px solid var(--border)", borderRadius: "var(--r-sm, 4px)" }} data-nova-anchor="k.checks">
       <p>
@@ -314,6 +315,8 @@ function Checks({ issues, onClose }: { issues: FontIssue[]; onClose: () => void 
       ) : (
         <p className="hint">{t("k.check.none")}</p>
       )}
+      {/* NOVAstitch (module p, P19–P22): how it comes out of the machine */}
+      <ExitSection f={f} />
       <div style={{ ...BAR, marginTop: 6 }}>
         <button className="btn sm ghost" onClick={onClose}>
           {t("k.check.close")}
@@ -777,7 +780,7 @@ function SaveStep({ f, busy, checked, setChecked }: { f: FontProject; busy: bool
           {t("k.check.run")}
         </button>
       </div>
-      {checked && <Checks issues={checked} onClose={() => setChecked(null)} />}
+      {checked && <Checks f={f} issues={checked} onClose={() => setChecked(null)} />}
       <Part title={t("k.part.work")} what={t("k.part.work.what")}>
         <button className="btn sm primary" disabled={busy} onClick={() => void saveCurrent()} data-nova-anchor="k.save">
           {t("k.save")}
