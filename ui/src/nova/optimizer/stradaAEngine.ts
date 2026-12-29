@@ -17,6 +17,7 @@ import { countedOdd } from "./contaColonne";
 import { drawnLines, filledLetterings, lostLines, noLetterPiece, overMaxOf } from "./doc";
 import { lettersToTry, withAuthorLetter, withAuthorLetters, withoutFontEnds, type AuthorLetters } from "./lettereAutore";
 import { enteredNear } from "./entrate";
+import { sidesTurned } from "./versoBordo";
 import { withRecordA } from "./deoptimize";
 import { atRest } from "../core/trimOver";
 import { techReportOf } from "./techReportOf";
@@ -125,8 +126,12 @@ function answer(eng: StradaAEngine, data: { doc: StitchDocument; params?: Strada
     ...lostLines(data.doc.objects, d.objects).map((o) => o.name ?? o.id),
     ...countedOdd({ objects: data.doc.objects, plan: pb }, { objects: d.objects, plan }).map((x) => x.name),
   ];
+  // no worse than the other for the net, thread in sight aside, and nothing lost
+  const fine = (a: Sewn, b: Sewn) => { const [x, y] = [netSide(a.m), netSide(b.m)]; return x.pieces <= y.pieces && (x.fillPieces ?? 0) <= (y.fillPieces ?? 0) && x.trims <= y.trims && x.jumps <= y.jumps && !gone(a.doc, a.plan).length; };
   // board B216: the letters of a route entered from their near side, before what is still over the limit is cut
-  const nearSides = (x: Sewn): Sewn => (x.doc.objects.some((o) => o.text) ? enteredNear(x, { sew, limit: limits.sewThrough, fine: (a, b) => { const [x, y] = [netSide(a.m), netSide(b.m)]; return x.pieces <= y.pieces && (x.fillPieces ?? 0) <= (y.fillPieces ?? 0) && x.trims <= y.trims && x.jumps <= y.jumps && !gone(a.doc, a.plan).length; } }) : x);
+  const nearSides = (x: Sewn): Sewn => (x.doc.objects.some((o) => o.text) ? enteredNear(x, { sew, limit: limits.sewThrough, fine }) : x);
+  // board B265: and before that, no column left or begun across the rows just sewn, where its other side avoids it
+  const settled = (x: Sewn): Sewn => nearSides(sidesTurned(x, limits.overMax, sew, (a, b) => a.m.longStretches.length <= b.m.longStretches.length && fine(a, b)));
   /** The route on the design, with these letterings held as they are, and the design it started from. `second`: from the
    *  letters as their font's author made them (board B227); no such letter, from the letterings as their recipe wrote them. */
   const solve = (held: ReadonlySet<string>, params: StradaAParams, second = false) => {
@@ -151,7 +156,7 @@ function answer(eng: StradaAEngine, data: { doc: StitchDocument; params?: Strada
     const was = data.doc.objects.some(asWas) ? new Map(data.doc.objects.filter(asWas).map((o) => [o.id, o])) : null;
     const back = (d: StitchDocument): StitchDocument => (was ? { ...d, objects: d.objects.map((o) => was.get(o.id) ?? o) } : d);
     // every group's record names its objects in the result (pieceIds, linkIds): found by m's tools, kept on saving
-    const way = nearSides(sew(back(withoutLetterPieces(withGroupRecords(a0.doc))))), cut = cutStretches(way, drawnLong, sew);
+    const way = settled(sew(back(withoutLetterPieces(withGroupRecords(a0.doc))))), cut = cutStretches(way, drawnLong, sew);
     const a = { ...a0, doc: cut === way ? way.doc : withGroupRecords(cut.doc) };
     const pa = cut.plan, ps = src === data.doc ? pb : planWith(eng, src);
     const lost = unsewn({ objects: src.objects, plan: ps }, { objects: a.doc.objects, plan: pa }, undefined, limits.drawn);
@@ -240,7 +245,7 @@ function answer(eng: StradaAEngine, data: { doc: StitchDocument; params?: Strada
   if (again && again !== beaten && better(again.side)) best = again;
   // board B216: letters put in after the route are entered from their near side too
   if (best.kind === "route" && best.run.a.doc !== best.doc) {
-    const was: Sewn = { doc: best.doc, plan: best.plan, m: measuredWhole(best.doc, best.plan) }, near = nearSides(was);
+    const was: Sewn = { doc: best.doc, plan: best.plan, m: measuredWhole(best.doc, best.plan) }, near = settled(was);
     if (near !== was) best = { ...best, doc: near.doc, plan: near.plan, side: wholeSide(near.m, drawnLong) };
   }
   const stays = best.kind === "from" && from === data.doc;
