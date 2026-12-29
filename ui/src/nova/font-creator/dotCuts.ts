@@ -128,6 +128,9 @@ async function within(objs: DesignObject[], doc: StitchDocument, plan: Planner, 
   return { far: far.filter(between), ways, long: far, bare: all.reduce((n, s) => n + s.length, 0), plan: p };
 }
 
+/** How many times the plan cuts the thread. */
+const trimsOf = (p: PlanData): number => p.flags.reduce((n: number, f, i) => (f & FLAG.TRIM && !(i && p.flags[i - 1] & FLAG.TRIM) ? n + 1 : n), 0);
+
 /** The pieces over the sewing longer than the design allows (optimizer/planMeasure.ts): the object whose stitch it is, how long (mm). */
 function overSewn(asLaid: DesignObject[], doc: StitchDocument, p: PlanData): { object: number; mm: number }[] {
   const objs = asSaved(asLaid);
@@ -239,16 +242,16 @@ export async function withinReach(objs: DesignObject[], doc: StitchDocument, pla
           const from = out[a].text?.letter, to = out[b]?.text?.letter, way = `${cutting} ${out[a].id} ${out[b]?.id}`;
           if (been.has(way) || from === undefined || !letters.has(from) || to === undefined || !letters.has(to) || (from !== to && !across)) continue;
           been.add(way);
-          const ways = cutting
-            ? [out.flatMap((o, i) => (i === a ? linked([o], "trim") : from === to && i > a && i < b ? [] : [o]))]
-            : from === to || endFree(from)
-              ? endsToward(out[a], out[a + 1]).map((o) => out.map((x, i) => (i === a ? o : x)))
-              : [];
+          const cut = out.flatMap((o, i) => (i === a ? linked([o], "trim") : from === to && i > a && i < b ? [] : [o]));
+          const sides = from === to || endFree(from) ? endsToward(out[a], out[a + 1]).map((o) => out.map((x, i) => (i === a ? o : x))) : [];
           let best: { objs: DesignObject[]; seen: typeof seen; over: typeof over } | null = null;
-          for (const objs of ways) {
+          for (const objs of cutting ? [...sides, cut] : sides) {
             const now = await within(objs, doc, plan, (k) => letters.has(k), across), its = overSewn(objs, doc, now.plan), left = its.reduce((n, x) => n + x.mm, 0);
-            if (cutting ? left >= all - SEEN : left > all - mm + SEEN || now.far.length > seen.far.length) continue;
-            if (!best || now.bare < best.seen.bare) best = { objs, seen: now, over: its };
+            if (objs === cut ? left >= all - SEEN : left > all - mm + SEEN || now.far.length > seen.far.length) continue;
+            // a side the engine cuts for is worth a cut, no better; of two ways the one with fewer trims, then less thread in sight (rev 2908)
+            if (!cutting && trimsOf(now.plan) > trimsOf(seen.plan)) continue;
+            const fewer = best ? trimsOf(now.plan) - trimsOf(best.seen.plan) : -1;
+            if (!best || fewer < 0 || (!fewer && now.bare < best.seen.bare)) best = { objs, seen: now, over: its };
           }
           if (best) {
             (out = best.objs), (seen = best.seen), (over = best.over);
