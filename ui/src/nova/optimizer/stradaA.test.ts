@@ -9,7 +9,7 @@ import { fillRect, planOf, satin } from "../font-creator/fontkit";
 import { optimizeDesignA, stradaA } from "./stradaA";
 import { optimizeDesign } from "./commands";
 import { asStretches, centre, rails, rowSnap, translate, type EngineCentre } from "./postman";
-import { unsewn } from "./planMeasure";
+import { measurePlan, unsewn } from "./planMeasure";
 import { engineCalls, optimizeDesignAWith, planWith } from "./stradaAEngine";
 import { optimizerEngine } from "./optimizerEngine";
 import type { DesignObject } from "../../types";
@@ -52,6 +52,15 @@ const trimsOf = (d: StitchDocument) => Array.from(planOf(d).flags).filter((f) =>
   const o = stradaA(doc.objects, { rounds: 3, tries: 4, joints: [{ a: "A", b: "B", at }] })!;
   check(o.corners.length === 0, "corner: an ordinary joint is not listed");
   check(optimizeDesignA(doc, { rounds: 3, tries: 4 }).corners.used.length === 0, "corner: without the engine's plan no corner is used");
+}
+
+// the limit counts from border to border (board B270, human decision-maker, rev 2904, 2946): a wide column's end faces a dot,
+// their rung points 3.2 mm apart and their centres 4.5, the cloth between them 2.5: sewn, no trim between the two
+{
+  const doc = design([satin("A", 0, 0, 10.5, 0, 5), satin("B", 15, -0.5, 15, 0.5, 4)]);
+  const p = { rounds: 10, tries: 40 }, out = optimizeDesignAWith(optimizerEngine(), doc, p).doc;
+  const m = measurePlan(out.objects, planWith(optimizerEngine(), out), { sewThrough: 3 });
+  check(m.trims === 1 && !m.longStretches.length, `border to border: 2.5 mm of cloth are sewn (trims ${m.trims}, longest in sight ${m.longestSight.toFixed(2)} mm)`);
 }
 
 // «Ottimizza disegno» with strada A on request: the same visits as the port
