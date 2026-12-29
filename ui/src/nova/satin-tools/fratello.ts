@@ -99,17 +99,24 @@ export function groupMeasure(doc: StitchDocument, objects: DesignObject[], eng: 
  * zero and not better than today's in every number, a passage over the sewing beyond the limit, more trims than today's). No time ceiling (B27–B29): the route is the design's, not the computer's. The
  * doc is the one today's making gave; only the group's objects and its record's ids change.
  */
-export function brotherDoc(doc: StitchDocument, groupId: string, eng: StradaAEngine, search = BROTHER_SEARCH): StitchDocument | null {
+export function brotherDoc(doc: StitchDocument, groupId: string, eng: StradaAEngine, search = BROTHER_SEARCH, net = true): StitchDocument | null {
   const g = doc.nova?.splitGroups?.find((x) => x.id === groupId);
   if (!g) return null;
+  // NOVAstitch (module m, B170–B171): where split.ts's net cut a run too long on the cloth (a trim after a piece), the route
+  // is looked for on the group made again without the net, as before it, and judged against that: the net is for what the
+  // route does not find, it does not change what the route finds. No route: null, and today's group, with the net, stays
+  const cut = objectsOf(doc, g).some((o) => o.trimAfter && o.stitch.type === "satin");
+  if (cut && net) {
+    const plain = groupPlan(doc, g, { net: false });
+    const rec = plain?.doc.nova?.splitGroups?.find((x) => x.id === g.id);
+    return plain && rec ? brotherDoc(withGroup(doc, rec, objectsOf(plain.doc, rec)), groupId, eng, search, false) : null;
+  }
   // a shape of more parts (the tribals, the dot of the «i»): groupRoute's spare trims between parts apart (rev 2224);
   // the contour underlays: the first part's sewn first, the others each before its part (rev 2229)
   const today = objectsOf(doc, g);
   const under = new Set(g.contourUnderlayIds ?? []);
   const underlays = today.filter((o) => under.has(o.id));
-  // NOVAstitch (module m, B170): today's trims after a piece are split.ts's net for a run too long on the cloth; the route
-  // sews its own way between the pieces, so it starts from the pieces without them (today, with them, is what it must beat)
-  const pieces = today.filter((o) => o.stitch.type === "satin").map((o) => (o.trimAfter ? { ...o, trimAfter: false } : o));
+  const pieces = today.filter((o) => o.stitch.type === "satin");
   if (pieces.length < 2 || today.some((o) => o.locked || o.visible === false)) return null;
   const rest = today.filter((o) => !under.has(o.id));
   // where today's route starts (the end of the contour underlay, else its first link) and ends (E: its last link)
@@ -127,15 +134,11 @@ export function brotherDoc(doc: StitchDocument, groupId: string, eng: StradaAEng
   }));
   const start = fixed.length ? lastPoint(fixed[fixed.length - 1]) : first.stitch.type !== "satin" ? (first.paths[0].nodes[0].p as Vec2) : undefined;
   const end = last.stitch.type !== "satin" ? lastPoint(last) : (g.end ?? undefined);
-  const alone: StitchDocument = { ...doc, objects: today.map((o) => pieces.find((x) => x.id === o.id) ?? o) };
+  const alone: StitchDocument = { ...doc, objects: today };
   // strada A limited to the group (module r's groupRoute, rev 2222–2224): at most 2 visits a column, entry and exit
   // where they suit, over the sewing up to the limit only (`along: null`, rev 3025), a spare trim only between parts apart. Taken at zero, or
   // (rev 2226) not at zero but better than today's in every number; else today's stays
-  // NOVAstitch (module m, B170–B171): where split.ts's net cut a run, the route is judged against today without the net, as
-  // before it: the net is for what the route does not find, it does not change what the route finds. Today stays with the net
-  const plain = today.some((o) => o.trimAfter) ? groupPlan(doc, g, { net: false }) : null;
-  const before = plain ? objectsOf(plain.doc, plain.doc.nova!.splitGroups!.find((x) => x.id === g.id) ?? g) : today;
-  const r = groupRoute(alone, pieces.map((o) => o.id), eng, { ...(start ? { start } : {}), ...(end ? { end } : {}), ...search, along: null, before, fixed, ...(partFixed.length ? { partFixed } : {}), ...(g.end ? { endExact: true } : {}), always: true });
+  const r = groupRoute(alone, pieces.map((o) => o.id), eng, { ...(start ? { start } : {}), ...(end ? { end } : {}), ...search, along: null, before: today, fixed, ...(partFixed.length ? { partFixed } : {}), ...(g.end ? { endExact: true } : {}), always: true });
   // NOVAstitch (module m, B27–B29, rev 2437): taken however long it took (beyond 1 s, 8 s on more than 10 columns, it
   // was thrown away: a loaded computer sewed the tribals as today). The limits are the counts: BROTHER_SEARCH, visits, maps
   if (!r) return null;
