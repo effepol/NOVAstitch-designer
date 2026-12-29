@@ -15,7 +15,7 @@ Oltre al tatami ([4.5](04-05-tatami.it.md)), una forma chiusa può essere riempi
 | **Labirinto** | Curva di Hilbert — materica, uniforme | 1,2 mm, 2,5 mm, senza sottopunto |
 | **Stipple** | Punto dritto meander — trama leggera, trapuntata | 1,5 mm, 2,5 mm, senza sottopunto |
 | **Meander** | Un percorso casuale su un reticolo o su una delle 75 tessere di Ink/Stitch — aspetto trapuntato, pochi punti | punto 2,5 mm |
-| **Flusso** | Le file seguono il flusso dell'immagine | 0,4 mm, 2,5 mm |
+| **Flusso** | Le file seguono un campo di direzione | 0,4 mm, 2,5 mm |
 
 Le altre schede del gruppo hanno una pagina propria: **Carving** (un tatami con il carving, [4.7](04-07-varieties.it.md#carving)), **Sfumatura** (le due schede, [4.9](04-09-gradients.it.md)), **Croce** e **Tartan** ([4.10](04-10-cross-tartan.it.md)). **Applicazione** è spiegata nel capitolo 6.
 
@@ -60,7 +60,7 @@ Per usare come guida una linea disegnata da te: seleziona il riempimento e la li
 
 ### Flusso
 
-La scheda **Flusso** è attiva solo per i riempimenti a flusso fatti dal digitalizzatore automatico delle versioni precedenti, che portano il campo di direzione dell'immagine. Nella 1.0 il digitalizzatore automatico non c'è.
+La scheda **Flusso** è attiva solo per i riempimenti a flusso che portano un campo di direzione. Per una sfumatura, scegli **Flusso** sotto **File** nelle impostazioni della sfumatura: le file seguono le sue fasce di colore.
 
 ## Esempio: un cerchio a raggiera con il centro spostato
 
@@ -71,7 +71,7 @@ La scheda **Flusso** è attiva solo per i riempimenti a flusso fatti dal digital
 
 ## Errori tipici
 
-- **«La scheda Flusso è spenta».** Vale solo per i riempimenti a flusso del digitalizzatore.
+- **«La scheda Flusso è spenta».** Vale solo per i riempimenti a flusso con un campo di direzione. Per una sfumatura, scegli **Flusso** sotto **File** nelle impostazioni della sfumatura.
 - **«Non trovo l'Angolo».** Labirinto, Stipple, Guidato e Circolare non lo hanno: la direzione la danno il motivo, la guida o il centro.
 - **«Il riempimento guidato non segue la mia linea».** La linea va resa guida: seleziona riempimento e linea, poi **Tracciato ▸ Usa la linea come guida del riempimento**.
 - **«Cambiando scheda la densità è cambiata».** Ogni riempimento parte dai suoi valori: rimetti la **Spaziatura**.

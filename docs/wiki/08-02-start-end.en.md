@@ -36,7 +36,7 @@ The pin always stays on the object:
 On a plain **satin column** (without **Bisatin**, not over 3D foam, not **Blanket**, not made of several columns) a marker you place is an exact point. If **S** or **E** is within 1 mm of an end of the column:
 
 - the object's first stitch is at **S**: from there the thread runs straight, under the column, to where the sewing begins;
-- its last stitch is at **E**: the column reaches it along its last row.
+- its last stitch is at **E**: the column reaches it along its last row. If **E** is 0.3 mm or less from the nearest needle point of the last row, the column ends on that point, with no last stitch that is too short.
 
 Farther from an end, the marker only gives the way the column is sewn.
 

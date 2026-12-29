@@ -58,7 +58,7 @@ Nei file fatti con le versioni precedenti una linea di direzione può uscire dal
 
 ### Quando qualcosa non va
 
-- **Un pezzo in rosso.** «Un pezzo non è una colonna (più di due testate, binari che non si guardano, o un buco): è in rosso e non viene cucito. Il taglio grigio tratteggiato lo risolve: cliccalo per aggiungerlo.» Finché c'è un pezzo rosso, `Invio` non fa niente. Prima di colorare un pezzo di rosso il programma prova a salvarlo da solo (vedi [Quando un pezzo diventa rosso](#quando-un-pezzo-diventa-rosso)).
+- **Un pezzo in rosso.** «Un pezzo non è una colonna (più di due testate, binari che non si guardano, o un buco): è in rosso e non viene cucito. Il taglio giallo tratteggiato lo risolve: clicca il «+» per aggiungerlo.» Se il programma non trova un taglio, lo dice: «… e non trovo un taglio che lo risolva. Controlla le linee di direzione su quel pezzo e quante testate ha: una colonna ne ha due. Poi aggiungi tu un taglio.» Finché c'è un pezzo rosso, `Invio` non fa niente. Prima di colorare un pezzo di rosso il programma prova a salvarlo da solo (vedi [Quando un pezzo diventa rosso](#quando-un-pezzo-diventa-rosso)).
 - **Un pezzo senza linea di direzione.** Il programma lo fa lo stesso e avvisa: «Una o più parti non hanno una linea di direzione: i punti seguono la forma, di traverso alla linea di mezzo. Controlla che vada bene.»
 - **Una forma che non si può dividere.** «Questa forma non si può trasformare in satin.»
 
@@ -74,6 +74,8 @@ Se con questa regola un pezzo non è una colonna, il programma prova una **regol
 - Con le stesse linee il risultato è sempre lo stesso.
 - Un pezzo che non tocca nessun taglio non viene toccato: per esempio una «t» senza tagli, con l'asta e la traversa in croce, resta rossa. Lì serve un tuo taglio.
 
+**Tondi e ovali.** Un pezzo tondo o ovale, senza angoli vivi e senza tagli che lo tocchino, si divide in due metà con una linea che passa dal centro: le due metà sono i binari. Se c'è una linea di direzione, comanda lei. Senza linea, un tondo ha le file orizzontali; un ovale le ha di traverso alla sua lunghezza, comunque sia girato.
+
 ## Il risultato
 
 Al posto della forma ci sono, in un gruppo:
@@ -82,7 +84,7 @@ Al posto della forma ci sono, in un gruppo:
 - i pezzi, satin a due binari, chiamati come la forma con un numero («… 1», «… 2»…);
 - i collegamenti in punto dritto tra un pezzo e l'altro («… – collegamento 1»…), nascosti sotto le colonne.
 
-Dentro il gruppo gli oggetti sono cuciti uno dopo l'altro senza tagliare il filo: non ci sono salti né rasafili. Dove due pezzi si toccano, uno entra un poco nell'altro: è il **Sormonto** del gruppo (vedi sotto). Le impostazioni del satin sono quelle iniziali dei satin; si cambiano come per ogni satin ([4.4](04-04-satin.it.md)) e valgono per tutto il gruppo.
+Dentro il gruppo gli oggetti sono cuciti uno dopo l'altro senza tagliare il filo. Se la forma ha parti staccate, il filo salta dall'una all'altra senza tagliare fino a **Cucitura dritta fino a**; più lontano, il filo si taglia. Dove due pezzi si toccano, uno entra un poco nell'altro: è il **Sormonto** del gruppo (vedi sotto). Le impostazioni del satin sono quelle iniziali dei satin; si cambiano come per ogni satin ([4.4](04-04-satin.it.md)) e valgono per tutto il gruppo.
 
 ## L'ordine di cucitura
 
@@ -111,13 +113,13 @@ Il gruppo e il suo percorso migliore sono **un solo passo** di `Ctrl+Z`.
 
 ## Modificare il gruppo
 
-Il gruppo resta modificabile. Selezionalo e premi `K` (oppure doppio clic su un pezzo, oppure **Modifica linee**): le sue linee tornano sulla tela, con l'**inizio** (cerchio verde) e la **fine** (quadrato viola). La scritta in basso dice: «Dividi e dirigi · un capo: clic sulla linea, poi trascina il pallino · trascina inizio (○) e fine (□) · Canc cancella · Backspace toglie l'ultima». Anche qui, per spostare l'estremità di una linea, prima la clicchi. L'inizio e la fine si trascinano subito.
+Il gruppo resta modificabile. Selezionalo e premi `K` (oppure doppio clic su un pezzo, oppure **Modifica linee**): le sue linee tornano sulla tela, con l'**inizio** (cerchio verde) e la **fine** (quadrato viola). La scritta in basso dice: «Dividi e dirigi · un capo: clic sulla linea, poi trascina il pallino · trascina inizio (○) e fine (□) · Canc cancella · Backspace toglie l'ultima». Anche qui, per spostare l'estremità di una linea, prima la clicchi. L'inizio e la fine si trascinano subito, senza scatti: i punti si rifanno quando lasci il tasto.
 
 - Sposta, aggiungi o togli una linea: il gruppo si rifà da solo, senza `Invio`. Le linee nuove restano disegnate e accanto al gruppo compare «Rifaccio il gruppo…»: il gruppo resta com'era finché il calcolo finisce. Intanto `Canc` e `Backspace` non tolgono linee: il programma dice «Sto ancora rifacendo questo gruppo: aspetta che finisca.». Ogni modifica è un passo di `Ctrl+Z`. Per togliere una linea qualsiasi, cliccala e premi `Canc`; `Backspace` toglie l'ultima.
 - Trascina l'inizio o la fine in un altro punto della forma: cambiano l'ordine dei pezzi, il verso e i collegamenti. Se non li sposti tu, li sceglie il programma: l'inizio vicino all'oggetto cucito prima, la fine vicino a quello cucito dopo; e li aggiorna quando quegli oggetti cambiano.
-- Se un collegamento resta scoperto anche così, il programma avvisa: «Con questo inizio e questa fine un collegamento resta scoperto (cucito sopra un satin già fatto). Se c'è, il taglio a T grigio lo risolve: cliccalo per aggiungerlo; altrimenti sposta l'inizio o la fine.»
+- Se un collegamento resta scoperto anche così, il programma avvisa: «Con questo inizio e questa fine un collegamento resta scoperto (cucito sopra un satin già fatto). Il taglio a T giallo tratteggiato lo risolve: clicca il «+» per aggiungerlo, oppure sposta l'inizio o la fine.» Se non c'è un taglio a T che lo risolva, il messaggio lo dice e chiede di spostare l'inizio o la fine, o di controllare le linee di direzione vicino al collegamento.
 
-Il gruppo resta un oggetto solo, con una riga nella **Sequenza** ([8.1](08-01-sequence.it.md)), un inizio e una fine, anche quando sposti l'inizio e la fine o cambi lo stile degli angoli ([5.4](05-04-corners.it.md)). Se sposti o ruoti tutto il gruppo insieme, resta intero e l'inizio e la fine lo seguono.
+Il gruppo resta un oggetto solo: selezionato, la barra in alto e la riga in basso contano 1 oggetto. Ha una riga nella **Sequenza** ([8.1](08-01-sequence.it.md)), un inizio e una fine, anche quando sposti l'inizio e la fine o cambi lo stile degli angoli ([5.4](05-04-corners.it.md)). Se sposti o ruoti tutto il gruppo insieme, resta intero e l'inizio e la fine lo seguono.
 
 Il colore che dai al gruppo resta quando sposti l'inizio e la fine, cambi lo stile degli angoli, il **Sormonto** o le linee. Se i pezzi hanno colori diversi, quando il gruppo si rifà prende il colore della maggior parte dei pezzi; in parità, quello del primo pezzo cucito.
 
@@ -144,7 +146,7 @@ Su un satin semplice **Direzioni** mette le guide di direzione della colonna ([4
 | Giallo | Estremità di una linea, da trascinare |
 | Riga bianca sotto la linea, estremità bianche e più grandi | Linea selezionata |
 | Grigio | Linea che non conta: taglio che non attraversa la forma, direzione fuori da un pezzo |
-| Grigio tratteggiato | Taglio proposto dal programma: cliccalo per aggiungerlo |
+| Giallo tratteggiato, più spesso, con un «+» in mezzo, che lampeggia piano | Taglio proposto dal programma: clicca il «+» per aggiungerlo. Si vede e si clicca con **Dividi e dirigi** e con **Direzioni** |
 | Pezzo colorato di rosso | Pezzo che non è una colonna e non viene cucito |
 | Cerchio verde, quadrato viola | Inizio e fine di un gruppo |
 
@@ -173,7 +175,7 @@ Apri **Visualizza ▸ Dividi e dirigi**: il pannello si aggiunge alle schede del
 - **«La linea di direzione non si crea, o torna indietro».** Esce dalla sagoma: tracciala da un bordo all'altro, dentro la forma ([vedi sopra](#le-linee-di-direzione-restano-dentro-la-sagoma)).
 - **«Clicco e il programma dice di selezionare una forma».** «Seleziona prima una forma piena da dividere.» Lo strumento lavora su una forma piena selezionata, non su un satin.
 - **«La linea è grigia».** Non conta: il taglio deve attraversare la forma, la direzione deve stare dentro un pezzo.
-- **«Premo Invio e non succede niente».** C'è un pezzo rosso: clicca il taglio grigio tratteggiato, o aggiungi un taglio tuo.
+- **«Premo Invio e non succede niente».** C'è un pezzo rosso: clicca il «+» del taglio giallo tratteggiato, o aggiungi un taglio tuo.
 - **«Sto ancora dividendo questa forma: aspetta che finisca.»** Hai premuto `Invio` mentre il programma la stava ancora dividendo.
 - **«La forma è cambiata mentre la dividevo: non ho applicato niente.»** Hai modificato la forma durante il calcolo. Le linee tornano: premi di nuovo `Invio`.
 - **«Il gruppo è cambiato mentre lo rifacevo: non ho applicato niente.»** Hai cambiato il gruppo mentre il programma lo rifaceva. Le sue linee tornano com'erano.

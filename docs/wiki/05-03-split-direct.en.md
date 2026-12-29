@@ -58,7 +58,7 @@ In files made with earlier versions a direction line may leave the shape: it sta
 
 ### When something is wrong
 
-- **A piece in red.** «A piece is not a column (more than two ends, rails not facing each other, or a hole): it is red and is not sewn. The grey dashed cut solves it: click it to add it.» While there is a red piece, `Enter` does nothing. Before colouring a piece red the program tries to save it by itself (see [When a piece turns red](#when-a-piece-turns-red)).
+- **A piece in red.** «A piece is not a column (more than two ends, rails not facing each other, or a hole): it is red and is not sewn. The dashed yellow cut solves it: click its «+» to add it.» If the program finds no cut, it says so: «… and no cut is found that solves it. Check the direction lines on that piece and how many ends it has: a column has two. Then add a cut yourself.» While there is a red piece, `Enter` does nothing. Before colouring a piece red the program tries to save it by itself (see [When a piece turns red](#when-a-piece-turns-red)).
 - **A piece without a direction line.** The program makes it all the same and warns: «One or more parts have no direction line: their stitches follow the shape, across its middle line. Check that this is right.»
 - **A shape that cannot be split.** «This shape cannot be turned into satins.»
 
@@ -74,6 +74,8 @@ If with this rule a piece is not a column, the program tries a **wider rule**: i
 - With the same lines the result is always the same.
 - A piece that touches no cut is left alone: for example a «t» with no cuts, its stem and bar crossing, stays red. There you need a cut of your own.
 
+**Rounds and ovals.** A round or oval piece, with no sharp corners and no cut touching it, is divided into two halves by a line through its centre: the two halves are the rails. If there is a direction line, it decides. Without one, a round has level rows; an oval has them across its length, however it is turned.
+
 ## The result
 
 In place of the shape there are, in a group:
@@ -82,7 +84,7 @@ In place of the shape there are, in a group:
 - the pieces, two-rail satins, named like the shape with a number («… 1», «… 2»…);
 - the running stitch links between one piece and the next («… – link 1»…), hidden under the columns.
 
-Inside the group the objects are sewn one after the other without cutting the thread: there are no jumps and no trims. Where two pieces touch, one goes a little into the other: it is the group's **Overlap** (see below). The satin settings are the starting settings of satins; they are changed as for any satin ([4.4](04-04-satin.en.md)) and apply to the whole group.
+Inside the group the objects are sewn one after the other without cutting the thread. If the shape has separate parts, the thread jumps from one to the other without cutting up to **Sew through up to**; farther, the thread is cut. Where two pieces touch, one goes a little into the other: it is the group's **Overlap** (see below). The satin settings are the starting settings of satins; they are changed as for any satin ([4.4](04-04-satin.en.md)) and apply to the whole group.
 
 ## The sewing order
 
@@ -111,13 +113,13 @@ The group and its best route are **one** `Ctrl+Z` step.
 
 ## Editing the group
 
-The group stays editable. Select it and press `K` (or double-click a piece, or **Edit lines**): its lines come back on the canvas, with the **start** (green circle) and the **end** (purple square). The text at the bottom says: «Split and direct · an end: click the line, then drag its dot · drag the start (○) and end (□) · Del deletes · Backspace takes the last one away». Here too, to move a line's end, you click the line first. The start and the end are dragged at once.
+The group stays editable. Select it and press `K` (or double-click a piece, or **Edit lines**): its lines come back on the canvas, with the **start** (green circle) and the **end** (purple square). The text at the bottom says: «Split and direct · an end: click the line, then drag its dot · drag the start (○) and end (□) · Del deletes · Backspace takes the last one away». Here too, to move a line's end, you click the line first. The start and the end are dragged at once, smoothly: the stitches are made again when you let go of the button.
 
 - Move, add or remove a line: the group is made again by itself, without `Enter`. The new lines stay drawn and «Remaking the group…» appears beside the group: the group stays as it was until the work ends. Meanwhile `Del` and `Backspace` remove no line: the program says «Still remaking this group: wait for it to finish.». Every change is one step of `Ctrl+Z`. To remove any line, click it and press `Del`; `Backspace` removes the last one.
 - Drag the start or the end to another point of the shape: the order of the pieces, their direction and the links change. If you do not move them, the program chooses them: the start near the object sewn before, the end near the one sewn after; and it updates them when those objects change.
-- If a link still stays uncovered, the program warns: «With this start and end a link stays uncovered (sewn over a satin already made). If there is one, the grey T cut solves it: click it to add it; otherwise move the start or the end.»
+- If a link still stays uncovered, the program warns: «With this start and end a link is left uncovered (stitched over a satin already made). The dashed yellow T cut solves it: click its «+» to add it, or move the start or the end.» If no T cut solves it, the message says so and asks you to move the start or the end, or to check the direction lines near the link.
 
-The group stays a single object, with one row in the **Sequence** ([8.1](08-01-sequence.en.md)), one start and one end, even when you move the start and the end or change the corner style ([5.4](05-04-corners.en.md)). If you move or rotate the whole group together, it stays whole and the start and the end follow it.
+The group stays a single object: selected, the top bar and the bottom line count 1 object. It has one row in the **Sequence** ([8.1](08-01-sequence.en.md)), one start and one end, even when you move the start and the end or change the corner style ([5.4](05-04-corners.en.md)). If you move or rotate the whole group together, it stays whole and the start and the end follow it.
 
 The colour you give the group stays when you move the start and the end, or change the corner style, the **Overlap** or the lines. If the pieces have different colours, when the group is made again it takes the colour of most of the pieces; on a tie, that of the first piece sewn.
 
@@ -144,7 +146,7 @@ On a plain satin **Directions** places the column's direction guides ([4.8](04-0
 | Yellow | End of a line, to drag |
 | White line under it, ends white and larger | Selected line |
 | Grey | A line that does not count: a cut not crossing the shape, a direction outside a piece |
-| Grey dashed | A cut offered by the program: click it to add it |
+| Yellow dashed, thicker, with a «+» in the middle, blinking slowly | A cut offered by the program: click its «+» to add it. It shows and can be clicked with **Split and direct** and with **Directions** |
 | Piece coloured red | A piece that is not a column and is not sewn |
 | Green circle, purple square | Start and end of a group |
 
@@ -173,7 +175,7 @@ Open **View ▸ Split and direct**: the panel is added to the tabs of the left p
 - **«The direction line is not made, or jumps back».** It leaves the shape: draw it from one edge to the other, inside the shape ([see above](#direction-lines-stay-inside-the-shape)).
 - **«I click and the program tells me to select a shape».** «Select a filled shape to split first.» The tool works on a selected filled shape, not on a satin.
 - **«The line is grey».** It does not count: the cut must cross the shape, the direction must lie inside a piece.
-- **«I press Enter and nothing happens».** There is a red piece: click the grey dashed cut, or add a cut of your own.
+- **«I press Enter and nothing happens».** There is a red piece: click the «+» of the dashed yellow cut, or add a cut of your own.
 - **«Still splitting this shape: wait for it to finish.»** You pressed `Enter` while the program was still splitting it.
 - **«The shape changed while I was splitting it: nothing applied.»** You changed the shape during the work. The lines come back: press `Enter` again.
 - **«The group changed while I was remaking it: nothing applied.»** You changed the group while the program was remaking it. Its lines are back as they were.

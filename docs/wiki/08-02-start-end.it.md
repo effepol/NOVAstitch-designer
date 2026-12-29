@@ -36,7 +36,7 @@ Il segnalino resta sempre sull'oggetto:
 Su una **colonna satin** semplice (senza **Bisatin**, non su schiuma 3D, non **Festone**, non fatta di più colonne) un segnalino messo da te è un punto preciso. Se **S** o **E** è a meno di 1 mm da un capo della colonna:
 
 - il primo punto dell'oggetto è in **S**: da lì il filo va dritto, sotto la colonna, a dove comincia la cucitura;
-- l'ultimo punto è in **E**: la colonna ci arriva lungo la sua ultima fila.
+- l'ultimo punto è in **E**: la colonna ci arriva lungo la sua ultima fila. Se **E** è a 0,3 mm o meno dall'ago più vicino dell'ultima fila, la colonna finisce su quell'ago, senza un ultimo punto troppo corto.
 
 Più lontano da un capo, il segnalino dice solo il verso in cui si cuce la colonna.
 
