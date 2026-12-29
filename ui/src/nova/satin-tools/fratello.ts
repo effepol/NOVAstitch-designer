@@ -19,6 +19,7 @@ import { measurePlan } from "../optimizer/planMeasure";
 import { netSide, type NetSide } from "../optimizer/maiPeggio";
 import { planWith, type StradaAEngine } from "../optimizer/stradaAEngine";
 import { drawnLines, machineOf, overMaxOf } from "../optimizer/doc";
+import { groupPlan } from "./group";
 import "./texts";
 
 let on = true;
@@ -130,7 +131,11 @@ export function brotherDoc(doc: StitchDocument, groupId: string, eng: StradaAEng
   // strada A limited to the group (module r's groupRoute, rev 2222–2224): at most 2 visits a column, entry and exit
   // where they suit, over the sewing up to the limit only (`along: null`, rev 3025), a spare trim only between parts apart. Taken at zero, or
   // (rev 2226) not at zero but better than today's in every number; else today's stays
-  const r = groupRoute(alone, pieces.map((o) => o.id), eng, { ...(start ? { start } : {}), ...(end ? { end } : {}), ...search, along: null, before: today, fixed, ...(partFixed.length ? { partFixed } : {}), ...(g.end ? { endExact: true } : {}), always: true });
+  // NOVAstitch (module m, B170–B171): where split.ts's net cut a run, the route is judged against today without the net, as
+  // before it: the net is for what the route does not find, it does not change what the route finds. Today stays with the net
+  const plain = today.some((o) => o.trimAfter) ? groupPlan(doc, g, { net: false }) : null;
+  const before = plain ? objectsOf(plain.doc, plain.doc.nova!.splitGroups!.find((x) => x.id === g.id) ?? g) : today;
+  const r = groupRoute(alone, pieces.map((o) => o.id), eng, { ...(start ? { start } : {}), ...(end ? { end } : {}), ...search, along: null, before, fixed, ...(partFixed.length ? { partFixed } : {}), ...(g.end ? { endExact: true } : {}), always: true });
   // NOVAstitch (module m, B27–B29, rev 2437): taken however long it took (beyond 1 s, 8 s on more than 10 columns, it
   // was thrown away: a loaded computer sewed the tribals as today). The limits are the counts: BROTHER_SEARCH, visits, maps
   if (!r) return null;

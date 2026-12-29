@@ -79,6 +79,8 @@ export interface SplitParams {
   piecesOnly?: boolean;
   /** The group's overlap (mm); none: the fabric preset's. */
   overlap?: number;
+  /** false: the runs as the sequence gives them, without B167's net (only for the brother's «today»: fratello.ts). */
+  net?: boolean;
   /**
    * NOVAstitch (module m, B127, 0 on #702): the jump to a part standing apart stays a jump at any distance (the cell of a
    * letter: the lettering trims it at its real size). None: whether the Font Creator's letter cell is open (core/registry
@@ -2707,7 +2709,7 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
   const flush = (last = false) => {
     let pts = run.filter((q, i) => i === 0 || len(sub(q, run[i - 1])) > 1e-6);
     run = [];
-    const rest = pts.length > 1 ? afterLongStretch(pts) : null;
+    const rest = params.net !== false && pts.length > 1 ? afterLongStretch(pts) : null;
     // after the trim the run is sewn from where the stretch ends, its own way (not the nearer end to the trim)
     const fixed = !!rest && rest.length > 1;
     if (rest) {
