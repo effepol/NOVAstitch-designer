@@ -1,5 +1,5 @@
 // NOVAstitch (module p, board P19–P22): the exit check in «Controlla il font».
-// us.1 the measures are module v's controllo.py: on a letter sewn by the engine (uscita-prova.json, a «b» with its
+// us.1 the measures are module v's controllo.py: on a letter sewn by the engine (uscita-prova.json, a made-up «b» with its
 //      pieces in the wrong order, at 25 mm, with what controllo.py makes of the same stitches) the same thread on top,
 //      the same pieces, the same thread over the hole, the same «sticks out», the same columns not sewn (their bare part
 //      within one point in a hundred: here the column is drawn piece by piece, there as one shape);
