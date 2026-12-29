@@ -75,6 +75,10 @@ Le forme arrivano come tracciati senza punto, come con **File ▸ Importa grafic
 
 Quando Claude vuole esportare il disegno per la macchina, il programma chiede: «L'assistente vuole esportare … per la macchina, in formato …. Vuoi scegliere dove salvarlo?» Con **Scegli dove** scegli tu la cartella e il nome; con **No** non si esporta niente.
 
+Il file esce come dalla finestra **Esporta**:
+- un PES esce nella **Versione PES** che hai scelto in **Esporta** ([11.1](11-01-export.it.md#le-opzioni));
+- in un VP3 o in un SEW ogni fermata diventa un cambio colore, e Claude ti dice quante sono.
+
 ## Se qualcosa non va
 
 - **«L'assistente è spento: accendilo in Preferenze ▸ Assistito.»** Accendi **Consenti il collegamento**.

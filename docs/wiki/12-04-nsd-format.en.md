@@ -62,11 +62,11 @@ In the program:
 
 ### Font files
 
-A `.nsd` file can also hold a **font** for lettering: the `content` field is `"font"`, and the font is in the `font` field, with `threads` and `objects` empty. The font has an identifier that never changes (`id`), a revision that grows at every change (`rev`), the name, the height of the capitals and the letters, with their paths already computed. It does not hold the outlines the letters were drawn over. The Font Creator exports it ([7.3](07-03-font-creator.en.md#sharing)); when you open it, the program installs it in the **FONT** folder. Lettering in a design names the font by its identifier.
+A `.nsd` file can also hold a **font** for lettering: the `content` field is `"font"`, and the font is in the `font` field, with `threads` and `objects` empty. The font has an identifier that never changes (`id`), a revision that grows at every change (`rev`), the name, the height of the capitals and the letters, with their paths already computed. It can also have the description, the keywords, the font the letters were drawn from (`original`, never its outlines) and the **Don't optimize** choice (`noOptimize`, [7.3](07-03-font-creator.en.md#step-1-set-up)). The file says who made it and under which licence (`author`, `license`). It does not hold the outlines the letters were drawn over. The Font Creator exports it ([7.3](07-03-font-creator.en.md#sharing)); when you open it, the program installs it in the **FONT** folder. Lettering in a design names the font by its identifier.
 
 ## Editable by other programs
 
-The specification asks this: a program that reads an `.nsd` and finds a field it does not know does not stop: it keeps it as it is and writes it back unchanged when it saves. A program that adds data of its own puts it under a name that starts with a reversed domain of its own (for example `com.example.sequins`), so it does not get in the way of others.
+The specification asks this: a program that reads an `.nsd` and finds a field it does not know does not stop: it keeps it as it is and writes it back unchanged when it saves. A program that adds data of its own puts it under a name that starts with a reversed domain of its own (for example `com.example.sequins`), so it does not get in the way of others. This data goes in an `ext` field: the design's (`nova.ext`), each object's (`objects[].nova.ext`) and the font's (`font.ext`).
 
 ## Versions
 

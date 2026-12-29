@@ -62,11 +62,11 @@ Nel programma:
 
 ### File di font
 
-Un file `.nsd` può contenere anche un **font** per le scritte: il campo `content` vale `"font"`, e il font è nel campo `font`, con `threads` e `objects` vuoti. Il font ha un identificativo che non cambia mai (`id`), una revisione che cresce a ogni modifica (`rev`), il nome, l'altezza delle maiuscole e le lettere, con i percorsi già calcolati. Non contiene i contorni da cui le lettere sono state disegnate. Il Creatore di font lo esporta ([7.3](07-03-font-creator.it.md#condividere)); aprendolo, il programma lo installa nella cartella **FONT**. Una scritta in un disegno nomina il font con il suo identificativo.
+Un file `.nsd` può contenere anche un **font** per le scritte: il campo `content` vale `"font"`, e il font è nel campo `font`, con `threads` e `objects` vuoti. Il font ha un identificativo che non cambia mai (`id`), una revisione che cresce a ogni modifica (`rev`), il nome, l'altezza delle maiuscole e le lettere, con i percorsi già calcolati. Può avere anche la descrizione, le parole chiave, il font da cui le lettere sono state disegnate (`original`, mai i suoi contorni) e la scelta **Non ottimizzare** (`noOptimize`, [7.3](07-03-font-creator.it.md#tappa-1-imposta)). Il file dice chi l'ha fatto e con che licenza (`author`, `license`). Non contiene i contorni da cui le lettere sono state disegnate. Il Creatore di font lo esporta ([7.3](07-03-font-creator.it.md#condividere)); aprendolo, il programma lo installa nella cartella **FONT**. Una scritta in un disegno nomina il font con il suo identificativo.
 
 ## Modificabile da altri programmi
 
-La specifica chiede questo: un programma che legge un `.nsd` e trova un campo che non conosce non si ferma: lo tiene così com'è e lo riscrive uguale quando salva. Un programma che aggiunge dati suoi li mette sotto un nome che comincia con un suo dominio rovesciato (per esempio `com.example.paillettes`): così non disturba gli altri.
+La specifica chiede questo: un programma che legge un `.nsd` e trova un campo che non conosce non si ferma: lo tiene così com'è e lo riscrive uguale quando salva. Un programma che aggiunge dati suoi li mette sotto un nome che comincia con un suo dominio rovesciato (per esempio `com.example.paillettes`): così non disturba gli altri. Questi dati stanno nel campo `ext`: quello del disegno (`nova.ext`), quello di ogni oggetto (`objects[].nova.ext`) e quello del font (`font.ext`).
 
 ## Versioni
 

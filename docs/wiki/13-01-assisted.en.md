@@ -75,6 +75,10 @@ The shapes come in as paths without stitches, as with **File ▸ Import artwork 
 
 When Claude wants to export the design for the machine, the program asks: “The assistant wants to export … for the machine, as …. Do you want to choose where to save it?” With **Choose where** you choose the folder and the name; with **No** nothing is exported.
 
+The file comes out as from the **Export** window:
+- a PES comes out in the **PES version** you chose in **Export** ([11.1](11-01-export.en.md#the-options));
+- in a VP3 or a SEW each stop becomes a colour change, and Claude tells you how many there are.
+
 ## If something goes wrong
 
 - **“The assistant is off: switch it on in Preferences ▸ Assisted.”** Switch on **Allow connection**.
