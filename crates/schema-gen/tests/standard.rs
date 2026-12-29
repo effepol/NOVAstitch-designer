@@ -9,7 +9,8 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// effepol/nsd-format 532c0e3, on main: a font's and an object's noOptimize (contract rev 2756, 2757, PR #48), after a satin
+/// effepol/nsd-format 8403fa0, on main: an object's nova.ext, other programs' data for one object under namespaced keys
+/// (SPEC §9, board B145, PR #49), in nsd.schema.json only; core.schema.json is the same. Before it (532c0e3): a font's and an object's noOptimize (contract rev 2756, 2757, PR #48), after a satin
 /// column sewn in stretches, span.fromPairs, toPairs, fromAt, toAt (SPEC §8, §16, contract rev 2646, PR #47). Before them
 /// (b837102): one commit for both schemas (contract rev 2362). What a font's recipe changed
 /// on a piece of a letter, objects[].nova.letterPiece (SPEC §8, contract rev 2524, PR #44), in nsd.schema.json only.
@@ -21,7 +22,7 @@ use std::process::Command;
 /// the presets (designer/salti-senza-preset, ae8c131): nsd.schema.json now has the licence and the presets of a file
 /// (SPEC §14–15, rev 2346–2349, PR #30) and the ruler guides nova.guides (SPEC §8, rev 2359, PR #31); core.schema.json
 /// is the same as before.
-pub const NSD_FORMAT_COMMIT: &str = "532c0e3143bdee414783111a6fb5e05ad1b51589";
+pub const NSD_FORMAT_COMMIT: &str = "8403fa00a2587b58a108eb2d91aefd81cb67d3b9";
 const NSD_FORMAT_URL: &str = "https://github.com/effepol/nsd-format.git";
 
 fn root() -> PathBuf {
