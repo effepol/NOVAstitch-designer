@@ -6,7 +6,9 @@
 // - en.3 the same objects without letters come out as they are.
 // Board B278 (human decision-maker, rev 2969): a piece over the sewing longer than the design allows is cut there alone.
 // - en.4 a column left at its far side, the next one near: the thread crosses it, 3 mm: one trim there, the third stays joined;
-// - en.5 the next begins on the column: the cut's tie would fall there, nothing is cut (rev 2980).
+// - en.5 the next begins on the column: the cut's tie would fall there, nothing is cut (rev 2980);
+// - en.6 the join of two visits of the same column, up to 3 mm, is allowed (rev 2368): not cut;
+// - en.7 nor is a passage a divided group's rules allow (rev 2222, 2226–2227).
 
 import { check, done } from "../core/testkit";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
@@ -44,4 +46,16 @@ check(over(across) === 1 && over(mended) === 0 && mended.m.trims === across.m.tr
 const run = { stitch: defaultStitch("running"), paths: [{ closed: false, nodes: [{ p: [2.2, 5.5] as Vec2 }, { p: [7, 5.5] as Vec2 }] }], start: undefined, end: undefined };
 const onIt = sew(three(run)), kept = cutPieces(onIt, 1, sew);
 check(over(onIt) > 0 && kept === onIt, `en.5 the next begins on the column: not cut (${over(onIt)} over the sewing)`);
+// (0's reading of the change) the pieces the human decision-maker allows are not cut
+const joined = three({}), visits: StitchDocument = { ...joined, objects: joined.objects.map((o, i) => (i < 2 ? { ...o, visitOf: "ab" } : o)) as DesignObject[] };
+const longest = (x: Sewn) => Math.max(0, ...x.m.pieces.map((p) => p.length));
+/** The first column `w` mm wide and the second beside it: the thread between them is one stitch. */
+const nearer = (d: StitchDocument, w: number): StitchDocument => ({ ...d, objects: d.objects.map((o, i) => (i === 2 ? o : { ...o, ...(i ? { start: [w + 0.1, 6] as Vec2 } : {}), paths: (i ? [w + 0.1, 6.5] : [0, w]).map((v) => ({ closed: false, nodes: [{ p: [v, 0] as Vec2 }, { p: [v, 6] as Vec2 }] })) })) as DesignObject[] });
+const own = sew(nearer(visits, 2.4)), other = sew(nearer(joined, 2.4));
+check(longest(own) > 1 && longest(own) <= 3 && cutPieces(own, 1, sew) === own && cutPieces(other, 1, sew).m.trims === other.m.trims + 1,
+  `en.6 the join of two visits of a column, ${longest(own).toFixed(2)} mm: not cut (rev 2368); between two columns: cut`);
+const group = (d: StitchDocument): StitchDocument => ({ ...d, nova: { schemaVersion: 1, splitGroups: [{ id: "G", pieceIds: ["a", "b"], linkIds: [], source: d.objects[0] }] } as unknown as StitchDocument["nova"] });
+const inside = sew(group(nearer(joined, 2))), apart = sew(nearer(joined, 2));
+check(longest(inside) > 1 && longest(inside) <= 2.5 && cutPieces(inside, 1, sew) === inside && cutPieces(apart, 1, sew).m.trims === apart.m.trims + 1,
+  `en.7 in a divided group, ${longest(inside).toFixed(2)} mm: not cut (rev 2222, 2226–2227); the same columns with no group: cut`);
 done("entrate");
