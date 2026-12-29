@@ -1,6 +1,7 @@
 // NOVAstitch (module m, B114, B158–B160): the join guides drawn in the open cell (layer.ts): the two marks of the font
 // at the letter's side margins, the high one for the letters that end high, the neighbours in transparency at their
-// distance, and the elbow: the letter's own stroke where it touches, in orange, with its angle when it is not the mark's.
+// distance, and the letter's own stroke where it touches, with its degrees and the mark's: grey, orange when it is an
+// elbow (5° or more off the mark, B161).
 // A mark is dragged up and down to move it for the whole font. Nothing of it is part of the design.
 
 import { useStore } from "../../store";
@@ -9,13 +10,14 @@ import type { DesignObject, Vec2 } from "../../types";
 import { cellFrame } from "./cell";
 import { guideValue } from "./guides";
 import { inkBounds, marginsOf } from "./glyphs";
-import { arriveMark, fillShapes, highExitOf, isLowercase, joinsOf, leaveMark, sideStroke, withJoins, type JoinMark, type JoinSide, type Joins } from "./joinGuides";
+import { arriveMark, fillShapes, highExitOf, isElbow, isLowercase, joinsOf, leaveMark, sideStroke, withJoins, type JoinMark, type JoinSide, type Joins } from "./joinGuides";
 import { joinsView } from "./joinGuidesView";
 import { glyphOf, type FontProject } from "./model";
 import { changeFont, session } from "./session";
 
 const BLUE = "#1e6fd9";
 const ORANGE = "#e07000";
+const GREY = "#8a8a8a";
 
 interface Placed {
   /** «highArrive»: the high mark on the left of a «.alto» form. */
@@ -141,16 +143,16 @@ export function drawJoins(ctx: CanvasRenderingContext2D, info: LayerInfo, thread
     if (!st || !mark) continue;
     const a = (-st.angle * Math.PI) / 180;
     const L = 0.35 * sc.x;
+    const colour = isElbow(st.angle, mark.mark.angle) ? ORANGE : GREY;
     ctx.save();
-    ctx.strokeStyle = ORANGE;
+    ctx.strokeStyle = colour;
     ctx.lineWidth = 2 * px;
     ctx.beginPath();
     ctx.moveTo(st.at[0] - Math.cos(a) * L, st.at[1] - Math.sin(a) * L);
     ctx.lineTo(st.at[0] + Math.cos(a) * L, st.at[1] + Math.sin(a) * L);
     ctx.stroke();
-    const diff = Math.round(st.angle - mark.mark.angle);
-    if (diff !== 0) {
-      ctx.fillStyle = ORANGE;
+    {
+      ctx.fillStyle = colour;
       ctx.font = `${11 * px}px sans-serif`;
       ctx.textAlign = side === "arrive" ? "left" : "right";
       ctx.textBaseline = "top";

@@ -3,6 +3,7 @@
 //        a font without them stays as it is; one that can't be read counts as missing
 //   jg.2 «Controlla il font»: a letter whose stroke leaves outside the mark is said; inside it, nothing; a brush script
 //        (arriveIsHint) is checked on the leaving stroke only (B159 point 2); without guides nothing is said
+//   jg.4 the elbow is orange from 5° off the mark (B161)
 //   jg.3 the letters that end high leave by the high mark; their «.alto» followers arrive by it
 
 import { check, done } from "../core/testkit";
@@ -11,7 +12,7 @@ import type { DesignObject } from "../../types";
 import { joinIssues } from "./checks";
 import { memStore, satin } from "./fontkit";
 import { guideValue } from "./guides";
-import { joinsOf, readJoins, sideStroke, START_JOINS, unreadableJoins, withJoins, type Joins } from "./joinGuides";
+import { isElbow, joinsOf, readJoins, sideStroke, START_JOINS, unreadableJoins, withJoins, type Joins } from "./joinGuides";
 import { emptyGlyph, newFont, type FontProject } from "./model";
 import { fontFile, readFontFile } from "./nsdFont";
 import { readWork, writeWork } from "./workFile";
@@ -73,6 +74,7 @@ const sc = sideStroke([c], "arrive", xH)!;
 check(Math.abs(sc.height - 0.5) < 0.03 && sc.at[0] < 0.1 * xH, `jg.2 «c» round: it arrives at its left edge, at half height (${sc.height.toFixed(2)}, x ${sc.at[0].toFixed(2)})`);
 same("jg.2 «c» with the arrive mark at half height: nothing said", kinds(fontWith({ ...j, arrive: { height: 0.5, width: 0.12, angle: 40 } }, { c: [c] })).filter((k) => k.startsWith("joinArrive")), []);
 check(unreadableJoins({ joinGuides: { arrive: j.arrive } }) && !unreadableJoins({}) && !unreadableJoins({ joinGuides: j }), "jg.1 unreadable guides are told apart from no guides (the panel says so)");
+check(!isElbow(41, 40) && !isElbow(36, 40) && isElbow(45, 40) && isElbow(-10, 40), "jg.4 the elbow is orange from 5° off the mark (B161): 41° against 40° is not one");
 
 done("Le guide dell'attacco (B114, B158–B160)");
 })();

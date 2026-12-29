@@ -226,6 +226,10 @@ export function sideStroke(objs: DesignObject[], side: "arrive" | "leave", xHeig
   return { height: (baseline - at[1]) / xHeight, width: width / xHeight, angle, at };
 }
 
+/** An elbow: the stroke 5° or more off its mark's angle (B161: shown in orange; only a help on screen, never checked). */
+export const ELBOW_DEG = 5;
+export const isElbow = (measured: number, mark: number): boolean => Math.abs(measured - mark) >= ELBOW_DEG - 1e-9;
+
 /** Whether the stroke's middle is inside the mark's band (its height, within half its width). */
 export const insideMark = (s: SideStroke, m: JoinMark): boolean => Math.abs(s.height - m.height) <= m.width / 2 + 1e-9;
 
