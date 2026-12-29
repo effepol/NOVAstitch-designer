@@ -173,7 +173,9 @@ const ofLetter = (objs: DesignObject[], n: number) => objs.filter((o) => o.text?
   const noRecipe = letteringFont(readFontFile(change((d) => d.font.glyphs.forEach((x: { route?: unknown; ext?: unknown }) => { delete x.route; delete x.ext; }))), ID);
   for (const more of [{}, { arc: 60 }, { nova: { link: "join" } }]) {
     const [a, b] = [withoutRecipe(docOf(await lay(read, "LI H", more, cutsRecipes))).objects, await lay(noRecipe, "LI H", more)];
-    const plainOf = (objs: DesignObject[]) => objs.map((o) => JSON.stringify([o.id, o.trimAfter, o.link, o.nova, o.stitch, o.paths.map((sp) => sp.nodes.map((n) => n.p.map((v) => Math.round(v * 1e5) / 1e5 + 0))), o.start?.map((v) => Math.round(v * 1e5) / 1e5 + 0)]));
+    // but for the underlay: a column that had the font's lines under it keeps its own, whatever is sewn next (rev 2985)
+    const top = ({ centerWalk: _w, contourUnderlay: _c, contourInset: _i, ...stitch }: Record<string, unknown>) => stitch;
+    const plainOf = (objs: DesignObject[]) => objs.map((o) => JSON.stringify([o.id, o.trimAfter, o.link, o.nova, top({ ...o.stitch }), o.paths.map((sp) => sp.nodes.map((n) => n.p.map((v) => Math.round(v * 1e5) / 1e5 + 0))), o.start?.map((v) => Math.round(v * 1e5) / 1e5 + 0)]));
     same(`q.133 «Ottimizza» starts from the clean letters ${JSON.stringify(more)}`, plainOf(a), plainOf(b));
   }
   same("q.133 as many cuts as today: the recipe stays", (await lay(read, "L", {}, async () => plan([[0, 0, 0, 0], [1, 0, 0, 0]]))).filter((o) => o.nova?.letterPiece).length, 2);
