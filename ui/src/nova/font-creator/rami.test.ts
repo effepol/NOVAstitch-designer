@@ -274,4 +274,21 @@ check(letterMarkers(fx.doc.objects)?.length === 4 && fx.doc.objects.some(isLette
   check(after(cut).id === "arm" && stem(cut).trimAfter && !stem(cut).link && cut.length === plain.length - 1, "B222 the font's cut is kept, without the line");
 }
 
+// B223 (rev 2985, human decision-maker's rule through the board): the underlay a font draws as lines stays under its columns
+// when the letter is sewn anew
+{
+  const line = (id: string, pts: Vec2[]) => ({ ...satin(id, 0, 0, 0, 1, 1), stitch: { type: "running", length: 2, tolerance: 0.2, repeats: 1 }, paths: [{ closed: false, nodes: pts.map((p) => ({ p })) }] }) as unknown as DesignObject;
+  const bare = (o: DesignObject) => ({ ...o, stitch: { ...o.stitch, centerWalk: false, contourUnderlay: false, zigzagUnderlay: false } }) as DesignObject;
+  const columns = () => [bare(satin("stem", 0, 0, 0, 10, 2)), bare(satin("arm", 0, 6, 6, 6, 2))];
+  const sewn = (under: DesignObject[]) => {
+    const l = [...under, ...columns()], e = glyphEnds(columns())!;
+    return sewLetter(l, e.start, e.end);
+  };
+  const of = (l: DesignObject[], id: string) => l.find((o) => o.id === id)!.stitch as Extract<DesignObject["stitch"], { type: "satin" }>;
+  const [none, sides, middle] = [sewn([]), sewn([line("edges", [[-0.7, 0.2], [-0.7, 9.8], [0.7, 9.8], [0.7, 0.2]])]), sewn([line("centre", [[0, 0.2], [0, 9.8]])])];
+  check(!of(none, "stem").contourUnderlay && !of(none, "stem").centerWalk, "B223 a font with no underlay: none added");
+  check(of(sides, "stem").contourUnderlay && Math.abs(of(sides, "stem").contourInset - 0.3) < 0.02 && !of(sides, "arm").contourUnderlay && !sides.some((o) => o.id === "edges"), "B223 lines along both sides: the column's own, as far from them, and only where they were");
+  check(of(middle, "stem").centerWalk && !of(middle, "stem").contourUnderlay, "B223 one line in the middle: the column's own centre walk");
+}
+
 done("the lettering «a rami»: the letter's sewing (k.41–k.48, k.57, k.58)");

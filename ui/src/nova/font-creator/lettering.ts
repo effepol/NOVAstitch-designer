@@ -489,6 +489,72 @@ function fontPoints(out: DesignObject[], objs: DesignObject[]): DesignObject[] {
   return list;
 }
 
+/** How far apart a column is looked at along its way for the lines under it (mm). */
+const UNDER_STEP = 0.5;
+/** Where a line crosses a column: this near a side it runs along that side (share of the width). */
+const AT_SIDE = 0.35;
+
+/** Lost under a column: for this much of its way (mm), or for more than half a shorter one. */
+const LOST = 1;
+const lost = (steps: number, all: number): boolean => steps * UNDER_STEP >= LOST || steps * 2 > all;
+
+/**
+ * A letter sewn anew (`out`) keeps the underlay its font (`objs`) draws under a column as lines (rev 2985). Those lines go with
+ * the font's order (withoutTravel): where a column had them along both sides and has them no more, it
+ * has its own contour underlay, as far from the sides and with the stitches of the font's; where it had a line and is left with
+ * nothing under it, its own centre walk. Of the column itself: it stays under it in whatever order it is sewn afterwards.
+ */
+function fontUnderlay(out: DesignObject[], objs: DesignObject[]): DesignObject[] {
+  // the font's: not a line the program made the time before
+  const runs = new Set(travelRuns(objs.filter((o) => !isLetterLink(o))).map((t) => t.id));
+  if (!runs.size) return out;
+  const linesBefore = (l: DesignObject[], k: number) => sewnOf(l.slice(0, k)).filter((o) => o.stitch.type === "running").map((o) => ({ o, pts: lineOf(o) }));
+  return out.map((o, k) => {
+    const st = o.stitch;
+    if (st.type !== "satin" || st.contourUnderlay || st.underlayAuto) return o;
+    const m = objs.findIndex((x) => x.stitch.type === "satin" && (x.id === o.id || o.id.startsWith(`${x.id}-`)));
+    const rails = m < 0 ? null : satinRailsOnce(o);
+    if (!rails) return o;
+    const [was, now] = [linesBefore(objs, m).filter((l) => runs.has(l.o.id)), linesBefore(out, k)];
+    if (!was.length) return o;
+    let [all, sides, bare] = [0, 0, 0];
+    const insets: number[] = [], lengths: number[] = [];
+    let left = UNDER_STEP / 2;
+    for (let i = 1; i < Math.min(rails[0].length, rails[1].length); i++) {
+      const [a0, b0, a1, b1] = [rails[0][i - 1], rails[1][i - 1], rails[0][i], rails[1][i]];
+      const l = len(sub(along([a1, b1], 0.5), along([a0, b0], 0.5)));
+      for (; left < l; left += UNDER_STEP) {
+        const [a, b] = [along([a0, a1], left / l), along([b0, b1], left / l)], w = len(sub(b, a));
+        const at = (lines: typeof was) => lines.flatMap((x) => crossings(a, b, x.pts).map((t) => ({ t, o: x.o })));
+        const both = (c: { t: number }[]) => c.some((x) => x.t < AT_SIDE) && c.some((x) => x.t > 1 - AT_SIDE);
+        const [f, h] = [at(was), at(now)];
+        all++;
+        if (both(f) && !both(h)) {
+          sides++;
+          insets.push(Math.max(0, Math.min(...f.map((x) => x.t))) * w, Math.max(0, 1 - Math.max(...f.map((x) => x.t))) * w);
+          for (const x of f) if (x.o.stitch.type === "running") lengths.push(x.o.stitch.length);
+        }
+        if (f.length && !h.length) bare++;
+      }
+      left -= l;
+    }
+    const middle = (v: number[]) => r4([...v].sort((x, y) => x - y)[v.length >> 1]);
+    if (lost(sides, all)) return { ...o, stitch: { ...st, contourUnderlay: true, contourInset: middle(insets), contourInsetPct: 0, contourUnderlayRepeats: 1, underlayStitchLength: middle(lengths) } } as DesignObject;
+    return lost(bare, all) && !st.centerWalk && !st.zigzagUnderlay ? ({ ...o, stitch: { ...st, centerWalk: true } } as DesignObject) : o;
+  });
+}
+
+/** Where a line crosses the stitch from `a` to `b`: 0 at `a`, 1 at `b`, as far as a tenth of it outside. */
+function crossings(a: Vec2, b: Vec2, line: Vec2[]): number[] {
+  const d = sub(b, a);
+  return line.slice(1).flatMap((q, i) => {
+    const [e, w] = [sub(q, line[i]), sub(line[i], a)], c = d[0] * e[1] - d[1] * e[0];
+    if (Math.abs(c) < 1e-9) return [];
+    const [t, u] = [(w[0] * e[1] - w[1] * e[0]) / c, (w[0] * d[1] - w[1] * d[0]) / c];
+    return u >= 0 && u < 1 && t > -0.1 && t < 1.1 ? [t] : [];
+  });
+}
+
 /** `bodyFirst` (rtl.ts): the letter's sign, the dot of an i or an accent, is reached from its body, up to so far (mm). */
 export function sewLetter(objs: DesignObject[], S: Vec2, E: Vec2, endsBy: EndsOf = endsOf, bodyFirst?: number): DesignObject[] {
   const base = glyphEnds(objs, endsBy);
@@ -506,7 +572,7 @@ export function sewLetter(objs: DesignObject[], S: Vec2, E: Vec2, endsBy: EndsOf
   let plan = sewnCache.get(key);
   if (!plan) {
     sewings++;
-    const out = fontPoints(sewGlyph(withoutTravel(objs), S, E, "ltr", endsBy, bodyFirst), objs);
+    const out = fontUnderlay(fontPoints(sewGlyph(withoutTravel(objs), S, E, "ltr", endsBy, bodyFirst), objs), objs);
     // each object kept with the glyph object it comes from (its id and name follow that one's)
     plan = out.map((o) => {
       const from = objs.findIndex((x) => o.id === x.id || o.id.startsWith(`${x.id}-`));
