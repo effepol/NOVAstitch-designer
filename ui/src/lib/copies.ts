@@ -83,7 +83,9 @@ export function freshCopies(
     if (!map.has(k)) map.set(k, uid(prefix));
     return map.get(k)!;
   };
-  const ids = new Map(objs.map((o) => [o.id, uid()]));
+  // NOVAstitch: the end of the id says what the optimizer made (-rpN a passage, -rzN a sparse copy): the engine and the
+  // metro know them by it (crates/core sewn.rs), so the copy keeps it
+  const ids = new Map(objs.map((o) => [o.id, uid() + (/-r[pz]\d+$/.exec(o.id)?.[0] ?? "")]));
   const fixed = new Set(doc.objects.flatMap((o) => (o.stitch.type === "fill" ? [o.stitch.gradient?.group, o.stitch.tartan?.group].filter((g): g is string => !!g) : [])));
   const whole = (g: string) => objectsIn(doc, g).every((o) => ids.has(o.id));
   const reGroup = (g: string) => (!opts.inPlace || fixed.has(g) || whole(g) ? re(g, "g") : g);
