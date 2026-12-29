@@ -1,5 +1,5 @@
 // NOVAstitch (module m, B142, rev 2942): a column the pen made was changed with other tools since (its nodes, «Dividi e
-// dirigi»): opening it with the pen would lose that work. The double-click asks first: «Riapri con la penna» or
+// dirigi»): opening it with the pen would lose that work. The double-click asks first: «Riapri con la penna satin» or
 // «Lascia com'è». Esc and × are «Lascia com'è».
 
 import { createRoot } from "react-dom/client";
