@@ -112,4 +112,44 @@ const sat = (id: string, visitOf?: string) => ({ id, name: id, thread: "t", stit
   check(six.fillNotAllowed === 0 && netSide(six).fillPieces === 0, `r.2066.B with the design's 6 mm: allowed (${six.fillNotAllowed})`);
 }
 
+// r.2965 (the human decision-maker): the stitches of a tie are not thread over the sewing, the thread that arrives there is
+{
+  // a column 6 mm wide, already sewn; a second one's line comes in over it (0.8 mm, with the width of the thread) and is tied there, 0.7 mm back and forth
+  const rows = Array.from({ length: 41 }, (_, i): [number, number, number, number] => [i % 2 ? 6 : 0, i * 0.1, 0, 0]);
+  const line = (tie: number, back = 0.7): [number, number, number, number][] => [[8, 2, 1, 0], [5.4, 2, 1, 0], [5.4 - back, 2, 1, tie], [5.4, 2, 1, tie], [5.4 - back, 2, 1, tie]];
+  const of = (q: [number, number, number, number][]) => measurePlan([sat("A"), run("B-rp1")], planOfPts([...rows, [8, 4, 0, FLAG.TRIM], ...q]), { overMax: 1, sewThrough: 3 });
+  const long = (x: ReturnType<typeof of>) => Math.max(0, ...x.pieces.map((p) => p.length));
+  const tied = of(line(FLAG.TIE)), loose = of(line(0));
+  check(Math.abs(long(tied) - 0.8) < 0.05 && netSide(tied).pieces === 0, `r.2965 a tie over the sewing: only the 0.8 mm that arrive (${long(tied).toFixed(2)})`);
+  check(long(loose) > 2 && netSide(loose).pieces === 1, `r.2965 the same stitches, not a tie: thread over the sewing (${long(loose).toFixed(2)})`);
+}
+
+// r.2971 (the human decision-maker): the column's last half stitch before its tie, back along its last stitch, does not count
+{
+  const rows = Array.from({ length: 42 }, (_, i): [number, number, number, number] => [i % 2 ? 6 : 0, i * 0.1, 0, 0]); // ends at (6, 4.1)
+  const from = (to: [number, number], tie: number) => measurePlan([sat("A"), run("B-rp1")], planOfPts([...rows, [...to, 1, 0], [5, 4.08, 1, tie], [...to, 1, tie]]), { overMax: 1, sewThrough: 3 });
+  const long = (x: ReturnType<typeof from>) => Math.max(0, ...x.pieces.map((p) => p.length));
+  const half = from([3, 4.05], FLAG.TIE), whole = from([1, 4.02], FLAG.TIE), across = from([4, 2], FLAG.TIE), free = from([3, 4.05], 0);
+  check(long(half) === 0 && netSide(half).pieces === 0, `r.2971 the last half stitch, tied: not over the sewing (${long(half).toFixed(2)})`);
+  check([whole, across, free].every((x) => long(x) > 1), `r.2971 beyond the half, across the rows, or not tied: as before (${[whole, across, free].map((x) => long(x).toFixed(2)).join(", ")})`);
+}
+
+// r.2985 (module q): a column that begins in a point, its corner written once, as underlay: its first triangle covers too
+{
+  const col = (p: [number, number]) => ({ ...sat("A"), paths: [[p, [0, 6]], [p, [6, 6]]].map((l) => ({ closed: false, nodes: l.map((q) => ({ p: q })) })) }) as unknown as DesignObject;
+  // thread along the cloth, then the column over it: its corner (3, 0), the first top stitch to (4.5, 3), back to (1.5, 3), then the rows
+  const rows = Array.from({ length: 30 }, (_, i): [number, number, number, number] => [i % 2 ? 4.5 : 1.5, 3 + i * 0.1, 1, 0]);
+  const of = (corner: [number, number]) => measurePlan([run("B-rp1"), col(corner)], planOfPts([[3, 1, 0, 0], [3, 3, 0, 0], [3, 3.5, 0, 0], [3, 3, 1, FLAG.UNDERLAY], [3, 0, 1, FLAG.UNDERLAY], [4.5, 3, 1, 0], ...rows]), { overMax: 1, sewThrough: 3 }).sight;
+  const own = of([3, 0]), other = of([3, -2]);
+  check(own < 0.3 && other > own + 1, `r.2985 the thread under the first triangle is covered (in sight ${own.toFixed(2)}), not when the point is no corner (${other.toFixed(2)})`);
+}
+
+// r.2980 (the human decision-maker): the tie a cut leaves over the column already sewn is told apart from the column's own closing
+{
+  const rows = Array.from({ length: 42 }, (_, i): [number, number, number, number] => [i % 2 ? 6 : 0, i * 0.1, 0, 0]); // ends at (6, 4.1)
+  const of = (q: [number, number, number, number][]) => measurePlan([sat("A"), run("B-rp1")], planOfPts([...rows, ...q]), { overMax: 1, sewThrough: 3 }).tiesOver;
+  const starts = of([[6, 4.1, 0, FLAG.TRIM], [4, 2, 1, 0], [3, 2, 1, FLAG.TIE], [4, 2, 1, FLAG.TIE], [8, 2, 1, 0]]), closes = of([[3, 4.05, 1, 0], [5, 4.08, 1, FLAG.TIE], [3, 4.05, 1, FLAG.TIE]]);
+  check(Math.abs(starts - 2) < 0.05 && closes === 0, `r.2980 a tie of the next piece over the column ${starts.toFixed(2)} mm, the column's own closing ${closes.toFixed(2)}`);
+}
+
 done("r empty travel");

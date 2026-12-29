@@ -32,6 +32,7 @@ import { openHelp } from "./help";
 import { presetHoops } from "../hoops/hoops";
 import { fontIssues, scaleLimits, type FontIssue } from "./checks";
 import { ExitSection } from "./UscitaSezione"; // NOVAstitch (module p, P19–P22)
+import { JoinGuidesSection } from "./JoinGuidesSection"; // NOVAstitch (module m, B114, B158–B160)
 import { assignOutline, goToIssue, loadFontChars, loadOutlines, OUTLINE_EXTENSIONS, type PendingFont } from "./session";
 import { fontIdentity } from "./workFile";
 import { inclinaName, type LookAt } from "./inclina";
@@ -799,6 +800,7 @@ function OpenCell({ f, ch, variant }: { f: FontProject; ch: string; variant: "lt
       </div>
       {variant === "ltr" && g.objects.length > 0 && <Ends g={g} ch={ch} />}
       <CellTools f={f} ch={ch} variant={variant} />
+      {variant === "ltr" && <JoinGuidesSection f={f} ch={ch} />}
       <div style={{ ...BAR, marginTop: 6 }}>
         <button className="btn sm" onClick={() => closeCell()}>
           {t("k.cell.close")}
