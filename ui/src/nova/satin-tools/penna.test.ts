@@ -6,7 +6,10 @@
 //   pe.5 a rung at each node, each crossing both rails once
 import { check, done } from "../core/testkit";
 import type { SubPath, Vec2 } from "../../types";
-import { penColumn, type PenShape } from "./pen";
+import { penColumn, penPaths, type PenShape } from "./pen";
+import { shapeProblems } from "../../lib/shapeCheck";
+import { defaultStitch } from "../../lib/geometry";
+import { t } from "../core/i18n";
 
 const line = (pts: Vec2[]): SubPath => ({ closed: false, nodes: pts.map((p) => ({ p })) });
 const gap = (c: { rails: [Vec2[], Vec2[]] }, x: number) => {
@@ -56,7 +59,19 @@ const bend = penColumn({ line: u, widths: [3, 3, 3, 3], start: "flat", end: "fla
 const easy = penColumn({ line: u, widths: [1.5, 1.5, 1.5, 1.5], start: "flat", end: "flat" })!;
 check(bend.tight.length > 0 && bend.tight.every((x) => x.radius < 1.5 && x.half === 1.5) && easy.tight.length === 0, `pe.4 tighter than half the width: told (${bend.tight.map((x) => `${x.node}:${x.radius.toFixed(2)}`).join(" ")}), not at 1.5 mm`);
 
-// pe.5
+// pe.5: and the program's own check of the rungs finds none off (a rung through a point of a rail does not count
+// as crossing it): the straight ones, and an «S» with round start, square end and widths changing
+const S: PenShape = {
+  line: { closed: false, nodes: [{ p: [12, -12] }, { p: [0, -18], i: [6, -18], o: [-6, -18] }, { p: [-10, -10], i: [-10, -15], o: [-10, -5] }, { p: [0, 0], i: [-6, -5], o: [6, 5] }, { p: [10, 10], i: [10, 5], o: [10, 15] }, { p: [0, 18], i: [6, 18], o: [-6, 18] }, { p: [-12, 12] }] },
+  widths: [0.6, 2.4, 3.2, 3.6, 3.2, 2.4, 0.6],
+  start: "round",
+  end: "flat",
+};
+const offRungs = [straight, { ...straight, start: "round" as const, end: "round" as const }, S].map((sh) => {
+  const out = penPaths(sh)!;
+  return shapeProblems({ id: "p", name: "p", paths: out.paths, stitch: { ...defaultStitch("satin"), width: out.width } } as never).filter((x) => x.title === t("filum.messaggi.rung_misses_a_rail")).length;
+});
+check(offRungs.every((n) => n === 0), `pe.5 the program's check: no rung off a rail (${offRungs.join(", ")})`);
 check(c.rungs.length === 3 && round.rungs.length === 5 && sharp.rungs.length >= 2, `pe.5 a rung at each node, two more on round ends (${c.rungs.length}, ${round.rungs.length}, ${sharp.rungs.length})`);
 check(penColumn({ ...straight, widths: [2, 0, 2] }) === null && penColumn({ ...straight, widths: [2, 2] }) === null, "pe.0 a width not above zero, or not one per node: no column");
 done("La penna: la colonna (B115)");

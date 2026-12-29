@@ -17,9 +17,10 @@ import type { PathNode, SubPath, Vec2 } from "../types";
 import { constrainAngle, deleteNode, insertNode, nearestOnSubPath, toggleSmooth, vdist, type Cubic } from "../lib/bezier";
 
 export interface PenDraft {
-  kind: "run" | "satin";
+  /** NOVAstitch (module m, B138): "pen", the pen (nova/satin-tools/pen.ts): a width at every node, as satin. */
+  kind: "run" | "satin" | "pen";
   nodes: PathNode[];
-  /** Satin: column width at every node (mm). */
+  /** Satin and the pen: column width at every node (mm). */
   widths: number[];
   /** Satin: width for the next point (mm). */
   width: number;
@@ -40,6 +41,9 @@ export type PenHover =
   | { kind: "segment"; seg: number; t: number; p: Vec2 };
 
 export const newDraft = (kind: PenDraft["kind"], width = 3): PenDraft => ({ kind, nodes: [], widths: [], width, cursor: null });
+
+/** The draft has a width at every node (satin, the pen). */
+export const hasWidths = (d: PenDraft): boolean => d.kind !== "run";
 
 export const draftPath = (d: PenDraft): SubPath => ({ nodes: d.nodes, closed: false });
 
@@ -79,12 +83,12 @@ export const canClose = (d: PenDraft) => d.nodes.length >= 3 || (d.nodes.length 
 /** Constrained position of a new point (Shift). */
 export function placePoint(d: PenDraft, p: Vec2, shift: boolean): Vec2 {
   const last = d.nodes[d.nodes.length - 1];
-  return shift && last ? constrainAngle(last.p, p, d.kind === "satin" ? 15 : 45) : p;
+  return shift && last ? constrainAngle(last.p, p, hasWidths(d) ? 15 : 45) : p;
 }
 
 export function addPoint(d: PenDraft, p: Vec2) {
   d.nodes.push({ p });
-  if (d.kind === "satin") d.widths.push(d.width);
+  if (hasWidths(d)) d.widths.push(d.width);
   if (d.auto) d.auto.push(false);
 }
 
@@ -135,7 +139,7 @@ export function insertInDraft(d: PenDraft, seg: number, t: number): number {
     d.auto.splice(r.index, 0, true);
     smoothDraft(d);
   }
-  if (d.kind === "satin") {
+  if (hasWidths(d)) {
     const w = d.widths[seg] + (d.widths[seg + 1] - d.widths[seg]) * t;
     d.widths.splice(r.index, 0, w);
   }
@@ -144,7 +148,7 @@ export function insertInDraft(d: PenDraft, seg: number, t: number): number {
 
 export function deleteFromDraft(d: PenDraft, i: number) {
   d.nodes = deleteNode(draftPath(d), i).nodes;
-  if (d.kind === "satin") d.widths.splice(i, 1);
+  if (hasWidths(d)) d.widths.splice(i, 1);
   if (d.auto) {
     d.auto.splice(i, 1);
     smoothDraft(d);
@@ -164,7 +168,7 @@ export function toggleSmoothInDraft(d: PenDraft, i: number) {
 
 export function removeLast(d: PenDraft) {
   d.nodes.pop();
-  if (d.kind === "satin") d.widths.pop();
+  if (hasWidths(d)) d.widths.pop();
   if (d.auto) {
     d.auto.pop();
     smoothDraft(d);

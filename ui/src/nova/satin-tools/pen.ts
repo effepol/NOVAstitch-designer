@@ -10,7 +10,7 @@
 
 import type { SubPath, Vec2 } from "../../types";
 import { cubicAt, segmentOf, vdist } from "../../lib/bezier";
-import type { RailsAndRungs } from "../../lib/convert";
+import { satinPaths, type RailsAndRungs } from "../../lib/convert";
 
 export type PenCap = "round" | "flat";
 
@@ -181,15 +181,27 @@ function radius(a: Vec2, b: Vec2, c: Vec2): number {
   return d < 1e-12 ? Infinity : (vdist(a, b) * vdist(b, c) * vdist(c, a)) / (2 * d);
 }
 
-/** How many times a segment from a to b crosses the polyline (a point shared by two of its stretches counted once). */
+/** How many times a segment from a to b crosses the polyline; through a point of the polyline counts as not
+ *  crossing at all (-1), as the program's own check of the rungs (lib/shapeCheck) counts it. */
 function hits(a: Vec2, b: Vec2, line: Vec2[]): number {
   let n = 0;
   for (let i = 0; i + 1 < line.length; i++) {
     const x = crossing(a, b, line[i], line[i + 1]);
-    if (x && (i + 2 === line.length || vdist(x, line[i + 1]) > 1e-9)) n++;
+    if (!x) continue;
+    if (vdist(x, line[i]) < 1e-6 || vdist(x, line[i + 1]) < 1e-6) return -1;
+    n++;
   }
   return n;
 }
+
+/** The rung from a to b moved by half a step along the line (direction d): the rails' points are offsets of the
+ *  samples, so a rung right on a sample would pass through a point of each rail. */
+function between(a: Vec2, b: Vec2, d: Vec2): [Vec2, Vec2] {
+  const o = mul(d, STEP / 2);
+  return [add(a, o), add(b, o)];
+}
+
+const mid = (a: Vec2, b: Vec2): Vec2 => mul(add(a, b), 0.5);
 
 /** A rung from a to b, lengthened about its middle by `k`. */
 function longer(a: Vec2, b: Vec2, k: number): [Vec2, Vec2] {
@@ -235,7 +247,7 @@ export function penColumn(s: PenShape): PenColumn | null {
     L = [...l, ...L];
     R = [...r, ...R];
     const k = Math.floor(l.length / 2);
-    rungs.push(longer(l[k], r[k], 1.2));
+    rungs.push(longer(mid(l[k], l[k + 1]), mid(r[k], r[k + 1]), 1.2));
   }
   if (s.end === "round") {
     const [l, r] = roundEnd(all[all.length - 1].p, mul(d1, -1), h1);
@@ -243,7 +255,7 @@ export function penColumn(s: PenShape): PenColumn | null {
     L = [...L, ...r.reverse()];
     R = [...R, ...l.reverse()];
     const k = Math.floor(l.length / 2);
-    rungs.push(longer(r[r.length - 1 - k], l[l.length - 1 - k], 1.2));
+    rungs.push(longer(mid(r[r.length - 1 - k], r[r.length - 2 - k]), mid(l[l.length - 1 - k], l[l.length - 2 - k]), 1.2));
   }
   // a rung across each node (lengthened a little, so it crosses both rails)
   for (const x of all) {
@@ -252,7 +264,8 @@ export function penColumn(s: PenShape): PenColumn | null {
     const a = all[Math.max(0, i - 1)].p, b = all[Math.min(all.length - 1, i + 1)].p;
     const n = left(unit(sub(b, a)));
     const h = (x.w / 2) * 1.2;
-    rungs.push([add(x.p, mul(n, h)), sub(x.p, mul(n, h))]);
+    const d = i + 1 < all.length ? unit(sub(all[i + 1].p, x.p)) : unit(sub(a, x.p));
+    rungs.push(between(add(x.p, mul(n, h)), sub(x.p, mul(n, h)), d));
   }
   const kept = rungs.filter(([a, b]) => hits(a, b, L) === 1 && hits(a, b, R) === 1);
   // the tight bends: the radius of the centre line against half the width, by the nearest node (not across a corner)
@@ -277,4 +290,12 @@ export function penColumn(s: PenShape): PenColumn | null {
     if (!was || r < was.radius) tight.set(node, { node, radius: r, half: mid.w / 2 });
   }
   return { rails: [L, R], rungs: kept, tight: [...tight.values()].sort((a, b) => a.node - b.node) };
+}
+
+/** The satin paths the pen gives for `shape` (two rails, then the rungs), with the tight bends and the widest width;
+ *  null when it gives no column. */
+export function penPaths(shape: PenShape): { paths: SubPath[]; tight: PenTight[]; width: number } | null {
+  const c = penColumn(shape);
+  if (!c) return null;
+  return { paths: satinPaths(c), tight: c.tight, width: Math.max(...shape.widths) };
 }
