@@ -5,6 +5,8 @@
 
 import { registerCommand } from "../core/commands";
 import { registerStitchFields } from "../core/stitchTypes";
+import { registerTextPass } from "../core/textPasses";
+import { keepVariety } from "./lettering";
 import { reloadVarieties, setSources, tauriFolderReader } from "./load";
 import { SET_COMMAND, VarietyFields } from "./Panel";
 import { applyVariety, type SetParams } from "./varieties";
@@ -19,6 +21,8 @@ export function installVarieties(): () => void {
     registerCommand<SetParams>({ id: SET_COMMAND, label: { it: it["n.command.set"], en: en["n.command.set"] }, apply: applyVariety }),
     registerStitchFields({ id: "n.fill", module: "n", type: "fill", place: "beforeUnderlay", Fields: VarietyFields }),
     registerStitchFields({ id: "n.satin", module: "n", type: "satin", place: "beforeUnderlay", Fields: VarietyFields }),
+    // NOVAstitch (module q, data, Architect, rev 2791): last, when the letters are the ones to be sewn
+    registerTextPass({ id: "n.variety", module: "n", order: 1000, pass: (_spec, objects, { before }) => keepVariety(before, objects) }),
     registerHidden(),
   ];
   return () => offs.forEach((off) => off());
