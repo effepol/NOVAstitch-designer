@@ -665,6 +665,8 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
   );
   const groups = useMemo(() => FONT_GROUPS.map((g) => ({ g, n: shown.filter((f) => f.groups?.includes(g)).length })).filter((x) => x.n), [shown]);
   const inGroup = groups.some((x) => x.g === grouped) ? grouped : null;
+  /** The chip that is on: none while a keyword narrows the list, «All» included. */
+  const chipOn = (g: FontGroup | null) => inGroup === g && (g !== null || whose === "mine" || !tag);
   const list = useMemo(() => {
     // installed Ink/Stitch fonts (imported, copies, made from letters) first among the embroidery fonts
     const [own, included] = [
@@ -830,7 +832,7 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
       {tab === "embroidery" && groups.length > 0 && (
         <div className="font-tags" data-nova="fontGroups">
           {[{ g: null, n: shown.length }, ...groups].map(({ g, n }) => (
-            <button key={g ?? "all"} className={`chip ${inGroup === g ? "on" : ""}`} aria-pressed={inGroup === g} onClick={() => (setGroup(g), setTag(null))}>
+            <button key={g ?? "all"} className={`chip ${chipOn(g) ? "on" : ""}`} aria-pressed={chipOn(g)} onClick={() => (setGroup(g), setTag(null))}>
               {nova(`k.group.${g ?? "all"}`)} {n}
             </button>
           ))}
