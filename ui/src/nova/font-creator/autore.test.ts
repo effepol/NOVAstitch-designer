@@ -27,6 +27,8 @@
 //      last column ends on the side of the next letter; where the font or the user chose its end, it is cut.
 // la.16 (module q, rev 2908, 2931) «:», a letter of two parts that touch nowhere, jumped or cut by its font: sewn on up to 3 mm, cut
 //      beyond, never jumped.
+// la.17 (module q, rev 2947) a joined script: the dots that cost two cuts are sewn at the end of the word, the near ones after their
+//      letter; not where the letters do not touch or the font does not join them, nor with a link chosen by the user. Without the recipe, whole letters.
 // la.6 the same letter elsewhere: the same choice, not measured again; no letter of the six words worse than before.
 
 import { check, done } from "../core/testkit";
@@ -49,9 +51,10 @@ import { letteringPass, lettersOf, linked } from "./lettering";
 import { withoutRecipe } from "./recipe/without";
 import { forgetMeasures, measuredCount, measuredPass } from "./recipe/measured";
 import { layoutText, type LetterPlace } from "../../lib/textLayout";
-import { registerTextPass } from "../core/textPasses";
+import { registerTextPass, type TextPassContext } from "../core/textPasses";
 import { appEngine } from "./engine";
 import { realEndsOf } from "./rtl";
+import { signsLast } from "./signsLast";
 
 const g = globalThis as unknown as { fetch: (u: string) => Promise<Response> };
 const f0 = g.fetch;
@@ -191,6 +194,33 @@ const specOf = (font: string, content: string, nova?: unknown, size = 0): TextSp
     const equal = [...linked([{ ...line("a", 0, 3), end: [8, -1.5] as Vec2 }], "trim"), { ...line("b", 4.5, 2), start: [8, 3.5] as Vec2 }], one = measured([line("a", 0, 3)]).trims;
     const out = await withinReach(equal, docOf(equal), plan, () => true), m = measured(out);
     check(m.trims === one && m.over <= 1, `la.16 «=», its line ends on the other side: ${m.trims - one} trims, ${m.over} over the sewing`);
+  }
+
+  // --- la.17
+  {
+    // «inin», joined at the foot, each dot `gap` mm above its stem
+    const word = (gap: number, wide = 4.5) =>
+      [1, 2, 3, 4].flatMap((letter) => {
+        const x = (letter - 1) * 5, dotted = letter % 2 === 1;
+        const text = { group: "g", letter, glyph: dotted ? "i" : "n" };
+        const one = [satin(`s${letter}`, x, 0, x + wide, 0, 1.2), ...(dotted ? [satin(`d${letter}`, x + 2, -2 - gap, x + 4, -2 - gap, 1.2)] : [])];
+        return one.map((o, piece) => ({ ...o, text, trimAfter: dotted && !piece && gap > 3, nova: { letterPiece: { piece } } }) as unknown as DesignObject);
+      });
+    const ctx = (link?: string) => ({ letters: new Map([1, 2, 3, 4].map((l) => [l, { word: 1, link }])) }) as unknown as TextPassContext;
+    const last = (objs: DesignObject[], link?: string, nova?: object, endFree: (l: number) => boolean = () => true) => signsLast({ ...specOf("x", "inin"), ...(nova ? { nova } : {}) } as TextSpec, objs, ctx(link), docOf([]), plan, new Set(), endFree);
+    const ids = (objs: DesignObject[]) => objs.map((o) => o.id).join(" ");
+    const far = word(8, 5), got = await last(far, "join"), [was, now] = [measured(far), measured(got)];
+    check(/^s1 s2 s3 s4 (d1 d3|d3 d1)$/.test(ids(got)) && now.trims < was.trims && now.far <= was.far, `la.17 far dots at the end of the word: ${ids(got)}, trims ${was.trims} → ${now.trims}`);
+    const ended = far.map((o) => (o.id === "s1" || o.id === "s3" ? { ...o, end: [o.id === "s1" ? 4 : 14, 0] as Vec2 } : o)), kept = await last(ended, "join", undefined, (l) => l !== 1);
+    const endOf = (id: string) => json(kept.find((o) => o.id === id)?.end);
+    check(ids(kept) !== ids(far) && endOf("s1") === "[4,0]" && endOf("s3") !== "[14,0]", `la.17 a letter whose end the font or the user chose keeps it (${endOf("s1")}, ${endOf("s3")})`);
+    const block = word(8, 3.5);
+    check((await last(block, "join")) === block, "la.17 letters that do not touch: as they were, though the font sews one on to the other");
+    const near = word(1.5);
+    check((await last(near, "join")) === near, "la.17 near dots: each after its letter");
+    check((await last(far)) === far && (await last(far, "join", { link: "trim" })) === far, "la.17 letters not joined, or linked as the user chose: as they were");
+    const [plain, same] = [got, far].map((x) => withoutRecipe(docOf(x)).objects);
+    check(json(plain) === json(same) && ids(far).split(" ").every((id) => plain.some((o) => o.id === id)), `la.17 without the recipe every letter is whole again, as if its dot had never moved: ${ids(plain)}`);
   }
 
   // --- la.4
