@@ -190,14 +190,18 @@ export const better = (today: Pick<Measure, "far" | "trims" | "jumps" | "sight" 
 /** Nothing could be `better`: one trim, at its end, and no thread in sight. */
 export const perfect = (m: Pick<Measure, "trims" | "jumps" | "sight">): boolean => m.trims <= 1 && m.jumps === 0 && m.sight <= SAME;
 
-/** The words better sewn as the font does today (`today`) than as chosen (`now`): true for their letters. */
-async function betterToday(doc: StitchDocument, now: DesignObject[][], today: DesignObject[][], word: number[], plan: Planner): Promise<boolean[]> {
-  const out = word.map(() => false);
+/** For each letter: as chosen (`now`), or its whole word as the font sews it today (`today`) where that is better. Not before
+ *  asking the word with all its recipes (`whole`): some may have gone against the word without any, and the whole be no worse
+ *  than today's in anything (board B278). */
+async function betterToday(doc: StitchDocument, now: DesignObject[][], today: DesignObject[][], whole: DesignObject[][], word: number[], plan: Planner): Promise<DesignObject[][]> {
+  const out = [...now];
   await Promise.all(
     [...new Set(word)].map(async (w) => {
       const letters = word.flatMap((x, i) => (x === w ? [i] : []));
       const [a, b] = await Promise.all([measure(doc, letters.map((i) => now[i]), plan), measure(doc, letters.map((i) => today[i]), plan)]);
-      if (better(b, a)) for (const i of letters) out[i] = true;
+      if (!better(b, a)) return;
+      const c = await measure(doc, letters.map((i) => whole[i]), plan);
+      for (const i of letters) out[i] = allowed(c, b) ? whole[i] : today[i];
     }),
   );
   return out;
@@ -266,8 +270,7 @@ export async function measuredPass(spec: TextSpec, objects: DesignObject[], ctx:
     const word = letters.map((l) => places.get(l.letter)?.word ?? -1);
     await keepGood(doc, a, b, word, use, plan);
     const now = use.map((u, i) => (u ? b[i] : a[i]));
-    const back = await betterToday(doc, now, today, word, plan);
-    return now.flatMap((objs, i) => (back[i] ? today[i] : objs));
+    return (await betterToday(doc, now, today, b, word, plan)).flat();
   } catch (e) {
     // no measure, no recipes
     console.warn("nova: the lettering's words could not be measured; its letters are sewn without the font's recipes", e);
