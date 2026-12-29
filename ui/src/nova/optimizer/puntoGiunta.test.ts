@@ -1,4 +1,4 @@
-// Rev 2368 (Signor Poletti), «punto di giunta sopra il cucito»: one stitch alone at the join between two visits of the
+// Rev 2368 (il decisore umano), «punto di giunta sopra il cucito»: one stitch alone at the join between two visits of the
 // same column (the last point of one visit to the first of the next, the same visitOf, both satin), over the satin
 // already sewn, is allowed up to VISIT_JOIN_OVER_SEWN (planMeasure.ts, the one definition: the metro here, r's judge in
 // stradaA.ts); every other piece keeps 1 mm (or the design's overMax). b's bench metro has the same rule (4f8702f).

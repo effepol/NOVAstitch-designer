@@ -1,4 +1,4 @@
-// NOVAstitch (module 0, Signor Poletti rev 2155): at start the program opens maximized, not at
+// NOVAstitch (module 0, the human decision-maker rev 2155): at start the program opens maximized, not at
 // 1440 × 900 in the middle of the screen (Filum). The size stays, for when the window is restored.
 
 import { check, done } from "./testkit";

@@ -68,7 +68,7 @@ async function stradaA(job: Promise<{ doc: StitchDocument; report: StradaAReport
     void openTechReport(report.tech);
     return { out, report };
   }
-  // rev 2251 (Signor Poletti): whenever the net keeps the design as it is, the user reads «Nessun miglioramento
+  // rev 2251 (the human decision-maker): whenever the net keeps the design as it is, the user reads «Nessun miglioramento
   // trovato» (module 0, rev 2197); why (a red, parts unsewn, a number worse) only in the technical report. No
   // «Applica lo stesso» any more
   void tellNoImprovement();
@@ -254,7 +254,7 @@ export function install(): () => void {
   const offs = [
     registerOptimizerCommands(),
     registerOptimizerSettings(),
-    // «Ottimizza disegno» of the menu on strada A (Signor Poletti, rev 1947), off the main thread in r's worker with
+    // «Ottimizza disegno» of the menu on strada A (the human decision-maker, rev 1947), off the main thread in r's worker with
     // the engine's rows and the candidates on the real plan; 0 applies the result as one Undo step
     registerActionReplacement({
       id: "r.optimize.design",

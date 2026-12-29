@@ -1,4 +1,4 @@
-// «Apply anyway» (module 0, Signor Poletti rev 1987): when «Optimise design» leaves the design as it is (r's net
+// «Apply anyway» (module 0, the human decision-maker rev 1987): when «Optimise design» leaves the design as it is (r's net
 // «never worse than today», rev 1970) and the result has no red, r's message stays in a window until the user
 // chooses: «Apply anyway» (the optimised design, one Undo step) or «Leave as it is». Esc and × are «Leave as it is».
 // With a red there is no window: r's message is a plain toast.

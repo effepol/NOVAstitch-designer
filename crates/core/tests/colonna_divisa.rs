@@ -197,3 +197,24 @@ fn the_underlay_stops_at_an_end_left_short() {
     let (bare, _) = plan_of(spans(6.0, 0));
     assert!(reach(&bare).0 < 1.0, "{:?}", reach(&bare));
 }
+
+/// Board B247: where a wide column's rows are split, a stretch still ends on its last row at the point nearest the exit,
+/// on either side; it looked at the last stitch alone, a piece of the row, and the thread left from inside the column.
+#[test]
+fn a_stretch_with_split_rows_ends_on_its_whole_last_row() {
+    for (most, width) in [(3.0, 12.0), (3.0, 4.0), (0.0, 12.0)] {
+        let mut c = satin(vec![line(&[(0.0, -width / 2.0), (50.0, -width / 2.0)]), line(&[(0.0, width / 2.0), (50.0, width / 2.0)])]);
+        if let StitchParams::Satin(p) = &mut c.stitch {
+            p.max_stitch_length = most;
+        }
+        let v = part(&c, [20.0, 0.0], [30.0, 0.0], serde_json::json!({}));
+        for side in [-1.0, 1.0] {
+            let exit = pt(30.0, side * width);
+            let run: Vec<Point> = stitches::generate_linked(&v, &Fabric::Cotton.profile(), None, None, Some(exit), None).into_iter().flatten().map(|q| q.0).collect();
+            let last = run[run.len() - 1];
+            assert!(last.y * side > width / 2.0 - 0.05, "{most} over {width}, side {side}: ends at {last:?}");
+            let longest = run.windows(2).map(|w| w[0].dist(w[1])).fold(0.0, f64::max);
+            assert!(most == 0.0 || longest < most + 0.5, "{most} over {width}, side {side}: a stitch of {longest} mm");
+        }
+    }
+}

@@ -88,6 +88,8 @@
   "k.cell.digitizeReference": "The dashed outline is only a reference: it is not sewn or exported. Digitize it with satin columns (serifs apart from the stem, in another direction) and set the start and the end.",
   "k.info.name": "Font name",
   "k.info.description": "Description",
+  "k.info.lowercase": "Lowercase (optional)",
+  "k.info.lowercaseHint": "Only if the lowercase keys give something else. Example: Lowercase: the letter with a dot.",
   "k.info.author": "Author (optional)",
   "k.info.authorHint": "Who made the font's embroidery: a person, a company or a group. Whoever installs the .nsd file sees it.",
   "k.info.license": "Licence (required)",

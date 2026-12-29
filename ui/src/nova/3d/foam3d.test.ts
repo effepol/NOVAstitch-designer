@@ -1,4 +1,4 @@
-// The «Schiuma 3D» card (module j; Signor Poletti's note 2 on build 0.1.1,
+// The «Schiuma 3D» card (module j; the human decision-maker's note 2 on build 0.1.1,
 // Architect 26/11): the foam is a satin option (SatinParams.foam), and the user
 // looks for it as a card in the stitch picker. The card makes the object a
 // satin as Filum's Satin card does (rails kept) with the foam on, in one undo

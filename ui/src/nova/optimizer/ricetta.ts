@@ -1,4 +1,4 @@
-// Module r: «Dividi e dirigi» groups in «Ottimizza disegno», strada R (contract rev 2251, Signor Poletti).
+// Module r: «Dividi e dirigi» groups in «Ottimizza disegno», strada R (contract rev 2251, the human decision-maker).
 // - In the design a group made by the «fratello minore» has its passes (visits «-vN» with visitOf, passages «-rpN»), not
 //   its columns: read as they are, strada A took the visits for columns (the tribal: 21 instead of 18) and left parts
 //   unsewn. So strada A gets, for every whole group made by the brother, the group made again from its recipe as
@@ -43,8 +43,8 @@ export function withGroupRecords(doc: StitchDocument): StitchDocument {
   const splitGroups = groups.map((g) => {
     const mine = doc.objects.filter((o) => o.group === g.id);
     if (!mine.length) return g;
-    const ids = new Set(mine.map((o) => o.id));
-    const under = (g.contourUnderlayIds ?? []).filter((x) => ids.has(x));
+    // in sewing order (board B241: the route puts them where it suits), the first the group's first object
+    const named = new Set(g.contourUnderlayIds ?? []), under = mine.map((o) => o.id).filter((x) => named.has(x));
     const pieceIds = mine.filter((o) => o.stitch.type === "satin").map((o) => o.id);
     const linkIds = mine.filter((o) => o.stitch.type !== "satin").map((o) => o.id);
     return {

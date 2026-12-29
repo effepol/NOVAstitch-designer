@@ -416,7 +416,9 @@ input[type="range"]:focus-visible {
 }
 
 /* ---------------- title bar ---------------- */
-.titlebar {
+/* NOVAstitch (module m, B117, rev 2860): the design's bar only; the desktop menu bar is a .titlebar too and keeps its own
+   gap and padding (.menubar), else it is ~140 px wider and the window buttons go out of a 900 px window */
+.titlebar:not(.menubar) {
   display: flex;
   align-items: center;
   gap: var(--sp-2-5);
@@ -424,43 +426,45 @@ input[type="range"]:focus-visible {
   border-bottom: 1px solid var(--border);
 }
 /* NOVAstitch (module 0): the title bar fits from 900 px (the window's least width). The two lists give way first (a list is
-   as wide as its longest hoop), then the name; the buttons never do. Narrow, «Saved» is its icon and the gaps are smaller. */
-.titlebar {
+   as wide as its longest hoop), then the name; the buttons never do. Narrow, «Saved» is its icon and the gaps are smaller.
+   Module m (B117, the human decision-maker, rev 2860): only the design's bar (.docbar). In the desktop program the menu bar
+   is a .titlebar too (MenuBar.tsx), and `flex: none` took .title-drag's `flex: 1`: the window buttons were near the middle. */
+.titlebar.docbar {
   min-width: 0;
 }
-.titlebar > * {
+.titlebar.docbar > * {
   flex: none;
 }
-.titlebar > .docname {
+.titlebar.docbar > .docname {
   flex: 0 1 180px;
 }
-.titlebar > .sel-icon {
+.titlebar.docbar > .sel-icon {
   flex: 0 1 auto;
   min-width: 74px;
 }
-.titlebar > .sel-icon > svg {
+.titlebar.docbar > .sel-icon > svg {
   flex: none;
 }
-.titlebar > .sel-icon > .select {
+.titlebar.docbar > .sel-icon > .select {
   min-width: 0;
   max-width: 240px;
   text-overflow: ellipsis;
 }
-.titlebar > .spacer {
+.titlebar.docbar > .spacer {
   flex: 1 1 0;
   min-width: 0;
 }
 @media (max-width: 1240px) {
-  .titlebar {
+  .titlebar.docbar {
     gap: var(--sp-1);
   }
-  .titlebar .saved {
+  .titlebar.docbar .saved {
     font-size: 0;
   }
 }
 @media (max-width: 1040px) {
   /* «Optimise» is its icon, the name in the tooltip: the lists need the room to be read */
-  .titlebar > .btn.ghost:not(.sm) {
+  .titlebar.docbar > .btn.ghost:not(.sm) {
     font-size: 0;
     gap: 0;
     padding: 0 var(--sp-2);
@@ -766,7 +770,7 @@ input[type="range"]:focus-visible {
   background: var(--border);
   margin: var(--sp-1-5) 0;
 }
-/* NOVAstitch (Signor Poletti, 06/12): the corner at the foot of the tool rail (registerRailCorner), on the bottom bar
+/* NOVAstitch (the human decision-maker, 06/12): the corner at the foot of the tool rail (registerRailCorner), on the bottom bar
    after the empty space; without room it follows the tools (the rail scrolls), never over them */
 .toolrail .rail-corner {
   display: flex;
@@ -776,7 +780,7 @@ input[type="range"]:focus-visible {
   margin-top: auto;
   padding-top: var(--sp-3);
 }
-/* NOVAstitch (Signor Poletti, contract rev 1894): a corner button's icon in the theme's text colour (light grey on the
+/* NOVAstitch (the human decision-maker, contract rev 1894): a corner button's icon in the theme's text colour (light grey on the
    dark theme); open (its mode on), the icon takes the accent chosen in the theme (red by default) on a soft accent */
 .toolrail .rail-corner .icon-btn {
   color: var(--text);
@@ -2888,6 +2892,24 @@ kbd {
   max-width: 100%;
   max-height: 56px;
   object-fit: contain;
+}
+/* NOVAstitch (module q, B166): what a font's lower-case keys give */
+.nova-lowercase,
+.font-card .nova-lowercase {
+  display: block;
+  font-size: var(--fs-xs);
+  color: var(--text);
+}
+.nova-lowercase i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--warning);
+}
+.props .nova-lowercase {
+  margin: var(--sp-1) 0 var(--sp-2);
 }
 /* NOVAstitch (module q, rev 2632): a font's picture, sewn */
 .font-preview .nova-font-picture {

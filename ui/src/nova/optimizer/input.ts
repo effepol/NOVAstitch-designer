@@ -30,6 +30,7 @@ import { measure } from "./measure";
 import { compare, optimizeModel, type Cost, type Step } from "./order";
 import { withDefaults, type OptimizerParams } from "./params";
 import { append } from "./lists";
+import { tooFar } from "../core/trattoScoperto";
 
 /** The id of the fixed run standing for a group's contour underlay. */
 export const UNDERLAY = (group: string) => `${group}-r-underlay`;
@@ -135,13 +136,13 @@ export function todayOf(groupId: string, g: GroupGraph, model: Model): Step[] {
       // a gap between two satins: the engine sews it straight up to «Sew straight up to», else trims
       if (at && dist(at, start) > 1e-6 && out[out.length - 1]?.kind !== "jump")
         out.push(
-          dist(at, start) <= model.sewThrough + 1e-9
+          !tooFar(at, start, model.sewThrough)
             ? { kind: "run", path: [at, start], sight: 0 }
             : {
                 kind: "jump",
                 from: at,
                 to: start,
-                trim: dist(at, start) > (p.minJump ?? model.sewThrough),
+                trim: tooFar(at, start, p.minJump ?? model.sewThrough),
               },
         );
       out.push({ kind: "sew", piece: p.id, reverse: s.reverse, start, end });
@@ -166,7 +167,7 @@ export function todayOf(groupId: string, g: GroupGraph, model: Model): Step[] {
         kind: "jump",
         from,
         to: s.to,
-        trim: dist(from, s.to) > model.sewThrough,
+        trim: tooFar(from, s.to, model.sewThrough),
       });
       at = s.to;
     }

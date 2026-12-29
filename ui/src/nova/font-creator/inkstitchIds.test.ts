@@ -1,4 +1,4 @@
-// Module k (Font Creator): the glyph files load in Ink/Stitch (Signor Poletti, 04/12: «puoi creare
+// Module k (Font Creator): the glyph files load in Ink/Stitch (the human decision-maker, 04/12: «puoi creare
 // font che puoi importare in Ink/Stitch»). Tried with Ink/Stitch's own code: a font saved with an
 // element of a glyph without an id did not load (lettering/glyph.py asks every element for its id,
 // and the official fonts have one on each). Now every element of every glyph has its own id,

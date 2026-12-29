@@ -35,7 +35,7 @@ export interface PanelEntry extends Entry {
   /** The tab's icon (the title becomes its tooltip and aria-label); without one, the tab shows the title. */
   icon?: ComponentType<{ size?: number }>;
   render: () => ReactNode;
-  /** Always in the panel (Signor Poletti, 02/12: only b.sequence). The others are opened from the View menu,
+  /** Always in the panel (the human decision-maker, 02/12: only b.sequence). The others are opened from the View menu,
    *  sit after Issues with a × and are remembered at the next start (nova/core/openPanels.ts). */
   fixed?: boolean;
   /** A drawing tool (its id) that opens this panel when it is chosen (e.g. module m's split tool). */
@@ -180,17 +180,17 @@ export interface DrawingToolEntry extends Entry {
   /** The last point placed, for module c's cross ("the previous point"); null when none. */
   lastPoint?(): Vec2 | null;
   /** The canvas label (already translated): bottom centre, for 10 s from every choice of the tool,
-   *  as pen, curve and satin's hints (nova/core/canvasHint.ts); null = none (Signor Poletti, 01/12). */
+   *  as pen, curve and satin's hints (nova/core/canvasHint.ts); null = none (the human decision-maker, 01/12). */
   hint?(): string | null;
   /** In the rail right after this Filum tool, in its group; without it, at the end in a group of their own (01/12). */
   after?: Tool;
   /** Its key (one letter, 03/12): picks the tool like Filum's letters, is shown in the button's tooltip and in the
    *  shortcut list (window and PDF). A letter Filum or another module uses is refused when it registers. */
   key?: string;
-  /** NOVAstitch (Signor Poletti, 05/12, «Dividi e dirigi»): takes the place of this Filum tool. Filum's tool leaves
+  /** NOVAstitch (the human decision-maker, 05/12, «Dividi e dirigi»): takes the place of this Filum tool. Filum's tool leaves
    *  the rail, the menus, the shortcut list and its key; this one gets its place in the rail and may take its key
    *  (only "guides", Stitch direction, D: module m's «Direzioni»). Without it Filum's tool stays as it is.
-   *  With `after` too (Signor Poletti, 06/12) it goes where `after` says, like the other tools, instead of first in
+   *  With `after` too (the human decision-maker, 06/12) it goes where `after` says, like the other tools, instead of first in
    *  Filum's place: after "guides" it follows the tools placed after Stitch direction, in their order. */
   replaces?: Tool;
 }
@@ -210,7 +210,7 @@ export const menuItems = (): MenuItemEntry[] => [...menus.list(), ...panelMenuIt
 export const panels = panelReg.list;
 export const canvasLayers = layers.list;
 export const toolbarButtons = buttons.list;
-/** NOVAstitch (Signor Poletti, 02/12, i3.5): the registered buttons go up, in the title bar left of Optimise and
+/** NOVAstitch (the human decision-maker, 02/12, i3.5): the registered buttons go up, in the title bar left of Optimise and
  *  Export, in their order; a button with a negative order is a note of the zoom and stays in the bottom bar beside it
  *  (module c's «not calibrated»). */
 export const topBarButtons = (): ToolbarButtonEntry[] => buttons.list().filter((b) => (b.order ?? 0) >= 0);
@@ -221,7 +221,7 @@ const tools = registry<DrawingToolEntry>("Drawing tool");
 /** The letters Filum's tools use (App.tsx TOOL_KEYS): a module's tool cannot take them. */
 export const FILUM_TOOL_KEYS = "vachmpufsretgbd";
 
-/** The Filum tools a module's tool can take the place of, with their key (Signor Poletti, 05/12). */
+/** The Filum tools a module's tool can take the place of, with their key (the human decision-maker, 05/12). */
 export const REPLACEABLE_TOOLS: Readonly<Record<string, string>> = { guides: "d" };
 
 /** Register a drawing tool; returns the function that removes it. A key Filum or another tool uses is an error. */
@@ -285,7 +285,7 @@ export function railTools(): { after: Map<string, DrawingToolEntry[]>; end: Draw
 }
 
 /**
- * NOVAstitch (Signor Poletti, 06/12): a button in the corner at the foot of the tool rail, on the bottom bar, after the
+ * NOVAstitch (the human decision-maker, 06/12): a button in the corner at the foot of the tool rail, on the bottom bar, after the
  * empty space and not against the last tools. For buttons that open a mode or a panel (module k's Font Creator, later
  * Studio Assistito). `order` counts from the bottom: the lowest sits right on the bottom bar, the next one above it
  * (equal orders: the first registered lower). Without room (a low window) the corner follows the tools and scrolls with
@@ -634,9 +634,9 @@ export function drawStitchLine(ctx: CanvasRenderingContext2D, info: StitchLineIn
 }
 
 // ---------------------------------------------------------------------------
-// Panels that are not fixed: a View menu item each (Signor Poletti, 02/12, i3.4)
+// Panels that are not fixed: a View menu item each (the human decision-maker, 02/12, i3.4)
 
-/** Fixed by Signor Poletti's decision (02/12) even before its module says fixed: true. */
+/** Fixed by the human decision-maker's decision (02/12) even before its module says fixed: true. */
 const FIXED_PANELS = new Set(["b.sequence"]);
 /** Is the panel always in the tab row (fixed), or opened from the View menu? */
 export const panelFixed = (p: PanelEntry): boolean => p.fixed ?? FIXED_PANELS.has(p.id);
@@ -654,7 +654,7 @@ function panelMenuItems(): MenuItemEntry[] {
 }
 
 // ---------------------------------------------------------------------------
-// The hoop editor (module a; Signor Poletti, 02/12, i3.2): the right panel's «Hoop» section
+// The hoop editor (module a; the human decision-maker, 02/12, i3.2): the right panel's «Hoop» section
 // shows «New hoop» always and «Edit hoop» when the chosen hoop is the user's (nova.hoopRef).
 
 export interface HoopEditorEntry {
@@ -812,7 +812,7 @@ export function runEditPasses(before: StitchDocument, after: StitchDocument): St
   return doc;
 }
 
-// --- Filum sections hidden by a module (Signor Poletti, 04/12; module j first: foam and free edge)
+// --- Filum sections hidden by a module (the human decision-maker, 04/12; module j first: foam and free edge)
 
 /**
  * Stable names of the sections of Filum's properties panel for one object. A module hides them for
@@ -833,7 +833,7 @@ export const FILUM_SECTIONS = [
   "cover",
   "commands",
   "elementInfo",
-  // a row, not a section: the tatami's «Carving» (Signor Poletti, 05/12, for module n's Varieties panel)
+  // a row, not a section: the tatami's «Carving» (the human decision-maker, 05/12, for module n's Varieties panel)
   "carving",
 ] as const;
 export type FilumSection = (typeof FILUM_SECTIONS)[number];
@@ -879,7 +879,7 @@ export function hiddenSectionsFor(objects: readonly DesignObject[]): ReadonlySet
 const NO_SECTIONS: ReadonlySet<string> = new Set();
 
 // ---------------------------------------------------------------------------
-// The Font Creator's interface 3B (Signor Poletti, 04/12; contract, «Font Creator: interfaccia 3B»):
+// The Font Creator's interface 3B (the human decision-maker, 04/12; contract, «Font Creator: interfaccia 3B»):
 // a mode bar, fixed strips above and below the canvas, and Ctrl S, each shown by a module and removed
 // by the function it gets back. With none of them the window and Ctrl S are as in Filum.
 
@@ -969,6 +969,29 @@ export async function shapeBoolean(op: ShapeBooleanOpName): Promise<boolean> {
     return await e.run(op);
   } catch (err) {
     console.error(`nova: shape boolean "${e.id}" (module "${e.module}") failed`, err);
+    return false;
+  }
+}
+
+// NOVAstitch (module m, B127, 0 on #702): «the cell of a letter is open». Registered by the Font Creator; false when
+// nobody does. A letter of a font is drawn at one size and sewn at any: in it «Dividi e dirigi» leaves the jump to a part
+// standing apart at any distance (the lettering trims it at its real size). A call's parameter, never in the file.
+let letterCell: (() => boolean) | null = null;
+
+/** The Font Creator says when the open design is the cell of a letter. Returns the function that removes it. */
+export function registerLetterCell(fn: () => boolean): () => void {
+  letterCell = fn;
+  return () => {
+    if (letterCell === fn) letterCell = null;
+  };
+}
+
+/** The open design is the cell of a letter of the Font Creator. */
+export function letterCellOpen(): boolean {
+  try {
+    return !!letterCell?.();
+  } catch (err) {
+    console.error("nova: letter cell failed", err);
     return false;
   }
 }

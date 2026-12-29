@@ -1,4 +1,4 @@
-// Module p: the «Assistito» tab of Preferences (Signor Poletti, 05/12), in module 0's "settings" space
+// Module p: the «Assistito» tab of Preferences (the human decision-maker, 05/12), in module 0's "settings" space
 // (nova/core/slots.ts). The switch (off at the start), what the ASSISTENTE folder holds, and how to
 // connect Claude: «Copia la configurazione per Claude» and the line for Claude Code. Phase 4: the models of
 // the program's own chat (ChatModels.tsx). All texts are

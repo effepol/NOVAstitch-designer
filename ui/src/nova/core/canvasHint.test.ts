@@ -1,4 +1,4 @@
-// The canvas label (module 0, from the trials of build 1, Signor Poletti 25/11):
+// The canvas label (module 0, from the trials of build 1, the human decision-maker 25/11):
 // with module c's cursor cross the label next to the cursor (penHint, the
 // tooltip, the satin's width) covered the aiming point. Now it sits at the
 // bottom of the canvas, centred, away from the cursor (at the top when the

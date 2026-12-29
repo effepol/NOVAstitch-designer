@@ -1,4 +1,4 @@
-// The assistant's save (module 0 for module p, Signor Poletti 05/12): it never writes over a file.
+// The assistant's save (module 0 for module p, the human decision-maker 05/12): it never writes over a file.
 // A design that came from a file is saved next to it under the first free name, «Stemma (assistente 1).nsd»,
 // then 2, 3…; the file is created only if it does not exist (the check and the write are one step, in
 // src-tauri/src/nova_files.rs, nova_project_write_new). A design never saved asks for a name in the Save

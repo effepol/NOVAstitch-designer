@@ -275,9 +275,10 @@ export function satinRailIndices(paths: SubPath[]): [number, number] | null {
  * NOVAstitch (module r): whether a satin's second rail runs against the first, as the engine decides it (satin.rs,
  * rails_should_reverse): the one rule for whoever reads the two rails. Ten places along them, not their ends alone: a
  * column that comes back near where it began (the bowl of a «P») has ends as near crossed as not, and read by them its
- * middle goes across its own hole.
+ * middle goes across its own hole. `how`: the satin's own `reverseRails`, when it sets the direction itself.
  */
-export function railsAgainst(a: readonly Vec2[], b: readonly Vec2[]): boolean {
+export function railsAgainst(a: readonly Vec2[], b: readonly Vec2[], how: string = "automatic"): boolean {
+  if (how !== "automatic") return how === "first" || how === "second";
   const cum = (l: readonly Vec2[]) => l.reduce<number[]>((c, p, i) => (c.push(i ? c[i - 1] + dist(p, l[i - 1]) : 0), c), []);
   const [ca, cb] = [cum(a), cum(b)];
   const at = (l: readonly Vec2[], c: number[], t: number): Vec2 => {
@@ -615,9 +616,7 @@ export function satinOutline(o: DesignObject): Path2D | null {
   const rails = ri ? [o.paths[ri[0]], o.paths[ri[1]]] : [];
   const [r0, r1] = rails.map((r) => flatten(r, 24));
   if (!r0 || !r1) return null;
-  const same = dist(r0[0], r1[0]) + dist(r0[r0.length - 1], r1[r1.length - 1]);
-  const rev = dist(r0[0], r1[r1.length - 1]) + dist(r0[r0.length - 1], r1[0]);
-  const b = same <= rev ? r1.slice().reverse() : r1.slice();
+  const b = railsAgainst(r0, r1, o.stitch.reverseRails) ? r1.slice() : r1.slice().reverse();
   const closedRails = rails[0].closed && rails[1].closed;
   if (closedRails) {
     // ring between two closed rails: draw both with even-odd

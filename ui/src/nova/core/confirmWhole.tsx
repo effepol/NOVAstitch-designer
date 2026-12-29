@@ -1,4 +1,4 @@
-// The confirmation before an action that changes the whole design (module 0; Signor Poletti, rev 2031/2034,
+// The confirmation before an action that changes the whole design (module 0; the human decision-maker, rev 2031/2034,
 // agreement with r and p rev 2037–2038).
 // - «Optimise design» and «De-optimise» ask here first, from the menu, the bar button, the Assistant and p's bridge
 //   alike: the window is clicked by the user, besides any confirmation in the chat.

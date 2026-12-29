@@ -1,5 +1,5 @@
 // Module m — the satin's corners, Normale / Mitred / Capped (contract, «Angoli
-// del satin», 0.3, Signor Poletti's sketch of 02/12): tests m.22–m.26 on the
+// del satin», 0.3, the human decision-maker's sketch of 02/12): tests m.22–m.26 on the
 // command m.corners.apply, run through runCommand. m.27 (Filum's «Angoli»
 // button gone, the three buttons in its place) on SatinGuides.tsx.
 

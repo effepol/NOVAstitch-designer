@@ -1,4 +1,4 @@
-// The Linux files' names (Signor Poletti, 04/12, 17:36, way 1): Tauri names the AppImage and the .deb after
+// The Linux files' names (the human decision-maker, 04/12, 17:36, way 1): Tauri names the AppImage and the .deb after
 // the Linux product name «Novastitch Designer» (src-tauri/tauri.linux.conf.json, which gives the Debian
 // package «novastitch-designer»); a step of build.yml, after the upload, renames them in the release
 // «NOVAstitch.Designer_…», like Windows'. Package, identifier, tauri.linux.conf.json and contents unchanged.

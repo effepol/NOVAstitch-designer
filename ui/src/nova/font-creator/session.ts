@@ -153,7 +153,7 @@ export function enterFontCreator(): void {
     showBench();
     const offBar = showModeBar({ id: "k.mode", module: "k", render: () => barRender() });
     // Ctrl S, Ctrl Shift S, File › Save and Save as save the font, never the design set aside (k-14);
-    // «Salva con nome» as «Salva»: the font with its own name, no new name asked (Signor Poletti, 04/12)
+    // «Salva con nome» as «Salva»: the font with its own name, no new name asked (the human decision-maker, 04/12)
     const offSave = takeSaveKey({ id: "k.save", module: "k", save: () => saveCurrent() });
     offMode = () => {
       offSave();

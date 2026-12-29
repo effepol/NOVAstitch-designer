@@ -122,7 +122,7 @@ const alone = (d: StitchDocument): DesignObject[] => {
 };
 const ZERO = 0.05; // mm: a stretch the metro reads but no needle sees (module r's ZERO_TOL)
 /**
- * The rule of zero (contract rev 2222, Signor Poletti: strada P). `sparse`: the sparse satin allowed (no: no sparse
+ * The rule of zero (contract rev 2222, the human decision-maker: strada P). `sparse`: the sparse satin allowed (no: no sparse
  * copy, no new object, rev 2219); `along`: a run over a column already sewn allowed only along the stitches of the
  * satin under it, within ±`angle`°, up to `length` mm a passage. Every other over is forbidden.
  */
@@ -146,7 +146,7 @@ const measure = (d: StitchDocument, rule: Rule = RULE): Measure => {
   const o = overAlong(objects, plan, m, n, rule.along);
   return { ...n, along: o.overAlong, other: o.other, across: o.across };
 };
-/** Rev 2226 (Signor Poletti): the numbers a route is weighed by, in sight (the over along out of it), over not along,
+/** Rev 2226 (the human decision-maker): the numbers a route is weighed by, in sight (the over along out of it), over not along,
  *  trims, jumps; better: none worse (beyond ZERO), one at least better. */
 const numbers = (n: Measure) => [Math.max(0, n.sight - n.along), n.other, n.trims, n.jumps];
 const betterThan = (was: Measure, now: Measure) => {
@@ -205,7 +205,7 @@ const spareTrims = (d: StitchDocument): number => {
   return new Set(cols.map((_, i) => top(i))).size - 1;
 };
 /**
- * Rev 2233 (Signor Poletti): the jumps inside a part of the group (none allowed; between parts apart, as today). A jump:
+ * Rev 2233 (the human decision-maker): the jumps inside a part of the group (none allowed; between parts apart, as today). A jump:
  * the needle moved by jump stitches with no trim, from the last point sewn to the next; each end's part is the part of
  * the column nearest it.
  */

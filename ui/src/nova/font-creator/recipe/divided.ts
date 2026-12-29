@@ -119,18 +119,19 @@ function covers(o: DesignObject, own: readonly RouteSpan[], tol = POINT_TOL, nea
   });
 }
 
-/** Two places of a column nearer than this (mm) can't be told by a point. */
+/** Two places of a column nearer than this (mm) can't be told by a point: in a file read, and in one written, on the safe side. */
 const UNCLEAR = 0.1;
+export const UNCLEAR_WRITTEN = 0.5;
 
 /** Are the stretches of the recipe right on the letter as it is in the font? True for a recipe that divides nothing. */
-export function spansFit(objects: readonly DesignObject[], steps: readonly RouteStep[]): boolean {
+export function spansFit(objects: readonly DesignObject[], steps: readonly RouteStep[], near = UNCLEAR): boolean {
   if (!steps.some((s) => s.span !== undefined)) return true;
   const by = stepsByObject(steps);
   if (!by) return false;
   return [...by].every(([id, own]) => {
     if (own[0].span === undefined) return true;
     const o = objects.find((x) => x.id === id);
-    return !!o && covers(o, own.map((s) => s.span as RouteSpan), POINT_TOL, UNCLEAR);
+    return !!o && covers(o, own.map((s) => s.span as RouteSpan), POINT_TOL, near);
   });
 }
 
@@ -156,6 +157,11 @@ export function wholeColumn(stretches: readonly DesignObject[], count: number): 
   const [first] = stretches;
   if (stretches.length !== count || !first?.visitOf || !stretches.every((o) => o.span && !o.span.sparse && o.visitOf === first.visitOf)) return null;
   const column = columnOf(first);
-  if (!stretches.every((o) => equal(columnOf(o), column)) || !covers(first, stretches.map((o) => o.span!), PLACED_TOL)) return null;
-  return { ...column, id: first.visitOf, trimAfter: false } as DesignObject;
+  // the last one may be sewn with its sides turned, to end on the other side (joined.ts, B134)
+  const own = (o: DesignObject, i: number) => (i && i === count - 1 ? { ...columnOf(o), stitch: { ...o.stitch, swapRails: (first.stitch as { swapRails?: boolean }).swapRails } } : columnOf(o));
+  if (!stretches.every((o, i) => equal(own(o, i), column)) || !covers(first, stretches.map((o) => o.span!), PLACED_TOL)) return null;
+  // the fields in the order the column had them
+  const { visitOf, span: _s, link: _l, ...rest } = first;
+  void _s, void _l;
+  return { ...rest, id: visitOf, trimAfter: false } as DesignObject;
 }

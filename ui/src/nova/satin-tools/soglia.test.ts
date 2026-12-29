@@ -92,7 +92,7 @@ for (let i = 1; i < te.flags.length; i++) {
 }
 check(tipBare < 0.05, `S on the tip: the contour underlay near S all inside the satins (${tipBare.toFixed(2)} mm out)`);
 
-// The underlay chosen by hand wins (rev 1914, Signor Poletti 08/12): «by hand» is what nova.edited
+// The underlay chosen by hand wins (rev 1914, the human decision-maker 08/12): «by hand» is what nova.edited
 // records; the threshold is only for the automatic underlay
 const HAND = ["stitch.underlayAuto", "stitch.contourUnderlay"];
 const handOn = planSplit(docOf([ring(BAR)]), { id: "s", cuts: [], directions: [], stitch: { underlayAuto: false, contourUnderlay: true } as never, handUnderlay: HAND })!;

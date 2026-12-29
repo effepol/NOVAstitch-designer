@@ -3,7 +3,7 @@
 // (docs/wiki/07-03-font-creator.<lang>.md), at the step's anchor (font-creator,
 // tappa-imposta, tappa-contorni, tappa-lettere, tappa-spazio, tappa-salva).
 // The chapter reaches GitHub's Wiki when the branch enters main (#223's copy):
-// until then the link opens a page that is not there yet (Signor Poletti, 04/12).
+// until then the link opens a page that is not there yet (the human decision-maker, 04/12).
 
 import { getLanguage, type Language } from "../core/i18n";
 import { openExternal } from "../../lib/platform";

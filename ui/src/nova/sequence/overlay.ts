@@ -219,7 +219,7 @@ function segmentDistance(p: Vec2, a: Vec2, b: Vec2): number {
   return Math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dy));
 }
 
-/** Lock stitch icons in the Sequence panel (Signor Poletti, 25/11): on = green, off = red. */
+/** Lock stitch icons in the Sequence panel (the human decision-maker, 25/11): on = green, off = red. */
 export const TIE_COLOR = { on: "#1f9d55", off: "#d64545" } as const;
 
 /**
@@ -244,7 +244,7 @@ export interface Neighbor {
 }
 
 /**
- * The selected object's neighbours in sewing order (Signor Poletti, 25/11): the last
+ * The selected object's neighbours in sewing order (the human decision-maker, 25/11): the last
  * stitch of the object sewn before it and the first stitch of the one sewn after it,
  * where they exist. The selection is one object or one run of objects in a row (a
  * lettering); objects that sew nothing are skipped. Anything else: none.

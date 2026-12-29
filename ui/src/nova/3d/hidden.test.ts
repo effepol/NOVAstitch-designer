@@ -1,4 +1,4 @@
-// Build 0.3.0-3, points 5–6 (Signor Poletti, 04/12): Filum's sections that do
+// Build 0.3.0-3, points 5–6 (the human decision-maker, 04/12): Filum's sections that do
 // nothing for module j's objects are hidden through module 0's hook (#206):
 // «Sottopunto» for a satin over foam, «2 · Fissaggio» for a free-edge appliqué.
 // That the engine really ignores them: cargo test,

@@ -26,7 +26,9 @@ function Range({ value, onChange, min, max, step, digits }: { value: [number, nu
   );
 }
 
-export function VarietyFields({ o, targets }: StitchSectionProps) {
+// NOVAstitch (module q, data, Architect, rev 2791): a lettering has no «Bisatin»: a column so sewn ends where it starts, and the
+// way to the next one, chosen for the other end, would be left in sight
+export function VarietyFields({ o, targets, lettering }: StitchSectionProps & { lettering?: boolean }) {
   const st = o.stitch;
   if (st.type === "satin" && st.foam)
     return (
@@ -88,7 +90,7 @@ export function VarietyFields({ o, targets }: StitchSectionProps) {
           </Row>
         </>
       )}
-      {kind === "satin" && (
+      {kind === "satin" && !lettering && (
         <Row label={t("n.bisatin")} title={t("n.bisatin.title")}>
           <span data-nova-anchor="n.bisatin">
             <Toggle on={!!s[BISATIN_KEY]} onChange={(v) => set(bisatinPatch(v))} title={t("n.bisatin.title")} />

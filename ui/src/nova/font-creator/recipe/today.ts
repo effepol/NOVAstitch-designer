@@ -18,6 +18,7 @@ import type { FontLetter, RouteStep } from "./types";
 const r6 = (v: number) => Math.round(v * 1e6) / 1e6 + 0;
 const tidy = (p: Vec2): Vec2 => [r6(p[0]), r6(p[1])];
 
+/** An end of a piece this near the run beside it (mm) is written where the run touches it. It never says where the thread is cut. */
 const NEAR = 3;
 const dist = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 

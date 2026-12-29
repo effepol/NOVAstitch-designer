@@ -1,4 +1,4 @@
-// Module p, phase 2 (Signor Poletti, 05/12 and 06/12): the tools on files. «Salva come nuovo» never writes
+// Module p, phase 2 (the human decision-maker, 05/12 and 06/12): the tools on files. «Salva come nuovo» never writes
 // over a file (module 0's saveAsNew: beside the design's file under the first free name, or the Save dialog
 // for a design never saved). «Esporta» in a machine format only after the user says yes in a window of the
 // program, then the Save dialog, where the user chooses where (and can still cancel). The new design is

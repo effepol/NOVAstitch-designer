@@ -1,4 +1,4 @@
-// Contract test r.1 (module r; Signor Poletti, 07/12), on the model: in the grid A B C / D T E / F G H,
+// Contract test r.1 (module r; the human decision-maker, 07/12), on the model: in the grid A B C / D T E / F G H,
 // T a fill drawn over the corners of A and H (so it is sewn after them): A, a run under T, H, the
 // connection toward T, T. No trim and no jump between them (the only trim is the one at the end of the
 // design), nothing in sight over T, and the run under T stays at least the margin inside its border.

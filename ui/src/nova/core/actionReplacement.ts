@@ -48,7 +48,7 @@ export interface ActionReplacementEntry {
 }
 
 const entries = new Map<ReplaceableAction, ActionReplacementEntry>();
-/** The confirmation shown before an action's replacement runs (Signor Poletti, rev 2031/2034: it changes the whole design). */
+/** The confirmation shown before an action's replacement runs (the human decision-maker, rev 2031/2034: it changes the whole design). */
 export const CONFIRM_OF: Partial<Record<ReplaceableAction, WholeAction>> = { optimizeOrder: "optimize" };
 /** The title of the window shown while an action's replacement computes (rev 1971). */
 export const PROGRESS_OF: Partial<Record<ReplaceableAction, string>> = { optimizeOrder: "core.progress.optimize.title" };

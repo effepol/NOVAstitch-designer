@@ -52,7 +52,7 @@ const libDir = path.join(here, "library");
 /** Lungo-corto: 4.0 / 2.0 mm, shifts 0, ⅓, ⅔. PROVISIONAL. */
 const LONG_SHORT_LENGTHS = [4.0, 2.0];
 const LONG_SHORT_OFFSETS = [0, 0.333333, 0.666667];
-/** The varieties in the program (Signor Poletti, 26/11 and 01/12). */
+/** The varieties in the program (the human decision-maker, 26/11 and 01/12). */
 const SHIPPED = ["lungo-corto-tatami", "lungo-corto-satin", "piatto", "multicolonna", "rotante", "zigzag", "mattoni"];
 /** The JSON files they were until 22/12: still read by the engine's tests (crates/core/src/stitches/variety.rs). */
 const legacy = Object.fromEntries(readdirSync(libDir).filter((f) => f.endsWith(".json")).map((f) => [f, readFileSync(path.join(libDir, f), "utf8")]));

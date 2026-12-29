@@ -15,6 +15,7 @@
 // the edge that is left bare, areas are summed line by line.
 
 import type { Vec2 } from "../../../types";
+import { SEW_STRAIGHT } from "../../core/trattoScoperto";
 import type { RouteStep } from "./types";
 
 /** A satin column: its two sides, point by point facing each other, as it is sewn (mm, size 1). */
@@ -100,7 +101,7 @@ const SERIF_LONG = 0.6; // a serif is at least this long, against the width of t
 const SERIF_TOUCH = 0.3; // the part of the stem's end that must touch
 const END_TO_END = 1; // mm: how far from the other's end two ends still meet «end to end»
 const SAME = 0.05; // mm: one point
-const HOP = 3; // mm: from the end just sewn to an accent or a dot, or back, unless their nearest points are farther
+const HOP = SEW_STRAIGHT; // mm: from the end just sewn to an accent or a dot, or back, unless their nearest points are farther
 const CROSS = 2.5; // mm: how far from an end the needle goes into the column beside it
 
 // ---- points and segments
