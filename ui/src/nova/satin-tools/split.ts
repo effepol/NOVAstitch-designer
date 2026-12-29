@@ -34,7 +34,6 @@
 // half its length) is followed here.
 
 import { isOver, limitOf, tooFar } from "../core/trattoScoperto";
-import { satinRails } from "../../lib/multicolorSatin";
 import { letterCellOpen } from "../core/registry";
 import type { DesignObject, Fabric, FillParams, SatinParams, SplitGroup, StitchDocument, StitchParams, SubPath, Vec2 } from "../../types";
 import type { NovaMode } from "../../types";
@@ -2672,23 +2671,23 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
   let run: Vec2[] = [];
   let links = 0;
   // NOVAstitch (module m, B167; the human decision-maker's rule, rev 2893–2896): beyond «Cucitura dritta fino a» the thread is
-  // cut, always. A run left uncovered on the cloth, on no column of the group, longer than that (core/trattoScoperto's isOver) is not
-  // sewn: the piece before it is trimmed and the run starts again where the stretch ends, back on a column. In a font's
-  // letter too: a run is sewn at every size.
+  // cut, always. A run left uncovered on the cloth, outside the shape, longer than that (core/trattoScoperto's isOver) is not
+  // sewn: the piece before it is trimmed and the run starts again where the stretch ends, back on the shape (inside it the
+  // pieces sewn after cover it). In a font's letter too: there a run is sewn as it is, at every size.
   const limit = limitOf(doc);
   const cutAfter = new Set<string>();
-  // what covers the run: a column of the group, sewn before it or after (the shape's own outline is not enough: between
-  // two columns, or along the edge, the cloth can show)
-  const cover = made.map((m) => satinRails(m)).filter((r): r is [Vec2[], Vec2[]] => !!r).map(([a, b]) => [...a, ...[...b].reverse()]);
-  const inPoly = (poly: Vec2[], q: Vec2) => {
-    let inside = false;
-    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-      const [xi, yi] = poly[i], [xj, yj] = poly[j];
-      if (yi > q[1] !== yj > q[1] && q[0] < ((xj - xi) * (q[1] - yi)) / (yj - yi) + xi) inside = !inside;
-    }
-    return inside;
-  };
-  const inShape = (q: Vec2) => cover.some((poly) => inPoly(poly, q));
+  // on the shape (its edge within 0.05 mm counts as on it, as in optimizer/planMeasure): what the group's pieces cover
+  const shapeRegions = regionsOf(o);
+  const rings = shapeRegions.flatMap((r) => [r.outer, ...r.holes].map((ring) => corners(ring)));
+  const nearEdge = (q: Vec2) =>
+    rings.some((c) =>
+      c.some((p, i) => {
+        const d = sub(c[(i + 1) % c.length], p), L2 = dot(d, d);
+        const u = L2 > 0 ? Math.max(0, Math.min(1, dot(sub(q, p), d) / L2)) : 0;
+        return len(sub(q, add(p, mul(d, u)))) <= 0.05;
+      }),
+    );
+  const inShape = (q: Vec2) => shapeRegions.some((r) => insideRegion(r, q)) || nearEdge(q);
   const afterLongStretch = (pts: Vec2[]): Vec2[] | null => {
     let from: Vec2[] | null = null, out = 0;
     for (let i = 1; i < pts.length; i++) {
