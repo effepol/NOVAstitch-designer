@@ -36,11 +36,8 @@ export const noWorse = (now: Omit<Measure, "joints" | "longest">, was: Omit<Meas
   now.far <= was.far &&
   (now.far < was.far || (now.trims <= was.trims && now.sight <= was.sight + SAME)) &&
   now.jumps <= was.jumps &&
-  now.over <= was.over + SAME &&
   now.pieces <= was.pieces &&
-  now.piecesLen <= was.piecesLen + SAME &&
-  now.fillPieces <= was.fillPieces &&
-  now.fillPiecesLen <= was.fillPiecesLen + SAME;
+  now.fillPieces <= was.fillPieces;
 
 const r4 = (v: number) => Math.round(v * 1e4) / 1e4 + 0;
 /** The letter at the origin, to a ten-thousandth of a millimetre: the same wherever it stands. */
@@ -127,8 +124,8 @@ async function lettersPass(spec: TextSpec, objects: DesignObject[], ctx: TextPas
         const was = await alone(today[i]);
         if (far.has(l.letter) && !same(author[i], today[i]) && !(await lettersTooFar(author[i], doc, plan)).size) {
           const now = await alone(author[i]);
-          // never for more thread over the sewing (rev 1978)
-          if (now.pieces <= was.pieces && now.piecesLen <= was.piecesLen + SAME) {
+          // never for a piece too long over the sewing more (rev 1978, 2988)
+          if (now.pieces <= was.pieces) {
             kept.add(i);
             return told(author[i], l, ctx.letters?.get(l.letter));
           }
