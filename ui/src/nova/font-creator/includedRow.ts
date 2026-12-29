@@ -1,7 +1,7 @@
 // Module q (B205): what the list of the included fonts says of one, from its file: for scripts/include-fonts.mjs, that packs them.
 
 import type { IncludedFont } from "./included";
-import { letteringFont, licenceOf, type FontFile } from "./nsdFont";
+import { groupsOf, letteringFont, licenceOf, type FontFile } from "./nsdFont";
 export { readFontFile } from "./nsdFont";
 
 export function includedRow(x: FontFile, file: string): IncludedFont {
@@ -17,6 +17,7 @@ export function includedRow(x: FontFile, file: string): IncludedFont {
     ...(original ? { original } : {}),
     ...(typeof font.description === "string" ? { description: font.description } : {}),
     ...(f.lowercase ? { lowercase: f.lowercase } : {}),
+    ...(groupsOf(font) ? { groups: groupsOf(font) } : {}),
     size: f.size,
     minScale: f.minScale,
     maxScale: f.maxScale,

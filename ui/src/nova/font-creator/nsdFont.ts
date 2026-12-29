@@ -5,7 +5,7 @@
 // sews it today: a word that the recipes would cut more often than today is sewn so (recipe/measured.ts). No outlines.
 
 import type { DesignObject, Thread, Vec2 } from "../../types";
-import { finalLetters, HIGH_KEY, highLetters, lowercaseNote, type EmbroideryFont, type EmbroideryGlyph } from "../../lib/fonts";
+import { finalLetters, fontGroups, HIGH_KEY, highLetters, lowercaseNote, type EmbroideryFont, type EmbroideryGlyph } from "../../lib/fonts";
 import { APP, NOVA_SCHEMA } from "../format/nova";
 import { tidyStringify } from "../format/numbers";
 import { isTakenKey } from "../core/fontSources";
@@ -101,6 +101,9 @@ function reverseOf(f: FontProject, name: string): Data {
 /** Ink/Stitch's fields that have a name in the standard, or say nothing of a font file. */
 const NAMED = new Set("name description font_license keywords original_font original_font_url text_direction default_variant default_glyph letter_case reversible sortable auto_satin size min_scale max_scale leading horiz_adv_x_default horiz_adv_x_space horiz_adv_x kerning_pairs glyphs nova".split(" "));
 const keysOf = (pair: string): [string, string] => (pair.includes(" ") ? (pair.split(" ") as [string, string]) : [[...pair][0] ?? "", [...pair].slice(1).join("")]);
+
+/** The groups of the font window the font says it is in. */
+export const groupsOf = (font: FontFile["font"]) => fontGroups(isObj(font.ext) ? font.ext[HIGH_KEY] : undefined);
 
 /** The font as one file: its name and its bytes. `steps`: the letters' recipes; `licence`: the text of its LICENSE. The font must be one that can be saved (saveProblem). */
 export async function fontFile(font: FontProject, id: string, rev: number, steps: Readonly<Record<string, RouteStep[]>>, licence = ""): Promise<{ name: string; bytes: Uint8Array }> {
