@@ -37,7 +37,7 @@ export const isSplit = (o: DesignObject | undefined): boolean => !!o?.text?.nova
 export const canSplit = (o: DesignObject | undefined): boolean => withLetters() && !!o?.text && !isSplit(o) && o.text.letter !== undefined;
 
 /** Splits the lettering into its letters (module k's command: one undo step). */
-export const splitLettering = (group: string): void => runFromPanel("k.lettering.split", { group });
+export const splitLettering = (group: string): void => void runFromPanel("k.lettering.split", { group });
 
 /** A letter's row: its objects in sewing order, by text.letter; an object without a number goes with the letter before it. */
 export interface LetterRun {
