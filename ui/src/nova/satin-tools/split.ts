@@ -34,6 +34,7 @@
 // half its length) is followed here.
 
 import { limitOf, tooFar } from "../core/trattoScoperto";
+import { letterCellOpen } from "../core/registry";
 import type { DesignObject, Fabric, FillParams, SatinParams, SplitGroup, StitchDocument, StitchParams, SubPath, Vec2 } from "../../types";
 import type { NovaMode } from "../../types";
 import { defaultStitch, flatten, uid } from "../../lib/geometry";
@@ -78,6 +79,12 @@ export interface SplitParams {
   piecesOnly?: boolean;
   /** The group's overlap (mm); none: the fabric preset's. */
   overlap?: number;
+  /**
+   * NOVAstitch (module m, B127, 0 on #702): the jump to a part standing apart stays a jump at any distance (the cell of a
+   * letter: the lettering trims it at its real size). None: whether the Font Creator's letter cell is open (core/registry
+   * letterCellOpen). A parameter of the call: not in the group's record, not in the file.
+   */
+  keepJumps?: boolean;
   /**
    * Overlap corners (Signor Poletti, 03/12): each a line from a corner's inner vertex
    * to its outer one. No cut: each arm goes on to the corner's outer tip, the two
@@ -2714,12 +2721,14 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
   // to «Cucitura dritta fino a» stays a jump (locked, no trim); beyond it the thread is cut. The length is
   // core/trattoScoperto's, as after «Ottimizza» (optimizer/gruppo.ts partJumps)
   const limit = limitOf(doc);
+  // in a font's letter the jump stays a jump: the lettering cuts it at its real size
+  const keepJumps = params.keepJumps ?? letterCellOpen();
   ordered.forEach((x, k) => {
     if (k === ordered.length - 1) {
       const { link: _drop, ...rest } = x;
       void _drop;
       ordered[k] = rest;
-    } else if (x.link === "jump" && tooFar(endsOfObject(x)[1], endsOfObject(ordered[k + 1])[0], limit)) {
+    } else if (!keepJumps && x.link === "jump" && tooFar(endsOfObject(x)[1], endsOfObject(ordered[k + 1])[0], limit)) {
       const { link: _drop, ...rest } = x;
       void _drop;
       ordered[k] = { ...rest, trimAfter: true };
@@ -2756,27 +2765,6 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
   const splitGroups = at >= 0 ? others.map((x, k) => (k === at ? record : x)) : [...others, record];
   const withGroup: StitchDocument = { ...out, nova: { schemaVersion: out.nova?.schemaVersion ?? 1, ...out.nova, splitGroups } };
   return { doc: withGroup, parts: made.length, auto: autoDir, blocked, overlap, made: made.map((m) => m.id), proposals: [], uncovered: 0, ends: { start: S, end: E }, record: record.id, cuts: params.cuts ?? [], ...(countersLeft.length ? { countersLeft } : {}) };
-}
-
-/**
- * NOVAstitch (module m, B127; 0's finding on #702): a letter of a font is drawn at one size and sewn at any: in it the
- * jump to a part standing apart stays a jump, the trim beyond «Cucitura dritta fino a» is decided where the lettering is
- * sewn, at its real size. The design's objects as a font keeps them: inside a «Dividi e dirigi» group the rule's trim
- * (above: it has no link) is a jump again. A trim put by hand («Rasafilo dopo», CommandsSection) stays: on a joined piece
- * it keeps its link. After the group's last object a trim goes only where the rule cut inside the group (it is the
- * route's, after it); there, one put by hand is lost too: said on #702.
- */
-export function jumpsForFont(doc: StitchDocument): DesignObject[] {
-  const groups = new Set((doc.nova?.splitGroups ?? []).map((g) => g.id));
-  const ruled = (o: DesignObject, next: DesignObject | undefined) => !!o.trimAfter && !o.link && !!o.group && groups.has(o.group) && next?.group === o.group;
-  const cut = new Set(doc.objects.filter((o, k) => ruled(o, doc.objects[k + 1])).map((o) => o.group));
-  return doc.objects.map((o, k) => {
-    const next = doc.objects[k + 1];
-    if (ruled(o, next)) return { ...o, trimAfter: false, link: "jump" } as DesignObject;
-    // the group's last object, in a group the rule cut: the trim after it is the route's (the lettering decides)
-    if (o.trimAfter && !o.link && o.group && cut.has(o.group) && next?.group !== o.group) return { ...o, trimAfter: false } as DesignObject;
-    return o;
-  });
 }
 
 /** Where an object of a group starts and ends being sewn (as group.ts reads it). */

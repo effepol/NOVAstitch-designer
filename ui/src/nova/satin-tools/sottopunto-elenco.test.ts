@@ -7,6 +7,7 @@
 // list of one; with neither: found by its shape, as before.
 
 import { check, done } from "../core/testkit";
+import { registerLetterCell } from "../core/registry";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { initSync } from "../../wasm/pkg/filum_wasm";
@@ -145,6 +146,26 @@ const [stem, dot] = g.contourUnderlayIds!;
   check(far.trim && far.link === null, `«:» with its parts 4 mm apart: the thread cut (${JSON.stringify([far.link, far.trim])})`);
   const near = jumpIn(4, 10);
   check(near.link === "jump" && !near.trim, `…with «Cucitura dritta fino a» 10 mm: a jump, not cut (${JSON.stringify([near.link, near.trim])})`);
+}
+
+// B127, 0 on #702: in the cell of a letter of the Font Creator (core/registry letterCellOpen) the jump stays a jump at any
+// distance: the font is drawn at one size, the lettering trims at its real size. Made, made again (m.split.edit, groupPlan),
+// never in the group's record nor in the file; outside the cell the «:» 4 mm apart is still cut.
+{
+  const doc = docWith("cotton", shape([rect(0, 0, 2, 2), rect(0, 2 + 4, 2, 2)]));
+  const links = (d: StitchDocument) => d.objects.filter((o) => o.group === rec(d).id).map((o) => [o.link ?? null, !!o.trimAfter]);
+  const trims = (d: StitchDocument) => d.objects.filter((o) => o.trimAfter).length;
+  const off = registerLetterCell(() => true);
+  const made = planSplit(doc, { id: "s", cuts: [], directions: [] })!.doc;
+  const again = groupPlan(made, rec(made), { cuts: [] })!.doc;
+  off();
+  check(trims(made) === 0 && links(made).some(([l]) => l === "jump"), `the cell of a letter: the «:» 4 mm apart keeps its jump, no trim (${JSON.stringify(links(made))})`);
+  check(trims(again) === 0 && links(again).some(([l]) => l === "jump"), `…made again (m.split.edit): still no trim (${JSON.stringify(links(again))})`);
+  check(!("keepJumps" in rec(made)) && !nsdText(made).includes("keepJumps"), "…the letter cell is not in the group's record nor in the file");
+  const outside = planSplit(doc, { id: "s", cuts: [], directions: [] })!.doc;
+  check(trims(outside) > 0, `…outside the cell, the cell gone: cut again (${trims(outside)} trims)`);
+  const told = planSplit(doc, { id: "s", cuts: [], directions: [], keepJumps: true })!.doc;
+  check(trims(told) === 0, "…the parameter alone (the worker, «novastitch font crea»): no trim");
 }
 
 done("sottopunto-elenco");

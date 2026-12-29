@@ -21,7 +21,7 @@ import { t } from "../../core/i18n";
 import { defaultStitch } from "../../../lib/geometry";
 import type { DesignObject, SatinParams, StitchDocument, StitchParams, Vec2 } from "../../../types";
 import { copyrightLines } from "../ofl";
-import { jumpsForFont, planSplit, snapToOutline, splitWarnings, type Line } from "../../satin-tools/split";
+import { planSplit, snapToOutline, splitWarnings, type Line } from "../../satin-tools/split";
 import { CHARS, MASTER_LETTERS } from "../charset";
 import { glyphIssues } from "../checks";
 import type { FontEngine } from "../engine";
@@ -294,6 +294,8 @@ async function makeLetter(f: FontProject, ch: string, l: SpecLettera, spec: Spec
     start: l.inizio ? fwd(l.inizio) : null,
     end: l.fine ? fwd(l.fine) : null,
     stitch: satinStitch,
+    // module m (B127): a font's letter keeps its jumps (the lettering trims them at its real size)
+    keepJumps: true,
   });
   if (!plan) return { objects: [], stato: "daFare", avvisi: [t("k.crea.noSplit")] };
   if (!l.inizio || !l.fine) avvisi.push(t("k.crea.endsAuto"));
@@ -309,8 +311,7 @@ async function makeLetter(f: FontProject, ch: string, l: SpecLettera, spec: Spec
     );
     return { objects: [], stato: "daFare", avvisi: [t("k.crea.blocked", { n: plan.blocked.length, cuts: offers.join("; ") }), ...avvisi] };
   }
-  // module m (B127): in a font's letter a jump to a part apart stays a jump (the lettering cuts it at its real size)
-  const objects = jumpsForFont(plan.doc).filter((o) => o.id !== outline.id).map((o) => ({ ...o, thread: "k1" }) as DesignObject);
+  const objects = plan.doc.objects.filter((o) => o.id !== outline.id).map((o) => ({ ...o, thread: "k1" }) as DesignObject);
   return { objects, stato: "fatto", avvisi };
 }
 
