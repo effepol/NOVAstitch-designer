@@ -181,6 +181,13 @@ function shapesOf(objects: readonly DesignObject[], plan: PlanData, joinPt: Uint
     if (plan.flags[i] & (CMD | FLAG.UNDERLAY | FLAG.TRAVEL) || joinPt[i]) continue;
     const k = plan.objects[i];
     const st = stitchesOf.get(k) ?? [];
+    // NOVAstitch (module q, data, Architect, rev 2985): a column that begins in a point: the underlay's last point is the column's
+    // own corner, which the engine writes once, as underlay. The first top stitch leaves from there
+    if (!st.length && i && plan.objects[i - 1] === k && plan.flags[i - 1] & FLAG.UNDERLAY && !(plan.flags[i - 1] & CMD)) {
+      const q: Vec2 = [plan.coords[2 * i - 2], plan.coords[2 * i - 1]];
+      const corners = (objects[k]?.paths ?? []).slice(0, 2).flatMap(({ nodes }) => [nodes[0]?.p, nodes.at(-1)?.p]).filter((x): x is Vec2 => !!x);
+      if (corners.some((p) => d2(p, q) <= 0.05)) st.push(q);
+    }
     st.push([plan.coords[2 * i], plan.coords[2 * i + 1]]);
     stitchesOf.set(k, st);
   }

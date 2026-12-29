@@ -120,15 +120,14 @@ export async function measure(doc: StitchDocument, letters: DesignObject[][], pl
 }
 
 /** The rules. First (human decision-maker, rev 2896, 2898): no stretch over «Cucitura dritta fino a» more than `was`
- *  has, and to have fewer a trim more is right. Then (B64, B67) `now` with recipes, `was` without. `dots`: the thread to the dots
+ *  has, and to have fewer a trim more is right. No piece over the sewing longer than the design allows more than `was` has: how many, not
+ *  how long all together (rev 2988). Then (B64, B67) `now` with recipes, `was` without. `dots`: the thread to the dots
  *  and the accents and back, that does not count against a trim saved (rev 2798). */
 export const allowed = (now: Omit<Measure, "joints" | "longest" | "over">, was: Omit<Measure, "joints" | "longest" | "over">, dots = 0): boolean =>
   now.far <= was.far &&
   now.jumps <= was.jumps &&
   now.pieces <= was.pieces &&
-  now.piecesLen <= was.piecesLen + SAME &&
   now.fillPieces <= was.fillPieces &&
-  now.fillPiecesLen <= was.fillPiecesLen + SAME &&
   (now.far < was.far || (now.trims <= was.trims && now.sight <= was.sight + (was.trims > now.trims ? (was.trims - now.trims) * MORE_THREAD + dots : 0) + SAME));
 
 /**
@@ -180,12 +179,12 @@ export async function keepGood(doc: StitchDocument, plain: DesignObject[][], rec
   }
 }
 
-/** Is `today` better than `now`? Fewer stretches over the limit; then fewer trims; with as many, less thread in sight, no jump more and no more thread over the
- *  sewing (B76, B85). */
-export const better = (today: Pick<Measure, "far" | "trims" | "jumps" | "sight" | "piecesLen" | "fillPiecesLen">, now: typeof today): boolean =>
+/** Is `today` better than `now`? Fewer stretches over the limit; then fewer trims; with as many, less thread in sight, no jump more and no piece more
+ *  over the sewing longer than the design allows (B76, B85): how many, not how long all together (rev 2988). Those left are cut after (dotCuts.ts). */
+export const better = (today: Pick<Measure, "far" | "trims" | "jumps" | "sight" | "pieces" | "fillPieces">, now: typeof today): boolean =>
   today.far < now.far ||
   (today.far === now.far && today.trims < now.trims) ||
-  (today.far === now.far && today.trims === now.trims && today.jumps <= now.jumps && today.piecesLen <= now.piecesLen + SAME && today.fillPiecesLen <= now.fillPiecesLen + SAME && today.sight < now.sight - SAME);
+  (today.far === now.far && today.trims === now.trims && today.jumps <= now.jumps && today.pieces <= now.pieces && today.fillPieces <= now.fillPieces && today.sight < now.sight - SAME);
 
 /** Nothing could be `better`: one trim, at its end, and no thread in sight. */
 export const perfect = (m: Pick<Measure, "trims" | "jumps" | "sight">): boolean => m.trims <= 1 && m.jumps === 0 && m.sight <= SAME;
