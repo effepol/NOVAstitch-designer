@@ -171,6 +171,20 @@ const specOf = (font: string, content: string, nova?: unknown, size = 0): TextSp
     const n = (o: DesignObject[]) => measured(o).trims - measured(two).trims;
     check(overOne(two).length > 0 && !overOne(freeEnd).length && n(freeEnd) === 0, `la.15 to the next letter: ${overOne(two).join(" ")} mm over the sewing, none after, ${n(freeEnd)} trims more`);
     check(!overOne(chosen).length && n(chosen) === 1, `la.15 the end chosen by the font or the user: cut (${n(chosen)} trim more)`);
+    // rev 2980 (the human decision-maker): the run to the next letter begins on the column. A cut would tie there, on the
+    // sewing: it is not made. The same, begun beside the column, is cut
+    const joined = (x: number) => [{ ...two[0], end: [-2, 10] as Vec2 }, of({ ...satin("b-ltr1", 0, 0, 1, 1, 1), paths: [{ closed: false, nodes: [{ p: [x, 9.5] }, { p: [6, 9.5] }] }], stitch: defaultStitch("running") }, 1), of(satin("c", 6, 6.5, 6, 12.5, 2), 1)];
+    const cuts = async (o: DesignObject[]) => (await withinReach(o, docOf(o), plan, () => true)).filter((x) => x.trimAfter).length;
+    for (const [where, x, n] of [["on the column", 0.5, 0], ["beside it", 2.6, 1]] as const)
+      check(overOne(joined(x)).length > 0 && (await cuts(joined(x))) === n, `la.15 the run to the next letter begins ${where}, ${overOne(joined(x)).join(" ")} mm over it: ${n ? "cut" : "not cut"}`);
+    // rev 2988: how many pieces over 1 mm, not how long. The letter's stroke ends on its column, the font cuts there; sewn on to
+    // the dot the piece over the column is only a little longer: the font's cut goes
+    const i = (o: DesignObject) => ({ ...o, text: { group: "g", letter: 0, glyph: "i" } }) as unknown as DesignObject;
+    const line = (id: string, p: [number, number][]) => i({ ...satin(id, 0, 0, 1, 1, 1), stitch: defaultStitch("running"), paths: [{ closed: false, nodes: p.map((q) => ({ p: q })) }] });
+    const font = [i({ ...satin("a", 0, 0, 0, 10, 4), end: [-2, 10], link: "join" }), { ...line("b", [[-1.9, 9.8], [1.5, 9]]), trimAfter: true }, i({ ...satin("c", 3, 9, 3, 11, 1), start: [3, 9] })];
+    const sewn = await withinReach(font, docOf(font), plan, () => true);
+    const [was, is] = [overOne(font), overOne(sewn)];
+    check(was.length === 1 && is.length === 1 && is[0] > was[0] && measured(sewn).trims === measured(font).trims - 1, `la.15 one piece over the sewing with the font's cut and without, ${was[0]} and ${is[0]} mm: the cut goes (rev 2988)`);
   }
 
   // --- la.16

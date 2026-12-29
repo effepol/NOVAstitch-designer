@@ -184,7 +184,7 @@ const near = (what: string, d: number | string) => check(typeof d === "number" &
   const m = (trims: number, jumps: number, sight: number, piecesLen: number, pieces = 1, fillPieces = 0, fillPiecesLen = 0) => ({ far: 0, trims, jumps, sight, pieces, piecesLen, fillPieces, fillPiecesLen });
   const was = m(3, 1, 10, 2);
   for (const [what, now, yes] of [
-    ["the same", was, true], ["a trim more, all else better", m(4, 0, 0, 0), false], ["a jump more", m(2, 2, 10, 2), false], ["over the sewing more", m(2, 1, 10, 2.1), false], ["two pieces over the sewing for one, shorter in all", m(2, 1, 10, 1.9, 2), false], ["shorter over the sewing, a piece over another colour", m(2, 1, 10, 0, 0, 1, 1.5), false],
+    ["the same", was, true], ["a trim more, all else better", m(4, 0, 0, 0), false], ["a jump more", m(2, 2, 10, 2), false], ["as many pieces over the sewing, longer in all (rev 2988)", m(2, 1, 10, 2.1), true], ["two pieces over the sewing for one, shorter in all", m(2, 1, 10, 1.9, 2), false], ["shorter over the sewing, a piece over another colour", m(2, 1, 10, 0, 0, 1, 1.5), false],
     ["0.1 mm more in sight and no trim less", m(3, 1, 10.1, 2), false], ["3 mm more for a trim less", m(2, 1, 13, 2), true], ["3.1 mm more for a trim less", m(2, 1, 13.1, 2), false], ["6 mm more for two trims less (B135: 3 for each)", m(1, 1, 16, 2), true], ["6.1 mm more for two trims less", m(1, 1, 16.1, 2), false],
   ] as const) same(`q.94 ${what}`, allowed(now, was), yes);
   // the words judged here on their own plan, not by the pass's numbers

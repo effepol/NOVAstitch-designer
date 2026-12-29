@@ -72,6 +72,12 @@ export interface PlanMeasure {
    */
   overAllowed: number;
   overNotAllowed: number;
+  /** Rev 2980 (the human decision-maker): the stitches of ties over a column already sewn (mm), a column's own closing aside: what
+   *  a cut leaves there when the next piece starts over it. */
+  tiesOver: number;
+  /** Rev 2965, 2971 (the human decision-maker): what lies over the sewing and does not count as such (mm): the ties and the last
+   *  half stitch. It is in `sight` as the rest over the sewing is, and never on the cloth. */
+  overFree: number;
   /** The limit the pieces were judged with (mm): the design's thresholds.overMax, 1 when it has none (rev 1987, 1989). */
   overMax: number;
   /** Rev 2066 B: the continuous pieces in sight over the fill of another colour sewn before (tried as `pieces`). */
@@ -175,6 +181,13 @@ function shapesOf(objects: readonly DesignObject[], plan: PlanData, joinPt: Uint
     if (plan.flags[i] & (CMD | FLAG.UNDERLAY | FLAG.TRAVEL) || joinPt[i]) continue;
     const k = plan.objects[i];
     const st = stitchesOf.get(k) ?? [];
+    // NOVAstitch (module q, data, Architect, rev 2985): a column that begins in a point: the underlay's last point is the column's
+    // own corner, which the engine writes once, as underlay. The first top stitch leaves from there
+    if (!st.length && i && plan.objects[i - 1] === k && plan.flags[i - 1] & FLAG.UNDERLAY && !(plan.flags[i - 1] & CMD)) {
+      const q: Vec2 = [plan.coords[2 * i - 2], plan.coords[2 * i - 1]];
+      const corners = (objects[k]?.paths ?? []).slice(0, 2).flatMap(({ nodes }) => [nodes[0]?.p, nodes.at(-1)?.p]).filter((x): x is Vec2 => !!x);
+      if (corners.some((p) => d2(p, q) <= 0.05)) st.push(q);
+    }
     st.push([plan.coords[2 * i], plan.coords[2 * i + 1]]);
     stitchesOf.set(k, st);
   }
@@ -484,6 +497,8 @@ export function measurePlan(
     fillNotAllowed: 0,
     overAllowed: 0,
     overNotAllowed: 0,
+    tiesOver: 0,
+    overFree: 0,
     emptyWithThread: 0,
     emptyPassages: 0,
     emptyLast: 0,
@@ -529,7 +544,18 @@ export function measurePlan(
     const o = objects[plan.objects[from]], q = o?.stitch.type === "running" && plan.objects[i] !== plan.objects[from] ? o.paths[0]?.nodes : undefined;
     return !!q?.length && [q[0], q[q.length - 1]].some((n) => d2(n.p as Vec2, [X(i), Y(i)]) < 0.01);
   };
+  /** Rev 2971 (the human decision-maker): the column's last half stitch before its tie. From the end of the column's last stitch
+   *  back along that same stitch, to its middle at most, by an object that is tied there: not thread over the sewing. */
+  const lastHalf = (h: number, i: number): boolean => {
+    const o = objects[plan.objects[h]], g = h - 1;
+    if (o?.stitch.type !== "satin" || o.thread !== thOf(i) || g < 0 || plan.objects[g] !== plan.objects[h] || last.get(plan.objects[h]) !== h) return false;
+    if (plan.flags[g] & (CMD | FLAG.UNDERLAY | FLAG.TRAVEL) || plan.objects[i] === plan.objects[h]) return false;
+    if (i + 1 >= n || !(plan.flags[i + 1] & FLAG.TIE) || plan.objects[i + 1] !== plan.objects[i]) return false;
+    const a: Vec2 = [X(h), Y(h)], b: Vec2 = [X(g), Y(g)], q: Vec2 = [X(i), Y(i)];
+    return segD(q, a, b) <= JOIN_TOL && d2(a, q) <= d2(a, b) / 2 + JOIN_TOL;
+  };
   const ways = stretchCounter(FILL_MAX, PIECE_STEP), closeWay = ways.end;
+  let closed = -1; // the object that closes a column on its last half stitch
   let lastI: number | null = null;
   let pend: { trim?: boolean; jump?: boolean; other?: boolean; cc?: boolean } | null = null;
   let open = false;
@@ -612,14 +638,24 @@ export function measurePlan(
       // the column just finished last: it asks for the length of its piece too
       const af = justFinished(i), afUnder = !!af && under.includes(af);
       const others = afUnder ? under.filter((s) => s !== af) : under;
-      const overAt = (q: Vec2, t: number) => others.some((s) => s.test(q)) || (afUnder && af!.test(q) && !underBit(af!, a, p, t, L));
+      // rev 2965 (the human decision-maker): the stitches of a tie, back and forth where the thread is, are not thread over the
+      // sewing; the thread that arrives there from another object is
+      const tie = !!(plan.flags[i] & FLAG.TIE), locks = tie && plan.objects[lastI] === plan.objects[i];
+      // (over another column than its own it still is)
+      const half = afUnder && plan.objects[lastI] === af!.k && lastHalf(lastI, i);
+      if (half) closed = plan.objects[i];
+      const onOwn = (q: Vec2, t: number) => afUnder && af!.test(q) && !underBit(af!, a, p, t, L);
+      const overAt = (q: Vec2, t: number) => others.some((s) => s.test(q)) || (!half && onOwn(q, t));
       for (let t = 0.1; t < 1; t += 0.2) {
         const q: Vec2 = [a[0] + (p[0] - a[0]) * t, a[1] + (p[1] - a[1]) * t];
         if (after.some((s) => s.test(q))) continue;
         // rev 2202: in the holes of its own line (Object.along), whenever the line is sewn
         if (ownLine?.test(q)) continue;
         vis += L / 5;
-        if (overAt(q, t)) on += L / 5;
+        const over = overAt(q, t);
+        if (over && !locks) on += L / 5;
+        else if (over || (half && onOwn(q, t))) out.overFree += L / 5;
+        if (over && locks && plan.objects[i] !== closed) out.tiesOver += L / 5;
       }
       out.sight += vis;
       // rev 1939: only the stretches with both ends in the underlay
@@ -632,7 +668,7 @@ export function measurePlan(
       // the continuous pieces over what is already sewn, tried every PIECE_STEP mm along the stretch
       const segNo = out.segments.length - 1;
       if (lastSegEnd !== lastI) { closePiece(); closeFill(); }
-      const N = Math.max(1, Math.ceil(L / PIECE_STEP)), inLine = withinLine(lastI, i), tie = !!(plan.flags[i] & FLAG.TIE); // a tie goes back and forth on the thread itself
+      const N = Math.max(1, Math.ceil(L / PIECE_STEP)), inLine = withinLine(lastI, i);
       const [ux, uy] = L > 1e-9 ? [((p[0] - a[0]) / L) * ALONG_STEP, ((p[1] - a[1]) / L) * ALONG_STEP] : [0, 0];
       const alongIt = (s: Shape, q: Vec2) => s.test([q[0] + ux, q[1] + uy]) || s.test([q[0] - ux, q[1] - uy]);
       for (let m = 0; m < N; m++) {
@@ -660,6 +696,7 @@ export function measurePlan(
           closePiece();
           continue;
         }
+        if (locks) continue; // (the piece stays open: what arrives and what leaves are one)
         const q0: Vec2 = [a[0] + ((p[0] - a[0]) * m) / N, a[1] + ((p[1] - a[1]) * m) / N];
         const q1: Vec2 = [a[0] + ((p[0] - a[0]) * (m + 1)) / N, a[1] + ((p[1] - a[1]) * (m + 1)) / N];
         if (!cur) cur = { length: 0, parts: [], partSegs: [], seg: -1, segs: new Set() };
