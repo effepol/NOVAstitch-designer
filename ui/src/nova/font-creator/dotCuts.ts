@@ -220,8 +220,10 @@ export async function withinReach(objs: DesignObject[], doc: StitchDocument, pla
     // then one by one
     const bad = () => {
       const over = overSewn(out, doc, seen.plan).pieces, of = out;
-      return (l: number) => over.reduce((n, x) => (of[x.object]?.text?.letter === l ? n + x.mm : n), 0) + seen.long.reduce((n, w) => (w.letter === l && w.from === w.to ? n + w.mm : n), 0);
+      return (l: number) => ({ over: over.filter((x) => of[x.object]?.text?.letter === l).length, long: seen.long.reduce((n, w) => (w.letter === l && w.from === w.to ? n + w.mm : n), 0) });
     };
+    // how many pieces, not how long all together: one as long as with the font's cut, or a little longer, is no reason for a trim (rev 2988)
+    const worse = (a: { over: number; long: number }, b: typeof a) => a.over > b.over || a.long > b.long + SEEN;
     const was = bad(), of = new Map<number, number[]>();
     for (const i of sew) of.set(objs[i].text!.letter!, [...(of.get(objs[i].text!.letter!) ?? []), i]);
     const had = new Map([...of.keys()].map((l) => [l, was(l)]));
@@ -232,13 +234,13 @@ export async function withinReach(objs: DesignObject[], doc: StitchDocument, pla
       return bad();
     };
     const all = await sewOn(sew);
-    const left = [...of].filter(([l, at]) => all(l) > had.get(l)! + SEEN || (at.forEach((i) => good.add(i)), false));
+    const left = [...of].filter(([l, at]) => worse(all(l), had.get(l)!) || (at.forEach((i) => good.add(i)), false));
     if (left.length) {
       for (let k = 0; k < Math.max(...left.map(([, at]) => at.length)); k++) {
         const now = left.flatMap(([l, at]) => (at.length > 1 && k < at.length ? [[l, at[k]]] : []));
         if (!now.length) break;
         const one = await sewOn(new Set([...good, ...now.map(([, i]) => i)]));
-        for (const [l, i] of now) if (one(l) <= had.get(l)! + SEEN) good.add(i);
+        for (const [l, i] of now) if (!worse(one(l), had.get(l)!)) good.add(i);
       }
       await sewOn(good);
       // module q (B203, rev 2908): and where it would lie over the sewing, the column before it ends on the other side: a trim less («%»)
@@ -250,7 +252,7 @@ export async function withinReach(objs: DesignObject[], doc: StitchDocument, pla
           for (const end of endsToward(was[i], was[i + 1])) {
             objs = was.map((o, k) => (k === i ? end : o));
             const its = await sewOn(new Set([...good, i]));
-            if (its(l) <= had.get(l)! + SEEN && seen.far.length <= now.seen.far.length && trimsOf(seen.plan) < trimsOf(now.seen.plan) && (!best || seen.bare < best.seen.bare)) best = { objs, out, seen };
+            if (!worse(its(l), had.get(l)!) && seen.far.length <= now.seen.far.length && trimsOf(seen.plan) < trimsOf(now.seen.plan) && (!best || seen.bare < best.seen.bare)) best = { objs, out, seen };
           }
           if (best) good.add(i);
           ({ out, seen } = best ?? now);
@@ -282,7 +284,8 @@ export async function withinReach(objs: DesignObject[], doc: StitchDocument, pla
           let best: { objs: DesignObject[]; seen: typeof seen; over: typeof over; ties: number } | null = null;
           for (const objs of cutting ? [...sides, cut] : sides) {
             const now = await within(objs, doc, plan, (k) => letters.has(k), across), { pieces: its, ties: tied } = overSewn(objs, doc, now.plan), left = its.reduce((n, x) => n + x.mm, 0);
-            if (objs === cut ? left >= all - SEEN : left > all - mm + SEEN || now.far.length > seen.far.length) continue;
+            // a cut takes a piece away: a little shorter is a trim more for a piece still there (rev 2988)
+            if (objs === cut ? its.length >= over.length : left > all - mm + SEEN || now.far.length > seen.far.length) continue;
             // nor a cut whose tie falls on the column already sewn: a trim more, and the thread is still there (human
             // decision-maker, rev 2980). Beyond the limit in sight it is cut all the same, below
             if (objs === cut && tied > ties + SEEN) continue;
@@ -310,11 +313,11 @@ export async function withinReach(objs: DesignObject[], doc: StitchDocument, pla
       const l = out[from].text?.letter, way = `${out[from].id} ${out[b]?.id}`;
       if (had.has(way) || isLetterLink(out[from]) || out[from].trimAfter || out[from].stopAfter || (l !== letter && !endFree(l!))) continue;
       had.add(way);
-      const mm = seen.far.reduce((n, w) => n + w.mm, 0), sum = (p: PlanData, objs: DesignObject[]) => overSewn(objs, doc, p).pieces.reduce((n, x) => n + x.mm, 0), over = sum(seen.plan, out);
+      const mm = seen.far.reduce((n, w) => n + w.mm, 0), many = (p: PlanData, objs: DesignObject[]) => overSewn(objs, doc, p).pieces.length, over = many(seen.plan, out);
       let best: { objs: DesignObject[]; seen: typeof seen } | null = null;
       for (const end of endsToward(out[from], out[from + 1])) {
         const objs = out.map((x, i) => (i === from ? end : x)), now = await within(objs, doc, plan, (k) => letters.has(k), across);
-        if (now.far.length >= seen.far.length || now.far.reduce((n, w) => n + w.mm, 0) > mm - SEEN || trimsOf(now.plan) > trimsOf(seen.plan) || sum(now.plan, objs) > over + SEEN) continue;
+        if (now.far.length >= seen.far.length || now.far.reduce((n, w) => n + w.mm, 0) > mm - SEEN || trimsOf(now.plan) > trimsOf(seen.plan) || many(now.plan, objs) > over) continue;
         if (!best || now.bare < best.seen.bare) best = { objs, seen: now };
       }
       if (best) {
