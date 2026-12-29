@@ -4,13 +4,15 @@
 // - saved with an OFL licence: the copyright lines, the OFL's notice and its whole text, as OFL.txt
 // - opened again and saved again: the same LICENSE (the copyright lines read back from it; font.json unchanged)
 // - another licence, or no copyright: no OFL text where it doesn't belong, nothing invented
+// - q.262 (module q, B209): a LICENSE already in the folder is kept whole, in every way the font goes out
 
 import { check, done } from "../core/testkit";
 import opentype from "opentype.js";
 import type { DesignObject } from "../../types";
 import { memStore, satin, wasmEngine } from "./fontkit";
 import { emptyGlyph, newFont, type FontProject } from "./model";
-import { readFont, saveFont, licenseText, FONT_DIR } from "./folder";
+import { fontZip, keptLicence, readFont, saveFont, licenseText, FONT_DIR } from "./folder";
+import { savedLicence } from "./session";
 import { notTheAuthor, readOutlineFont } from "./outlines";
 import { copyrightLines, isOfl, OFL_1_1, OFL_NOTICE } from "./ofl";
 
@@ -53,5 +55,34 @@ const withGlyph = (f: FontProject, ch: string, objects: DesignObject[]): FontPro
   const apache = { ...f, info: { ...f.info, font_license: "Apache License, Version 2.0" } };
   check(licenseText(apache) === `${of.copyright}\n\nApache License, Version 2.0\n\nOriginal font: Sorgente\n`, "k.63 another licence: its name as before, with the copyright notice; no OFL text");
   check(copyrightLines(`Copyright 2010 A\nCopyright (c) 2012 B\n\n${OFL_NOTICE}\nCopyright inside the licence`).join("|") === "Copyright 2010 A|Copyright (c) 2012 B", "k.63 an OFL.txt's copyright lines: those before the notice");
+
+  // --- q.262
+  const three = "Copyright 2010 A (a@example.org),\n  with Reserved Font Name \"Sorgente\".\r\nOne-line version by B Laboratories\n\nCopyright (c) 2015 C\n\n" + `${OFL_NOTICE}\n${OFL_1_1}`;
+  check(copyrightLines(three).length === 4 && !copyrightLines(lic).some((l) => l.startsWith("Original font")), "q.262 the lines a copyright notice goes on with are read too");
+  const at = `${dir}/LICENSE`, now = (s = store, d = dir) => dec.decode(s.files.get(`${d}/LICENSE`)!);
+  await store.write(at, new TextEncoder().encode(three));
+  const again = await readFont(store, dir, wasmEngine);
+  await saveFont(again, store, wasmEngine, null, dir);
+  check(now() === three, "q.262 saved again: the folder's LICENSE stays as it is, byte for byte");
+  await saveFont({ ...again, info: { ...again.info, name: "Altro nome" } }, store, wasmEngine, null, dir);
+  check(now(store, `${FONT_DIR}/Altro nome`) === three, "q.262 …under another name too");
+  check((await savedLicence(store, dir, again)) === three, "q.262 …and in the font's one file");
+  const zip = await fontZip(again, wasmEngine, null, undefined, undefined, await keptLicence(store, [dir]));
+  check(zip.ok && dec.decode(zip.bytes).includes("One-line version by B Laboratories"), "q.262 …and in the zip");
+  await store.write(at, Uint8Array.from([...three.replace("(c)", "©")].map((c) => c.charCodeAt(0))));
+  check((await savedLicence(store, dir, again)) === three.replace("(c)", "©"), "q.262 one of an older text file: its «©» read");
+  const s4 = memStore();
+  await saveFont(again, s4, wasmEngine);
+  await saveFont({ ...again, info: { ...again.info, name: "B" } }, s4, wasmEngine);
+  await s4.write(at, new TextEncoder().encode(three));
+  await s4.write(`${FONT_DIR}/B/LICENSE`, new TextEncoder().encode("Copyright 2001 B\n"));
+  await saveFont({ ...again, info: { ...again.info, name: "B" } }, s4, wasmEngine, null, dir);
+  check(now(s4, `${FONT_DIR}/B`) === three, "q.262 saved in the place of another font: its own LICENSE, not that one's");
+  // the program's own, untouched, follows the licence chosen
+  const s3 = memStore();
+  await saveFont(f, s3, wasmEngine);
+  await saveFont(apache, s3, wasmEngine, null, dir);
+  check(now(s3) === licenseText(apache), "q.262 the LICENSE the program wrote follows the font's licence when it is changed");
+
   done("LICENSE with the OFL (k.63)");
 })();

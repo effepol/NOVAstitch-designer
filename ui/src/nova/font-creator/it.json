@@ -343,5 +343,15 @@
   "k.crea.cutAlready": "il taglio proposto da {from} a {to} è già nelle specifiche e non basta: serve un taglio diverso, da scegliere a mano",
   "k.window.mine": "I miei ({n})",
   "k.window.included": "Inclusi",
-  "k.window.all": "Tutti"
+  "k.window.all": "Tutti",
+  "k.group.all": "Tutti",
+  "k.group.block": "Stampati",
+  "k.group.serif": "Con le grazie",
+  "k.group.script": "Corsivi",
+  "k.group.sport": "Sportivi",
+  "k.group.gothic": "Gotici",
+  "k.group.fancy": "Fantasia",
+  "k.group.small": "Piccoli",
+  "k.group.running": "Punto dritto",
+  "k.group.initials": "Iniziali"
 }

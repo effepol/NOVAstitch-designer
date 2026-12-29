@@ -572,6 +572,8 @@ export const useStore = create<State>((set, get) => ({
     if (!sel.size) return;
     // copies of their own: new groups, letterings, gradients and blends, 5 mm on
     const { copies, parents, names } = duplicatesOf(get().doc, sel);
+    // NOVAstitch (B140, 0 on #710): only Ottimizza's passages chosen: nothing to copy, nothing done
+    if (!copies.length) return;
     get().addObjects(copies, undefined, parents, names);
     set({ selection: copies.map((c) => c.id) });
   },

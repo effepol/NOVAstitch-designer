@@ -322,14 +322,20 @@ export function startSplit(params: SplitParams, mode: NovaMode, hooks: SplitHook
     // the design as at Enter: what follows (the edit pass, the preview) takes the plan's start, end and T's
     const fresh = prev === before && !!a.info.record;
     madeNow = fresh ? a.info.record! : null;
+    let ran = true;
     try {
-      if (edit?.change) runFromPanel("overlap" in edit.change ? "m.split.setOverlap" : "m.split.setEnds", { group: edit.group, ...edit.change, planned: { before, patch: a.patch, ...(brother ? { brother } : {}) } });
-      else if (edit) runFromPanel<PlannedEdit>("m.split.edit", { group: edit.group, cuts: params.cuts, rungs: params.directions, ...(params.laps ? { laps: params.laps } : {}), planned: { before, patch: a.patch } });
-      else runFromPanel<SplitParams & PlannedSplit>("m.split.apply", { ...params, planned: { before, patch: a.patch } });
+      if (edit?.change) ran = runFromPanel("overlap" in edit.change ? "m.split.setOverlap" : "m.split.setEnds", { group: edit.group, ...edit.change, planned: { before, patch: a.patch, ...(brother ? { brother } : {}) } });
+      else if (edit) ran = runFromPanel<PlannedEdit>("m.split.edit", { group: edit.group, cuts: params.cuts, rungs: params.directions, ...(params.laps ? { laps: params.laps } : {}), planned: { before, patch: a.patch } });
+      else ran = runFromPanel<SplitParams & PlannedSplit>("m.split.apply", { ...params, planned: { before, patch: a.patch } });
     } finally {
       madeNow = null;
     }
     const after = useStore.getState();
+    // refused for what Ottimizza holds (B137): its notice alone, not «the design changed» (0 on #710)
+    if (!ran) {
+      back();
+      return;
+    }
     if (after.doc === prev) {
       toast("m.split.changed");
       back();
