@@ -1,7 +1,7 @@
 // NOVAstitch (module q, data, Architect, B115): a lettering really optimised («Hotel», a font of the program, columns
 // divided), then handled with the window's own commands. Moved, turned by 90°, mirrored, copied, imported, saved and
 // opened again: the same stitches, each in its place; scaled: every row. Not optimised: nothing changes either.
-//   q.192 the commands of the window  ·  q.193 pasted, duplicated, imported  ·  q.194 saved and opened again
+//   q.192 the commands of the window  ·  q.193 pasted, duplicated, imported (a copy of the optimised one: the design before, B140)  ·  q.194 saved and opened again
 //   q.195 a design saved broken by a version before: «De-ottimizza», then «Ottimizza» again, gives it back whole
 //   q.196 «De-ottimizza» after a move, a turn, a mirror, a scale: as the same done to the design not optimised (rev 2651)
 // B137 (rev 2935): the window no longer moves, turns or mirrors an optimised design (it is locked whole); those commands
@@ -96,11 +96,14 @@ void (async () => {
       check(Math.abs(share - was) < 0.03, `q.192 at ${k}, ${name}: every row (${sewn(big)} stitches, ${ref} not optimised)`);
     }
     const only = (d: StitchDocument, had: StitchDocument) => { const ids = new Set(all(had)); return { ...d, objects: d.objects.filter((o) => !ids.has(o.id)) }; };
+    // B140 (rev 2939): the copy of an optimised design is the design before «Ottimizza», its columns whole
+    const copied = doc === opt ? plain : doc;
+    const like = (what: string, now: StitchDocument, f: Move) => { const w = off(copied, now, f); check(w < 0.02, `${what}, ${name}: every stitch in its place${doc === opt ? ", as the design before (B140)" : ""} (${w.toFixed(3)} mm)`); };
     const pasted = only(after(doc, () => { copySelection(); pasteClipboard(true); }), doc);
-    same("q.193 copied and pasted in place", pasted, (p) => p);
+    like("q.193 copied and pasted in place", pasted, (p) => p);
     useStore.setState({ doc, selection: all(doc) });
     copySelection();
-    same("q.193 pasted 5 mm further", only(after(doc, () => pasteClipboard()), doc), ([x, y]) => [x + 5, y + 5]);
+    like("q.193 pasted 5 mm further", only(after(doc, () => pasteClipboard()), doc), ([x, y]) => [x + 5, y + 5]);
     const moved = { ...doc, objects: doc.objects.map((o) => transformObject(o, translateMat(37, -21))) };
     const imported = mergeImported({ ...empty, objects: [] }, moved).doc;
     same("q.193 imported into another design", imported, ([x, y]) => [x + 300 - cx, y + 200 - cy]);

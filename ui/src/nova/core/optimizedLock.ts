@@ -140,3 +140,52 @@ export function keepUnchangedHeld(before: StitchDocument, after: StitchDocument)
   const rest = [...keys].every((k) => k === "objects" || (before as unknown as Record<string, unknown>)[k] === (after as unknown as Record<string, unknown>)[k]);
   return same && rest ? before : { ...after, objects };
 }
+
+/** What a copy of these objects copies (B140, rev 2939: the human decision-maker's yes): a piece Ottimizza holds is copied
+ *  as the design before «Ottimizza» had it — its column whole, as many objects as it had there, without visits or
+ *  passages — once for all the pieces of one column, in the design before's order; the optimizer's passages and sparse satins are not copied; the rest
+ *  as it is. The copy is free (its ids are new). Without the design before in the record (an entry not of strada A):
+ *  the pieces as they are. */
+export function copiesOf(doc: StitchDocument, objs: DesignObject[]): DesignObject[] {
+  const held = optimizedHeld(doc);
+  if (!held.size || !objs.some((o) => held.has(o.id))) return objs;
+  const ids = new Set(doc.objects.map((o) => o.id));
+  const list = ((doc.nova as { optimizations?: { algorithm?: string; objectIds?: unknown; before?: { objects?: DesignObject[] } }[] } | undefined)?.optimizations ?? []).filter(
+    (x) => Array.isArray(x.objectIds) && (x.objectIds as unknown[]).some((id) => typeof id === "string" && ids.has(id) && !madeByOptimizer(id)),
+  );
+  const before = [...list].reverse().find((x) => x.before?.objects?.length)?.before?.objects ?? null;
+  if (!before) return objs;
+  const column = (o: DesignObject) => (o as { visitOf?: string }).visitOf ?? o.id;
+  const ofColumn = new Map<string, DesignObject[]>();
+  for (const o of before) ofColumn.set(column(o), [...(ofColumn.get(column(o)) ?? []), o]);
+  const owners = ownersOf(doc);
+  // the columns asked for, given in the design before's order, where the first of their pieces is
+  const asked = new Set<string>();
+  const out: DesignObject[] = [];
+  let at = -1;
+  for (const o of objs) {
+    if (!held.has(o.id)) {
+      out.push(o);
+      continue;
+    }
+    if (madeByOptimizer(o.id)) continue;
+    const c = owners.get(o.id) ?? o.id;
+    if (!ofColumn.has(c)) {
+      out.push(o);
+      continue;
+    }
+    if (at < 0) at = out.length;
+    asked.add(c);
+  }
+  if (at < 0) return out;
+  // what Ottimizza took away (in the design before, no piece of it now: a lettering's joins it sewed another way) goes
+  // with the lettering or the group it belonged to, and with a copy of all the pieces it holds
+  const now = new Set(doc.objects.map((o) => owners.get(o.id) ?? o.id));
+  const chosen = before.filter((o) => asked.has(column(o)));
+  const texts = new Set(chosen.map((o) => o.text?.group).filter(Boolean));
+  const groups = new Set(chosen.map((o) => o.group).filter(Boolean));
+  const allAsked = [...ofColumn.keys()].filter((c) => now.has(c)).every((c) => asked.has(c));
+  const gone = (o: DesignObject) => !now.has(column(o)) && (allAsked || (o.text?.group && texts.has(o.text.group)) || (o.group && groups.has(o.group)));
+  out.splice(at, 0, ...before.filter((o) => asked.has(column(o)) || gone(o)));
+  return out;
+}

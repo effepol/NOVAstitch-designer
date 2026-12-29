@@ -4,12 +4,14 @@
 //        «De-ottimizza» and «Chiudi»; no undo step; the command gives «optimized» to whoever asked
 //   ob.2 still allowed: select, show and hide, Undo, a new object (free: it moves), a copy (born free: it moves)
 //   ob.3 after «De-ottimizza» (the record changes) everything is free again; each object's own padlock as it was
+//   ob.5 B140 (rev 2939): a copy of pieces of Ottimizza is the design before: the column whole, no visit, no passage
 //   ob.4 «Esporta per tessuti» works on a copy: applyPreset on it is not stopped (0 on #685)
 import { check, done } from "./testkit";
 import type { DesignObject, StitchDocument } from "../../types";
 import { emptyDoc, useStore } from "../../store";
 import { satin } from "../font-creator/fontkit";
 import { nudge } from "../../lib/actions";
+import { copySelection, pasteClipboard } from "../../lib/arrange";
 import { CommandError, runCommand } from "./commands";
 import { registerSequenceCommands } from "../sequence/commands";
 import { installFilumCommands } from "./filumCommands";
@@ -108,5 +110,28 @@ void (async () => {
   const spugna = presets.find((p) => p.id === "spugna")!;
   const out = applyPreset(opt, spugna).doc;
   check(JSON.stringify(out.objects.map((o) => o.stitch)) !== JSON.stringify(opt.objects.map((o) => o.stitch)), "ob.4 applyPreset on a copy of an optimized design: the values change");
+  // ob.5
+  {
+    const A = { ...satin("A", 0, 0, 20, 0, 2), thread: "k1" };
+    const half = (id: string, x0: number, x1: number): DesignObject => ({ ...satin(id, x0, 0, x1, 0, 2), thread: "k1", visitOf: "A" }) as DesignObject;
+    const pass = { ...satin("A-rp1", 10, 0, 10, 5, 0.5), thread: "k1" };
+    const B = { ...satin("B", 10, 0, 10, 10, 2), thread: "k1" };
+    const two = {
+      ...opt,
+      objects: [half("A-v1", 0, 10), pass, B, half("A-v2", 10, 20)],
+      nova: { ...opt.nova, optimizations: [{ id: "r-1", level: "design", objectIds: ["A-v1", "A-rp1", "B", "A-v2"], algorithm: "r/A", params: {}, status: "optimized", before: { objects: [A, B] } }] },
+    } as unknown as StitchDocument;
+    const fresh = (d: StitchDocument) => d.objects.filter((o) => !two.objects.some((x) => x.id === o.id));
+    const shape = (o: DesignObject) => JSON.stringify(o.paths);
+    open(two, ["A-v1", "A-rp1"]);
+    st().duplicateSelection();
+    const c = fresh(st().doc);
+    check(c.length === 1 && !(c[0] as { visitOf?: string }).visitOf && editable(st().doc, c[0]) && JSON.stringify(c[0].paths[0].nodes.map((n) => n.p)) === JSON.stringify(A.paths[0].nodes.map((n) => [n.p[0] + 5, n.p[1] + 5])), `ob.5 Duplica a visit and a passage: one copy, the column A whole, free (${c.length})`);
+    open(two, ["A-v1", "A-v2", "B"]);
+    copySelection();
+    pasteClipboard(true);
+    const p = fresh(st().doc);
+    check(p.length === 2 && p.map(shape).sort().join() === [A, B].map(shape).sort().join(), `ob.5 copy and paste: A whole and B (${p.length})`);
+  }
   done("Un disegno ottimizzato è tutto bloccato (B137)");
 })();

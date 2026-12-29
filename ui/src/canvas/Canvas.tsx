@@ -1,5 +1,5 @@
 // NOVAstitch (module q, data, Architect, B69): the shapes of a lettering being edited
-import { changesHeld } from "../nova/core/optimizedLock";
+import { changesHeld, copiesOf } from "../nova/core/optimizedLock";
 import { currentDrafts } from "../nova/core/writing";
 import { docWithShapes, writingGroups, planWithoutDrafts, selectionWithShapes } from "../nova/core/writingView";
 import { finishFirst, mustWait, stuck } from "../nova/core/pendingWork";
@@ -1069,7 +1069,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
   };
 
   /** Copies of objects beside the originals (in their groups; whole groups, letterings and gradients new). */
-  const cloneObjects = (objs: DesignObject[]) => freshCopies(useStore.getState().doc, objs, { inPlace: true });
+  const cloneObjects = (objs: DesignObject[]) => freshCopies(useStore.getState().doc, copiesOf(useStore.getState().doc, objs), { inPlace: true }); // NOVAstitch (B140)
 
   /** A live corner widget of a selected shape near `p` (node tool). */
   const cornerWidgetHit = (p: Vec2, tol: number) => {

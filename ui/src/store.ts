@@ -1,5 +1,5 @@
 import { runEditPasses, toolInPlaceOf } from "./nova/core/registry";
-import { changesHeld, keepUnchangedHeld } from "./nova/core/optimizedLock";
+import { changesHeld, copiesOf, keepUnchangedHeld } from "./nova/core/optimizedLock";
 import { t } from "./nova/i18n/filum";
 import { create } from "zustand";
 import { syncClones } from "./lib/clones";
@@ -333,7 +333,8 @@ export const withObjectsDeleted = (d: StitchDocument, ids: ReadonlySet<string>):
 export function duplicatesOf(doc: StitchDocument, ids: ReadonlySet<string>): { copies: DesignObject[]; parents: Record<string, string>; names: Record<string, string> } {
   const fresh = freshCopies(
     doc,
-    doc.objects.filter((o) => ids.has(o.id)),
+    // NOVAstitch (B140): a piece Ottimizza holds is copied as the design before had it
+    copiesOf(doc, doc.objects.filter((o) => ids.has(o.id))),
     { inPlace: true },
   );
   const copies = placeCopies(fresh.objects, translateMat(5, 5)).map((c) => ({ ...c, name: derivedName(c.name, `${c.name} copy`) }));
