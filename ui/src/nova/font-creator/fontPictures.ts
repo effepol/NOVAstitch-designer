@@ -17,9 +17,11 @@ const [WIDTH, HEIGHT] = [440, 180];
 const COLOR = "#8f1d22";
 export const FABRIC = "#ffffff";
 
-/** What is written: «Anna», «ANNA» where there are only capitals, the first letter where one is a picture of its own. */
-export function sampleText(f: Pick<EmbroideryFont, "names" | "colors">): string {
+/** What is written: «Anna», «ANNA» where there are only capitals, the first letter where one is a picture of its own.
+ *  NOVAstitch (module w, B69): first what the font says its picture writes, when it has those letters («mr» in Polsino). */
+export function sampleText(f: Pick<EmbroideryFont, "names" | "colors" | "sample">): string {
   const has = (w: string) => [...w].every((c) => f.names.has(c));
+  if (f.sample && has(f.sample)) return f.sample;
   if (f.colors.length > 1 && f.names.has("A")) return "A";
   return ["Anna", "ANNA", "anna", "A"].find(has) ?? [...f.names].find((n) => [...n].length === 1) ?? "";
 }
