@@ -4,9 +4,6 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { gunzipSync } from "node:zlib";
-import { packInkFolder } from "../../lib/fonts";
-import { registerFontSource } from "../core/fontSources";
 import { forgetIncluded } from "./included";
 import { registerFontFiles } from "./nsdStore";
 
@@ -26,7 +23,7 @@ export const OUR = {
   risacca: "27d7b227-ae38-4591-a49e-c2e7d9f9dc5b",
   /** A script in running stitch. */
   filoCorsivo: "87efa089-b7c4-4741-8ae9-647c2c571554",
-  /** Small, made in the Ink/Stitch format too (its folder in the open fonts). */
+  /** Small, in satin columns. */
   terminale: "6640d34e-e19d-4472-9739-7c119c489100",
 } as const;
 
@@ -50,23 +47,3 @@ export function serveOurFonts(next: (u: string, init?: RequestInit) => Promise<R
   if (list) off ??= registerFontFiles(() => null);
 }
 
-/** The folder of Terminale in the Ink/Stitch format (fixtures/terminale: font.json, ltr.svg, LICENSE), as «Importa un font
- *  Ink/Stitch…» is given it. Its letters have no start or end set, as the Ink/Stitch fonts that came with the program. */
-export function terminaleFolder(): { path: string; text: () => Promise<string> }[] {
-  const dir = path.join(here(), "fixtures", "terminale");
-  const read = (n: string) => { const b = readFileSync(path.join(dir, n)) as Uint8Array; return new TextDecoder().decode(n.endsWith(".gz") ? gunzipSync(b) : b); };
-  return [
-    { path: "terminale/font.json", text: async () => read("font.json") },
-    { path: "terminale/ltr.svg", text: async () => read("ltr.svg.gz") },
-    { path: "terminale/LICENSE", text: async () => read("LICENSE") },
-  ];
-}
-const here = () => [path.join(process.cwd(), "src/nova/font-creator"), path.join(process.cwd(), "ui/src/nova/font-creator")].find((d) => existsSync(path.join(d, "fixtures")))!;
-
-let inkOff: (() => void) | null = null;
-/** Terminale in the Ink/Stitch format as a font of the lettering: its key. */
-export function serveInkTerminale(): string {
-  inkOff ??= registerFontSource({ id: "w-ink", module: "w", list: () => [], load: async () => packInkFolder(terminaleFolder()) });
-  return INK_TERMINALE;
-}
-export const INK_TERMINALE = "w-ink:terminale";
