@@ -7,7 +7,8 @@
 // t.5 «De-ottimizza» removes it with its entry
 // t.6 fabric changed: fabric, preset id, preset rev, piece by piece; without the field: no notice
 // t.7 in the app: «Ottimizza disegno» applied (0's replaceAction) writes it in the same Undo step; any other commit
-//     (r's «Applica lo stesso» writes its own) is left as it is; the notice when the fabric changes, and on opening
+//     (r's «Applica lo stesso» writes its own) is left as it is; the fabric cannot change while optimized (B274): the
+//     notice when a file opens with another fabric
 // t.8 «Ottimizza di nuovo»: De-ottimizza, then Ottimizza; if De-ottimizza is cancelled, nothing else
 
 import { check, done } from "./testkit";
@@ -130,19 +131,23 @@ check(useStore.getState().doc === doc, "t.7 one Undo: the design before");
 useStore.getState().redo();
 check(same(blockOf(useStore.getState().doc), blockOf(applied.doc)), "t.7 Redo: the entry with its fabric");
 check(told === 0, "t.7 no notice while the fabric is the same");
+// B274: the fabric of an optimized design is locked, the change is not done (the lock's notice, not this one)
+const kept = useStore.getState().doc;
 useStore.getState().commit((d) => ({ ...d, fabric: "knit" }));
 await Promise.resolve();
-check(told === 1, "t.7 the fabric changed: the notice");
+check(useStore.getState().doc === kept && told === 0, "t.7 the fabric changed: not done (B274), no notice");
+// a file that opens with another fabric than its optimization's (saved so before 0.8): the notice
+useStore.getState().setDoc(structuredClone({ ...kept, fabric: "knit" }), { history: false });
+emit("doc.loaded", { path: null, fromSchema: 1, migrated: false, readOnly: false, warnings: [] });
+await Promise.resolve();
+check(told === 1, "t.7 a file opened with the fabric changed: the notice");
 useStore.getState().commit((d) => ({ ...d, objects: [...d.objects] }));
 await Promise.resolve();
 check(told === 1, "t.7 another edit: no new notice");
-emit("doc.loaded", { path: null, fromSchema: 1, migrated: false, readOnly: false, warnings: [] });
-await Promise.resolve();
-check(told === 2, "t.7 a file opened with the fabric changed: the notice");
 useStore.getState().setDoc({ ...out, fabric: "knit" }, { history: false });
 emit("doc.loaded", { path: null, fromSchema: 1, migrated: false, readOnly: false, warnings: [] });
 await Promise.resolve();
-check(told === 2, "t.7 a file without the field: no notice");
+check(told === 1, "t.7 a file without the field: no notice");
 off();
 
 // t.8

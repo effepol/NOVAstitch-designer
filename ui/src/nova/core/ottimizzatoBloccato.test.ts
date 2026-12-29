@@ -6,6 +6,8 @@
 //   ob.3 after «De-ottimizza» (the record changes) everything is free again; each object's own padlock as it was
 //   ob.5 B140 (rev 2939): a copy of pieces of Ottimizza is the design before: the column whole, no visit, no passage
 //   ob.4 «Esporta per tessuti» works on a copy: applyPreset on it is not stopped (0 on #685)
+//   ob.6 B274: the design's settings that change the stitches are held (fabric, machine, options); the others are free;
+//        writing the value already in force is not a change
 import { check, done } from "./testkit";
 import type { DesignObject, StitchDocument } from "../../types";
 import { emptyDoc, useStore } from "../../store";
@@ -16,7 +18,7 @@ import { CommandError, runCommand } from "./commands";
 import { registerSequenceCommands } from "../sequence/commands";
 import { installFilumCommands } from "./filumCommands";
 import { setOrderLockedOpener } from "./orderLocked";
-import { editable, optimizedHeld } from "./optimizedLock";
+import { changesHeld as changesHeldOf, editable, optimizedHeld } from "./optimizedLock";
 import { setLanguage } from "./i18n";
 import fs from "node:fs";
 import path from "node:path";
@@ -110,6 +112,21 @@ void (async () => {
   const spugna = presets.find((p) => p.id === "spugna")!;
   const out = applyPreset(opt, spugna).doc;
   check(JSON.stringify(out.objects.map((o) => o.stitch)) !== JSON.stringify(opt.objects.map((o) => o.stitch)), "ob.4 applyPreset on a copy of an optimized design: the values change");
+  // ob.6
+  {
+    const settings = (fn: (d: StitchDocument) => StitchDocument) => {
+      open(opt, []);
+      st().commit(fn);
+      return st().doc !== opt;
+    };
+    const m = (p: object) => (d: StitchDocument) => ({ ...d, machine: { ...d.machine, ...p } });
+    const o = (p: object) => (d: StitchDocument) => ({ ...d, options: { ...d.options!, ...p } });
+    check(!settings((d) => ({ ...d, fabric: "fleece" as StitchDocument["fabric"] })) && !settings((d) => ({ ...d, nova: { ...d.nova!, fabricPreset: { id: "spugna", rev: 1 } } })), "ob.6 the fabric, its preset: not done");
+    check(![{ trimDistance: 12 }, { sewThrough: 4 }, { cutter: "none" }, { lockStart: "star" }, { ties: !opt.machine.ties }].some((p) => settings(m(p))), "ob.6 the machine's trims, straight sewing, cutter, locks: not done");
+    check(![{ threadWeight: 60 }, { basting: "box" }, { knockdown: true }].some((p) => settings(o(p))), "ob.6 thread weight, basting, knockdown: not done");
+    check([m({ spm: 900 }), m({ trimSeconds: 9 }), o({ origin: [1, 1] }), (d: StitchDocument) => ({ ...d, name: "Anna" }), (d: StitchDocument) => ({ ...d, hoop: { ...d.hoop, width: 140 } })].every(settings), "ob.6 speed, seconds, origin, name, hoop: free");
+    check(settings(m({ sewThrough: 3, cutOver: 5, lockScale: 100 })) && changesHeldOf(opt, m({ sewThrough: 3, cutOver: 5, lockScale: 100 })(opt)) === false, "ob.6 the value already in force written (3 mm, absent before): not a change");
+  }
   // ob.5
   {
     const A = { ...satin("A", 0, 0, 20, 0, 2), thread: "k1" };
@@ -127,6 +144,9 @@ void (async () => {
     st().duplicateSelection();
     const c = fresh(st().doc);
     check(c.length === 1 && !(c[0] as { visitOf?: string }).visitOf && editable(st().doc, c[0]) && JSON.stringify(c[0].paths[0].nodes.map((n) => n.p)) === JSON.stringify(A.paths[0].nodes.map((n) => [n.p[0] + 5, n.p[1] + 5])), `ob.5 Duplica a visit and a passage: one copy, the column A whole, free (${c.length})`);
+    open(two, ["A-rp1"]);
+    st().duplicateSelection();
+    check(st().doc === two && st().past.length === 0 && st().selection.join() === "A-rp1", "ob.5 Duplica a passage alone: nothing to copy, nothing done, the selection kept");
     open(two, ["A-v1", "A-v2", "B"]);
     copySelection();
     pasteClipboard(true);

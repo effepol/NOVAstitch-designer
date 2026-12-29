@@ -38,6 +38,8 @@ export interface FontEntry {
   description?: string;
   /** NOVAstitch (module q, data, Architect, B166): what its lower-case keys give, when it is not lower case. */
   lowercase?: LowercaseNote;
+  /** NOVAstitch (module q, data, Architect, B213): see fontGroups. */
+  groups?: FontGroup[];
   preview?: string; // image url
   keywords?: string[];
   license?: string;
@@ -210,7 +212,7 @@ export async function importedFonts(): Promise<FontEntry[]> {
   try {
     const outline: FontEntry[] = (await idbAll()).map((f) => ({ key: `file:${f.name}`, name: f.name.replace(/\.(ttf|otf)$/i, ""), kind: "outline", source: "imported" }));
     const packs = await inkPacks();
-    return [...fromSources, ...outline, ...packs.map(([id, p]) => ({ key: `inkfont:${id}`, name: p.font.name, kind: "embroidery" as const, source: "imported" as const, description: typeof p.info?.description === "string" ? p.info.description : undefined, lowercase: lowercaseNote((p.font as unknown as Record<string, unknown>)[HIGH_KEY]), size: p.font.size, minScale: p.font.min_scale, maxScale: p.font.max_scale, glyphs: p.font.chunks.reduce((n, c) => n + c.glyphs.length, 0), direction: p.font.text_direction }))];
+    return [...fromSources, ...outline, ...packs.map(([id, p]) => ({ key: `inkfont:${id}`, name: p.font.name, kind: "embroidery" as const, source: "imported" as const, description: typeof p.info?.description === "string" ? p.info.description : undefined, lowercase: lowercaseNote((p.font as unknown as Record<string, unknown>)[HIGH_KEY]), groups: fontGroups((p.font as unknown as Record<string, unknown>)[HIGH_KEY]), size: p.font.size, minScale: p.font.min_scale, maxScale: p.font.max_scale, glyphs: p.font.chunks.reduce((n, c) => n + c.glyphs.length, 0), direction: p.font.text_direction }))];
   } catch {
     return fromSources;
   }
@@ -224,7 +226,7 @@ async function sourceFonts(): Promise<FontEntry[]> {
       for (const f of await src.list()) {
         const key = src.bare ? f.key : `${src.id}:${f.key}`;
         fontNames.set(key, f.name);
-        out.push({ key, name: f.name, kind: "embroidery", source: "imported", description: f.description, lowercase: f.lowercase, preview: f.preview, size: f.size, minScale: f.minScale, maxScale: f.maxScale, glyphs: f.glyphs, direction: f.direction });
+        out.push({ key, name: f.name, kind: "embroidery", source: f.included ? "bundled" : "imported", description: f.description, lowercase: f.lowercase, groups: f.groups, preview: f.preview, size: f.size, minScale: f.minScale, maxScale: f.maxScale, glyphs: f.glyphs, direction: f.direction });
       }
     } catch (e) {
       console.error(`nova: font source "${src.id}" failed`, e);
@@ -511,6 +513,17 @@ export function highLetters(v: unknown): HighLetters | undefined {
   const after = new Set(highExit.filter((c): c is string => typeof c === "string" && !!c).map((c) => c.normalize("NFC")));
   return after.size ? { after, suffix: highSuffix } : undefined;
 }
+// NOVAstitch (module q, data, Architect, B213; human decision-maker, rev 2817 and 2947): the groups of the font window, in their order
+/** The groups a font may be in, one or more: `groups` in its HIGH_KEY extension. */
+export const FONT_GROUPS = ["block", "serif", "script", "sport", "gothic", "fancy", "small", "running", "initials"] as const;
+export type FontGroup = (typeof FONT_GROUPS)[number];
+/** The groups the font says (its HIGH_KEY extension); a word this program does not know is none. */
+export function fontGroups(v: unknown): FontGroup[] | undefined {
+  const own = v && typeof v === "object" ? (v as { groups?: unknown }).groups : undefined;
+  const out = Array.isArray(own) ? FONT_GROUPS.filter((g) => own.includes(g)) : [];
+  return out.length ? out : undefined;
+}
+
 // NOVAstitch (module q, data, Architect, B166)
 /** What the lower-case keys of a font give when it is not lower case (a second shape, the letter with a dot), by language. */
 export type LowercaseNote = Readonly<Partial<Record<string, string>>>;

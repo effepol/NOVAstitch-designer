@@ -20,6 +20,8 @@ import {
   systemFontsSupported,
   type EmbroideryFont,
   type FontEntry,
+  FONT_GROUPS,
+  type FontGroup,
 } from "../lib/fonts";
 import { objectBoundsCached, unionBoxes } from "../lib/geometry";
 import { openFile, openFolder } from "../lib/platform";
@@ -624,9 +626,9 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
   // NOVAstitch (module q, data, Architect; decision of the human decision-maker, rev 2632): whose fonts are shown; until one is chosen, the
   // person's own where there is one
   const [picked, setTab] = useState<Tab | null>(null);
-  const tab: Tab = picked ?? (imported.some((f) => f.kind === "embroidery") || (current && fontKind(current) === "embroidery") ? "embroidery" : "outline");
+  const tab: Tab = picked ?? (imported.some((f) => f.kind === "embroidery" && f.source !== "bundled") || (current && fontKind(current) === "embroidery") ? "embroidery" : "outline");
   const [chosen, setWhose] = useState<"mine" | "included" | "all" | null>(null);
-  const mine = imported.filter((f) => f.kind === tab).length;
+  const mine = imported.filter((f) => f.kind === tab && f.source !== "bundled").length;
   const whose = chosen ?? (mine ? "mine" : "all");
   useEffect(() => {
     importedFonts().then(setImported);
@@ -653,10 +655,27 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
       .slice(0, 18)
       .map(([k]) => k);
   }, [library]);
+  // NOVAstitch (module q, data, Architect, B213; human decision-maker, rev 2947): the groups the fonts shown are in, with how many; an
+  // empty one is hidden. A font that says none is only among «All». The keywords of the
+  // Ink/Stitch collection stay below: one filter at a time
+  const [grouped, setGroup] = useState<FontGroup | null>(null);
+  const shown = useMemo(
+    () => [...(whose === "included" ? [] : imported.filter((f) => f.kind === "embroidery" && f.source !== "bundled")), ...(whose === "mine" ? [] : [...imported.filter((f) => f.kind === "embroidery" && f.source === "bundled"), ...library])],
+    [imported, library, whose],
+  );
+  const groups = useMemo(() => FONT_GROUPS.map((g) => ({ g, n: shown.filter((f) => f.groups?.includes(g)).length })).filter((x) => x.n), [shown]);
+  const inGroup = groups.some((x) => x.g === grouped) ? grouped : null;
+  /** The chip that is on: none while a keyword narrows the list, «All» included. */
+  const chipOn = (g: FontGroup | null) => inGroup === g && (g !== null || whose === "mine" || !tag);
   const list = useMemo(() => {
     // installed Ink/Stitch fonts (imported, copies, made from letters) first among the embroidery fonts
-    const [own, included] = [whose === "included" ? [] : imported.filter((f) => f.kind === tab), whose === "mine" ? [] : tab === "embroidery" ? library : BUNDLED_OUTLINE];
+    const [own, included] = [
+      whose === "included" ? [] : imported.filter((f) => f.kind === tab && f.source !== "bundled"),
+      // NOVAstitch (module q, data, Architect, B205): the font files that come with the program first
+      whose === "mine" ? [] : tab === "embroidery" ? [...imported.filter((f) => f.kind === tab && f.source === "bundled"), ...library] : BUNDLED_OUTLINE,
+    ];
     let all = tab === "embroidery" ? [...own, ...included] : tab === "outline" ? [...included, ...own] : system ?? [];
+    if (tab === "embroidery" && inGroup) all = all.filter((f) => f.groups?.includes(inGroup));
     if (tab === "embroidery" && whose !== "mine" && tag) all = all.filter((f) => f.keywords?.includes(tag));
     const q = query.trim().toLowerCase();
     return q
@@ -668,7 +687,7 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
             f.original?.toLowerCase().includes(q),
         )
       : all;
-  }, [tab, library, imported, system, query, tag, whose]);
+  }, [tab, library, imported, system, query, tag, whose, inGroup]);
 
   const choose = async (key: string) => {
     const entry = library.find((f) => f.key === key);
@@ -769,7 +788,7 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
       <div className="font-tabs">
         <div className="seg">
           <button className={tab === "embroidery" ? "on" : ""} onClick={() => setTab("embroidery")}>
-            {t("filum.pannelli.embroidery_fonts_library", { library: library.length })}</button>
+            {t("filum.pannelli.embroidery_fonts_library", { library: library.length + imported.filter((f) => f.kind === "embroidery" && f.source === "bundled").length })}</button>
           <button className={tab === "outline" ? "on" : ""} onClick={() => setTab("outline")}>
             {t("filum.pannelli.outline_fonts")}
           </button>
@@ -810,10 +829,19 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
         {tab === "outline" && t("filum.pannelli.regular_fonts_stitched_as_fill")}
         {tab === "system" && (systemFontsSupported() ? t("filum.pannelli.fonts_installed_on_this_computer") : t("filum.pannelli.this_browser_can_t_list"))}
       </p>
+      {tab === "embroidery" && groups.length > 0 && (
+        <div className="font-tags" data-nova="fontGroups">
+          {[{ g: null, n: shown.length }, ...groups].map(({ g, n }) => (
+            <button key={g ?? "all"} className={`chip ${chipOn(g) ? "on" : ""}`} aria-pressed={chipOn(g)} onClick={() => (setGroup(g), setTag(null))}>
+              {nova(`k.group.${g ?? "all"}`)} {n}
+            </button>
+          ))}
+        </div>
+      )}
       {tab === "embroidery" && whose !== "mine" && tags.length > 0 && (
         <div className="font-tags">
           {tags.map((t) => (
-            <button key={t} className={`chip ${tag === t ? "on" : ""}`} onClick={() => setTag(tag === t ? null : t)}>
+            <button key={t} className={`chip ${tag === t ? "on" : ""}`} onClick={() => (setTag(tag === t ? null : t), setGroup(null))}>
               {t}
             </button>
           ))}

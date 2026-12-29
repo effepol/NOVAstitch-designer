@@ -20,7 +20,8 @@ export function createFromSelection(): void {
   const s = useStore.getState();
   if (!s.selection.length) return s.toast(t("f.patch.noSelection"), "error");
   const before = s.doc;
-  runFromPanel("f.patch.create", { ...getDraft(), sourceIds: s.selection });
+  // refused for what Ottimizza holds (B137): its notice alone (0 on #710)
+  if (!runFromPanel("f.patch.create", { ...getDraft(), sourceIds: s.selection })) return;
   if (useStore.getState().doc === before) s.toast(t("f.patch.refused"), "error");
 }
 

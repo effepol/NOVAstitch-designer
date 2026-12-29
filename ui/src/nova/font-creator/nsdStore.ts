@@ -10,7 +10,8 @@ import { forgetFont } from "../../lib/fonts";
 import { writeAtomic } from "../format/atomic";
 import { newId } from "../preset-files/identity";
 import { FONT_DIR, folderName, tmpOf, type FontStore } from "./folder";
-import { bytesOf, letteringFont, licenceOf, readFontFile, sameFontKey, type FontFile } from "./nsdFont";
+import { bytesOf, groupsOf, letteringFont, licenceOf, readFontFile, sameFontKey, type FontFile } from "./nsdFont";
+import { includedFont, includedFonts } from "./included";
 import { userFonts } from "./source";
 import { fileOps } from "./workFile";
 
@@ -45,7 +46,8 @@ export async function installedFonts(store: FontStore): Promise<Installed[]> {
   return out;
 }
 
-/** The font files in the lettering's font window, and for the letterings made with them. */
+/** The font files in the lettering's font window, and for the letterings made with them: the person's, then those that come with
+ *  the program (included.ts); of two with the same id, the person's. */
 export function registerFontFiles(storeOf: () => FontStore | null): () => void {
   const all = async () => {
     const store = storeOf();
@@ -55,18 +57,21 @@ export function registerFontFiles(storeOf: () => FontStore | null): () => void {
     id: "nsd",
     module: "q",
     bare: true,
-    list: async () =>
-      (await all()).map(({ font: { font } }): SourceFont => {
+    list: async () => {
+      const own = (await all()).map(({ font: { font } }): SourceFont => {
         const f = letteringFont({ doc: {}, font }, font.id);
-        return { key: font.id, name: font.name, ...(typeof font.description === "string" ? { description: font.description } : {}), ...(f.lowercase ? { lowercase: f.lowercase } : {}), size: f.size, minScale: f.minScale, maxScale: f.maxScale, glyphs: f.names.size, direction: f.direction };
-      }),
+        return { key: font.id, name: font.name, ...(typeof font.description === "string" ? { description: font.description } : {}), ...(f.lowercase ? { lowercase: f.lowercase } : {}), ...(groupsOf(font) ? { groups: groupsOf(font) } : {}), size: f.size, minScale: f.minScale, maxScale: f.maxScale, glyphs: f.names.size, direction: f.direction };
+      });
+      const more = (await includedFonts()).filter((x) => !own.some((y) => y.key === x.key));
+      return [...own, ...more.map(({ file: _f, license: _l, original: _o, ...x }): SourceFont => (void _f, void _l, void _o, { ...x, included: true }))];
+    },
     load: async (key) => {
       throw new Error(t("k.nsd.missing", { id: key }));
     },
     open: async (key) => {
-      const x = (await all()).find((y) => y.font.font.id === key);
+      const x = (await all()).find((y) => y.font.font.id === key)?.font ?? (await includedFont(key));
       if (!x) throw new Error(t("k.nsd.missing", { id: key }));
-      return letteringFont(x.font, key);
+      return letteringFont(x, key);
     },
   });
 }
