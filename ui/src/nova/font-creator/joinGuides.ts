@@ -4,7 +4,7 @@
 // height and a width (parts of the x-height, from the baseline) and an angle (degrees, positive: rising to the right).
 // They are a help to draw and to check, never a change to a stitch (B159 point 3).
 //
-// Where they are: font.ext["app.novastitch.designer.font"].joins, beside highExit and highSuffix (B160: a thing of the
+// Where they are: font.ext["app.novastitch.designer.font"].joinGuides, beside highExit and highSuffix (B160: a thing of the
 // font, kept in the font as installed; the key is module q's). Without it the font stays as it is: no mark, nothing said.
 // One that can't be read (a number out of range, a mark without its height) counts as missing.
 //
@@ -50,8 +50,8 @@ function markOf(v: unknown): JoinMark | null {
 
 /** The font's join guides as it says them; null: it says nothing, or nothing that can be used. */
 export function readJoins(v: unknown): Joins | null {
-  if (!isObj(v) || !isObj(v.joins)) return null;
-  const j = v.joins;
+  if (!isObj(v) || !isObj(v.joinGuides)) return null;
+  const j = v.joinGuides;
   const arrive = markOf(j.arrive);
   const leave = markOf(j.leave);
   if (!arrive || !leave) return null;
@@ -62,7 +62,7 @@ export function readJoins(v: unknown): Joins | null {
 }
 
 /** Whether the font's key has a joins field that can't be read (the Font Creator says so). */
-export const unreadableJoins = (v: unknown): boolean => isObj(v) && v.joins !== undefined && readJoins(v) === null;
+export const unreadableJoins = (v: unknown): boolean => isObj(v) && v.joinGuides !== undefined && readJoins(v) === null;
 
 /** The join guides of a font being made (font.json's key). */
 export const joinsOf = (info: FontInfo): Joins | null => readJoins(info[HIGH_KEY]);
@@ -85,8 +85,8 @@ const tidy = (m: JoinMark): JoinMark => ({ height: r6(m.height), width: r6(m.wid
 /** font.json's info with these join guides; null: without them (the key keeps the rest, or goes when nothing is left). */
 export function withJoins(info: FontInfo, joins: Joins | null): FontInfo {
   const own = isObj(info[HIGH_KEY]) ? { ...(info[HIGH_KEY] as Record<string, unknown>) } : {};
-  if (joins) own.joins = { arrive: tidy(joins.arrive), leave: tidy(joins.leave), ...(joins.high ? { high: tidy(joins.high) } : {}), ...(joins.arriveIsHint ? { arriveIsHint: true } : {}) };
-  else delete own.joins;
+  if (joins) own.joinGuides = { arrive: tidy(joins.arrive), leave: tidy(joins.leave), ...(joins.high ? { high: tidy(joins.high) } : {}), ...(joins.arriveIsHint ? { arriveIsHint: true } : {}) };
+  else delete own.joinGuides;
   const out = { ...info } as FontInfo;
   if (Object.keys(own).length) (out as Record<string, unknown>)[HIGH_KEY] = own;
   else delete (out as Record<string, unknown>)[HIGH_KEY];

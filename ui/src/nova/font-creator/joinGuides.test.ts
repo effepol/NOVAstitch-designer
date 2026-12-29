@@ -1,5 +1,5 @@
 // NOVAstitch (module m, B114, B158–B160): the join guides of a joined script.
-//   jg.1 the file: in font.ext["app.novastitch.designer.font"].joins beside highExit, kept as written in the font file;
+//   jg.1 the file: in font.ext["app.novastitch.designer.font"].joinGuides beside highExit, kept as written in the font file;
 //        a font without them stays as it is; one that can't be read counts as missing
 //   jg.2 «Controlla il font»: a letter whose stroke leaves outside the mark is said; inside it, nothing; a brush script
 //        (arriveIsHint) is checked on the leaving stroke only (B159 point 2); without guides nothing is said
@@ -9,11 +9,12 @@ import { check, done } from "../core/testkit";
 import { HIGH_KEY } from "../../lib/fonts";
 import type { DesignObject } from "../../types";
 import { joinIssues } from "./checks";
-import { satin } from "./fontkit";
+import { memStore, satin } from "./fontkit";
 import { guideValue } from "./guides";
-import { readJoins, START_JOINS, withJoins, type Joins } from "./joinGuides";
+import { joinsOf, readJoins, START_JOINS, withJoins, type Joins } from "./joinGuides";
 import { emptyGlyph, newFont, type FontProject } from "./model";
 import { fontFile, readFontFile } from "./nsdFont";
+import { readWork, writeWork } from "./workFile";
 
 const same = (msg: string, a: unknown, b: unknown) => check(JSON.stringify(a) === JSON.stringify(b), `${msg}${JSON.stringify(a) === JSON.stringify(b) ? "" : `: ${JSON.stringify(a)} not ${JSON.stringify(b)}`}`);
 
@@ -22,11 +23,11 @@ const ext = { highExit: ["o"], highSuffix: ".alto" };
 const j: Joins = { arrive: { height: 0.32, width: 0.21, angle: 46 }, leave: { height: 0.32, width: 0.21, angle: 50 }, high: { height: 0.85, width: 0.21, angle: 28 } };
 const base = newFont();
 const info = withJoins({ ...base.info, name: "Unito", font_license: "OFL", [HIGH_KEY]: ext }, j);
-same("jg.1 beside highExit and highSuffix, which stay", info[HIGH_KEY], { ...ext, joins: j });
+same("jg.1 beside highExit and highSuffix, which stay", info[HIGH_KEY], { ...ext, joinGuides: j });
 same("jg.1 taken off: the key keeps the rest", withJoins(info, null)[HIGH_KEY], ext);
 check(!(HIGH_KEY in withJoins({ ...base.info }, null)), "jg.1 a font without guides and without the key: no key added");
-same("jg.1 more than 6 decimals: 6", (withJoins(base.info, { ...j, arrive: { ...j.arrive, height: 0.123456789 } })[HIGH_KEY] as { joins: Joins }).joins.arrive.height, 0.123457);
-for (const bad of [{ joins: { arrive: j.arrive } }, { joins: { ...j, leave: { ...j.leave, width: 0 } } }, { joins: { ...j, arrive: { ...j.arrive, angle: 120 } } }, { joins: { ...j, high: {} } }, { joins: { ...j, arriveIsHint: "yes" } }])
+same("jg.1 more than 6 decimals: 6", (withJoins(base.info, { ...j, arrive: { ...j.arrive, height: 0.123456789 } })[HIGH_KEY] as { joinGuides: Joins }).joinGuides.arrive.height, 0.123457);
+for (const bad of [{ joinGuides: { arrive: j.arrive } }, { joinGuides: { ...j, leave: { ...j.leave, width: 0 } } }, { joinGuides: { ...j, arrive: { ...j.arrive, angle: 120 } } }, { joinGuides: { ...j, high: {} } }, { joinGuides: { ...j, arriveIsHint: "yes" } }])
   check(readJoins(bad) === null, `jg.1 unreadable, counted as missing: ${JSON.stringify(bad).slice(0, 60)}`);
 check(readJoins(ext) === null && readJoins(undefined) === null, "jg.1 a font that says nothing: no guides");
 
@@ -42,7 +43,13 @@ const fontWith = (joins: Joins | null, letters: Record<string, DesignObject[]>):
 const p = fontWith(j, { n: letter(0.32, 0.32), m: letter(0.32, 0.6), o: letter(0.32, 0.85) });
 void (async () => {
 const file = readFontFile((await fontFile(p, "a.b", 1, {})).bytes);
-same("jg.1 in the font file, as written", (file.font.ext as Record<string, unknown>)[HIGH_KEY], { ...ext, joins: j });
+// the work file of the Font Creator: saved, opened, saved again, opened again
+const store = memStore();
+await writeWork(p, store, "F", []);
+const once = (await readWork(store, "F")).font!;
+await writeWork(once, store, "F", []);
+same("jg.1 open and save again: kept", joinsOf((await readWork(store, "F")).font!.info), j);
+same("jg.1 in the font file, as written", (file.font.ext as Record<string, unknown>)[HIGH_KEY], { ...ext, joinGuides: j });
 
 // --- jg.2, jg.3
 const kinds = (f: FontProject) => joinIssues(f, Object.keys(f.glyphs)).map((i) => i.id).sort();
@@ -55,7 +62,7 @@ same("jg.2 a stroke that arrives outside its mark: said", kinds(low), ["joinArri
 same("jg.2 a brush script: the arriving mark is an indication, nothing said", kinds(fontWith({ ...j, arriveIsHint: true }, { e: letter(0.6, 0.32) })), []);
 same("jg.2 …the leaving one still is", kinds(fontWith({ ...j, arriveIsHint: true }, { e: letter(0.6, 0.6) })), ["joinLeave:e"]);
 same("jg.2 a font without guides: nothing said", kinds(fontWith(null, { m: letter(0.6, 0.6) })), []);
-same("jg.2 the guides a font starts with are readable", readJoins({ joins: START_JOINS }), START_JOINS);
+same("jg.2 the guides a font starts with are readable", readJoins({ joinGuides: START_JOINS }), START_JOINS);
 
 done("Le guide dell'attacco (B114, B158–B160)");
 })();
