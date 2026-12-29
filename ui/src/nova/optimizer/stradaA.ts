@@ -37,11 +37,11 @@ import { FLAT, fillRings, flattenSubPath } from "./outline";
 import { drawnRails, asStretches, centre, drawnRing, engineCentres, passageLength, rails, rowSnap, translate, type Centres, type EngineCentre, type Route, type RouteItem, plainLine } from "./postman";
 import { append } from "./lists";
 import { repairWalk } from "./riordino";
-import { NET_KEYS, NET_TOL, netSide, type NetSide } from "./maiPeggio";
+import { NET_KEYS, NET_TOL, netSide, neverWorse, type NetSide } from "./maiPeggio";
 import { ends } from "./engineLoop";
 import { towardKept } from "./uscitaFerma";
 import { overAlong } from "./nelVerso";
-import { isOver, limitOf, SEW_STRAIGHT } from "../core/trattoScoperto";
+import { isOver, limitOf, SEW_STRAIGHT, stretchCounter } from "../core/trattoScoperto";
 import { heldByOptimize } from "../core/noOptimize"; // module m, B96: locked or «Non ottimizzare»
 
 export interface StradaAParams {
@@ -64,6 +64,9 @@ export interface StradaAParams {
    * design's machine.sewThrough (rev 1999). Absent: TRIM_BASE (3).
    */
   sewThrough?: number;
+  /** Board B270: also the moves with less than sewThrough on the cloth, from border to border, whose rung points are
+   *  farther. Absent: they are only counted (timing.clothMoves). optimizeDesignA asks for them where trims are left. */
+  cloth?: boolean;
   /** Study rev 2058–2059 (option «Ottimizza anche punto dritto e triplo», rev 1981): the running and triple lines in the
    *  route. Absent: the design's nova.optimizer.optimizeRuns, else true (on by default). */
   runs?: boolean;
@@ -233,7 +236,7 @@ export interface StradaAResult {
   candidates: StradaACandidate[];
 }
 
-export interface StradaACandidate { route: Route; tot: Record<string, number>; moves: StradaAResult["moves"]; corners: StradaAResult["corners"] }
+export interface StradaACandidate { route: Route; tot: Record<string, number>; moves: StradaAResult["moves"]; corners: StradaAResult["corners"]; /** Board B262: a walk found beyond the first ones, tried on the real plan last. */ more?: true }
 
 /** A joint's name, for the corner contacts the real plan forbids. */
 export const jointId = (j: { a: string; b: string; at: Vec2 }) => `${j.a}|${j.b}|${j.at[0].toFixed(3)},${j.at[1].toFixed(3)}`;
@@ -1228,23 +1231,68 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     }
     return m;
   };
+  /** Board B270 (rev 2904, 2946): the thread straight from a to b that lies on the cloth (mm), from border to border: on
+   *  none of the thread's own outlines, under nothing sewn later (read every OPEN mm). Infinity: in one go beyond TRIM, or over a column
+   *  not of `cols`, those it joins (that way is two shorter ones). */
+  const OPEN = 0.05;
+  const openOf = (a: Vec2, b: Vec2, cols: readonly string[]): number => {
+    const L = d2(a, b), m = Math.max(1, Math.ceil(L / OPEN));
+    const ways = stretchCounter(TRIM); // (the metro's own count, core/trattoScoperto.ts)
+    for (let k = 0; k < m; k++) {
+      const q: Vec2 = [a[0] + ((b[0] - a[0]) * (k + 0.5)) / m, a[1] + ((b[1] - a[1]) * (k + 0.5)) / m];
+      const on = satAt(q).filter((i) => liesOn(q, sat[i]));
+      if (on.some((i) => !cols.includes(sat[i].id))) return Infinity;
+      if (on.length || (later.length > 0 && laterAt(q))) { ways.end(); continue; }
+      ways.add(a, b, L / m, 0, 1);
+      if (isOver(ways.longest(), TRIM)) return Infinity;
+    }
+    ways.end();
+    return ways.list.reduce((n, w) => n + w.length, 0);
+  };
+  // (a line has no width: from its nodes to a column's the cloth between them counts too, not the way to the centre)
+  const lineAt = new Map<number, string[]>();
+  for (const g of segs) if (g.line) for (const k of [g.u, g.v]) if (!railsAt.has(k)) { const l = lineAt.get(k) ?? lineAt.set(k, []).get(k)!; if (!l.includes(g.col)) l.push(g.col); }
+  const colsAt = (k: number): string[] => railsAt.get(k)?.map((x) => x.col) ?? lineAt.get(k) ?? [];
   let half = 0;
   for (const [k, l] of railsAt) for (const { r } of l) for (const q of r) half = Math.max(half, d2(nodes[k].p, q));
   const REACH = TRIM + 2 * half + STEP;
   const G2 = new Map<string, number[]>();
-  const railNodes = [...railsAt.keys()].sort((x, y) => x - y);
+  const railNodes = [...railsAt.keys(), ...lineAt.keys()].sort((x, y) => x - y);
   for (const i of railNodes) { const k = `${Math.floor(nodes[i].p[0] / REACH)},${Math.floor(nodes[i].p[1] / REACH)}`; (G2.get(k) ?? G2.set(k, []).get(k)!).push(i); }
   const byRails = new Set<string>();
+  const nearest = new Map<string, { i: number; j: number; open: number }>(); // from a node to another column, and to its ends: the least thread on the cloth
   for (const i of railNodes) {
     const [cx, cy] = [Math.floor(nodes[i].p[0] / REACH), Math.floor(nodes[i].p[1] / REACH)];
     const js: number[] = [];
     for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (const j of G2.get(`${cx + dx},${cy + dy}`) ?? []) if (j > i) js.push(j);
     for (const j of js.sort((x, y) => x - y)) {
       const a = nodes[i].p, b = nodes[j].p, dd = d2(a, b);
-      if (!isOver(dd, TRIM) || isOver(railGap(i, j), TRIM)) continue;
+      if (!isOver(dd, TRIM) || (!railsAt.has(i) && !railsAt.has(j))) continue;
+      if (isOver(railGap(i, j), TRIM)) {
+        if (colsAt(i).some((c) => colsAt(j).includes(c))) continue;
+        // board B270: the rung points farther than TRIM, the cloth between the two columns not: below, the best ones only
+        const open = openOf(a, b, [...colsAt(i), ...colsAt(j)]);
+        if (open < Infinity) for (const [x, y] of [[i, j], [j, i]]) for (const col of colsAt(y)) for (const at of nodes[y].junction ? ["", "end"] : [""]) {
+          const k = `${x}|${col}|${at}`, was = nearest.get(k);
+          if (!was || open < was.open - 1e-9) nearest.set(k, { i, j, open });
+        }
+        continue;
+      }
       baseConns.push({ u: i, v: j, w: dd, key: `${i}-${j}`, pl: [a, b], cov: covers(a, b) });
       byRails.add(`${i}-${j}`);
     }
+  }
+  // (only toward a column that node had no way to yet: one more there is only more to search)
+  const reached = new Set<string>();
+  let cloth = 0;
+  for (const { u, v } of baseConns) for (const [x, y] of [[u, v], [v, u]]) for (const col of colsAt(y)) reached.add(`${x}|${col}`);
+  for (const [k, { i, j }] of nearest) {
+    if (byRails.has(`${i}-${j}`) || reached.has(k.slice(0, k.lastIndexOf("|")))) continue;
+    cloth++;
+    if (!p.cloth) continue;
+    const a = nodes[i].p, b = nodes[j].p;
+    baseConns.push({ u: i, v: j, w: d2(a, b), key: `${i}-${j}`, pl: [a, b], cov: covers(a, b) });
+    byRails.add(`${i}-${j}`);
   }
   timing.railMoves = byRails.size;
   // case 8 (rev 2046): a short move between centres within TRIM whose needle points (rails) are farther: no move; at two
@@ -1331,7 +1379,10 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     for (let j = 0; j < N; j++) {
       if (isHub(j)) continue;
       const q = nodes[j].p, { v, d } = nearV(r, q);
-      if (!isOver(d, TRIM)) baseConns.push({ u: r.h, v: j, w: d, key: `r${r.h}-${j}`, pl: [v, q], cov: d < 1e-6 ? null : covers(v, q) });
+      // (board B270: from a column the cloth between them, not the way to its centre)
+      const more = isOver(d, TRIM) && d < REACH && railsAt.has(j) && openOf(q, v, colsAt(j)) < Infinity;
+      if (more) cloth++;
+      if (!isOver(d, TRIM) || (more && p.cloth)) baseConns.push({ u: r.h, v: j, w: d, key: `r${r.h}-${j}`, pl: [v, q], cov: d < 1e-6 ? null : covers(v, q) });
       else if (nodes[j].junction) baseConns.push({ u: r.h, v: j, w: d, key: `r${r.h}-${j}t`, pl: [v, q], cov: null, trim: true });
     }
     for (const f of hubs) {
@@ -1549,6 +1600,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   baseConns.forEach((c, i) => (c.id = i));
   const orderHubs = new Set(hubs.map((f) => f.h));
   if (below.size) for (const c of baseConns) for (const [h, nd] of [[c.u, c.v], [c.v, c.u]]) if (orderHubs.has(h)) (hubMoves.get(`${h}:${nd}`) ?? hubMoves.set(`${h}:${nd}`, []).get(`${h}:${nd}`)!).push(c.key);
+  timing.clothMoves = cloth;
   timing.moves = Date.now() - t1;
 
   // rev 2457 (board B58): the mm of a move no column (of ours, or sewn later) lies on, every 0.1 mm of its line
@@ -3046,6 +3098,10 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     const by = (r: Pick<Round, "tot" | "shown">) => [r.tot.extra ?? 0, r.tot.overNo, r.tot.trims, r.tot.jumps, r.shown, r.tot.sparseLen, r.tot.empty];
     const first = (x: number[], y: number[]) => x.reduce((d, v, i) => d || (Math.abs(v - y[i]) > 1e-9 ? v - y[i] : 0), 0);
     add([...all, ...aside].filter((r) => !r.tot.order).sort((a, b) => first(by(a), by(b))), candidates.length + p.candidates!);
+    // board B262: the other walks found, once the ones above are chosen
+    const n = candidates.length;
+    add([...ranked, ...aside.filter((r) => !r.tot.order)], Infinity);
+    for (const c of candidates.slice(n)) c.more = true;
   }
   return { ...candidates[0], timing, nodes: N, candidates, roundsLog };
 }
@@ -3168,6 +3224,9 @@ export function optimizeDesignA(
      *  end the rows start inside, and the thread to the tip was in sight). The visits still sew the column whole (the
      *  engine's own end, rowSnap). Needs centreOf. Absent or false: as «Ottimizza disegno». */
     rowEnds?: boolean;
+    /** Board B272 (b's bench of #722): a design of the route as it comes out in the end (stradaAEngine's last steps: the sides entered from, the
+     *  cuts), its numbers and its reds. With it, the way the second search chose is held against the first's once more. */
+    endOf?: (doc: StitchDocument) => { side: NetSide; reds: string[] };
   } = {},
 ): DesignA {
   // rev 2809: a column in stretches is one column for every route that comes through here (colonneDivise.ts)
@@ -3323,7 +3382,7 @@ function segDist(q: Vec2, a: Vec2, b: Vec2): number {
 /** One route of the whole design; `banned`: the corner contacts forbidden (null: no corner contact at all). */
 function designOnce(
   doc: StitchDocument,
-  opts: StradaAParams & { centreOf?: (docJson: string, id: string) => EngineCentre | null; visitStartsOf?: (docJson: string, id: string, exit?: Vec2, entry?: Vec2) => VisitStarts | null; joinPointsOf?: (docJson: string, ways: number[]) => Vec2[][]; objectTrimsOf?: (docJson: string, id: string, entry?: Vec2) => ObjectTrims | null; planOf?: (doc: StitchDocument) => PlanData; send?: ProgressSend; realCover?: boolean; rowEnds?: boolean },
+  opts: StradaAParams & { centreOf?: (docJson: string, id: string) => EngineCentre | null; visitStartsOf?: (docJson: string, id: string, exit?: Vec2, entry?: Vec2) => VisitStarts | null; joinPointsOf?: (docJson: string, ways: number[]) => Vec2[][]; objectTrimsOf?: (docJson: string, id: string, entry?: Vec2) => ObjectTrims | null; planOf?: (doc: StitchDocument) => PlanData; send?: ProgressSend; realCover?: boolean; endOf?: (doc: StitchDocument) => { side: NetSide; reds: string[] }; rowEnds?: boolean },
   banned: Set<string> | null,
 ): { doc: StitchDocument; threads: DesignA["threads"]; engineCalls: number; used: { id: string; line: Vec2[] }[]; outside: DesignA["outside"] } {
   const { links, underlays, partUnderlays } = linksOf(doc);
@@ -3429,7 +3488,7 @@ function designOnce(
       }
     : undefined;
   // per thread: the objects that stay, and the route's candidates (made into visits and passages when asked)
-  const parts: { fixed: DesignObject[]; r: StradaAResult | null; satins: DesignObject[]; fills: DesignObject[]; lines: DesignObject[]; th: string; block: number; made: Map<number, DesignObject[]>; pick: number; exact?: () => StradaAResult | null }[] = [];
+  const parts: { fixed: DesignObject[]; r: StradaAResult | null; satins: DesignObject[]; fills: DesignObject[]; lines: DesignObject[]; th: string; block: number; made: Map<number, DesignObject[]>; pick: number; first?: number; exact?: () => StradaAResult | null; cloth?: () => StradaAResult | null }[] = [];
   // the lines of a held lettering with a filled letter: covers only. As ways, every pair of nodes near a row was a way of
   // its own along metres of to and fro (400 nodes on a line of 12 m: Optimize did not end)
   const held = doc.objects.filter((o) => heldByOptimize(o) && o.text?.group !== undefined), rows = held.length ? filledLetterings({ ...doc, objects: held }) : new Set<string>();
@@ -3627,7 +3686,7 @@ function designOnce(
       const r = sSat.length || sFill.length || sLine.length ? route({}) : null, from = needle;
       // the same search with the joints as the engine sews them (needles): only where the real plan shows it is needed
       const exact = r && needles ? () => ((needle = from), route({ needles, roundsDone: undefined })) : undefined;
-      parts.push({ fixed: sg.fixed, r, satins: sSat, fills: sFill, lines: sLine, th, block: ti, made: new Map(), pick: 0, ...(exact ? { exact } : {}) });
+      parts.push({ fixed: sg.fixed, r, satins: sSat, fills: sFill, lines: sLine, th, block: ti, made: new Map(), pick: 0, ...(exact ? { exact } : {}), ...(r ? { cloth: () => ((needle = from), route({ cloth: true, roundsDone: undefined })) } : {}) });
     });
   }
   // rev 2058: the hidden objects (no thread's part: they are not sewn) back in their place, each after what the object
@@ -3673,7 +3732,7 @@ function designOnce(
   // rev 2209: «links», the candidates made into visits and passages (each once, kept: the same objects as before, made
   // here rather than when first planned)
   {
-    const todo = parts.flatMap((q) => (q.r ? (opts.planOf && q.r.candidates.length > 1 ? q.r.candidates.map((_, i) => [q, i] as const) : [[q, 0] as const]) : []));
+    const todo = parts.flatMap((q) => (q.r ? (opts.planOf && q.r.candidates.length > 1 ? q.r.candidates.flatMap((c, i) => (c.more ? [] : [[q, i] as const])) : [[q, 0] as const]) : []));
     send("links", 0);
     todo.forEach(([q, i], j) => { objectsOf(q, i); send("links", (j + 1) / todo.length); });
   }
@@ -3696,27 +3755,62 @@ function designOnce(
     };
     const less = candidateLess;
     // up to 0.9 of «check»: the rest is the net's plans before and after (stradaAAnswer), which ends it
-    let toCheck = parts.reduce((n, q) => n + (q.r && q.r.candidates.length > 1 ? q.r.candidates.length : 0), 0);
+    // board B270 (rev 2904, 2946): trims are left (the thread's last one aside), and there are ways with less than «Cucitura
+    // dritta fino a» on the cloth that the search was not given
+    const cutsLess = (q: (typeof parts)[number], i: number) => !!q.cloth && (q.r!.timing.clothMoves ?? 0) > 0 && q.r!.candidates[i].tot.trims > 1;
+    const firstOnes = (r: StradaAResult) => r.candidates.filter((c) => !c.more).length;
+    let toCheck = parts.reduce((n, q) => n + (q.r && (q.r.candidates.length > 1 || cutsLess(q, 0)) ? firstOnes(q.r) : 0), 0);
     let checked = 0;
     send("check", 0);
     for (const q of parts) {
-      if (!q.r || q.r.candidates.length < 2) continue;
+      if (!q.r || (q.r.candidates.length < 2 && !cutsLess(q, 0))) continue;
       let bestS = null as number[] | null, bestI = 0;
       const thread = { index: q.block + 1, of: blocks.length };
       send("check", (0.9 * checked) / toCheck, thread, true);
       // rev 2221 (passes): a candidate with a column visited more often than allowed only when every one has
       const minExtra = Math.min(...q.r.candidates.map((c) => c.tot.extra ?? 0));
-      const check = (from: number) => { for (let i = from; i < q.r!.candidates.length; i++) { if ((q.r!.candidates[i].tot.extra ?? 0) > minExtra) { send("check", (0.9 * ++checked) / toCheck, thread); continue; } q.pick = i; const sc = score(docOf()); if (!bestS || less(sc, bestS)) (bestS = sc), (bestI = i); send("check", (0.9 * ++checked) / toCheck, thread); } };
+      const check = (from: number, more = false) => { for (let i = from; i < q.r!.candidates.length; i++) { if (!!q.r!.candidates[i].more !== more) continue; if ((q.r!.candidates[i].tot.extra ?? 0) > minExtra) { send("check", (0.9 * ++checked) / toCheck, thread); continue; } q.pick = i; const sc = score(docOf()); if (!bestS || less(sc, bestS)) (bestS = sc), (bestI = i); send("check", (0.9 * ++checked) / toCheck, thread); } };
       check(0);
       // the best still has a piece over the sewing not allowed: the way is searched again, once, with the joints as the
       // engine sews them, and those candidates are checked too; the best of all stays
-      if (q.exact && bestS![NET_KEYS.findIndex((k) => k.key === "piecesLen")] > NET_TOL) {
+      const over = () => bestS![NET_KEYS.findIndex((k) => k.key === "piecesLen")] > NET_TOL;
+      if (q.exact && over()) {
         const n = q.r.candidates.length, more = q.exact()?.candidates ?? [];
         q.r = { ...q.r, candidates: [...q.r.candidates, ...more] };
-        toCheck += more.length;
+        toCheck += more.filter((c) => !c.more).length;
         check(n);
       }
+      // board B262: the search only estimates the thread in sight, so every other walk it found is tried too, as the engine
+      // sews it. While a piece over the sewing is left, only a walk with none is taken (board B270): one with a shorter
+      // piece would win here and lose at the end
+      const others = (from: number) => {
+        const was = { s: bestS, i: bestI, over: over() };
+        toCheck += q.r!.candidates.slice(from).filter((c) => c.more).length;
+        check(from, true);
+        if (was.over && over()) (bestS = was.s), (bestI = was.i);
+      };
+      const wasOver = over();
+      q.first = bestI;
+      others(0);
+      if (!wasOver) q.first = bestI;
+      // searched again with those, and the best of all stays
+      if (cutsLess(q, bestI)) {
+        const n = q.r.candidates.length, more = q.cloth!()?.candidates ?? [];
+        q.r = { ...q.r, candidates: [...q.r.candidates, ...more] };
+        toCheck += more.filter((c) => !c.more).length;
+        check(n);
+        others(n);
+      }
       q.pick = bestI;
+    }
+    // the walks were compared as the route leaves them; the last steps may take away what made the first one lose (a piece
+    // over the sewing gone with the other side of a column): the two again as they come out, and the first stays if better
+    if (opts.endOf) for (const q of parts) {
+      if (q.first === undefined || q.first === q.pick) continue;
+      const last = q.pick, now = opts.endOf(docOf());
+      q.pick = q.first;
+      const was = opts.endOf(docOf());
+      if (!now.reds.length && neverWorse(now.side, was.side, was.reds).keep !== "after") q.pick = last;
     }
     if (partUnderlays.size) {
       let now = score(docOf());

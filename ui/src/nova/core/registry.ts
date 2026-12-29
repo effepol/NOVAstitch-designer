@@ -193,6 +193,10 @@ export interface DrawingToolEntry extends Entry {
    *  With `after` too (the human decision-maker, 06/12) it goes where `after` says, like the other tools, instead of first in
    *  Filum's place: after "guides" it follows the tools placed after Stitch direction, in their order. */
   replaces?: Tool;
+  /** NOVAstitch (module m, B138): the canvas draws it with its own Bézier pen, as a draft of this kind (canvas/penTool.ts):
+   *  points, handles, the width at each point with the wheel, Enter to finish, as Satin. onPointer and onKey are not
+   *  called; the module finishes the draft (finishDraft). */
+  draft?: "pen";
 }
 
 const menus = registry<MenuItemEntry>("Menu item");
@@ -254,6 +258,9 @@ export const toolForKey = (k: string): DrawingToolEntry | undefined => tools.lis
 export const drawingTools = tools.list;
 /** The registered tool with this id (undefined for Filum's own tools). */
 export const drawingTool = (id: string): DrawingToolEntry | undefined => tools.list().find((x) => x.id === id);
+
+/** The registered tool `id` takes the canvas's pointer and keys itself (not one the canvas draws as a draft). */
+export const ownsCanvas = (id: string): boolean => !!drawingTool(id) && !drawingTool(id)!.draft;
 
 /** The label of the registered tool `id` now; null for Filum's tools, without hint(), or if it fails. */
 export function drawingToolHint(id: string): string | null {
@@ -354,7 +361,7 @@ export function activateDrawingTool(id: string): void {
 /** A pointer event for the tool `id`: true if it is a registered tool and got it. */
 export function toolPointer(id: string, e: ToolPointerEvent): boolean {
   const tool = drawingTool(id);
-  if (!tool) return false;
+  if (!tool || tool.draft) return false;
   try {
     tool.onPointer(e);
   } catch (err) {
@@ -366,7 +373,7 @@ export function toolPointer(id: string, e: ToolPointerEvent): boolean {
 /** A key for the tool `id`: true if it is a registered tool and used it. */
 export function toolKey(id: string, key: ToolKey): boolean {
   const tool = drawingTool(id);
-  if (!tool?.onKey) return false;
+  if (!tool?.onKey || tool.draft) return false;
   try {
     return tool.onKey(key);
   } catch (err) {
