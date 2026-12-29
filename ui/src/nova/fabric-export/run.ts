@@ -9,6 +9,8 @@ import type { StitchDocument } from "../../types";
 import type { FabricPreset } from "../presets/preset";
 import { applyPreset } from "../presets/apply";
 import { deoptimizeDesign, designOptimized } from "../optimizer/deoptimize";
+import { contradiction } from "../optimizer/vincoli";
+import { t } from "../core/i18n";
 
 export interface FabricExportChoice {
   /** Preset ids, in the list's order. */
@@ -60,11 +62,18 @@ const joinPath = (folder: string, file: string) => `${folder.replace(/[\\/]+$/, 
 /** The files of a choice, in order: for every fabric, one per format. */
 export function plannedFiles(design: string, choice: FabricExportChoice, io: Pick<FabricExportIo, "presets" | "lang">): { fabric: string; format: string; file: string; path: string }[] {
   const byId = new Map(io.presets().map((p) => [p.id, p]));
+  // two fabrics whose names give the same file («Felpa» and «felpa!», a user's preset named as a built-in one): the
+  // second one «-2», the third «-3»… never one file written over another (0 on #685)
+  const used = new Set<string>();
   return choice.fabrics.flatMap((id) => {
     const p = byId.get(id);
     if (!p) return [];
+    const base = `${slug(design)}-${slug(p.name[io.lang()])}`;
+    let stem = base;
+    for (let n = 2; used.has(stem); n++) stem = `${base}-${n}`;
+    used.add(stem);
     return choice.formats.map((format) => {
-      const file = `${slug(design)}-${slug(p.name[io.lang()])}.${format}`;
+      const file = `${stem}.${format}`;
       return { fabric: id, format, file, path: joinPath(choice.folder, file) };
     });
   });
@@ -81,6 +90,14 @@ export async function filesThere(design: string, choice: FabricExportChoice, io:
  *  «Ottimizza» (strada A does not optimize twice), so that every fabric is optimized from the same pieces. */
 export function startOf(doc: StitchDocument, optimize: boolean): StitchDocument {
   return optimize && designOptimized(doc) ? deoptimizeDesign(doc) : doc;
+}
+
+/** With «Ottimizza» on: the user's order rules against each other stop it before it starts, with the message of
+ *  «Ottimizza disegno» (r.order.impossible, optimizer/install.ts againstRules; 0 on #685). null: it can start. */
+export function optimizeRefusal(doc: StitchDocument, optimize: boolean): string | null {
+  if (!optimize) return null;
+  const c = contradiction(startOf(doc, true).objects.filter((o) => o.visible !== false));
+  return c && t("r.order.impossible", { a: c.nameA, b: c.nameB });
 }
 
 /** The whole export. The rows of the fabrics done (or failed); stopped: the rows so far, the files already written kept. */

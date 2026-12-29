@@ -11,7 +11,7 @@ import { useStore } from "../../store";
 import type { StitchDocument } from "../../types";
 import { t } from "../core/i18n";
 import type { FabricPreset } from "../presets/preset";
-import { filesThere, plannedFiles, runFabricExport, type FabricExportChoice, type FabricExportIo, type FabricExportRow, type FabricExportStep } from "./run";
+import { filesThere, optimizeRefusal, plannedFiles, runFabricExport, type FabricExportChoice, type FabricExportIo, type FabricExportRow, type FabricExportStep } from "./run";
 import "./texts";
 
 const KEY = "nova.m.fabricExport";
@@ -98,6 +98,11 @@ export function FabricExportWindow({ doc, host, onClose }: { doc: StitchDocument
     useStore.getState().toast(t("m.fx.toast_done", { n, folder: choice.folder }), out.rows.some((r) => r.error) ? "info" : "success");
   };
   const start = async () => {
+    const no = optimizeRefusal(doc, choice.optimize);
+    if (no) {
+      useStore.getState().toast(no, "error");
+      return;
+    }
     const there = await filesThere(design, choice, host.io);
     if (there.length) setStage({ at: "ask", files: there });
     else await run();

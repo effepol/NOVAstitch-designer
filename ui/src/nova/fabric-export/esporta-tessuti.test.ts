@@ -8,7 +8,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import type { StitchDocument } from "../../types";
 import { loadPresets } from "../presets/preset";
-import { runFabricExport, plannedFiles, filesThere, type FabricExportIo } from "./run";
+import { runFabricExport, plannedFiles, filesThere, optimizeRefusal, type FabricExportIo } from "./run";
 import lettere from "../satin-tools/fratello-lettere.json";
 
 const dir = path.join(process.cwd(), "src", "nova", "presets", "fabric");
@@ -73,5 +73,21 @@ void (async () => {
   const log3: string[] = [];
   const s = await runFabricExport(hand, choice, io(log3, { n: 2, ctl }), ctl.signal);
   check(s.stopped && s.rows.length === 1 && s.rows[0].files.length === 2 && log3.filter((x) => x.startsWith("write")).length === 2, `fe.4 «Interrompi» after the first fabric: its 2 files kept, no more (${s.rows.length} rows)`);
+  // fe.5 (0 on #685): two fabrics whose names give the same file never write over each other
+  {
+    const cot = presets.find((x) => x.id === "cotone")!;
+    const twin = { ...cot, id: "mio-cotone", name: { it: "Cotone!", en: "Cotton!" } };
+    const two = { ...io([]), presets: () => [...presets, twin] };
+    const f = plannedFiles(hand.name, { ...choice, fabrics: ["cotone", "mio-cotone"], formats: ["dst"] }, two).map((x) => x.file);
+    check(f.length === 2 && new Set(f).size === 2 && f[1] === `${f[0].replace(/\.dst$/, "")}-2.dst`, `fe.5 «Cotone» and «Cotone!»: two files, the second «-2» (${f.join(" ")})`);
+  }
+  // with «Ottimizza» on, the order rules against each other stop it before it starts, with «Ottimizza disegno»'s message
+  {
+    const [a, b] = hand.objects;
+    const rules = { ...hand, objects: hand.objects.map((o) => (o.id === a.id ? { ...o, nova: { ...o.nova, order: { before: [b.id] } } } : o.id === b.id ? { ...o, nova: { ...o.nova, order: { before: [a.id] } } } : o)) } as StitchDocument;
+    const no = optimizeRefusal(rules, true);
+    check(!!no && no.includes(a.name) && no.includes(b.name), `fe.6 order rules against each other: refused before it starts (${no})`);
+    check(optimizeRefusal(rules, false) === null && optimizeRefusal(hand, true) === null, "fe.6 …not with the box off, nor with rules that hold");
+  }
   done("Esporta per tessuti (B116)");
 })();
