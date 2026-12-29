@@ -1437,7 +1437,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
   const heldPressRef = useRef<{ e: React.PointerEvent; up: React.PointerEvent | null } | null>(null);
   const onPointerDown = (e: React.PointerEvent) => {
     // NOVAstitch (module m, B148): the press's clicks, counted by the canvas where the browser gives 0 (Chromium)
-    clicksRef.current = clickCounterRef.current.press({ t: e.timeStamp, x: e.clientX, y: e.clientY, button: e.button, detail: e.detail });
+    clicksRef.current = clickCounterRef.current.press({ t: e.timeStamp, x: e.clientX, y: e.clientY, button: e.button, detail: e.detail }, e.nativeEvent);
     const s = useStore.getState();
     const c = canvasRef.current!;
     try {
