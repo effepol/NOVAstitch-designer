@@ -82,12 +82,16 @@ export function runCommand<P>(id: string, params: P): void {
 }
 
 /** NOVAstitch (module m, B137, 0 on #710): runCommand from a panel, a menu, a tool of the canvas — whoever has no
- *  one to tell: a refusal for what Ottimizza holds ends here, its notice already on its way; any other error goes on. */
-export function runFromPanel<P>(id: string, params: P): void {
+ *  one to tell: a refusal for what Ottimizza holds ends here, its notice already on its way; any other error goes on.
+ *  True: run; false: refused that way (the caller says nothing more). */
+export function runFromPanel<P>(id: string, params: P): boolean {
   try {
     runCommand(id, params);
+    return true;
   } catch (e) {
     if (!(e instanceof CommandError && e.code === "optimized")) throw e;
+    // false: refused, the notice says why (no other message, 0 on #710)
+    return false;
   }
 }
 

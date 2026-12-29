@@ -127,6 +127,9 @@ void (async () => {
     st().duplicateSelection();
     const c = fresh(st().doc);
     check(c.length === 1 && !(c[0] as { visitOf?: string }).visitOf && editable(st().doc, c[0]) && JSON.stringify(c[0].paths[0].nodes.map((n) => n.p)) === JSON.stringify(A.paths[0].nodes.map((n) => [n.p[0] + 5, n.p[1] + 5])), `ob.5 Duplica a visit and a passage: one copy, the column A whole, free (${c.length})`);
+    open(two, ["A-rp1"]);
+    st().duplicateSelection();
+    check(st().doc === two && st().past.length === 0 && st().selection.join() === "A-rp1", "ob.5 Duplica a passage alone: nothing to copy, nothing done, the selection kept");
     open(two, ["A-v1", "A-v2", "B"]);
     copySelection();
     pasteClipboard(true);
