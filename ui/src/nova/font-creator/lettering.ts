@@ -29,6 +29,7 @@ import type { TextNova, TextSpec } from "../../lib/text";
 import { flattenSubPath } from "../../lib/bezier";
 import { satinRails } from "../../lib/multicolorSatin";
 import { satinRailsOnce } from "../core/railsOnce";
+import { todaysLetter } from "./recipe/todayWord";
 import { autoEnds } from "../satin-tools/split";
 import type { LetterPlace } from "../../lib/textLayout";
 import { marked } from "./recipe/letters";
@@ -76,6 +77,9 @@ export interface PlacedLetter {
   follows?: boolean;
   /** From a font file (.nsd), in more than one colour or with a stop (fabric to lay): only the font's order is right (B98, B100). */
   inOrder?: boolean;
+  // NOVAstitch (module q, data, Architect, rev 2985)
+  /** From a font file (.nsd), where the letter has a recipe: the letter as the font draws it, with the lines the file keeps apart. */
+  drawn?: DesignObject[];
 }
 
 const sub = (a: Vec2, b: Vec2): Vec2 => [a[0] - b[0], a[1] - b[1]];
@@ -442,6 +446,128 @@ export function tiesFree(objs: readonly DesignObject[], own = false): DesignObje
   });
 }
 
+/**
+ * A letter sewn anew (`out`) keeps the start and the end its font (`objs`) gives a column, where the line that comes to it, or
+ * leaves it, is one the program made: that line comes to the font's point, or leaves from it (rev 2970). Where the font cuts the
+ * thread from a column to the next, there is no line: it is cut (rev 2979). The end of a column and
+ * the start of the next are one place in the font: they are kept where both columns are still one after the other and sewn the
+ * same way, else the thread would go the length of the column to meet the other half. Only a point elsewhere than where the column begins or
+ * ends by itself: said again, that one moves nothing, but the engine begins from the other side and the column ends on the
+ * other corner.
+ */
+function fontPoints(out: DesignObject[], objs: DesignObject[]): DesignObject[] {
+  if (!objs.some((o) => o.stitch.type === "satin" && (o.start || o.end || o.trimAfter))) return out;
+  const drawn = (o: DesignObject) => endsOf({ ...o, start: undefined, end: undefined } as DesignObject);
+  const columns = (l: DesignObject[]) => sewnOf(l).filter((o) => o.stitch.type === "satin");
+  const list = out.map((o) => ({ ...o }));
+  const [font, here] = [columns(objs), columns(list)];
+  const asFont = (x: DesignObject | undefined, src: DesignObject | undefined): boolean => {
+    if (!x || !src) return !x && !src;
+    const [a, b] = [drawn(src), drawn(x)];
+    return x.id === src.id && !!a && !!b && same(a[0], b[0], 0.05) && same(a[1], b[1], 0.05);
+  };
+  const made = (o: DesignObject | undefined) => (o && o.stitch.type === "running" && o.paths.length === 1 && o.paths[0].nodes.length > 1 && !objs.some((x) => x.id === o.id) ? o : null);
+  /** The made line's first or last point, moved from `was` to `to`. */
+  const move = (line: DesignObject | null, last: boolean, was: Vec2, to: Vec2): boolean => {
+    if (!line) return false;
+    const sp = line.paths[0], at = last ? sp.nodes.length - 1 : 0;
+    if (same(was, to, 0.05) || !same(sp.nodes[at].p, was, 0.05)) return false;
+    line.paths = [{ ...sp, nodes: sp.nodes.map((n, j) => (j === at ? { p: to } : n)) }];
+    if (last ? line.end : line.start) line[last ? "end" : "start"] = to;
+    return true;
+  };
+  here.forEach((o, n) => {
+    const m = font.findIndex((x) => x.id === o.id), src = font[m], k = list.indexOf(o);
+    if (!asFont(o, src)) return;
+    const [from, to] = drawn(o)!;
+    if (src.start && !o.start && asFont(here[n - 1], font[m - 1]) && move(made(list[k - 1]), true, from, src.start)) o.start = src.start;
+    if (src.end && !o.end && asFont(here[n + 1], font[m + 1]) && move(made(list[k + 1]), false, to, src.end)) o.end = src.end;
+  });
+  here.forEach((o, n) => {
+    const m = font.findIndex((x) => x.id === o.id), next = here[n + 1], line = list[list.indexOf(o) + 1];
+    if (!font[m]?.trimAfter || !next || o.trimAfter || !asFont(o, font[m]) || !asFont(next, font[m + 1]) || !made(line) || list[list.indexOf(line) + 1] !== next) return;
+    list.splice(list.indexOf(line), 1);
+    delete o.link;
+    o.trimAfter = true;
+  });
+  return list;
+}
+
+/** How far apart a column is looked at along its way for the lines under it (mm). */
+const UNDER_STEP = 0.5;
+/** Where a line crosses a column: this near a side it runs along that side (share of the width). */
+const AT_SIDE = 0.35;
+
+/** Lost under a column: for this much of its way (mm), or for more than half a shorter one. */
+const LOST = 1;
+const lost = (steps: number, all: number): boolean => steps * UNDER_STEP >= LOST || steps * 2 > all;
+
+/**
+ * A letter sewn anew (`out`) keeps the underlay its font (`objs`) draws under a column as lines (rev 2985). Those lines go with
+ * the font's order (withoutTravel): where a column had them along both sides and has them no more, it
+ * has its own contour underlay, as far from the sides and with the stitches of the font's; where it had a line and is left with
+ * nothing under it, its own centre walk. Of the column itself: it stays under it in whatever order it is sewn afterwards.
+ */
+export function fontUnderlay(out: DesignObject[], objs: DesignObject[]): DesignObject[] {
+  // the font's (from -ltr900 on: recipe/todayWord.ts), not a line the program made the time before
+  const runs = new Set(travelRuns(objs.filter((o) => !isLetterLink(o) || /-ltr9\d\d$/.test(o.id))).map((t) => t.id));
+  if (!runs.size) return out;
+  const linesBefore = (l: DesignObject[], k: number) => sewnOf(l.slice(0, k)).filter((o) => o.stitch.type === "running").map((o) => ({ o, pts: lineOf(o) }));
+  // the stretches of a divided column are one column: as its first
+  const seen = new Map<string, DesignObject["stitch"]>();
+  const under = (o: DesignObject, k: number): DesignObject => {
+    const st = o.stitch;
+    if (st.type !== "satin" || st.contourUnderlay || st.underlayAuto) return o;
+    const m = objs.findIndex((x) => x.stitch.type === "satin" && (x.id === o.id || o.id.startsWith(`${x.id}-`)));
+    const rails = m < 0 ? null : satinRailsOnce(o);
+    if (!rails) return o;
+    const [was, now] = [linesBefore(objs, m).filter((l) => runs.has(l.o.id)), linesBefore(out, k)];
+    if (!was.length) return o;
+    let [all, sides, bare] = [0, 0, 0];
+    const insets: number[] = [], lengths: number[] = [];
+    let left = UNDER_STEP / 2;
+    for (let i = 1; i < Math.min(rails[0].length, rails[1].length); i++) {
+      const [a0, b0, a1, b1] = [rails[0][i - 1], rails[1][i - 1], rails[0][i], rails[1][i]];
+      const l = len(sub(along([a1, b1], 0.5), along([a0, b0], 0.5)));
+      for (; left < l; left += UNDER_STEP) {
+        const [a, b] = [along([a0, a1], left / l), along([b0, b1], left / l)], w = len(sub(b, a));
+        const at = (lines: typeof was) => lines.flatMap((x) => crossings(a, b, x.pts).map((t) => ({ t, o: x.o })));
+        const both = (c: { t: number }[]) => c.some((x) => x.t < AT_SIDE) && c.some((x) => x.t > 1 - AT_SIDE);
+        const [f, h] = [at(was), at(now)];
+        all++;
+        if (both(f) && !both(h)) {
+          sides++;
+          insets.push(Math.max(0, Math.min(...f.map((x) => x.t))) * w, Math.max(0, 1 - Math.max(...f.map((x) => x.t))) * w);
+          for (const x of f) if (x.o.stitch.type === "running") lengths.push(x.o.stitch.length);
+        }
+        if (f.length && !h.length) bare++;
+      }
+      left -= l;
+    }
+    const middle = (v: number[]) => r4([...v].sort((x, y) => x - y)[v.length >> 1]);
+    if (lost(sides, all)) return { ...o, stitch: { ...st, contourUnderlay: true, contourInset: middle(insets), contourInsetPct: 0, contourUnderlayRepeats: 1, underlayStitchLength: middle(lengths) } } as DesignObject;
+    return lost(bare, all) && !st.centerWalk && !st.zigzagUnderlay ? ({ ...o, stitch: { ...st, centerWalk: true } } as DesignObject) : o;
+  };
+  return out.map((o, k) => {
+    const column = o.span ? (o.visitOf ?? o.id) : null, known = column && seen.get(column);
+    if (known) return { ...o, stitch: known } as DesignObject;
+    const now = under(o, k);
+    if (column) seen.set(column, now.stitch);
+    return now;
+  });
+}
+
+/** Where a line crosses the stitch from `a` to `b`: 0 at `a`, 1 at `b`, as far as a tenth of it outside. */
+function crossings(a: Vec2, b: Vec2, line: Vec2[]): number[] {
+  const d = sub(b, a);
+  return line.slice(1).flatMap((q, i) => {
+    const [e, w] = [sub(q, line[i]), sub(line[i], a)], c = d[0] * e[1] - d[1] * e[0];
+    if (Math.abs(c) < 1e-9) return [];
+    const [t, u] = [(w[0] * e[1] - w[1] * e[0]) / c, (w[0] * d[1] - w[1] * d[0]) / c];
+    return u >= 0 && u < 1 && t > -0.1 && t < 1.1 ? [t] : [];
+  });
+}
+
 /** `bodyFirst` (rtl.ts): the letter's sign, the dot of an i or an accent, is reached from its body, up to so far (mm). */
 export function sewLetter(objs: DesignObject[], S: Vec2, E: Vec2, endsBy: EndsOf = endsOf, bodyFirst?: number): DesignObject[] {
   const base = glyphEnds(objs, endsBy);
@@ -459,7 +585,7 @@ export function sewLetter(objs: DesignObject[], S: Vec2, E: Vec2, endsBy: EndsOf
   let plan = sewnCache.get(key);
   if (!plan) {
     sewings++;
-    const out = sewGlyph(withoutTravel(objs), S, E, "ltr", endsBy, bodyFirst);
+    const out = fontUnderlay(fontPoints(sewGlyph(withoutTravel(objs), S, E, "ltr", endsBy, bodyFirst), objs), objs);
     // each object kept with the glyph object it comes from (its id and name follow that one's)
     plan = out.map((o) => {
       const from = objs.findIndex((x) => o.id === x.id || o.id.startsWith(`${x.id}-`));
@@ -515,7 +641,8 @@ export function sewLettering(letters: PlacedLetter[], nova: LetteringNova = {}, 
   return letters.map((l, i) => {
     const e = letterEnds(letters, i, nova, endsBy);
     // NOVAstitch (module q, data, Architect): a letter with a recipe in its font (.nsd) is sewn by it
-    const objs = recipes?.[i] ?? (e ? sewLetter(l.objs, e.start, e.end, endsBy) : l.objs.map((o) => ({ ...o })));
+    const way = recipes?.[i] ?? (e ? sewLetter(l.objs, e.start, e.end, endsBy) : l.objs.map((o) => ({ ...o })));
+    const objs = l.drawn ? fontUnderlay(way, l.drawn) : way;
     return tiesFree(i < lastSewn ? linked(objs, nova.link) : objs, true);
   });
 }
@@ -572,13 +699,19 @@ export function registerLetteringOwner(owns: Owns): () => void {
 }
 export const ownedElsewhere = (spec: TextSpec, doc: StitchDocument | undefined) => [...owners].some((owns) => owns(spec, doc));
 
+/** The letter as the font draws it, for its underlay: where the file keeps its lines apart (nsdFont.ts, `today`). */
+export const drawnOf = (l: PlacedLetter, at: LetterPlace | undefined): Pick<PlacedLetter, "drawn"> => {
+  const drawn = todaysLetter(l, at);
+  return drawn ? { drawn } : {};
+};
+
 export function letteringPass(spec: TextSpec, objs: DesignObject[], before?: DesignObject[], doc?: StitchDocument, places?: ReadonlyMap<number, LetterPlace>, recipes?: readonly (DesignObject[] | null)[], endsBy: EndsOf = endsOf): { objs: DesignObject[]; spec: TextSpec } {
   const letters = lettersOf(objs);
   if (!letters) return { objs, spec };
   if (places)
     for (const l of letters) {
       const at = places.get(l.letter);
-      Object.assign(l, fontEnds(l, at), at?.glyph.fromFile ? { ids: l.objs.map((o) => at.ids.get(o.id)) } : {}, at?.link ? { link: at.link, follows: at.follows } : {}, at?.glyph.fromFile && (new Set(at.glyph.colors).size > 1 || at.glyph.objects.some((o) => o.stopAfter)) ? { inOrder: true } : {});
+      Object.assign(l, fontEnds(l, at), drawnOf(l, at), at?.glyph.fromFile ? { ids: l.objs.map((o) => at.ids.get(o.id)) } : {}, at?.link ? { link: at.link, follows: at.follows } : {}, at?.glyph.fromFile && (new Set(at.glyph.colors).size > 1 || at.glyph.objects.some((o) => o.stopAfter)) ? { inOrder: true } : {});
     }
   keepBase(spec.group, letters);
   const given = (spec.nova ?? {}) as LetteringNova;
