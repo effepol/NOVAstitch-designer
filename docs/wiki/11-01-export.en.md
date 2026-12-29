@@ -145,6 +145,22 @@ In **Edit ▸ Preferences…**, **Export** tab, choose the **Format** and the **
 6. Check that the checks are green and read the **Colour sequence on the machine**.
 7. Click **Export School_crest.pes** and save the file on the USB stick.
 
+## One file for each fabric: Export for fabrics
+
+**File ▸ Export for fabrics…** makes, from one design, a file for each fabric you choose, each with its preset. The open design does not change: the program works on a copy for each fabric.
+
+1. In **Fabrics** tick the fabrics. **Search a fabric…** filters the list.
+2. In **Formats** tick the formats: DST, PES, JEF, EXP, VP3, PEC, XXX, U01, TBF, SEW.
+3. **Optimise every fabric**: on, each copy goes through **Optimise design** after the preset, and the result is kept only if it is better. Off, the preset and the saving only: order and passages stay as in the design. If the design is already optimised and the box is on, it starts from the design as it was before Optimise.
+4. In **Folder** press **Choose…**. Below you see the file names: design, hyphen, fabric, for example `fiore-cotton.pes`.
+5. Press **Export**: the button says how many files it makes.
+
+For each fabric the program sets the preset, optimises if the box is on, then saves one file for each format. **Locked** and **Don't optimise** hold as in Optimise, and changes made by hand stay. If some of those files are in the folder already, one question only: **Replace all** or **Cancel**.
+
+While it works the window says the fabric in progress. **Stop** stops and keeps the files already made. At the end there is a table with **Fabric**, **Stitches**, **Trims** and **File**, and the button **Open the folder**. The window remembers the last choice.
+
+Export for fabrics writes into a folder: it is only in the desktop program.
+
 ## Common mistakes
 
 - **«The Export button is grey».** The design has no stitches yet. With **Several · ZIP** at least one file is also needed in the list.

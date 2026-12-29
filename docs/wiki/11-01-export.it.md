@@ -145,6 +145,22 @@ In **Modifica ▸ Preferenze…**, scheda **Esportazione**, scegli il **Formato*
 6. Controlla che i controlli siano verdi e leggi la **Sequenza dei colori sulla macchina**.
 7. Clicca **Esporta Stemma_scuola.pes** e salva il file sulla chiavetta.
 
+## Un file per ogni tessuto: Esporta per tessuti
+
+**File ▸ Esporta per tessuti…** fa, da un disegno solo, un file per ogni tessuto che scegli, ciascuno col suo preset. Il disegno aperto non cambia: il programma lavora su una copia per ogni tessuto.
+
+1. In **Tessuti** spunta i tessuti. **Cerca un tessuto…** filtra l'elenco.
+2. In **Formati** spunta i formati: DST, PES, JEF, EXP, VP3, PEC, XXX, U01, TBF, SEW.
+3. **Ottimizza ogni tessuto**: accesa, ogni copia passa da **Ottimizza disegno** dopo il preset, e il risultato si tiene solo se è meglio. Spenta, solo preset e salvataggio: ordine e passaggi restano quelli del disegno. Se il disegno è già ottimizzato e la casella è accesa, si parte dal disegno com'era prima di Ottimizza.
+4. In **Cartella** premi **Scegli…**. Sotto vedi i nomi dei file: disegno, trattino, tessuto, per esempio `fiore-cotone.pes`.
+5. Premi **Esporta**: il pulsante dice quanti file fa.
+
+Per ogni tessuto il programma mette il preset, Ottimizza se la casella è accesa, poi salva un file per ogni formato. **Bloccato** e **Non ottimizzare** valgono come in Ottimizza, e i cambi fatti a mano restano. Se nella cartella ci sono già alcuni di quei file, una domanda sola: **Sostituisci tutti** o **Annulla**.
+
+Mentre lavora la finestra dice il tessuto in corso. **Interrompi** si ferma e tiene i file già fatti. Alla fine c'è una tabella con **Tessuto**, **Punti**, **Rasafili** e **File**, e il pulsante **Apri la cartella**. La finestra ricorda l'ultima scelta.
+
+Esporta per tessuti scrive in una cartella: c'è solo nel programma per computer.
+
 ## Errori tipici
 
 - **«Il pulsante Esporta è grigio».** Il disegno non ha ancora punti. Con **Più file · ZIP** serve anche almeno un file nell'elenco.

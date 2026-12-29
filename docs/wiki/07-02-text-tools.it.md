@@ -49,7 +49,13 @@ Si apre con il pulsante del font. In alto ci sono tre schede e la casella **Cerc
 | **Font vettoriali** | «Font normali, ricamati come riempimento, bordo satin, riempimento + bordo o contorno.» Inclusi: Nunito, Bebas Neue, Pacifico, più quelli che importi |
 | **Font di sistema** | I font installati sul computer. Se il programma non li può elencare lo dice: «Questo browser non può elencare i font di sistema — importa invece un file TTF/OTF.» |
 
-Ogni font è una scheda con l'anteprima e il nome. Per i caratteri da ricamo la scheda dice anche per quale altezza è fatto e quante lettere ha (per esempio «18–37 mm · … glifi»), e avvisa se ha una «Licenza non commerciale». Il font della scritta è evidenziato.
+Sopra la ricerca tre pulsanti scelgono di chi sono i font: **I miei** (con il numero), cioè quelli che hai fatto o installato tu; **Inclusi**, quelli che vengono col programma; **Tutti**. Finché non ne scegli uno, la finestra mostra i tuoi, se ne hai.
+
+Sui caratteri da ricamo, sotto la frase, una riga mette i font in gruppi: **Tutti**, **Stampati**, **Con le grazie**, **Corsivi**, **Sportivi**, **Gotici**, **Fantasia**, **Piccoli**, **Punto dritto**, **Iniziali**. Accanto a ogni gruppo c'è quanti font ha, fra quelli mostrati; un gruppo vuoto non compare, e un font può stare in più gruppi. Il gruppo lo scrive chi fa il font. Clicca un gruppo per vedere solo quei font. Le parole chiave stanno nella riga sotto: vale un gruppo o una parola chiave, una cosa alla volta.
+
+Un font i cui tasti minuscoli danno un'altra cosa (una seconda forma, la lettera col punto) lo dice con un puntino ambra e la frase scritta dal font, qui e dove scrivi.
+
+Ogni font è una scheda con l'anteprima e il nome. Un font che non porta un'immagine di anteprima mostra «Anna» cucita davvero con quel font, nei suoi colori: il programma la fa la prima volta che la scheda entra in vista e poi la tiene. Per i caratteri da ricamo la scheda dice anche per quale altezza è fatto e quante lettere ha (per esempio «18–37 mm · … glifi»), e avvisa se ha una «Licenza non commerciale». Il font della scritta è evidenziato.
 
 **Clicca un font** per darlo alla scritta selezionata. Passando da un carattere da ricamo a un altro, il programma tiene la proporzione con la grandezza del font, dentro l'intervallo per cui è fatto il nuovo font.
 

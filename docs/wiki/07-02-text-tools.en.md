@@ -49,7 +49,13 @@ It opens with the font button. At the top there are three tabs and the **Search 
 | **Outline fonts** | «Regular fonts, stitched as fill, satin edge, fill + edge or outline.» Included: Nunito, Bebas Neue, Pacifico, plus the ones you import |
 | **System fonts** | The fonts installed on the computer. If the program cannot list them it says so: «This browser can't list system fonts — import a TTF/OTF file instead.» |
 
-Each font is a card with a preview and the name. For embroidery fonts the card also says which height the font is made for and how many letters it has (for example «18–37 mm · … glyphs»), and warns if it has a «Non-commercial licence». The lettering's font is highlighted.
+Above the search three buttons choose whose fonts are shown: **Mine** (with the number), the ones you made or installed; **Included**, the ones that come with the program; **All**. Until you choose one, the window shows yours, if you have any.
+
+On embroidery fonts, under the sentence, a row puts the fonts in groups: **All**, **Block**, **Serif**, **Script**, **Sports**, **Gothic**, **Fancy**, **Small**, **Running stitch**, **Initials**. Beside each group is how many fonts it has among those shown; an empty group does not appear, and a font may be in more than one group. The group is written by whoever makes the font. Click a group to see only those fonts. The keywords are in the row below: a group or a keyword counts, one at a time.
+
+A font whose lower-case keys give something else (a second shape, the letter with a dot) says so with an amber dot and the font's own sentence, here and where you write.
+
+Each font is a card with a preview and the name. A font that carries no preview picture shows «Anna» really stitched with that font, in its colours: the program makes it the first time the card comes into view, then keeps it. For embroidery fonts the card also says which height the font is made for and how many letters it has (for example «18–37 mm · … glyphs»), and warns if it has a «Non-commercial licence». The lettering's font is highlighted.
 
 **Click a font** to give it to the selected lettering. Going from one embroidery font to another, the program keeps the proportion to the font's size, within the range the new font is made for.
 
