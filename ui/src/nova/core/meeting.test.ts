@@ -51,10 +51,12 @@ const sewn = (objs: DesignObject[]) => JSON.stringify(objs.map(({ id: _i, visitO
   const spec = textSpec(group)!;
   const plain = { ...spec, role: undefined, colorIndex: undefined };
   lettersNotJoined.add(plain);
-  same("q.220 at once: as the font sews it", [sewn(rough) === sewn(await generateText(plain)), meeting()], [true, true]);
+  // asked before anything else is laid out: that would give the better one the time to be ready
+  same("q.220 at once, while the better one is worked out", meeting(), true);
   // --- q.221
   same("q.221 a click does not wait, a save does", [mustWait(), unfinished()], [false, true]);
   same("q.221 …nor is it waited for where only the writing matters", [await finishFirst(false), meeting()], [true, true]);
+  same("q.220 at once: as the font sews it", sewn(rough) === sewn(await generateText(plain)), true);
   await finishFirst();
   const best = of(S().doc, group);
   check(sewn(best) !== sewn(rough), "q.220 then better");
@@ -104,7 +106,8 @@ const sewn = (objs: DesignObject[]) => JSON.stringify(objs.map(({ id: _i, visitO
   // --- q.225
   let closed = 0;
   joinHere(joinRunner(() => ({ onmessage: null, onerror: null, postMessage: () => {}, terminate: () => void closed++ }), 200));
-  const mute = await createTextAt([10, 80], "oH", { font: FONT });
+  // a word with no thread over the sewing for more than 1 mm: that is taken away with no worker too (rev 2908, 2931)
+  const mute = await createTextAt([10, 80], "oe", { font: FONT });
   const asSewn = sewn(of(S().doc, mute));
   same("q.225 a save would wait", [meeting(), unfinished()], [true, true]);
   same("q.225 …and goes on, the lettering as it was, the worker closed", [await finishFirst(), sewn(of(S().doc, mute)) === asSewn, meeting(), closed], [true, true, false, 1]);
