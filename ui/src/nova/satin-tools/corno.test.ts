@@ -13,6 +13,8 @@ import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { planSplit, setFlankRule, type Line, type SplitPlan } from "./split";
 import { A3_CUTS, A3_HOLE, A3_OUT, B_CUTS, B_HOLE, B_OUT, K_CUTS, K_OUT, ring, shape, T_CUTS, T_OUT } from "./fixtures";
 import tribal from "./tribal.json";
+import { brotherDoc } from "./fratello";
+import { optimizerEngine } from "../optimizer/optimizerEngine";
 
 initSync({ module: readFileSync(path.join(process.cwd(), "src", "wasm", "pkg", "filum_wasm_bg.wasm")) });
 const engine = new StitchEngine();
@@ -51,7 +53,12 @@ check(!!before && HORN.every((q) => !sewn(before, q)), "«sinistra» without rul
 check(!!after && !after.blocked.length && HORN.every((q) => sewn(after, q)), `«sinistra» with rule 3: the horn sewn to the tip (${HORN.filter((q) => sewn(after, q)).length} of ${HORN.length} points in a column)`);
 check(!!after && !!before && satins(after).length === satins(before).length, `«sinistra»: as many pieces (${after && satins(after).length})`);
 if (after) {
-  const pl = engine.plan(JSON.stringify(after.doc)) as Plan;
+  // B167 (rev 2893–2896, beyond «Cucitura dritta fino a» the thread is cut): the making alone now cuts two runs that left the
+  // shape for 7.4 mm (0 jumps and 1 trim before, 2 jumps and 3 trims with split.ts's net); measured, as the user gets it, after
+  // the brother's route (fratelloWatch), which sews it with no jump and the last trim only
+  const gid = after.doc.nova!.splitGroups!.at(-1)!.id;
+  const sewnDoc = brotherDoc(after.doc, gid, optimizerEngine()) ?? after.doc;
+  const pl = engine.plan(JSON.stringify(sewnDoc)) as Plan;
   // (the first move, to S, is no jump between stitches)
   const jumps = [...pl.flags].filter((f, i) => i > 0 && f & 1).length;
   const trims = [...pl.flags].filter((f) => f & 2).length;
