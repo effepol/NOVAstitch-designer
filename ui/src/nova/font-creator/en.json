@@ -200,6 +200,8 @@
   "k.incline.thickness": "thickness changed {mm} mm",
   "k.incline.apart": "two columns came apart",
   "k.incline.bare": "{p} % of the shape without thread",
+  "k.incline.unchecked": "not checked: the engine could not sew it",
+  "k.incline.rtl": "The right-to-left letters are slanted the same way, but the shape check does not sew them: look at them by hand.",
   "k.incline.serif.title": "If the font has serifs: always look at «S», «R» and «a».",
   "k.incline.serif.why": "Where the serif is in the same column as the curve, these letters break, and the check does not always see it.",
   "k.closeUp.title": "Bring letters closer",

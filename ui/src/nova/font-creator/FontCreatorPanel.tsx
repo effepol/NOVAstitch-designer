@@ -444,7 +444,7 @@ function Incline({ f }: { f: FontProject }) {
   const [name, setName] = useState(() => inclinaName(String(f.info.name || ""), t("k.incline.word")));
   const [deg, setDeg] = useState(12);
   const done = s.inclined && s.inclined.dir === s.dir ? s.inclined : null;
-  const what = (w: LookAt) => (w.kind === "thickness" ? t("k.incline.thickness", { mm: w.mm.toFixed(2).replace(".", t("k.incline.comma")) }) : w.kind === "apart" ? t("k.incline.apart") : t("k.incline.bare", { p: Math.round(w.share * 100) }));
+  const what = (w: LookAt) => (w.kind === "thickness" ? t("k.incline.thickness", { mm: w.mm.toFixed(2).replace(".", t("k.incline.comma")) }) : w.kind === "apart" ? t("k.incline.apart") : w.kind === "unchecked" ? t("k.incline.unchecked") : t("k.incline.bare", { p: Math.round(w.share * 100) }));
   return (
     <div data-nova-anchor="p.incline" style={{ border: "1px solid var(--border, #ccc)", borderRadius: 4, padding: 8, margin: "8px 0" }}>
       <p>
@@ -471,6 +471,7 @@ function Incline({ f }: { f: FontProject }) {
         <div style={{ marginTop: 8 }}>
           <p>{t("k.incline.done", { name: done.name, n: done.report.letters, upright: done.upright })}</p>
           {done.refusal && <p className="hint">{t("k.incline.notSpaced", { why: t(`k.closeUp.refused.${done.refusal}`) })}</p>}
+          {f.rtl && <p className="hint">{t("k.incline.rtl")}</p>}
           <p>
             <b>{done.report.look.length ? t("k.incline.look") : t("k.incline.none")}</b>
           </p>

@@ -33,7 +33,7 @@ import { fontFile } from "./nsdFont";
 import { fontIdentity } from "./workFile";
 import { CHARS } from "./charset";
 import { inclinaFont, type InclinaReport } from "./inclina";
-import { BARE, bareShare } from "./inclinaCover";
+import { sewnCheck } from "./inclinaCover";
 import { closeUpFont, closeUpRefusal } from "./spacing";
 import { recipesInWorker, type RecipeRunner } from "./recipe/client";
 import { keptFrom, type FontRecipes, type Kept } from "./recipe/fontRecipes";
@@ -683,7 +683,8 @@ async function copyAndOpen(store: FontStore, picked: PickedFolder, name: string)
 /**
  * A new font, the letters slanted by `deg` degrees (inclina.ts), saved in FONT as `name` and opened; the font open is
  * not changed. The distances are made again with «Avvicina»'s rule; then each letter is sewn by the engine, and those
- * with more than 1 in 100 of their shape without thread go in the list too.
+ * with more than 1 in 100 of their shape without thread go in the list too, and those it could not sew. Only the
+ * left-to-right letters are sewn: the right-to-left ones are slanted the same way, not checked (the panel says so).
  */
 export async function inclineFont(name: string, deg: number): Promise<void> {
   writeBack();
@@ -700,16 +701,7 @@ export async function inclineFont(name: string, deg: number): Promise<void> {
     const refusal = closeUpRefusal(slanted);
     let font = refusal ? slanted : closeUpFont(slanted, false).font;
     const engine = await appEngine();
-    for (const ch of Object.keys(font.glyphs)) {
-      const objs = glyphOf(font, ch).objects;
-      if (!objs.length) continue;
-      const v = await bareShare(objs, engine).catch(() => null);
-      if (v !== null && v > BARE) {
-        const row = report.look.find((r) => r.ch === ch);
-        if (row) row.what.push({ kind: "bare", share: v });
-        else report.look.push({ ch, what: [{ kind: "bare", share: v }] });
-      }
-    }
+    await sewnCheck(font, engine, report);
     const at = (c: string) => (CHARS.indexOf(c) < 0 ? CHARS.length : CHARS.indexOf(c));
     report.look.sort((a, b) => at(a.ch) - at(b.ch));
     const tappa = state.tappa;

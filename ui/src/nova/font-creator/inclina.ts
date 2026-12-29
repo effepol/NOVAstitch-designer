@@ -1,5 +1,5 @@
 // NOVAstitch (module p, board P21, P29, P30): «Inclina il font». A new font with the letters slanted and the columns as
-// thick as they were: module u's inclina.py (font/aperti/nova-base-inclinato, ATTREZZO.md) written again.
+// thick as they were: module u's inclina.py and its ATTREZZO.md written again.
 //
 // 1. The middle line of each satin column is slanted (x − K·y, y down), not the finished letter.
 // 2. Around it the column gets back the thickness it had, measured across the line, before and after.
@@ -398,7 +398,7 @@ function porta(q: P, prima: Col[], dopo: Col[], K: number): P {
 }
 
 /** What is left to look at in one letter. */
-export type LookAt = { kind: "thickness"; mm: number } | { kind: "apart" } | { kind: "bare"; share: number };
+export type LookAt = { kind: "thickness"; mm: number } | { kind: "apart" } | { kind: "bare"; share: number } | { kind: "unchecked" };
 
 const shearNode = (n: PathNode, K: number): PathNode => {
   const s = (p: P): P => [r4(p[0] - K * p[1]), p[1]];

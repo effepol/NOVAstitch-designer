@@ -5,6 +5,8 @@
 import { emptyDoc } from "./recipe/emptyDoc";
 import { FLAG, type DesignObject, type StitchDocument, type Vec2 } from "../../types";
 import type { FontEngine } from "./engine";
+import { glyphOf, type FontProject } from "./model";
+import type { InclinaReport, LookAt } from "./inclina";
 
 /** Over this share of the shape without thread, the letter is to be looked at (coperte.py). */
 export const BARE = 0.01;
@@ -97,4 +99,22 @@ export async function bareShare(objects: DesignObject[], engine: FontEngine): Pr
       if (!sewn[k]) bare++;
     }
   return inside ? bare / inside : null;
+}
+
+/**
+ * Each letter of the font sewn by the engine: those with more than 1 in 100 of their shape without thread go in the
+ * report's list, and those the engine could not sew, «not checked» (they never disappear from it). Only the
+ * left-to-right letters: the right-to-left ones are not sewn here.
+ */
+export async function sewnCheck(font: FontProject, engine: FontEngine, report: InclinaReport): Promise<void> {
+  for (const ch of Object.keys(font.glyphs)) {
+    const objs = glyphOf(font, ch).objects;
+    if (!objs.length) continue;
+    const v = await bareShare(objs, engine).catch(() => undefined);
+    const w: LookAt | null = v === undefined ? { kind: "unchecked" } : v !== null && v > BARE ? { kind: "bare", share: v } : null;
+    if (!w) continue;
+    const row = report.look.find((r) => r.ch === ch);
+    if (row) row.what.push(w);
+    else report.look.push({ ch, what: [w] });
+  }
 }
