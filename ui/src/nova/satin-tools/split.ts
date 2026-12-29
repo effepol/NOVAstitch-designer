@@ -2762,13 +2762,17 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
  * NOVAstitch (module m, B127; 0's finding on #702): a letter of a font is drawn at one size and sewn at any: in it the
  * jump to a part standing apart stays a jump, the trim beyond «Cucitura dritta fino a» is decided where the lettering is
  * sewn, at its real size. The design's objects as a font keeps them: inside a «Dividi e dirigi» group, a trim between two
- * of its objects a jump again (the only trims there are the ones made above).
+ * of its objects a jump again, and none after its last (the only trims there are the rule's: here, or the route that
+ * takes the group's place after it, fratelloWatch).
  */
 export function jumpsForFont(doc: StitchDocument): DesignObject[] {
   const groups = new Set((doc.nova?.splitGroups ?? []).map((g) => g.id));
   return doc.objects.map((o, k) => {
     const next = doc.objects[k + 1];
-    if (!o.trimAfter || !o.group || !groups.has(o.group) || next?.group !== o.group) return o;
+    if (!o.trimAfter || !o.group || !groups.has(o.group)) return o;
+    // the group's last object: no trim of its own either (after the letter the lettering decides; a trim in the font is
+    // read as one the digitizer wanted, rtl.ts userTrims)
+    if (next?.group !== o.group) return { ...o, trimAfter: false } as DesignObject;
     return { ...o, trimAfter: false, link: "jump" } as DesignObject;
   });
 }
