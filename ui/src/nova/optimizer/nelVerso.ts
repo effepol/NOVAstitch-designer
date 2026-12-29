@@ -98,7 +98,7 @@ export interface OverAlong {
   /** The passages along. */
   overAlongPieces: number;
   /** Rev 2226: each passage over the sewing not along (across the satin under it, or longer than the rule), its
-   *  length (mm, tried every 0.01 mm), longest first; the the human decision-maker fixes the longest allowed from these. */
+   *  length (mm, tried every 0.01 mm), longest first; the human decision-maker fixes the longest allowed from these. */
   across: number[];
   /** The rest of the over (mm): not allowed in the rule of zero with P. */
   other: number;

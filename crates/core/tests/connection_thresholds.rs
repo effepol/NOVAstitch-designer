@@ -91,7 +91,7 @@ fn longest_between(d: &Document) -> f64 {
 
 #[test]
 fn a_covered_connection_over_3_mm_is_sewn_in_running_stitches_of_2_5_mm() {
-    // choice A of the the human decision-maker (contract rev 1891): not one long stitch under the cover
+    // choice A of the human decision-maker (contract rev 1891): not one long stitch under the cover
     let d = design(6.0, true, NEW, None);
     assert_eq!(trims(&d), 0, "6 mm covered: sewn");
     let l = longest_between(&d);

@@ -2057,7 +2057,7 @@ function contourOf(o: DesignObject, from: Vec2, W: number, before = false): Vec2
 
 /**
  * The width under which a column gets no underlay on this fabric (the engine's satin_underlay;
- * Filum's thresholds, confirmed by the the human decision-maker): the contour underlay keeps out of the
+ * Filum's thresholds, confirmed by the human decision-maker): the contour underlay keeps out of the
  * shape where it is narrower (decision of 07/12).
  */
 /** The underlay settings whose change by hand makes the group's underlay a choice by hand. */
