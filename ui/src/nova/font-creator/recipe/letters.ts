@@ -8,6 +8,7 @@ import type { LetterPlace } from "../../../lib/textLayout";
 import type { DesignObject, LetterPiece } from "../../../types";
 import { pointOf, refOf, type LetteringNova, type PlacedLetter } from "../lettering";
 import { applyRecipe } from "./apply";
+import type { RouteStep } from "./types";
 
 /** The start and the end the font sets by hand, on the letter as laid out. */
 export function fontEnds(l: PlacedLetter, at: LetterPlace | undefined): Pick<PlacedLetter, "font"> {
@@ -40,8 +41,7 @@ function letterPieces(l: PlacedLetter, at: LetterPlace): Map<string, LetterPiece
 }
 
 /** A letter by its recipe; null: it has none that counts here. */
-function sewn(l: PlacedLetter, nova: LetteringNova, at: LetterPlace | undefined): DesignObject[] | null {
-  const route = at?.glyph.route;
+function sewn(l: PlacedLetter, nova: LetteringNova, at: LetterPlace | undefined, route = at?.glyph.route): DesignObject[] | null {
   if (!at || !route || !at.asFont) return null;
   const m = nova.manual?.[l.letter];
   if (m && m.char === l.char && (m.start || m.end)) return null;
@@ -53,12 +53,21 @@ function sewn(l: PlacedLetter, nova: LetteringNova, at: LetterPlace | undefined)
 /** `objs` with, on each piece of the letter, how it is without what was changed on it. */
 export function marked(objs: DesignObject[], l: PlacedLetter, at: LetterPlace): DesignObject[] {
   const pieces = letterPieces(l, at);
-  return objs.map((o) => (pieces.has(o.id) ? { ...o, nova: { ...o.nova, letterPiece: pieces.get(o.id) } } : o));
+  // the stretches of a divided column are one piece: the same is written on each, with how many they are
+  const idOf = (o: DesignObject) => (o.span && o.visitOf ? o.visitOf : o.id);
+  const stretches = new Map<string, number>();
+  for (const o of objs) stretches.set(idOf(o), (stretches.get(idOf(o)) ?? 0) + 1);
+  return objs.map((o) => {
+    const piece = pieces.get(idOf(o));
+    const n = stretches.get(idOf(o))!;
+    return piece ? { ...o, nova: { ...o.nova, letterPiece: { ...piece, ...(n > 1 ? { stretches: n } : {}) } } } : o;
+  });
 }
 
-/** The letters sewn by their recipe, null where it does not count; null for all when no letter has one that does. */
-export function recipesOf(letters: PlacedLetter[], nova: LetteringNova, places: ReadonlyMap<number, LetterPlace>): (DesignObject[] | null)[] | null {
+/** The letters sewn by their recipe, null where it does not count; null for all when no letter has one that does. `routes`:
+ *  for each letter the route to use, in place of its recipe. */
+export function recipesOf(letters: PlacedLetter[], nova: LetteringNova, places: ReadonlyMap<number, LetterPlace>, routes?: (RouteStep[] | undefined)[]): (DesignObject[] | null)[] | null {
   if ((nova.ends ?? "font") !== "font") return null;
-  const out = letters.map((l) => sewn(l, nova, places.get(l.letter)));
+  const out = letters.map((l, i) => sewn(l, nova, places.get(l.letter), routes?.[i]));
   return out.some(Boolean) ? out : null;
 }

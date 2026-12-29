@@ -1,5 +1,5 @@
 // Module r (optimizer): the order of the units, their starts and ends, and the connections between
-// them, by the criterion (Signor Poletti, 07/12): fewer (1) trims, (2) jumps, (3) millimetres of straight
+// them, by the criterion (the human decision-maker, 07/12): fewer (1) trims, (2) jumps, (3) millimetres of straight
 // stitch in sight, (4) millimetres of travel, in this order: never one more trim to save jumps, never
 // one more jump to save stitches in sight.
 //
@@ -22,6 +22,7 @@ import { asDrawn, walksOf, type Walk } from "./euler";
 import { coverOf, unitsOf, type Model, type Piece, type Unit } from "./graph";
 import { BORDER_STEP, MAX_SEARCH_ROUNDS, SMALL_BLOCK } from "./internals";
 import { append } from "./lists";
+import { isOver } from "../core/trattoScoperto";
 
 export interface Cost {
   trims: number;
@@ -125,13 +126,13 @@ function connect(ctx: Ctx, p: Vec2, q: Vec2, prev: Piece | undefined, later: Rea
   if (prev && (prev.trimAfter || prev.stopAfter)) return { cost: { trims: 1, jumps: 0, sight: 0, travel: d }, step: { kind: "jump", from: p, to: q, trim: true } };
   if (d < 1e-9) return { cost: ZERO, step: null };
   const threshold = prev?.minJump ?? sewThrough;
-  const trim = d > threshold + 1e-9;
+  const trim = isOver(d, threshold);
   let best: { cost: Cost; step: Step | null } = { cost: { trims: trim ? 1 : 0, jumps: trim ? 0 : 1, sight: 0, travel: d }, step: { kind: "jump", from: p, to: q, trim } };
   for (const path of pathsBetween(ctx, p, q)) {
     const c = coverageOf(ctx, path);
     const sight = params.hiddenRuns ? sightLater(ctx, c, later) : c.length;
     // up to sewThrough: straight, always (what shows counts); longer: only if nothing shows
-    if (c.length > sewThrough + 1e-9 && (!params.hiddenRuns || sight > 1e-9)) continue;
+    if (isOver(c.length, sewThrough) && (!params.hiddenRuns || sight > 1e-9)) continue;
     const cost = { trims: 0, jumps: 0, sight, travel: c.length };
     if (compare(cost, best.cost) < 0) best = { cost, step: { kind: "run", path, sight } };
   }

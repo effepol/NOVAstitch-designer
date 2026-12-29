@@ -1,4 +1,4 @@
-// «Dividi e dirigi» (Signor Poletti, 05/12): module m's «Direzioni» (key D) takes the place of Filum's «Stitch
+// «Dividi e dirigi» (the human decision-maker, 05/12): module m's «Direzioni» (key D) takes the place of Filum's «Stitch
 // direction» through `replaces: "guides"` in registerDrawingTool. 1: without it everything is as today; 2: with
 // it Filum's tool is gone from the rail, the menus, the shortcut list and the key D, the new tool stands in its
 // place and Filum's ways to the old tool open the new one; 3: the guides saved in designs stay; 4: only one tool

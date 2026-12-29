@@ -1,7 +1,7 @@
 // Modulo i — chiavi di Filum tolte per decisione dell'Architetto (02/12): l'elenco «tolte» di
 // eccezioni-i3.json. Una chiave dell'elenco può mancare dal catalogo (cataloghi.test.ts) e la sua
 // scritta non è richiesta sulle schermate indicate (giro.mjs, i.3). Una chiave tolta senza essere
-// nell'elenco fa ancora fallire tutti e due i controlli (tolte.test.ts). Una chiave con segnaposti
+// nell'elenco fa ancora fallire tutti e due i controlli. Una chiave con segnaposti
 // ({name}) vale per qualunque scritta fatta con quel modello, su ogni schermata (Architetto, 02/12).
 
 import { norm, pattern } from "./regola-i3.mjs";
@@ -36,7 +36,7 @@ export function withoutRemoved(ref, tolte, origine) {
 
 /**
  * Gli strumenti di Filum sostituiti dallo strumento di un modulo (elenco «sostituiti» di eccezioni-i3.json; NOVAstitch,
- * «Dividi e dirigi», Signor Poletti, 05/12), solo quando lo strumento che sostituisce è registrato (`replaced`: id dello
+ * «Dividi e dirigi», il decisore umano, 05/12), solo quando lo strumento che sostituisce è registrato (`replaced`: id dello
  * strumento di Filum → modulo). La schermata dello strumento di Filum non è più dovuta (il giro la visita a parte, come
  * modulo/<modulo>/strumento/…) e la lettera del suo tasto non è più richiesta sulle schermate elencate: ora è dello
  * strumento del modulo, marcata. Senza sostituzione le schermate restano come sono.

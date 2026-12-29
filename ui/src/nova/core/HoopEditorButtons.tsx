@@ -1,5 +1,5 @@
 // «New hoop» and «Edit hoop» in the right panel's «Hoop» section (module 0;
-// Signor Poletti, 02/12, test i3.2): through the hoop editor a module
+// the human decision-maker, 02/12, test i3.2): through the hoop editor a module
 // registers (module a, registerHoopEditor). «Edit hoop» only when the chosen
 // hoop is the user's (nova.hoopRef) and still in the list (03/12: hoopRefListed, as the hoop picker).
 // Nothing without an editor.

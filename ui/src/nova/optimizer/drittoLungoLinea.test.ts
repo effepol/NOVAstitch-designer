@@ -1,4 +1,4 @@
-// Rev 2169 (Signor Poletti, case 20): the hidden ways along a running line hold for the lines of the route too, when
+// Rev 2169 (the human decision-maker, case 20): the hidden ways along a running line hold for the lines of the route too, when
 // the route sews the line after the way (as the columns sewn after: else late, priced as one); the fills enter and
 // leave on those lines, and on the lines of later threads. The line stays sewn whole.
 // Case 20 (rebuilt): fills A and B (corners rounded 2 mm), a running line L sewn after, its first stretch ~1 mm above both.

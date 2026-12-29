@@ -33,7 +33,7 @@ fn column(p: SatinParams) -> Object {
 fn visit(o: &Object, from: f64, to: f64, underlay: SpanUnderlay) -> Object {
     let mut v = o.clone();
     v.id = format!("{}-v{from}-{to}", o.id);
-    v.span = Some(Span { from: [from, 0.0], to: [to, 0.0], underlay, sparse: false });
+    v.span = Some(Span { from: [from, 0.0], to: [to, 0.0], underlay, sparse: false, from_pairs: 0, to_pairs: 0, from_at: None, to_at: None, covered: None });
     v.visit_of = Some(o.id.clone());
     v
 }
@@ -165,7 +165,7 @@ fn a_column_under_the_underlay_threshold_has_none_with_the_automatic_underlay() 
 
 #[test]
 fn an_underlay_chosen_by_hand_stays_under_every_visit_of_a_narrow_column() {
-    // Signor Poletti (the Architect, 08/12): the choice by hand wins, as in the column sewn whole;
+    // the human decision-maker (the Architect, 08/12): the choice by hand wins, as in the column sewn whole;
     // the 1.2 mm threshold is for the automatic underlay only (the letters of b's 01, 0.9 mm)
     let zigzag = SatinParams { underlay_auto: false, center_walk: false, contour_underlay: false, zigzag_underlay: true, ..SatinParams::default() };
     let c = column_w(1.0, SatinParams::default());
@@ -232,7 +232,7 @@ fn a_curved_column_with_random_texture_and_split_stitches_joins_without_holes_or
     let whole = cover_stitches(&sewn(&c));
     // on the centre (r = 24.5): at 0°, 50°, 120°, 180°
     let at = |deg: f64| { let a = deg.to_radians(); [30.0 + 24.5 * a.cos(), 24.5 * a.sin()] };
-    let v = |a: f64, b: f64, u: SpanUnderlay| { let mut v = c.clone(); v.span = Some(Span { from: at(a), to: at(b), underlay: u, sparse: false }); v };
+    let v = |a: f64, b: f64, u: SpanUnderlay| { let mut v = c.clone(); v.span = Some(Span { from: at(a), to: at(b), underlay: u, sparse: false, from_pairs: 0, to_pairs: 0, from_at: None, to_at: None, covered: None }); v };
     let parts = union(&[sewn(&v(50.0, 0.0, SpanUnderlay::Own)), sewn(&v(50.0, 120.0, SpanUnderlay::None)), sewn(&v(180.0, 120.0, SpanUnderlay::Own))]);
     assert!(whole.len() > 100);
     assert_eq!(parts, whole);
@@ -270,7 +270,7 @@ fn seam_once(whole: &BTreeMap<[i64; 4], usize>, once: &BTreeMap<[i64; 4], usize>
 fn visit_at(o: &Object, at: [f64; 2], underlay: SpanUnderlay) -> Object {
     let mut v = o.clone();
     v.id = format!("{}-v1", o.id);
-    v.span = Some(Span { from: at, to: at, underlay, sparse: false });
+    v.span = Some(Span { from: at, to: at, underlay, sparse: false, from_pairs: 0, to_pairs: 0, from_at: None, to_at: None, covered: None });
     v.visit_of = Some(o.id.clone());
     v
 }
@@ -435,7 +435,7 @@ fn a_visit_ends_on_the_rail_its_passage_leaves_from() {
     }
 }
 
-/// NOVAstitch (module 0, rev 2045, Signor Poletti): what the plan does after the first of two visits of a
+/// NOVAstitch (module 0, rev 2045, the human decision-maker): what the plan does after the first of two visits of a
 /// column, `a`, followed by a short line `x` 1 mm away (below any trim distance) and the last visit `b`.
 fn after_first_visit(a: Object, c: &Object) -> (usize, usize) {
     let mut x = obj("x", vec![line(&[(25.0, 3.0), (25.0, 8.0)])], StitchParams::Running(RunningParams::default()));

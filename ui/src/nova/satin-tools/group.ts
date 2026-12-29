@@ -20,7 +20,7 @@ const groupsOf = (doc: StitchDocument): SplitGroup[] => doc.nova?.splitGroups ??
 export const underlayOf = (g: SplitGroup): GroupUnderlay | undefined => (g as SplitGroup & { underlay?: GroupUnderlay }).underlay;
 
 /**
- * The groups that ask for all their underlays first (Signor Poletti, 06/12, «RD8, seguito»): not
+ * The groups that ask for all their underlays first (the human decision-maker, 06/12, «RD8, seguito»): not
  * sewn so yet, they are sewn piece by piece and the user is told once. Those not in `told`, which
  * gets them.
  */
@@ -54,7 +54,7 @@ function commonSettings(doc: StitchDocument, g: SplitGroup): SatinParams | null 
 }
 
 /**
- * The group's thread, taken from its pieces like the settings (Signor Poletti,
+ * The group's thread, taken from its pieces like the settings (the human decision-maker,
  * 04/12): the one most pieces have; on a tie, the first piece sewn's.
  */
 export function groupThread(doc: StitchDocument, g: SplitGroup): DesignObject["thread"] {
@@ -79,13 +79,13 @@ function withSource(doc: StitchDocument, g: SplitGroup): StitchDocument | null {
 }
 
 /**
- * A group made before the rails rule (Signor Poletti, 02/12): it has no overlap
+ * A group made before the rails rule (the human decision-maker, 02/12): it has no overlap
  * of its own. It opens as it is; its first change makes it again with the rule
  * (and the fabric's overlap), and the user is told once.
  */
 export const isOldGroup = (g: SplitGroup): boolean => g.overlap === undefined;
 
-type Over = { cuts?: Line[]; rungs?: Line[]; laps?: Line[]; start?: Vec2 | null; end?: Vec2 | null; overlap?: number; offers?: boolean; piecesOnly?: boolean };
+type Over = { cuts?: Line[]; rungs?: Line[]; laps?: Line[]; start?: Vec2 | null; end?: Vec2 | null; overlap?: number; offers?: boolean; piecesOnly?: boolean; keepJumps?: boolean };
 
 /** The underlay settings changed by hand on the group's pieces (their nova.edited). */
 function handUnderlayOf(doc: StitchDocument, g: SplitGroup): { handUnderlay?: string[] } {
@@ -111,6 +111,7 @@ export function groupPlan(doc: StitchDocument, g: SplitGroup, over: Over = {}): 
     overlap: over.overlap ?? g.overlap,
     ...(over.offers === false ? { offers: false } : {}),
     ...(over.piecesOnly ? { piecesOnly: true } : {}),
+    ...(over.keepJumps !== undefined ? { keepJumps: over.keepJumps } : {}),
     // kept as it was
     ...(underlayOf(g) ? { underlay: underlayOf(g) } : {}),
     // the underlay chosen by hand on the pieces wins (rev 1914)
@@ -177,9 +178,17 @@ export function remadeOldGroups(before: StitchDocument, after: StitchDocument): 
   return groupsOf(before).some((g) => isOldGroup(g) && now.has(g.id) && !isOldGroup(now.get(g.id)!));
 }
 
+/** A group «Ottimizza disegno» (strada A, «r/A») has sewn: a live entry of it names one of its objects. */
+const optimizedGroup = (doc: StitchDocument, g: SplitGroup): boolean => {
+  const mine = groupIds(g);
+  // read here, not through optimizer/doc.ts (which imports this file): the standard's nova.optimizations[]
+  const entries = (doc.nova as { optimizations?: { algorithm: string; objectIds: string[] }[] } | undefined)?.optimizations ?? [];
+  return entries.some((x) => x.algorithm === "r/A" && mine.some((id) => x.objectIds.includes(id)));
+};
+
 /**
  * The groups whose start or end the program chose, made again where their
- * neighbours in the sewing order changed (Signor Poletti, 02/12, point 10):
+ * neighbours in the sewing order changed (the human decision-maker, 02/12, point 10):
  * order, ways and links (the satins stay as they are cut). Groups with the
  * user's start and end are left alone; a group from an older version made
  * again here takes the rails rule. Called inside module b's reorder and after
@@ -189,6 +198,10 @@ export function refreshAutoEnds(doc: StitchDocument, leave?: string | null): Sti
   let out = doc;
   for (const g0 of groupsOf(doc)) {
     if (g0.start && g0.end) continue;
+    // a group «Ottimizza disegno» sewed (a live entry of strada A names one of its objects): its pieces are no longer
+    // in its plan's order, and making it again would leave the entry with no live object, the optimization lost
+    // without a word; left as it is (r's cause, b's bench, 27/12)
+    if (optimizedGroup(doc, g0)) continue;
     // B40: the group Enter just made, on the design as it was at Enter: its plan chose its start and end (the same
     // plan again gives the same sequence: checked on the bench's 18 groups, invio-libero.test il.8)
     if (g0.id === leave) continue;
@@ -259,7 +272,7 @@ export function unlinkGroup(doc: StitchDocument, p: { group: string }): StitchDo
  * a link deleted by hand: it unlinks), else "ok"; `pieceEdited`: a single piece's
  * settings differ from the others' (lost at the next change: the panel says so).
  * A piece or a link changed by hand unlinks the group when it happens (followHandEdits);
- * nothing the program works out again ever breaks it (Signor Poletti, 04/12).
+ * nothing the program works out again ever breaks it (the human decision-maker, 04/12).
  */
 export function splitGroupState(doc: StitchDocument, g: SplitGroup): { state: "ok" | "broken" | "gone"; pieceEdited: boolean } {
   const byId = new Map(doc.objects.map((o) => [o.id, o]));
@@ -596,7 +609,8 @@ export function groupGraph(doc: StitchDocument, groupId: string): GroupGraph | n
   objects.forEach((o, k) => {
     if (o.stitch.type === "satin") steps.push({ kind: "satin", id: o.id, reverse: !!(o.stitch as SatinParams).reverse });
     else steps.push({ kind: "run", path: o.paths[0]?.nodes.map((n) => n.p) ?? [] });
-    if (o.link === "jump" && k < objects.length - 1) steps.push({ kind: "jump", to: endsOf(objects[k + 1])[0] });
+    // (B127: a jump beyond «Cucitura dritta fino a» is a trim, the thread cut: the same step)
+    if ((o.link === "jump" || o.trimAfter) && k < objects.length - 1) steps.push({ kind: "jump", to: endsOf(objects[k + 1])[0] });
   });
   // the contour underlays of the parts standing apart (rev 2187-2188): each with the part it is in, found from the
   // shape (the part of the source holding its path), as the index in graph.parts

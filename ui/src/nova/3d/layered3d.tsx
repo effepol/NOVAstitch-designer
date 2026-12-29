@@ -1,11 +1,11 @@
-// Module j: layered 3D (contract, module j; Signor Poletti, 24/11), a stitch
+// Module j: layered 3D (contract, module j; the human decision-maker, 24/11), a stitch
 // type of its own ("layered3d", only in .nsd files) registered with module 0's
 // hook (#58): its card in Filum's stitch picker beside the satin, and its
 // section in the properties panel. From a satin column the core
 // (crates/core/src/stitches/layered3d.rs) makes 2 to 4 growing inner layers —
 // a core over two underlay layers and a contour, then wider layers — and the
 // final layer, the column itself; edges staggered by 0.3 mm.
-// NOVAstitch (module 0, contract rev 2166–2167, Signor Poletti): the whole piece in the
+// NOVAstitch (module 0, contract rev 2166–2167, the human decision-maker): the whole piece in the
 // object's thread; the inner layers' thread (baseThread) is no longer offered here.
 
 import type { DesignObject, Layered3dParams, SatinParams, StitchParams, Thread } from "../../types";
@@ -15,7 +15,7 @@ import { registerStitchType, type StitchSectionProps } from "../core/stitchTypes
 import { t } from "../core/i18n";
 import "./texts";
 
-/** Inner layers: 2 by default, 4 at most (Signor Poletti, 24/11; 5 is refused, j.12). */
+/** Inner layers: 2 by default, 4 at most (the human decision-maker, 24/11; 5 is refused, j.12). */
 export const LAYERED3D_MIN_LAYERS = 2;
 export const LAYERED3D_MAX_LAYERS = 4;
 /** Each inner layer this much narrower than the next (both sides): 0.3 mm a side. PROVISIONAL, to tune at the first stitch-out. */

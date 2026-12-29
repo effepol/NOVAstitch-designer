@@ -8,6 +8,8 @@ import { useStore } from "../../store";
 import type { StitchDocument } from "../../types";
 import { emit } from "./events";
 import { withRunning } from "./running";
+import { changesHeld } from "./optimizedLock";
+import { refuseReorder } from "./orderLocked";
 
 export interface Command<P = unknown, R = unknown> {
   /** "<module>.<name>", e.g. "b.reorder". */
@@ -79,6 +81,20 @@ export function runCommand<P>(id: string, params: P): void {
   step(cmd, params, undefined);
 }
 
+/** NOVAstitch (module m, B137, 0 on #710): runCommand from a panel, a menu, a tool of the canvas — whoever has no
+ *  one to tell: a refusal for what Ottimizza holds ends here, its notice already on its way; any other error goes on.
+ *  True: run; false: refused that way (the caller says nothing more). */
+export function runFromPanel<P>(id: string, params: P): boolean {
+  try {
+    runCommand(id, params);
+    return true;
+  } catch (e) {
+    if (!(e instanceof CommandError && e.code === "optimized")) throw e;
+    // false: refused, the notice says why (no other message, 0 on #710)
+    return false;
+  }
+}
+
 /** NOVAstitch (module q, data, Architect, B71): what is being written, finished; an error when it can't be, so whoever asked knows. */
 export async function finishOrRefuse(): Promise<void> {
   if (!(await finishFirst())) throw new CommandError("not_ready", t("core.work.refused"));
@@ -106,6 +122,9 @@ export async function runCommandAsync<P, R = unknown>(id: string, params: P, opt
 function step<P, R>(cmd: Command<P, R>, params: P, prepared: unknown): void {
   const store = useStore.getState();
   const next = cmd.apply(store.doc, params, prepared);
+  // NOVAstitch (module m, B137): what Ottimizza holds is not changed — the caller (menu, panel, Assisted mode, bridge)
+  // gets «optimized», the user the Sequence's notice
+  if (changesHeld(store.doc, next)) throw refuseReorder();
   if (next !== store.doc) withRunning({ id: cmd.id, system: !!cmd.system }, () => store.commit(() => next));
   emit("command.executed", { id: cmd.id, params });
 }

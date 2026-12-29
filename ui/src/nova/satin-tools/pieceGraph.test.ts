@@ -133,7 +133,7 @@ check(!!gi && gi.pieces.length === 2 && gi.parts.length === 2 && gi.joints.lengt
 check(!!gi && gi.steps.some((x) => x.kind === "jump"), "…its steps jump to the dot");
 
 
-// --- touches found both ways, within the graph's tolerance (Signor Poletti, 08/12) -------------
+// --- touches found both ways, within the graph's tolerance (the human decision-maker, 08/12) -------------
 // a piece lying along another's side, its corners on the other's edge (not inside): found in
 // either order; two pieces meeting at one corner only: a joint of its own kind, «corner»
 const railsX = (x0: number, x1: number, y0: number, y1: number, n: number): [Vec2[], Vec2[]] => {

@@ -18,7 +18,7 @@ import { measurePlan } from "../../optimizer/planMeasure";
 import { planWith, type StradaAEngine } from "../../optimizer/stradaAEngine";
 import { layoutText, type LetterPlace } from "../../../lib/textLayout";
 import type { TextSpec } from "../../../lib/text";
-import type { DesignObject, PlanData, StitchDocument, Vec2 } from "../../../types";
+import { FLAG, type DesignObject, type PlanData, type StitchDocument, type Vec2 } from "../../../types";
 import { satin } from "../fontkit";
 import { endsOf } from "../rtl";
 import { allowed, forgetMeasures, measuredCount, measuredPass } from "./measured";
@@ -181,17 +181,18 @@ const near = (what: string, d: number | string) => check(typeof d === "number" &
     d: { objects: [satin("d", 0.8, -2, 0.8, 0, 1.6)], route: [{ object: "d", start: [0.8, 0], end: [0.8, -2] }] },
   };
   const wide = { adv: { a: 1.2, b: 1.2, c: 1.2, d: 1.2 } };
-  const m = (trims: number, jumps: number, sight: number, piecesLen: number, pieces = 1, fillPieces = 0, fillPiecesLen = 0) => ({ trims, jumps, sight, pieces, piecesLen, fillPieces, fillPiecesLen });
+  const m = (trims: number, jumps: number, sight: number, piecesLen: number, pieces = 1, fillPieces = 0, fillPiecesLen = 0) => ({ far: 0, trims, jumps, sight, pieces, piecesLen, fillPieces, fillPiecesLen });
   const was = m(3, 1, 10, 2);
   for (const [what, now, yes] of [
     ["the same", was, true], ["a trim more, all else better", m(4, 0, 0, 0), false], ["a jump more", m(2, 2, 10, 2), false], ["over the sewing more", m(2, 1, 10, 2.1), false], ["two pieces over the sewing for one, shorter in all", m(2, 1, 10, 1.9, 2), false], ["shorter over the sewing, a piece over another colour", m(2, 1, 10, 0, 0, 1, 1.5), false],
-    ["0.1 mm more in sight and no trim less", m(3, 1, 10.1, 2), false], ["3 mm more for a trim less", m(2, 1, 13, 2), true], ["3.1 mm more for a trim less", m(2, 1, 13.1, 2), false], ["3.1 mm more for two trims less", m(1, 1, 13.1, 2), false],
+    ["0.1 mm more in sight and no trim less", m(3, 1, 10.1, 2), false], ["3 mm more for a trim less", m(2, 1, 13, 2), true], ["3.1 mm more for a trim less", m(2, 1, 13.1, 2), false], ["6 mm more for two trims less (B135: 3 for each)", m(1, 1, 16, 2), true], ["6.1 mm more for two trims less", m(1, 1, 16.1, 2), false],
   ] as const) same(`q.94 ${what}`, allowed(now, was), yes);
   // the words judged here on their own plan, not by the pass's numbers
   const judge = (objs: DesignObject[]) => {
     const p = planWith(engine, { ...useStore.getState().doc, objects: objs });
-    const n = netSide(measurePlan(objs, p, { overMax: 1, sewThrough: 3 }));
-    return m(n.trims, n.jumps, n.sight, n.piecesLen, n.pieces, n.fillPieces, n.fillPiecesLen);
+    const all = measurePlan(objs, p, { overMax: 1, sewThrough: 3 });
+    const n = netSide(all);
+    return { ...m(n.trims, n.jumps, n.sight, n.piecesLen, n.pieces, n.fillPieces, n.fillPiecesLen), far: all.longStretches.length };
   };
   const words = [..."abcd"].flatMap((x) => [..."abcd"].flatMap((y) => [..."abcd"].flatMap((z) => [..."abcd"].map((w) => x + y + z + w))));
   const worse: string[] = [];
@@ -208,6 +209,21 @@ const near = (what: string, d: number | string) => check(typeof d === "number" &
   same("q.94 256 words: none breaks the rules", worse, []);
   check(all.length > 50, `q.94 …where every recipe always would, in ${all.length}`);
   check(used > 50, `q.94 …with recipes in use in ${used}`);
+
+  // board B177 (human decision-maker, rev 2865): after a trim the thread always starts with its tie-in, also into a recipe's run
+  {
+    const runFirst: RouteStep[] = [{ object: "l", start: [0.8, 0], end: [0.8, -10], via: [[0.8, -5], [0.8, 0]] }, ...routeH.slice(1)];
+    const { flags } = planWith(engine, docOf(await lay(font({ H: { route: runFirst } }), { letterSpacing: 10 })));
+    const starts = [...flags].flatMap((f, i) => (f & FLAG.TRIM ? [flags.findIndex((x, k) => k > i && !(x & (FLAG.TRIM | FLAG.JUMP)))] : [])).filter((k) => k > 0 && !(flags[k] & FLAG.END));
+    same("q.94 after every trim a tie-in", [starts.length > 0, starts.filter((k) => ![0, 1, 2, 3].some((n) => flags[k + n] & FLAG.TIE))], [true, []]);
+    // the font allows the ties only on its own first and last column, and the recipe sews them the other way round
+    const [l, r, b] = H();
+    const objects = [{ ...l, ties: "start" }, { ...r, ties: "none" }, { ...b, ties: "end" }] as DesignObject[];
+    const turned: RouteStep[] = [{ object: "b", start: [6.8, -5], end: [0.8, -5] }, { object: "l", start: [0.8, 0], end: [0.8, -10] }, { object: "r", start: [6.8, -10], end: [6.8, 0] }];
+    const p = planWith(engine, docOf(await lay(font({ H: { objects, route: turned } }), { letterSpacing: 10 }))).flags;
+    const cuts = [...p].flatMap((f, k) => (f & FLAG.TRIM ? [k] : []));
+    same("q.94 the first stitches and every trim have their ties, whatever columns the font allows them on", [cuts.length > 1, [0, 1, 2, 3, 4].some((k) => p[k] & FLAG.TIE), cuts.filter((k) => ![1, 2, 3].some((n) => p[k - n] & FLAG.TIE))], [true, true, []]);
+  }
 
   // words of one letter, near: only the way between them can go wrong
   const nearWords = { ...wide, space: 0.1 };

@@ -1,4 +1,4 @@
-// Module d — «Manual» (Signor Poletti, 02/12): every click is a needle
+// Module d — «Manual» (the human decision-maker, 02/12): every click is a needle
 // penetration. The pure part: the command that makes the object and the check
 // of stitches longer than a DST can hold.
 

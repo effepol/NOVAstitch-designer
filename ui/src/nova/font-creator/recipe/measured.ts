@@ -1,6 +1,6 @@
 // Module q (B64, B67, rev 2542): in a lettering, recipes only where they do no harm, by the engine's own measure of every
 // word, at every change: never a trim or a jump more than without them; thread in sight never more, unless a trim is
-// saved, and then 3 mm more at most; no new piece over the sewing. Where a word breaks a rule, the recipe goes from the
+// saved, and then 3 mm more for each at most (B135); no new piece over the sewing. Where a word breaks a rule, the recipe goes from the
 // letter that breaks it, else from the whole word.
 // Never a trim more than the font as it is sewn today either, nor, with as many, more thread in sight (B76, B85): such a
 // word is sewn as today, when the font's file says how (todayWord.ts).
@@ -13,16 +13,18 @@ import type { TextPassContext } from "../../core/textPasses";
 import type { TextSpec } from "../../../lib/text";
 import { useStore } from "../../../store";
 import { FLAG, type DesignObject, type PlanData, type StitchDocument } from "../../../types";
-import { drawnLines, machineOf, overMaxOf } from "../../optimizer/doc";
+import { asSaved } from "../../optimizer/comeSalvato";
+import { drawnLines, overMaxOf } from "../../optimizer/doc";
 import { netSide } from "../../optimizer/maiPeggio";
 import { measurePlan } from "../../optimizer/planMeasure";
+import { limitOf } from "../../core/trattoScoperto";
 import { appEngine } from "../engine";
 import type { LetterPlace } from "../../../lib/textLayout";
 import { fontLinked, letteringPass, lettersOf, ownedElsewhere, type LetteringNova, type PlacedLetter } from "../lettering";
 import { fontEnds, marked, recipesOf } from "./letters";
 import { todaysLetter } from "./todayWord";
 
-/** Thread in sight a word may gain where a trim is saved (mm; decision, rev 2526). */
+/** Thread in sight a word may gain for each trim saved (mm; decision, rev 2526, B135). */
 const MORE_THREAD = 3;
 /** Less than this is the same thread (mm): the plan's points are single precision. */
 const SAME = 0.01;
@@ -38,6 +40,8 @@ export interface Measure {
   jumps: number;
   sight: number;
   // NOVAstitch (module 0, B152)
+  /** The stretches in sight over the design's «Cucitura dritta fino a» (core/trattoScoperto.ts). */
+  far: number;
   /** The longest stretch in sight, and all the thread over the sewing, allowed or not (mm). */
   longest: number;
   over: number;
@@ -62,8 +66,10 @@ export const forgetMeasures = () => known.clear();
  *  and texts that do not depend on the rest of the lettering. */
 function alone(letters: DesignObject[][]): DesignObject[] {
   let n = 0;
+  // with the decimals the file keeps, as the lettering is sewn (lib/text.ts): on a column as long as a whole number of rows, a
+  // millionth of a millimetre is a row more, and the thread leaves from the other side (board B198)
   return letters.flatMap((objs, letter) =>
-    objs.map((o) => {
+    asSaved(objs).map((o) => {
       const { nova: _n, group: _g, ...rest } = o;
       void _n, void _g;
       return { ...rest, id: `w${n++}`, name: "", text: { group: "word", letter, glyph: "" } } as unknown as DesignObject;
@@ -80,7 +86,7 @@ export async function measure(doc: StitchDocument, letters: DesignObject[][], pl
   const objects = alone(letters);
   // only what the engine and the measure read: renaming the design changes nothing
   const word: StitchDocument = { version: doc.version, name: "", threads: doc.threads, hoop: doc.hoop, fabric: doc.fabric, machine: doc.machine, options: doc.options, objects };
-  const limits = { overMax: overMaxOf(doc), sewThrough: machineOf(doc).sewThrough };
+  const limits = { overMax: overMaxOf(doc), sewThrough: limitOf(doc) };
   const key = await fingerprint(JSON.stringify([word, limits]));
   const have = known.get(key);
   if (have) return have;
@@ -105,7 +111,7 @@ export async function measure(doc: StitchDocument, letters: DesignObject[][], pl
       last = i;
       cut = false;
     }
-    return { trims: n.trims, jumps: n.jumps, sight: n.sight, longest: m.longestSight, over: n.piecesLen + n.overOk + (n.fillPiecesLen ?? 0), pieces: n.pieces, piecesLen: n.piecesLen, fillPieces: n.fillPieces ?? 0, fillPiecesLen: n.fillPiecesLen ?? 0, joints };
+    return { trims: n.trims, jumps: n.jumps, sight: n.sight, far: m.longStretches.length, longest: m.longestSight, over: n.piecesLen + n.overOk + (n.fillPiecesLen ?? 0), pieces: n.pieces, piecesLen: n.piecesLen, fillPieces: n.fillPieces ?? 0, fillPiecesLen: n.fillPiecesLen ?? 0, joints };
   })();
   known.set(key, answer);
   // a failure is not an answer
@@ -113,15 +119,17 @@ export async function measure(doc: StitchDocument, letters: DesignObject[][], pl
   return answer;
 }
 
-/** The rules (B64, B67): `now` with recipes, `was` without. */
-export const allowed = (now: Omit<Measure, "joints" | "longest" | "over">, was: Omit<Measure, "joints" | "longest" | "over">): boolean =>
-  now.trims <= was.trims &&
+/** The rules. First (human decision-maker, rev 2896, 2898): no stretch over «Cucitura dritta fino a» more than `was`
+ *  has, and to have fewer a trim more is right. Then (B64, B67) `now` with recipes, `was` without. `dots`: the thread to the dots
+ *  and the accents and back, that does not count against a trim saved (rev 2798). */
+export const allowed = (now: Omit<Measure, "joints" | "longest" | "over">, was: Omit<Measure, "joints" | "longest" | "over">, dots = 0): boolean =>
+  now.far <= was.far &&
   now.jumps <= was.jumps &&
   now.pieces <= was.pieces &&
   now.piecesLen <= was.piecesLen + SAME &&
   now.fillPieces <= was.fillPieces &&
   now.fillPiecesLen <= was.fillPiecesLen + SAME &&
-  now.sight <= was.sight + (now.trims < was.trims ? MORE_THREAD : 0) + SAME;
+  (now.far < was.far || (now.trims <= was.trims && now.sight <= was.sight + (was.trims > now.trims ? (was.trims - now.trims) * MORE_THREAD + dots : 0) + SAME));
 
 /**
  * Which recipes stay (`use`, changed in place): `plain` and `recipe` are the letters sewn without and with, `word` each
@@ -172,11 +180,15 @@ export async function keepGood(doc: StitchDocument, plain: DesignObject[][], rec
   }
 }
 
-/** Is `today` better than `now`? Fewer trims; with as many, less thread in sight, no jump more and no more thread over the
+/** Is `today` better than `now`? Fewer stretches over the limit; then fewer trims; with as many, less thread in sight, no jump more and no more thread over the
  *  sewing (B76, B85). */
-export const better = (today: Pick<Measure, "trims" | "jumps" | "sight" | "piecesLen" | "fillPiecesLen">, now: typeof today): boolean =>
-  today.trims < now.trims ||
-  (today.trims === now.trims && today.jumps <= now.jumps && today.piecesLen <= now.piecesLen + SAME && today.fillPiecesLen <= now.fillPiecesLen + SAME && today.sight < now.sight - SAME);
+export const better = (today: Pick<Measure, "far" | "trims" | "jumps" | "sight" | "piecesLen" | "fillPiecesLen">, now: typeof today): boolean =>
+  today.far < now.far ||
+  (today.far === now.far && today.trims < now.trims) ||
+  (today.far === now.far && today.trims === now.trims && today.jumps <= now.jumps && today.piecesLen <= now.piecesLen + SAME && today.fillPiecesLen <= now.fillPiecesLen + SAME && today.sight < now.sight - SAME);
+
+/** Nothing could be `better`: one trim, at its end, and no thread in sight. */
+export const perfect = (m: Pick<Measure, "trims" | "jumps" | "sight">): boolean => m.trims <= 1 && m.jumps === 0 && m.sight <= SAME;
 
 /** The words better sewn as the font does today (`today`) than as chosen (`now`): true for their letters. */
 async function betterToday(doc: StitchDocument, now: DesignObject[][], today: DesignObject[][], word: number[], plan: Planner): Promise<boolean[]> {
@@ -189,6 +201,33 @@ async function betterToday(doc: StitchDocument, now: DesignObject[][], today: De
     }),
   );
   return out;
+}
+
+/** `now`, with the words the engine finds better in `other`: never a trim, a jump or a thread more, as for the recipes
+ *  (allowed); and never at the cost of the way from one word to the next. `order`: the letters of `other` as they are sewn;
+ *  `dots`: for each, the thread to its dot and back. The answer is in sewing order. */
+export async function betterWords(doc: StitchDocument, now: DesignObject[][], other: DesignObject[][], word: number[], plan: Planner, order: number[] = word.map((_, i) => i), dots: number[] = []): Promise<DesignObject[][]> {
+  const words = [...new Set(word)].map((w) => word.flatMap((x, i) => (x === w ? [i] : [])));
+  const sewn = [...new Set(word)].map((w) => order.filter((i) => word[i] === w));
+  const take = await Promise.all(
+    words.map(async (letters, k) => {
+      const [was, is] = await Promise.all([measure(doc, letters.map((i) => now[i]), plan), measure(doc, sewn[k].map((i) => other[i]), plan)]);
+      return allowed(is, was, letters.reduce((mm, i) => mm + (dots[i] ?? 0), 0)) && better(is, was);
+    }),
+  );
+  // a word is only ever given back, so it ends
+  for (let again = true; again; ) {
+    again = false;
+    for (let k = 1; k < words.length; k++) {
+      if (!take[k - 1] && !take[k]) continue;
+      const [a, b] = [words[k - 1][words[k - 1].length - 1], words[k][0]];
+      const [was, is] = await Promise.all([measure(doc, [now[a], now[b]], plan), measure(doc, [take[k - 1] ? other[sewn[k - 1].at(-1)!] : now[a], take[k] ? other[sewn[k][0]] : now[b]], plan)]);
+      if (allowed(is, was)) continue;
+      take[k - 1] = take[k] = false;
+      again = true;
+    }
+  }
+  return words.flatMap((letters, k) => (take[k] ? sewn[k].map((i) => other[i]) : letters.map((i) => now[i])));
 }
 
 /** The letters as the font sews them today, by the lettering's rules; null where the file does not say it. */

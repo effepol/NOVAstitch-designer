@@ -377,7 +377,7 @@ pub fn generate_linked(obj: &Object, fabric: &FabricProfile, near: Option<Point>
         // begins on the rail the thread comes from (`satin_span_entered`), then ends as below
         if let (Some(sp), Some(en)) = (&obj.span, entry) {
             if !sp.sparse && obj.start.is_none() && obj.end.is_none() {
-                if let Some(mut run) = satin::satin_span_entered(&obj.paths, p, fabric, Point::from_arr(sp.from), Point::from_arr(sp.to), sp.underlay, en, exit) {
+                if let Some(mut run) = satin::satin_span_entered(&obj.paths, p, fabric, Point::from_arr(sp.from), Point::from_arr(sp.to), sp.underlay, en, exit, satin::Reach::of(sp)) {
                     if let Some(e) = exit {
                         satin::end_on_last_row(&mut run, e, p);
                     }
@@ -620,7 +620,7 @@ fn generate_plain(obj: &Object, fabric: &FabricProfile, near: Option<Point>) -> 
         StitchParams::Satin(p) => {
             // NOVAstitch (module 0, contract rev 1908–1911): one visit of a satin sewn in several
             if let Some(sp) = &obj.span {
-                if let Some(run) = satin::satin_span(&obj.paths, p, fabric, Point::from_arr(sp.from), Point::from_arr(sp.to), sp.underlay, sp.sparse) {
+                if let Some(run) = satin::satin_span_reaching(&obj.paths, p, fabric, Point::from_arr(sp.from), Point::from_arr(sp.to), sp.underlay, sp.sparse, satin::Reach::of(sp)) {
                     return vec![run];
                 }
             }
@@ -1031,7 +1031,8 @@ mod tests {
                             last.drain(..last.len() - 8);
                             let (_, longest, _, q) = sewn(&[last]);
                             n += 1;
-                            if q.dist(e) > 0.06 || longest > max + 0.5 {
+                            // up to 0.3 mm: on the last row's needle (board B216, contract rev 2812)
+                            if q.dist(e) > 0.3 + 1e-6 || longest > max + 0.5 {
                                 bad.push(format!("{wide} wide, at most {max}, {l} long, slant {slant}, bisatin {bisatin}, {s:?} → {e:?}: {:.1} mm from E, longest {longest:.1}", q.dist(e)));
                             }
                         }
@@ -1058,7 +1059,8 @@ mod tests {
                     let st = StitchParams::Satin(SatinParams { reverse_rails: crate::model::RailReverse::None, ..SatinParams::default() });
                     let paths = vec![SubPath::polyline(&r1, false), SubPath::polyline(&r2, false)];
                     let (_, _, _, q) = sewn(&generate(&obj(paths, st, Some([s.x, s.y]), Some([e.x, e.y])), &f));
-                    if q.dist(e) > 0.06 {
+                    // up to 0.3 mm: on the last row's needle (board B216, contract rev 2812)
+                    if q.dist(e) > 0.3 + 1e-6 {
                         bad.push(format!("{l} long, {w0}–{w1} wide, {s:?} → {e:?}: {:.1} mm from E", q.dist(e)));
                     }
                 }

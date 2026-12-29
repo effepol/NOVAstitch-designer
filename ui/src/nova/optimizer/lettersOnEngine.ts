@@ -13,7 +13,7 @@
 // - Option `along`: stitch running along the last stitches of the satin just finished (module m's
 //   rule of 04/12: «links into and out of a piece go along the last stitch of the satin just sewn»)
 //   does not count as over; without it, every stitch over a sewn column counts (the bench's measure).
-// - Option `shortOver` (Signor Poletti's decision on A/B): a line of straight stitch over sewn columns
+// - Option `shortOver` (the human decision-maker's decision on A/B): a line of straight stitch over sewn columns
 //   up to that length (mm) is allowed, a longer one is not (overLines: as the bench's PNG draws them).
 //   Among a letter's S/E pairs, those with no longer line; if none, the least length in longer lines.
 // Nothing here fixes a threshold: the jumps it needs are read from its result.

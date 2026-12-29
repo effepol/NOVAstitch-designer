@@ -9,7 +9,7 @@ import { fillRect, planOf, satin } from "../font-creator/fontkit";
 import { optimizeDesignA, stradaA } from "./stradaA";
 import { optimizeDesign } from "./commands";
 import { asStretches, centre, rails, rowSnap, translate, type EngineCentre } from "./postman";
-import { unsewn } from "./planMeasure";
+import { measurePlan, unsewn } from "./planMeasure";
 import { engineCalls, optimizeDesignAWith, planWith } from "./stradaAEngine";
 import { optimizerEngine } from "./optimizerEngine";
 import type { DesignObject } from "../../types";
@@ -42,16 +42,25 @@ const trimsOf = (d: StitchDocument) => Array.from(planOf(d).flags).filter((f) =>
   check(trimsOf(out.doc) >= 1 && trimsOf(out.doc) <= 2, `apart: the engine trims there (trims on the plan ${trimsOf(out.doc)})`);
 }
 
-// a corner contact (m's «corner» joint, 08/12): the move through it is listed, for the check on the real plan;
-// the same contact as an ordinary joint is not
+// a corner contact (m's «corner» joint, 08/12) 3.6 mm from border to border: the two passages through it, each under 3 mm,
+// are one stretch of 3.8 mm on the cloth (board B246, human decision-maker, rev 2465, 2896): cut, not gone through
 {
   const doc = design([satin("A", 0, 0, 10, 0, 2), satin("B", 14, 3, 14, 13, 2)]);
   const at: [number, number] = [11, 1];
   const c = stradaA(doc.objects, { rounds: 3, tries: 4, joints: [{ a: "A", b: "B", at, corner: true }] })!;
-  check(c.tot.trims === 1 && c.corners.length === 1 && c.corners[0].id === `A|B|${at[0].toFixed(3)},${at[1].toFixed(3)}`, `corner: the move through the corner listed (${c.corners.map((x) => x.id).join(", ")}, model trims ${c.tot.trims})`);
+  check(c.tot.trims === 2 && !c.corners.length, `corner: two passages in a row over 3 mm together are cut (model trims ${c.tot.trims}, corners ${c.corners.length})`);
   const o = stradaA(doc.objects, { rounds: 3, tries: 4, joints: [{ a: "A", b: "B", at }] })!;
   check(o.corners.length === 0, "corner: an ordinary joint is not listed");
   check(optimizeDesignA(doc, { rounds: 3, tries: 4 }).corners.used.length === 0, "corner: without the engine's plan no corner is used");
+}
+
+// the limit counts from border to border (board B270, human decision-maker, rev 2904, 2946): a wide column's end faces a dot,
+// their rung points 3.2 mm apart and their centres 4.5, the cloth between them 2.5: sewn, no trim between the two
+{
+  const doc = design([satin("A", 0, 0, 10.5, 0, 5), satin("B", 15, -0.5, 15, 0.5, 4)]);
+  const p = { rounds: 10, tries: 40 }, out = optimizeDesignAWith(optimizerEngine(), doc, p).doc;
+  const m = measurePlan(out.objects, planWith(optimizerEngine(), out), { sewThrough: 3 });
+  check(m.trims === 1 && !m.longStretches.length, `border to border: 2.5 mm of cloth are sewn (trims ${m.trims}, longest in sight ${m.longestSight.toFixed(2)} mm)`);
 }
 
 // «Ottimizza disegno» with strada A on request: the same visits as the port

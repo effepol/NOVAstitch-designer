@@ -14,8 +14,8 @@ import { flattenSubPath, constrainAngle } from "../../lib/bezier";
 import { guideAcross, guideHit, guidesOf, isSatin, setGuides, type Guide } from "../../lib/satinGuides";
 import { unitIds } from "../../canvas/transform";
 import { groupOffers, groupPlan, onGroupPreviewCarried, seedGroupOffers, splitGroupOf, splitGroupState, type GroupChange } from "./group";
-import { redrawCanvas, registerDrawingTool, type LayerInfo, type ToolKey, type ToolPointerEvent } from "../core/registry";
-import { runCommand } from "../core/commands";
+import { onCanvasRedraw, redrawCanvas, registerCanvasLayer, registerDrawingTool, type LayerInfo, type ToolKey, type ToolPointerEvent } from "../core/registry";
+import { runFromPanel } from "../core/commands";
 import { currentMode } from "../core/mode";
 import { t } from "../core/i18n";
 import { draftStep, emptyDraft, previewOf, type TwoRailDraft } from "./twoRails";
@@ -24,6 +24,7 @@ import { lineStatus, placeEnd, planSplit, regionsOf, snapToOutline, type Line, t
 import { generatedLines } from "./corners";
 import { busySplits, splitBusy, startSplit } from "./splitRun";
 import "./texts";
+import { nearestMark } from "../../canvas/handles";
 
 /**
  * Colours of the preview: rail 1 blue, rail 2 orange, rungs grey; cut lines bright green, direction
@@ -40,6 +41,9 @@ export const COLORS = {
   vertex: "#ffd600",
   selected: "#ffffff",
   invalid: "#a0a0a0",
+  // B126: an offered cut, and the dark edge under it
+  offer: "#ffe14d",
+  offerEdge: "#2b2200",
   start: "#2b9348",
   end: "#6a4c93",
   edge: "#ffffff",
@@ -56,7 +60,7 @@ const toast = (key: string, kind: "info" | "error" = "info") => useStore.getStat
 /** Run a command and select what it added. */
 function runAndSelect(id: string, params: unknown): void {
   const before = new Set(useStore.getState().doc.objects.map((o) => o.id));
-  runCommand(id, params);
+  runFromPanel(id, params);
   const added = useStore.getState().doc.objects.filter((o) => !before.has(o.id)).map((o) => o.id);
   if (added.length) useStore.getState().select(added);
 }
@@ -226,7 +230,7 @@ function syncGroup(): SplitGroup | null {
   let g = currentGroup();
   if (g && g.id !== editing && splitGroupState(useStore.getState().doc, g).state !== "ok") {
     // a piece or a link deleted or reshaped by hand: the group becomes plain satins
-    runCommand("m.split.unlink", { group: g.id });
+    runFromPanel("m.split.unlink", { group: g.id });
     toast("m.split.unlinked");
     g = null;
   }
@@ -267,6 +271,15 @@ const resetSplit = () => {
 
 /** Where the group starts and ends: its own points, else the program's (cached: the preview asks at every frame). */
 let endsCache: { doc: unknown; g: SplitGroup; ends: { start: Vec2; end: Vec2 } } | null = null;
+/** B125: the group's start (a dot, 5 px) or end (a square, 4.5 px) a pointer at `p` takes. */
+function endAt(g: SplitGroup, p: Vec2, scale: number, press: boolean): "start" | "end" | null {
+  const ends = groupEnds(g);
+  const size = { start: 5, end: 4.5 } as const;
+  return nearestMark(["start", "end"] as const, (w) => `${g.id}:${w}`, (w) => Math.max(0, Math.hypot(ends[w][0] - p[0], ends[w][1] - p[1]) * scale - size[w]), p, scale, press);
+}
+/** The pointer is over one of the group's two marks (the cursor says it). */
+let overEnd = false;
+
 function groupEnds(g: SplitGroup): { start: Vec2; end: Vec2 } {
   const doc = useStore.getState().doc;
   if (endsCache && endsCache.doc === doc && endsCache.g === g) return endsCache.ends;
@@ -289,14 +302,15 @@ function commitGroup(): void {
   const g = currentGroup();
   if (!g) return;
   if (splitGroupState(useStore.getState().doc, g).state !== "ok") {
-    runCommand("m.split.unlink", { group: g.id });
+    runFromPanel("m.split.unlink", { group: g.id });
     toast("m.split.unlinked");
     resetSplit();
     return;
   }
   // a piece that is no column: the lines stay drawn, nothing is made until it is cut
   if (blockedPlan()?.blocked.length) {
-    toast("m.split.blocked", "error");
+    // B126: the cut offered is promised only where there is one
+    toast(blockedPlan()!.blocked.every((b) => b.cut) ? "m.split.blocked" : "m.split.blocked.noCut", "error");
     return;
   }
   // B64: the group made again in the worker, as Enter's split (B40); the new lines drawn, the group as it was until the
@@ -325,16 +339,29 @@ function commitGroup(): void {
  * as a change of its lines (B64); the group as it was until the answer, one Undo step. The panel's overlap changed again
  * meanwhile: the last value, once the work is over.
  */
-export function changeGroup(group: string, change: GroupChange): void {
+export function changeGroup(group: string, change: GroupChange, selectGroup = false): void {
   const g = useStore.getState().doc.nova?.splitGroups?.find((x) => x.id === group);
   if (!g) return;
   if (splitGroupState(useStore.getState().doc, g).state !== "ok") {
-    runCommand("m.split.unlink", { group });
+    runFromPanel("m.split.unlink", { group });
     toast("m.split.unlinked");
     return;
   }
-  startSplit({ id: g.source.id, cuts: g.cuts, directions: g.rungs, ...(g.laps ? { laps: g.laps } : {}) }, currentMode(), { back: () => {}, select: (ids) => useStore.getState().select(ids), fresh: seedPreview, after: warnUncovered }, { group, change });
+  startSplit({ id: g.source.id, cuts: g.cuts, directions: g.rungs, ...(g.laps ? { laps: g.laps } : {}) }, currentMode(), { back: () => {}, select: (ids) => useStore.getState().select(ids), fresh: seedPreview, after: selectGroup ? () => selectWhole(group) : warnUncovered }, { group, change });
   redrawCanvas();
+}
+
+/**
+ * B123.2: S and E moved on the design or in the sequence panel (module b), as before: the group made again stays
+ * selected whole (its pieces and links), if nothing else was selected meanwhile; no warning on its links (that is the
+ * tool's, and works the plan out again on the main thread: 2.3 s on the decision-maker's tribal).
+ */
+function selectWhole(group: string): void {
+  const s = useStore.getState();
+  const g = s.doc.nova?.splitGroups?.find((x) => x.id === group);
+  if (!g) return;
+  const ids = [...g.pieceIds, ...g.linkIds];
+  if (s.selection.every((id) => ids.includes(id))) s.select(ids);
 }
 
 /**
@@ -370,7 +397,9 @@ function blockedPlan(): SplitPlan | null {
 /** After the group is made again: a link left uncovered is said (a grey T may solve it). */
 function warnUncovered(): void {
   const g = currentGroup();
-  if (g && groupOffers(useStore.getState().doc, g).uncovered) toast("m.split.uncovered");
+  const off = g ? groupOffers(useStore.getState().doc, g) : null;
+  // B126: the T is promised only where there is one
+  if (off?.uncovered) toast(off.proposals.length ? "m.split.uncovered" : "m.split.uncovered.noCut");
 }
 
 /** Where a line's end goes, a cut's or a direction's: the nearest point of the outline, or of a cut (a T ends on its base; decision of 05/12 for directions). */
@@ -460,10 +489,11 @@ function splitPointer(e: ToolPointerEvent): void {
   const g = editing ? currentGroup() : null;
   const cutting = tool === "split";
   // the group's start and end: dragged anywhere in the shape; order, ways and links follow
+  // NOVAstitch (module m, B125, rev 2885): the mark and 22 px around it, the nearest; on one another, the second press the other
+  if (cutting && g && e.kind === "move" && !movingEnd) overEnd = !!endAt(g, e.p, e.scale, false);
   if (cutting && g && e.kind === "down") {
-    const grab = 8 / e.scale;
-    const ends = groupEnds(g);
-    for (const which of ["start", "end"] as const) if (!movingEnd && Math.hypot(ends[which][0] - e.p[0], ends[which][1] - e.p[1]) <= grab) movingEnd = { which, at: e.p };
+    const which = endAt(g, e.p, e.scale, true);
+    if (which) movingEnd = { which, at: e.p };
     if (movingEnd) return;
   }
   if (movingEnd) {
@@ -481,8 +511,9 @@ function splitPointer(e: ToolPointerEvent): void {
   }
   // a click on a grey T offered for an uncovered link takes it: an ordinary cut
   // NOVAstitch (module m, B51, B55): with the cut button only; the right button draws directions and never takes a cut
-  if (cutting && g && e.kind === "down" && e.button !== 2) {
-    const grab = 8 / e.scale;
+  // B126: with «Direzioni» too
+  if (g && e.kind === "down" && e.button !== 2) {
+    const grab = OFFER_GRAB_PX / e.scale;
     const near = groupOffers(useStore.getState().doc, g).proposals.find((c) => alongCut(e.p, c) !== null || nearSegment(e.p, c, grab));
     if (near) {
       lines.push({ line: [near[0], near[1]], kind: "cut" });
@@ -492,8 +523,8 @@ function splitPointer(e: ToolPointerEvent): void {
     }
   }
   // a click on the cut offered for a piece that is no column takes it
-  if (cutting && e.kind === "down" && o && e.button !== 2) {
-    const grab = 8 / e.scale;
+  if (e.kind === "down" && o && e.button !== 2) {
+    const grab = OFFER_GRAB_PX / e.scale;
     const offer = (blockedPlan()?.blocked ?? []).map((x) => x.cut).find((c): c is Line => !!c && nearSegment(e.p, c, grab));
     if (offer) {
       lines.push({ line: [offer[0], offer[1]], kind: "cut" });
@@ -678,6 +709,122 @@ function splitKey(key: ToolKey): boolean {
 }
 
 /** A line's ends: yellow, the selected line's white and larger. */
+/**
+ * NOVAstitch (module m, B126, rev 2886): a cut the program offers (for a red piece, or a T for a link left uncovered):
+ * yellow, thick, dashed, blinking slowly, a dark edge under it (not the yellow of the lines' ends), a «+» in its middle
+ * to click; in «Dividi e dirigi» and in «Direzioni».
+ * B128.2 (rev 2906): the design is not painted again for the blink (on the 22-tribale it cost 130 ms a time): the
+ * canvas gets the dark edge; the yellow and the «+» go on a thin canvas of their own over it, the only one the blink
+ * paints again.
+ */
+function drawOffer(ctx: CanvasRenderingContext2D, c: Line, px: number): void {
+  ctx.save();
+  ctx.lineCap = "round";
+  strokeLine(ctx, c[0], c[1], COLORS.offerEdge, 7 * px);
+  ctx.restore();
+  const to = blink.ready(ctx) ? blink.next : null;
+  if (to) to.push(c);
+  // where there is no screen (the tests) or no room for the thin canvas, all on the canvas, not blinking
+  else paintOffer(ctx, c, px, 1);
+}
+
+/** The yellow of an offered cut, with its «+» (`alpha`: the blink). */
+function paintOffer(ctx: CanvasRenderingContext2D, c: Line, px: number, alpha: number): void {
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.globalAlpha = alpha;
+  strokeLine(ctx, c[0], c[1], COLORS.offer, 4.5 * px, [9 * px, 6 * px]);
+  ctx.globalAlpha = 1;
+  ctx.setLineDash([]);
+  const m: Vec2 = [(c[0][0] + c[1][0]) / 2, (c[0][1] + c[1][1]) / 2];
+  ctx.fillStyle = COLORS.offerEdge;
+  ctx.beginPath();
+  ctx.arc(m[0], m[1], 8 * px, 0, Math.PI * 2);
+  ctx.fill();
+  strokeLine(ctx, [m[0] - 4.5 * px, m[1]], [m[0] + 4.5 * px, m[1]], COLORS.offer, 2.5 * px);
+  strokeLine(ctx, [m[0], m[1] - 4.5 * px], [m[0], m[1] + 4.5 * px], COLORS.offer, 2.5 * px);
+  ctx.restore();
+}
+
+/** The thin canvas of the blink, over the design's canvas: what the last paint of the preview offered. */
+const blink = (() => {
+  let layer: HTMLCanvasElement | null = null;
+  let shown: { cuts: Line[]; matrix: DOMMatrix; px: number; at: number } | null = null;
+  let collecting: { cuts: Line[]; matrix: DOMMatrix; px: number } | null = null;
+  let asked = 0;
+  let timer: ReturnType<typeof setInterval> | null = null;
+  let listening = false;
+  const clear = () => {
+    shown = null;
+    layer?.getContext("2d")?.clearRect(0, 0, layer.width, layer.height);
+    if (timer) clearInterval(timer);
+    timer = null;
+  };
+  const tick = () => {
+    // the design painted again without the preview (another tool, the shape changed): nothing offered any more
+    if (!shown || !layer || asked > shown.at + 150) return clear();
+    const ctx = layer.getContext("2d");
+    if (!ctx) return;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, layer.width, layer.height);
+    ctx.setTransform(shown.matrix);
+    const alpha = 0.55 + 0.45 * Math.cos((performance.now() / 1600) * Math.PI * 2);
+    for (const c of shown.cuts) paintOffer(ctx, c, shown.px, alpha);
+  };
+  /** The design's canvas, under the thin one, sized and placed as it is. */
+  const place = (under: HTMLCanvasElement): boolean => {
+    const parent = under.parentElement;
+    if (!parent || typeof document === "undefined") return false;
+    if (!layer || layer.parentElement !== parent) {
+      layer?.remove();
+      layer = document.createElement("canvas");
+      layer.dataset.novaBlink = "m";
+      layer.style.cssText = "position:absolute;pointer-events:none;";
+      parent.appendChild(layer);
+    }
+    if (layer.width !== under.width || layer.height !== under.height) [layer.width, layer.height] = [under.width, under.height];
+    const css = `left:${under.offsetLeft}px;top:${under.offsetTop}px;width:${under.clientWidth}px;height:${under.clientHeight}px;`;
+    if (layer.dataset.css !== css) {
+      layer.dataset.css = css;
+      layer.style.cssText = "position:absolute;pointer-events:none;" + css;
+    }
+    return true;
+  };
+  return {
+    get next() {
+      return collecting?.cuts ?? null;
+    },
+    /** A paint of the preview begins: the cuts it offers are gathered for the thin canvas. */
+    ready(ctx: CanvasRenderingContext2D): boolean {
+      const under = (ctx as { canvas?: HTMLCanvasElement }).canvas;
+      if (!under || typeof ctx.getTransform !== "function" || typeof HTMLCanvasElement === "undefined" || !(under instanceof HTMLCanvasElement)) return false;
+      if (!collecting) {
+        if (!place(under)) return false;
+        collecting = { cuts: [], matrix: ctx.getTransform(), px: 0 };
+      }
+      return true;
+    },
+    /** The paint ended: what it offered blinks (nothing: the thin canvas is cleared). */
+    done(px: number): void {
+      if (!listening) {
+        listening = true;
+        onCanvasRedraw(() => {
+          asked = performance.now();
+        });
+      }
+      const got = collecting;
+      collecting = null;
+      if (!got?.cuts.length) return clear();
+      shown = { cuts: got.cuts, matrix: got.matrix, px, at: performance.now() };
+      tick();
+      if (!timer) timer = setInterval(tick, 80);
+    },
+  };
+})();
+
+/** The click on an offered cut: on its «+», or along it (in px). */
+const OFFER_GRAB_PX = 10;
+
 function drawEnds(ctx: CanvasRenderingContext2D, ends: Vec2[], isSelected: boolean, px: number): void {
   ctx.fillStyle = isSelected ? COLORS.selected : COLORS.vertex;
   for (const p of ends) {
@@ -712,6 +859,8 @@ function splitPreview(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
   };
   const cutting = tool === "split";
   // pieces that are no column: red, with the cut offered (grey, dashed; a click takes it)
+  // B126: the offered cuts are drawn last, over every line, with both tools
+  const offers: Line[] = [];
   if (!pending && !dragging)
     for (const b of blockedPlan()?.blocked ?? []) {
       ctx.save();
@@ -721,7 +870,7 @@ function splitPreview(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
       [...b.outline, b.outline[0]].forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])));
       ctx.fill();
       ctx.restore();
-      if (b.cut && cutting) strokeLine(ctx, b.cut[0], b.cut[1], COLORS.invalid, 2.5 * px, [5 * px, 3 * px]);
+      if (b.cut) offers.push(b.cut);
     }
   ctx.setLineDash([]);
   // NOVAstitch (module m, B57): the chosen line is seen, a white line under it
@@ -736,9 +885,8 @@ function splitPreview(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
   // a group's start (green circle) and end (purple square), to drag; the T's offered, grey and dashed
   const g = editing ? currentGroup() : null;
   // B64: a group being made again: its start, end and T's are the old lines', not shown until the answer
+  if (g && !splitBusy(g.source.id) && !pending && !dragging) offers.push(...groupOffers(useStore.getState().doc, g).proposals);
   if (g && cutting && !splitBusy(g.source.id)) {
-    for (const c of groupOffers(useStore.getState().doc, g).proposals) strokeLine(ctx, c[0], c[1], COLORS.invalid, 2.5 * px, [5 * px, 3 * px]);
-    ctx.setLineDash([]);
     const ends = groupEnds(g);
     const at = (w: "start" | "end") => (movingEnd?.which === w ? movingEnd.at : ends[w]);
     ctx.fillStyle = COLORS.start;
@@ -752,6 +900,8 @@ function splitPreview(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
   lines.forEach((l, i) => {
     if (touchable(i)) drawEnds(ctx, l.line, i === selected, px);
   });
+  for (const c of offers) drawOffer(ctx, c, px);
+  blink.done(px);
 }
 
 // ---------------------------------------------------------------------------
@@ -1025,8 +1175,27 @@ const resetGuides = () => {
 // ---------------------------------------------------------------------------
 
 /** Registers the three tools; returns the function that removes them. */
+/**
+ * NOVAstitch (module m, B123 point 2, rev 2879): a group being made again with the selection tool (its S or E moved):
+ * «Rifaccio il gruppo…» beside it, as the cut tool shows it; the group as it was meanwhile.
+ */
+function drawBusyGroups(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
+  const px = 1 / info.scale;
+  for (const { shape, edit } of busySplits()) {
+    if (!edit) continue;
+    const at = shape.paths[0]?.nodes.reduce<Vec2>((m, n) => [Math.min(m[0], n.p[0]), Math.min(m[1], n.p[1])], [Infinity, Infinity]);
+    if (!at || !Number.isFinite(at[0]) || !ctx.fillText) continue;
+    ctx.save();
+    ctx.fillStyle = COLORS.cut;
+    ctx.font = `${13 * px}px sans-serif`;
+    ctx.fillText(t("m.split.edit.working"), at[0], at[1] - 6 * px);
+    ctx.restore();
+  }
+}
+
 export function registerSatinTools(): () => void {
   const offs = [
+    registerCanvasLayer({ id: "m.split.busy", module: "m", z: "over", draw: drawBusyGroups, visible: () => useStore.getState().tool !== "m.split" && busySplits().length > 0 }),
     registerDrawingTool({
       id: "m.twoRails",
       module: "m",
@@ -1073,6 +1242,10 @@ export function registerSatinTools(): () => void {
       onKey: splitKey,
       deleteKey: true,
       drawPreview: splitPreview,
+      // B125: the cursor changes over the group's start and end
+      get cursor() {
+        return overEnd || movingEnd ? "grab" : "crosshair";
+      },
       onActivate: () => {
         resetSplit();
         tool = "split";

@@ -3,6 +3,7 @@
 //         every time; a letter without a recipe keeps its runs
 //   q.131 read back: the lettering has the same columns in the same places as from the font's folder; right to left too
 //   q.132 a recipe that is not the letter's, or can't be read, is ignored; a damaged or newer file is said, never a crash
+//   q.201 a recipe that divides a column is read with its stretches; with a wrong one the letter has no recipe (B112)
 //   q.133 a word the recipes cut more often than the font of today is sewn as today, and only that word; «Ottimizza»
 //         starts from the same clean letters
 //   q.134 installed: new, the same, another version, the same name, a font of one's own; nothing without a choice; the
@@ -136,6 +137,18 @@ const ofLetter = (objs: DesignObject[], n: number) => objs.filter((o) => o.text?
     ["the start by hand taken away", (d: typeof doc) => d.font.glyphs.forEach((x: { start?: unknown }) => delete x.start)],
     ["steps that are not points", (d: typeof doc) => d.font.glyphs.forEach((x: { route?: { steps: { start: unknown }[] } }) => x.route && (x.route.steps[0].start = "no"))],
   ] as const) same(`q.132 ${what}: no recipe, and the letter is there`, [await routed(change(fn)), columns(await lay(letteringFont(readFontFile(change(fn)), ID), "H")).length], [false, 3]);
+  // --- q.201: the first piece of the H in two, one stretch after the other
+  type Steps = { object: string; start: Vec2; end: Vec2; span?: { from: Vec2; to: Vec2 } }[];
+  const divide = (joint: (m: Vec2) => Vec2) =>
+    change((d) => {
+      const g = d.font.glyphs.find((x: { name: string }) => x.name === "H");
+      const [one, ...rest] = g.route.steps as Steps;
+      const m: Vec2 = [(one.start[0] + one.end[0]) / 2, (one.start[1] + one.end[1]) / 2];
+      g.route.steps = [{ ...one, end: m, span: { from: one.start, to: m } }, { object: one.object, start: m, end: one.end, span: { from: joint(m), to: one.end } }, ...rest];
+    });
+  const spans = async (bytes: Uint8Array) => (await letteringFont(readFontFile(bytes), ID).glyph("H"))!.route?.map((s) => !!s.span);
+  same("q.201 the stretches are read", await spans(divide((m) => m)), [true, true, false, false]);
+  same("q.201 with a hole at the joint: no recipe", (await spans(divide(([x, y]) => [x, y + 1]))) ?? null, null);
   const why = (bytes: Uint8Array) => { try { readFontFile(bytes); return "read"; } catch (e) { return (e as Error).message; } };
   same("q.132 newer versions", [why(change((d) => (d.version = 2))), why(change((d) => (d.nova.schemaVersion = 99)))], ["newer", "newer"]);
   same("q.132 damaged ones, saying where", [
@@ -165,7 +178,7 @@ const ofLetter = (objs: DesignObject[], n: number) => objs.filter((o) => o.text?
   }
   same("q.133 as many cuts as today: the recipe stays", (await lay(read, "L", {}, async () => plan([[0, 0, 0, 0], [1, 0, 0, 0]]))).filter((o) => o.nova?.letterPiece).length, 2);
   same("q.133 a start moved by hand in the lettering: not as today", ofLetter(await lay(read, "LI", { nova: { manual: { "1": { char: "L", start: { piece: 1, t: 1 } } } } }, cutsRecipes), 1).filter((o) => /-ltr9\d\d$/.test(o.id)).length, 0);
-  const m = (trims: number, jumps: number, sight: number, piecesLen = 0, fillPiecesLen = 0) => ({ trims, jumps, sight, piecesLen, fillPiecesLen });
+  const m = (trims: number, jumps: number, sight: number, piecesLen = 0, fillPiecesLen = 0) => ({ far: 0, trims, jumps, sight, piecesLen, fillPiecesLen });
   same("q.133 as today for a trim less, or for less thread in sight with as many trims and no jump more", [better(m(1, 0, 9), m(2, 0, 0)), better(m(1, 0, 1), m(1, 0, 1.5)), better(m(1, 0, 1), m(1, 0, 1)), better(m(1, 1, 1), m(1, 0, 1.5)), better(m(2, 0, 0), m(1, 0, 3))], [true, true, false, false, false]);
   same("q.133 …but not with a piece more over the sewing, or over another colour's fill", [better(m(1, 0, 1, 2), m(1, 0, 4)), better(m(1, 0, 1, 0, 2), m(1, 0, 4)), better(m(1, 0, 1, 2), m(1, 0, 4, 2)), better(m(1, 0, 9, 2), m(2, 0, 0))], [false, false, true, true]);
   check(withoutTravel(L).length === 2, "q.133 the run is the font's own");

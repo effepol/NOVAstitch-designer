@@ -25,9 +25,9 @@ export interface CloneLink {
 export { mulMat };
 
 // derived shapes, cached per original object (unchanged originals give the same objects)
-const cache = new WeakMap<DesignObject, Map<string, Pick<DesignObject, "paths" | "stitch" | "thread">>>();
+const cache = new WeakMap<DesignObject, Map<string, Pick<DesignObject, "paths" | "stitch" | "thread" | "span">>>();
 
-function derive(src: DesignObject, link: CloneLink): Pick<DesignObject, "paths" | "stitch" | "thread" | "start" | "end"> {
+function derive(src: DesignObject, link: CloneLink): Pick<DesignObject, "paths" | "stitch" | "thread" | "start" | "end" | "span"> {
   const key = JSON.stringify([link.m, link.rot, link.angle]);
   let m = cache.get(src);
   if (!m) cache.set(src, (m = new Map()));
@@ -37,7 +37,8 @@ function derive(src: DesignObject, link: CloneLink): Pick<DesignObject, "paths" 
   let stitch = t.stitch;
   if (stitch.type === "fill" && link.angle != null) stitch = { ...stitch, angle: link.angle };
   // NOVAstitch («b parte 3»): the clone's start and end follow the original's, transformed
-  const out = { paths: t.paths, stitch, thread: src.thread, start: t.start, end: t.end };
+  // NOVAstitch (module q, data, Architect, B112): and the stretch of the column, when the original is a visit
+  const out = { paths: t.paths, stitch, thread: src.thread, start: t.start, end: t.end, ...(src.span || src.visitOf ? { span: t.span } : {}) };
   m.set(key, out);
   return out;
 }
@@ -92,7 +93,7 @@ export function syncClones(doc: StitchDocument, prev?: StitchDocument): StitchDo
     // a clone of a clone follows the resolved one
     const src = src0.clone ? resolve(src0, depth + 1) : src0;
     const d = derive(src, link);
-    if (o.paths === d.paths && o.stitch === d.stitch && o.thread === d.thread && o.start === d.start && o.end === d.end) return o;
+    if (o.paths === d.paths && o.stitch === d.stitch && o.thread === d.thread && o.start === d.start && o.end === d.end && (!("span" in d) || o.span === d.span)) return o;
     changed = true;
     return { ...o, ...d };
   };
@@ -103,16 +104,23 @@ export function syncClones(doc: StitchDocument, prev?: StitchDocument): StitchDo
 /**
  * A linked clone of `o`, shifted by `offset` mm. A clone of a clone follows
  * the same original (its link moved on by the offset).
+ * NOVAstitch (module q, data, Architect, B112): `columns`, for clones made together: the visits of
+ * one column are visits of one other column, never of the original's; a passage under a line runs on its own path.
  */
-export function makeClone(o: DesignObject, offset = 5): DesignObject {
+export function makeClone(o: DesignObject, offset = 5, columns = new Map<string, string>()): DesignObject {
   const link: CloneLink = o.clone ? { ...o.clone, m: mulMat(translateMat(offset, offset), o.clone.m) } : { of: o.id, m: translateMat(offset, offset), rot: 0 };
   // NOVAstitch («b parte 3»): the start and end moved with the copy
   const shift = translateMat(offset, offset);
   const base: DesignObject = { ...o, id: uid(), name: `${o.name.replace(/ clone( \d+)?$/, "")} clone`, clone: link, start: o.start && applyMat(shift, o.start), end: o.end && applyMat(shift, o.end), text: undefined, group: undefined };
+  delete base.along;
+  if (o.visitOf) {
+    if (!columns.has(o.visitOf)) columns.set(o.visitOf, uid());
+    base.visitOf = columns.get(o.visitOf);
+  }
   if (!o.clone) return { ...base, ...derive(o, link) };
   // the original isn't at hand: the clone's shape moved on (the store derives it again from the original)
   const t = transformObject({ ...o, clone: undefined }, translateMat(offset, offset));
-  return { ...base, paths: t.paths, stitch: t.stitch, start: t.start, end: t.end };
+  return { ...base, paths: t.paths, stitch: t.stitch, start: t.start, end: t.end, ...(t.span ? { span: t.span } : {}) };
 }
 
 /**

@@ -15,6 +15,7 @@ import { CHARS } from "./charset";
 import type { FontEngine } from "./engine";
 import { doneChars, inkBounds, marginsOf, mmToPx, moved, placedGlyph, PX, r3 } from "./glyphs";
 import { glyphOf, newFont, novaBlock, readNovaBlock, type FontProject, type GlyphEntry } from "./model";
+import { letterEnd, notOptimized } from "./noOptimize";
 import { previewPng } from "./preview";
 import { protectGlyph } from "./protect";
 import { readVariantSvg, variantSvg, type VariantGlyph } from "./svgFont";
@@ -130,13 +131,31 @@ export function licenseText(f: FontProject): string {
   return lines.join("\n") + "\n";
 }
 
+/** NOVAstitch (module q, data, Architect, B209): the LICENSE already in the first of `dirs` that has one, to keep as it is,
+ *  byte for byte: it may say more than the font's data do (the copyright lines, that the OFL wants kept). null: there is
+ *  none, or it is the one the program wrote there from the font's data, that follows them when they change. */
+export async function keptLicence(store: FontStore, dirs: readonly (string | null)[]): Promise<Uint8Array | null> {
+  for (const dir of new Set(dirs)) {
+    const bytes = dir ? await store.read(`${dir}/LICENSE`) : null;
+    if (!bytes?.length) continue;
+    const { font, earlier } = await readWork(store, dir!), was = font ?? earlier?.();
+    const own = was && enc.encode(licenseText(was));
+    return own && own.length === bytes.length && own.every((b, i) => b === bytes[i]) ? null : bytes;
+  }
+  return null;
+}
+
 /** The font without the outlines it was drawn over: what is shared. */
 export const withoutOutlines = (f: FontProject): FontProject => ({ ...f, unassigned: [], glyphs: Object.fromEntries(Object.entries(f.glyphs).map(([ch, g]) => [ch, { ...g, reference: [] }])) });
 
 /** The files a lettering is made of: the font's data and its glyphs. */
 export async function sewnFiles(f: FontProject, engine: FontEngine, rtl0: VariantGlyph[] | null = null, ltr?: VariantGlyph[]): Promise<ZipEntry[]> {
-  const rtl = rtl0 ?? (f.rtl ? rtlGlyphs(f) : null);
-  const glyphs = ltr ?? ltrGlyphs(f);
+  // NOVAstitch (module q, data, Architect, B132)
+  const cut = notOptimized(f);
+  const ended = (gs: VariantGlyph[]) => gs.map((g) => ({ ...g, objects: letterEnd(g.objects, cut) }));
+  const rtl0Or = rtl0 ?? (f.rtl ? rtlGlyphs(f) : null);
+  const rtl = rtl0Or && ended(rtl0Or);
+  const glyphs = ended(ltr ?? ltrGlyphs(f));
   const files: ZipEntry[] = [
     { name: "font.json", bytes: enc.encode(fontJsonText(fontJson(f, glyphs))) },
     { name: "ltr.svg", bytes: enc.encode(await variantSvg(f, glyphs, engine)) },
@@ -147,23 +166,25 @@ export async function sewnFiles(f: FontProject, engine: FontEngine, rtl0: Varian
 
 /**
  * The files of the font, as saved and as zipped. `rtl`: the glyphs of the
- * right-to-left version (rtl.svg), when the font has one.
+ * right-to-left version (rtl.svg), when the font has one. `licence`: the
+ * LICENSE to keep (keptLicence).
  */
-export async function fontFiles(f: FontProject, engine: FontEngine, rtl0: VariantGlyph[] | null = null, ltr?: VariantGlyph[]): Promise<ZipEntry[]> {
+export async function fontFiles(f: FontProject, engine: FontEngine, rtl0: VariantGlyph[] | null = null, ltr?: VariantGlyph[], licence: Uint8Array | null = null): Promise<ZipEntry[]> {
   const files = await sewnFiles(f, engine, rtl0, ltr);
   files.push({ name: "preview.png", bytes: await previewPng(f, engine) });
-  files.push({ name: "LICENSE", bytes: enc.encode(licenseText(f)) });
+  files.push({ name: "LICENSE", bytes: licence ?? enc.encode(licenseText(f)) });
   return files;
 }
 
 export type SaveResult = { ok: true; dir: string; files: string[] } | { ok: false; message: string };
 
-/** Save the font in FONT/<its name>. Refused, with nothing written, without a licence (k.5). */
-export async function saveFont(f: FontProject, store: FontStore, engine: FontEngine, rtl: VariantGlyph[] | null = null): Promise<SaveResult> {
+/** Save the font in FONT/<its name>. Refused, with nothing written, without a licence (k.5). `from`: the folder
+ *  it was opened from, whose LICENSE goes with it under a new name too, also in the place of another font. */
+export async function saveFont(f: FontProject, store: FontStore, engine: FontEngine, rtl: VariantGlyph[] | null = null, from: string | null = null): Promise<SaveResult> {
   const problem = saveProblem(f);
   if (problem) return { ok: false, message: problem };
-  const files = await fontFiles(f, engine, rtl);
   const dir = `${FONT_DIR}/${folderName(String(f.info.name))}`;
+  const files = await fontFiles(f, engine, rtl, undefined, await keptLicence(store, [from, dir]));
   await store.mkdir(dir);
   // NOVAstitch (module q, data, Architect): the letters as drawn, first (workFile.ts): never in the zip
   await writeWork(f, store, dir, files);
@@ -184,11 +205,11 @@ export async function saveFont(f: FontProject, store: FontStore, engine: FontEng
 /** The zip to share the font: the same files, in a folder named after it (k.27). */
 // NOVAstitch (module q, data, Architect): `steps`: each letter sewn by its recipe (recipe/share.ts), and without the
 // outlines, that are the digitizer's working data
-export async function fontZip(f: FontProject, engine: FontEngine, rtl: VariantGlyph[] | null = null, when?: Date, steps?: Readonly<Record<string, RouteStep[]>>): Promise<{ ok: true; name: string; bytes: Uint8Array } | { ok: false; message: string }> {
+export async function fontZip(f: FontProject, engine: FontEngine, rtl: VariantGlyph[] | null = null, when?: Date, steps?: Readonly<Record<string, RouteStep[]>>, licence: Uint8Array | null = null): Promise<{ ok: true; name: string; bytes: Uint8Array } | { ok: false; message: string }> {
   const problem = saveProblem(f);
   if (problem) return { ok: false, message: problem };
   const dir = folderName(String(f.info.name));
-  const files = await fontFiles(steps ? withoutOutlines(f) : f, engine, rtl, steps && sharedGlyphs(f, steps));
+  const files = await fontFiles(steps ? withoutOutlines(f) : f, engine, rtl, steps && sharedGlyphs(f, steps), licence);
   return { ok: true, name: `${dir}.zip`, bytes: makeZip(files.map((x) => ({ name: `${dir}/${x.name}`, bytes: x.bytes })), when) };
 }
 
@@ -247,12 +268,15 @@ async function readInkFolder(store: FontStore, dir: string, engine: FontEngine):
   for (const [ch, objects] of Object.entries(variant.glyphs)) {
     if (!objects.length) continue;
     const g: GlyphEntry = { ...glyphOf(f, ch), objects };
-    if (!g.margins && typeof adv[ch] === "number") {
-      // margins from the file (a font made elsewhere), when they aren't the font's side margin
+    // NOVAstitch (module q, data, Architect, B104, rev 2615): the letter's width in the file wins over the margins written
+    // beside it: where they don't agree, the margins are the file's own, from its drawing and its width
+    if (typeof adv[ch] === "number") {
       const b = inkBounds(objects)!;
       const m = { left: b.x, right: adv[ch] * PX - b.x - b.w };
-      const def = marginsOf(f, ch);
-      if (Math.abs(m.left - def.left) > 0.01 || Math.abs(m.right - def.right) > 0.01) g.margins = { left: r3(m.left), right: r3(m.right) };
+      const now = marginsOf({ ...f, glyphs: { ...f.glyphs, [ch]: g } }, ch);
+      const far = (x: number, y: number) => Math.abs(x - y) > 0.01;
+      // no margins written (a font made elsewhere): only when they aren't the font's side margin
+      if (g.margins ? far(now.left + b.w + now.right, adv[ch] * PX) : far(m.left, now.left) || far(m.right, now.right)) g.margins = { left: r3(m.left), right: r3(m.right) };
     }
     if (!nova || !f.glyphs[ch]) g.status = f.glyphs[ch]?.status ?? "doing";
     glyphs[ch] = g;
@@ -266,7 +290,7 @@ async function readInkFolder(store: FontStore, dir: string, engine: FontEngine):
   return { ...f, glyphs, threads: variant.threads, rtl: f.rtl || !!rtlText };
 }
 
-// --- «Apri font da un'altra cartella…» (Signor Poletti, 06/12 08:48) ----------------------------
+// --- «Apri font da un'altra cartella…» (the human decision-maker, 06/12 08:48) ----------------------------
 
 /** A folder the user picked anywhere: its name and its files (paths relative to it, "/" separated). */
 export interface PickedFolder {

@@ -1,4 +1,4 @@
-// NOVAstitch (Signor Poletti, 04/12, 07:33): the Help menu's manual and wiki.
+// NOVAstitch (the human decision-maker, 04/12, 07:33): the Help menu's manual and wiki.
 // The build makes the two PDF manuals from docs/wiki (scripts/wiki/pdf.mjs, tauri.conf.json
 // beforeBuildCommand) and installs them as resources (bundle.resources «manuals/»), so they open
 // without internet, in the computer's PDF reader (opener plugin, openPath; capability
@@ -13,7 +13,7 @@ export const MANUAL_FILES: Record<Language, string> = {
   en: "NOVAstitch-Designer-Manual-en.pdf",
 };
 
-/** The home page of the GitHub Wiki (a copy of docs/wiki), in the language (release 0.5, Signor Poletti, 04/12). */
+/** The home page of the GitHub Wiki (a copy of docs/wiki), in the language (release 0.5, the human decision-maker, 04/12). */
 export const wikiUrl = (lang: Language = getLanguage()): string => `https://github.com/effepol/novastitch-designer/wiki/00-home.${lang}`;
 
 /** What the manual needs from Tauri (replaced in the tests). */

@@ -1,6 +1,6 @@
 // Module k (Font Creator), k-14: Ctrl S in the mode (interface 3B, approved 04/12; module 0's takeSaveKey).
 // - in the mode Ctrl S (and File › Save, the save button) saves the font, never the design set aside
-// - «Salva con nome» (Ctrl Shift S) as «Salva»: the font with its own name, no new name asked (Signor Poletti, 04/12)
+// - «Salva con nome» (Ctrl Shift S) as «Salva»: the font with its own name, no new name asked (the human decision-maker, 04/12)
 // - after «Esci» Ctrl S saves the design again; the window as before entering: no bar, no strips
 
 import { check, done } from "../core/testkit";

@@ -1,4 +1,4 @@
-//! NOVAstitch module p (assistant bridge), desktop side (Signor Poletti, 05/12).
+//! NOVAstitch module p (assistant bridge), desktop side (the human decision-maker, 05/12).
 //!
 //! With the switch on (Preferences ▸ Assisted) the window calls `nova_ponte_start`: the bridge
 //! (crates/nova-ponte) listens on 127.0.0.1 with a new key and writes `ponte.json` in the app's

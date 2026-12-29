@@ -1,5 +1,5 @@
 // Module m — the group's S and E, and its thread (contract, «Correzioni della build
-// 0.3.0-4», Signor Poletti, 04/12).
+// 0.3.0-4», the human decision-maker, 04/12).
 // a. The group's first stitch is on S, its last on E (within 0.05 mm). E in the
 //    middle of a piece: the piece is cut there, unseen (not a line of the group);
 //    its part towards the start is sewn up to the cut, running stitches go down
@@ -150,7 +150,7 @@ function exact(S: Vec2, E: Vec2): string[] {
   return bad;
 }
 
-// --- a. the «k» of Signor Poletti: S halfway up the stem on its left side, E halfway down the leg
+// --- a. the «k» of the human decision-maker: S halfway up the stem on its left side, E halfway down the leg
 {
   const S: Vec2 = [0, 10];
   const E: Vec2 = [7.4, 3.5];

@@ -5,7 +5,7 @@
 // satin over foam (n.11).
 
 import { Num, Row, Toggle } from "../../components/ui";
-import { runCommand } from "../core/commands";
+import { runFromPanel } from "../core/commands";
 import { t } from "../core/i18n";
 import type { StitchSectionProps } from "../core/stitchTypes";
 import { VarietyChoice } from "../variety-window/Choice";
@@ -26,7 +26,9 @@ function Range({ value, onChange, min, max, step, digits }: { value: [number, nu
   );
 }
 
-export function VarietyFields({ o, targets }: StitchSectionProps) {
+// NOVAstitch (module q, data, Architect, rev 2791): a lettering has no «Bisatin»: a column so sewn ends where it starts, and the
+// way to the next one, chosen for the other end, would be left in sight
+export function VarietyFields({ o, targets, lettering }: StitchSectionProps & { lettering?: boolean }) {
   const st = o.stitch;
   if (st.type === "satin" && st.foam)
     return (
@@ -36,7 +38,7 @@ export function VarietyFields({ o, targets }: StitchSectionProps) {
     );
   const kind = kindOf(st);
   if (!kind) return null;
-  const set = (patch: Patch) => runCommand(SET_COMMAND, { ids: targets, patch });
+  const set = (patch: Patch) => runFromPanel(SET_COMMAND, { ids: targets, patch });
   const s = st as unknown as Record<string, unknown>;
   const [lk, ok] = RANGE_KEYS[kind];
   const lengths = (s[lk] as [number, number] | undefined) ?? RANDOM_LENGTHS;
@@ -88,7 +90,7 @@ export function VarietyFields({ o, targets }: StitchSectionProps) {
           </Row>
         </>
       )}
-      {kind === "satin" && (
+      {kind === "satin" && !lettering && (
         <Row label={t("n.bisatin")} title={t("n.bisatin.title")}>
           <span data-nova-anchor="n.bisatin">
             <Toggle on={!!s[BISATIN_KEY]} onChange={(v) => set(bisatinPatch(v))} title={t("n.bisatin.title")} />

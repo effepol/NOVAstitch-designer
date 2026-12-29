@@ -10,15 +10,18 @@
 // - De-ottimizza: with before, the design before comes back whole (what was changed since is lost, Undo brings it
 //   back); without it, only the columns are put back together (the first visit of each in its place, as the column)
 //   and the passages go.
-// - Rev 2259 (Signor Poletti, the session of the app): an entry is good only while its objects are in the design (at
+// - Rev 2259 (the human decision-maker, the session of the app): an entry is good only while its objects are in the design (at
 //   least one, the rule of the save, nova/format/serialize.ts); after «cancella tutto» the new design is one never
 //   optimized. De-ottimizza never brings back an object the user deleted: of the design before, only the objects with a
 //   piece still in the design (itself or a visit of it; the optimizer's passages and sparse copies are not pieces).
-// - Rev 2264 (Signor Poletti): De-ottimizza keeps the objects added after «Ottimizza disegno», after the design before,
+// - Rev 2264 (the human decision-maker): De-ottimizza keeps the objects added after «Ottimizza disegno», after the design before,
 //   in their order; the confirmation does not count them as lost.
+// - B137 (rev 2935): an optimized design is locked whole, so the design before comes back where it was; files saved
+//   before 0.8 with an optimized design moved do not count (B139.2): the code of rev 2651 (doveSta.ts) is gone.
 
 import type { DesignObject, StitchDocument } from "../../types";
 import { ALGORITHM_A, isPassage, optimizationsOf, paramsOf, type Optimization } from "./doc";
+import { withGroupRecords } from "./ricetta";
 
 type Visit = DesignObject & { visitOf?: string; span?: unknown };
 const visitOf = (o: DesignObject) => (o as Visit).visitOf;
@@ -50,7 +53,10 @@ const live = (x: Optimization, ids: ReadonlySet<string>) =>
  *  an object with visitOf it); one the entry had no piece of stays. */
 function beforeKept(x: Optimization, doc: StitchDocument): DesignObject[] {
   const before = x.before?.objects ?? [];
-  const ids = new Set(before.map((o) => o.id));
+  // the design before may have visits of its own (a «Dividi e dirigi» group as the brother made it): they count by their
+  // column too, a visit's number is not the same after Ottimizza (board B240: a piece of the group was lost)
+  const column = (o: DesignObject) => visitOf(o) ?? o.id;
+  const ids = new Set(before.map(column));
   const had = new Set<string>(), has = new Set<string>();
   for (const id of x.objectIds) {
     if (madeByOptimizer(id)) continue;
@@ -58,7 +64,7 @@ function beforeKept(x: Optimization, doc: StitchDocument): DesignObject[] {
     had.add(m && ids.has(m[1]) ? m[1] : id);
   }
   for (const o of doc.objects) if (!madeByOptimizer(o.id)) has.add(visitOf(o) ?? o.id);
-  return before.filter((o) => !had.has(o.id) || has.has(o.id));
+  return before.filter((o) => !had.has(column(o)) || has.has(column(o)));
 }
 
 /** `after` (strada A's design of `before`) with its entry: the design before whole, every earlier entry out. */
@@ -111,10 +117,11 @@ export function editedSince(doc: StitchDocument): boolean {
   });
 }
 
-/** The objects added after the entry (rev 2264): not among its objects, nor a passage or sparse copy of the optimizer. */
+/** The objects added after the entry (rev 2264): not among its objects. The passages and sparse copies of an optimized
+ *  design imported since are among them (the entry names all of its own). */
 function addedSince(x: Optimization, doc: StitchDocument): DesignObject[] {
   const had = new Set(x.objectIds);
-  return doc.objects.filter((o) => !had.has(o.id) && !madeByOptimizer(o.id));
+  return doc.objects.filter((o) => !had.has(o.id));
 }
 
 /** «De-ottimizza» (pure; the command is one Undo step). The design as it is when it cannot be done. */
@@ -126,7 +133,10 @@ export function deoptimizeDesign(doc: StitchDocument): StitchDocument {
   const ids = new Set(doc.objects.map((o) => o.id));
   const optimizations = optimizationsOf(doc).filter((y) => y !== x && (y.algorithm !== ALGORITHM_A || live(y, ids)));
   const nova = { ...doc.nova, optimizations } as StitchDocument["nova"];
-  if (can.kind === "whole") return { ...doc, objects: [...beforeKept(x!, doc), ...addedSince(x!, doc)], nova };
+  // the groups' records (nova.splitGroups) were written anew by «Ottimizza» with its own objects' ids (visits,
+  // passages; withGroupRecords): made again on the objects put back, else the group reads as broken and a change of
+  // its overlap makes it fall apart into its pieces (module m, list 0.7 item 9)
+  if (can.kind === "whole") return withGroupRecords({ ...doc, objects: [...beforeKept(x!, doc), ...addedSince(x!, doc)], nova });
   // the columns put back together: the first visit of each, as the column, where it is; the other visits and the
   // passages out; everything else as it is
   const seen = new Set<string>();
@@ -143,5 +153,5 @@ export function deoptimizeDesign(doc: StitchDocument): StitchDocument {
     const { visitOf: _v, span: _s, ...column } = o as Visit;
     objects.push({ ...column, id: of } as DesignObject);
   }
-  return { ...doc, objects, nova };
+  return withGroupRecords({ ...doc, objects, nova });
 }

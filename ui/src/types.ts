@@ -482,7 +482,8 @@ export interface DesignObject {
    *  visit from `from` on the centre; "none", none. Every visit ends on its last row. "own" only in designs saved before.
    *  NOVAstitch (module 0, contract rev 2085/2093): sparse, a passage over the column already sewn: a sparse zigzag
    *  across it, rail to rail, 0.9 mm between the points of one rail, all travel; no visitOf. Absent: false. */
-  span?: { from: [number, number]; to: [number, number]; underlay: "own" | "none" | "column"; sparse?: boolean };
+  // NOVAstitch (module q, data, Architect, B112): fromPairs, toPairs, the pairs of stitches sewn beyond `from` and `to`; fromAt, toAt, where along the column they are (0–1), when a point is two places of it.
+  span?: { from: [number, number]; to: [number, number]; underlay: "own" | "none" | "column"; sparse?: boolean; fromPairs?: number; toPairs?: number; fromAt?: number; toAt?: number };
   /** NOVAstitch (contract rev 1908–1911): the id of the satin this object is a visit of. */
   visitOf?: string;
   /** NOVAstitch (module 0, rev 2185–2186): a passage under a line of straight stitch, from A to B along it, in the line's own holes (the engine reads it later; absent: the object's own path). */
@@ -757,6 +758,11 @@ export interface NovaObject {
   edited?: string[];
   /** On a piece of a letter sewn by the recipe of its font (NSD standard, SPEC §16). */
   letterPiece?: LetterPiece;
+  /** «Non ottimizzare» (module m, B96; SPEC §8): Ottimizza leaves the object as it is; written only when true. */
+  noOptimize?: true;
+  /** Other programs' data for this object, under namespaced keys (NSD standard, SPEC §9), e.g.
+   *  "app.novastitch.designer.pen" (module m, B145): a key not known is kept as it is. */
+  ext?: Record<string, unknown>;
 }
 
 /** What the recipe changed on a piece of a letter, to sew the letter without it, also without the font: no places,
@@ -770,6 +776,8 @@ export interface LetterPiece {
   /** The font's link and trim after this piece. */
   link?: DesignObject["link"];
   trimAfter?: boolean;
+  /** How many objects sew the piece, when it is a column in stretches. Absent: 1. */
+  stretches?: number;
 }
 
 /** A reference picture on the canvas, for tracing. */
@@ -1020,165 +1028,6 @@ export interface OptimizeReport {
   colorChangesAfter: number;
   travelBeforeMm: number;
   travelAfterMm: number;
-}
-
-export type OutlineKind = "none" | "running" | "satin";
-
-export interface PaletteEntry {
-  name: string;
-  code: string;
-  rgb: [number, number, number];
-}
-
-export interface DigitizeOptions {
-  colors: number;
-  widthMm: number;
-  removeBackground: boolean;
-  minRegionMm2: number;
-  smoothing: number;
-  simplifyMm: number;
-  overlapMm: number;
-  satinMaxWidthMm: number;
-  runningMaxWidthMm: number;
-  maxPixels: number;
-  palette: PaletteEntry[];
-  paletteBrand: string;
-  allowSatin: boolean;
-  allowRunning: boolean;
-  fillMethod: FillMethod;
-  fillAngle: number | null;
-  rowSpacing: number;
-  underlay: boolean;
-  fixedColors: [number, number, number][];
-  skipColors: [number, number, number][];
-  outline: OutlineKind;
-  outlineWidthMm: number;
-  outlineColor: [number, number, number];
-  /** Edge-preserving smoothing passes before colour reduction. */
-  denoise?: number;
-  /** Merge colours closer than this CIEDE2000 difference (0 = off). */
-  mergeDeltaE?: number;
-  /** Shared-boundary tracing with perceptual corners. */
-  seamless?: boolean;
-  cornerAngle?: number;
-  /** Row direction; for flow fills the base direction they lean to ("flow" is legacy = flow fill). */
-  fillDirection?: "axis" | "image" | "flow";
-  /** Flow fill: field cells across a shape (more = finer bends). */
-  flowDetail?: number;
-  /** Flow fill: smoothing passes of the picture's edge flow. */
-  flowSmoothing?: number;
-  /** Flow fill: 0..1, follow the picture (1) or the base direction (0). */
-  flowStrength?: number;
-  /** Gradient fills follow the picture's flow (streamlines) instead of straight rows. */
-  gradientFlow?: boolean;
-  edgeOutlines?: OutlineKind;
-  edgeContrast?: number;
-  /** Lines drawn from the picture: coherent lines, learned edges (DexiNed) or a learned line drawing (Informative Drawings). */
-  lineArt?: "none" | "coherent" | "edges" | "drawing";
-  lineStrength?: number;
-  /** Lines in the picture (ink, narrow shapes) become strokes; fills continue under them. */
-  lineNetworks?: boolean;
-  /** Lines up to this width (mm) are strokes. */
-  lineMaxWidthMm?: number;
-  /** Dark ink lines found on the picture itself, 0 = off .. 100. */
-  inkSensitivity?: number;
-  /** Bridge gaps between line ends (mm). */
-  lineGapMm?: number;
-  /** Shorter lines and side branches are dropped (mm). */
-  lineMinMm?: number;
-  /** Strokes continue through junctions that bend less than this (degrees). */
-  lineContinuity?: number;
-  /** Satin lines follow the drawn width. */
-  lineTaper?: boolean;
-  /** Thin lines as triple stitch. */
-  thinTriple?: boolean;
-  /** Line centres follow the drawn line, not the pixel grid. */
-  lineSubpixel?: boolean;
-  /** Outline width (mm): dark lines become satin of exactly this width (0 = as drawn). */
-  outlineLineMm?: number;
-  /** Lines that meet are routed as one network (no trims between them). */
-  routeLines?: boolean;
-  /** Zig-zag photo: rows of zigzags in one colour, wider where darker. */
-  photoZigzag?: boolean;
-  photoSpacing?: number;
-  photoAngle?: number;
-  photoContrast?: number;
-  photoMin?: number;
-  /** Colours always sewn as lines. */
-  lineColors?: [number, number, number][];
-  /** Colours always sewn as fills. */
-  fillColors?: [number, number, number][];
-  /** Colours with a satin edge in their own thread where they meet the background. */
-  edgeColors?: [number, number, number][];
-  /** The sew order by colour, first sewn first (each the nearest thread of the result). */
-  colorOrder?: [number, number, number][];
-  pixelArt?: "auto" | "on" | "off";
-  gradients?: boolean;
-  masks?: SegMask[];
-  edgeMap?: { width: number; height: number; data: string } | null;
-  /** Where the background colour is left out: outside and in plain holes, everywhere,
-   *  or only where it touches the picture's border (every enclosed area is stitched). */
-  backgroundScope?: "outside" | "everywhere" | "border";
-  regionEdits?: RegionEdit[];
-}
-
-/** A mask for the digitizer (one byte per pixel, base64; stretched over the image). */
-export interface SegMask {
-  mode: "keep" | "remove" | "separate" | "erase";
-  width: number;
-  height: number;
-  data: string;
-}
-
-export interface ColorInfo {
-  rgb: [number, number, number];
-  hex: string;
-  name: string;
-  code: string;
-  coverage: number;
-  background: boolean;
-  /** Share of the image in this colour that is not stitched. */
-  removed?: number;
-  /** Fraction of the picture in this colour sewn as lines. */
-  lines?: number;
-}
-
-export interface DigitizeResult {
-  threads: Thread[];
-  objects: DesignObject[];
-  colors: ColorInfo[];
-  widthMm: number;
-  heightMm: number;
-}
-
-export interface DigitizePreview {
-  width: number;
-  height: number;
-  rgba: Uint8ClampedArray;
-  colors: ColorInfo[];
-  widthMm: number;
-  heightMm: number;
-  sourceWidth: number;
-  sourceHeight: number;
-  /** Regions the stitched / removed decision is made on (regionWidth × regionHeight). */
-  regionWidth: number;
-  regionHeight: number;
-  /** Region id per pixel. */
-  regions: Uint32Array;
-  /** Per region: colour index (index into colors; higher = transparent / gradient). */
-  regionLabel: Uint8Array;
-  /** Per region: why it is not stitched (see REGION_REASON). */
-  regionReason: Uint8Array;
-}
-
-/** DigitizePreview.regionReason values. */
-export const REGION_REASON = { stitched: 0, background: 1, colour: 2, edit: 3, transparent: 4 } as const;
-
-/** A click on a digitizer region (0..1 of the image): stitch it or leave it out. */
-export interface RegionEdit {
-  x: number;
-  y: number;
-  keep: boolean;
 }
 
 export type ViewMode = "vector" | "stitch" | "realistic";

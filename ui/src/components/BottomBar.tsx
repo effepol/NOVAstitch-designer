@@ -50,11 +50,11 @@ export function BottomBar() {
   for (const t of doc.threads) if (!sewOrder.some((x) => x.t.id === t.id) && doc.objects.some((o) => o.thread === t.id)) sewOrder.push({ t, n: 0 });
   // NOVAstitch (03/12): the threads no object uses yet (a thread just added), at once, after the ones in sewing order
   for (const t of doc.threads) if (!sewOrder.some((x) => x.t.id === t.id)) sewOrder.push({ t, n: 0 });
-  // NOVAstitch (Signor Poletti, 18/11): 0.5×, 1×, 2×, 4×, 6× (no 3×); 1× from the screen
+  // NOVAstitch (the human decision-maker, 18/11): 0.5×, 1×, 2×, 4×, 6× (no 3×); 1× from the screen
   // calibration a module registers (module c), else 96/25.4
   const zooms = [0.5, 1, 2, 4, 6];
   const actual = oneToOneScale();
-  // NOVAstitch (Signor Poletti, 25/11): every button stays reachable; without room the least used go into «More»
+  // NOVAstitch (the human decision-maker, 25/11): every button stays reachable; without room the least used go into «More»
   // the modules' buttons are in the title bar (02/12, i3.5); here only the zoom's notes (negative order)
   const registered = bottomBarButtons();
   const order = overflowOrder(Array.from(zooms, (z) => `zoom:${z}`), registered.map((b) => b.id));
@@ -176,7 +176,8 @@ function useBarOverflow(order: string[], content: string) {
   useLayoutEffect(() => {
     const bar = barRef.current;
     if (!measuring || !bar) return;
-    const gap = parseFloat(getComputedStyle(bar).columnGap) || 0;
+    // a narrow bar has its buttons closer by a negative margin (styles.css)
+    const gap = (parseFloat(getComputedStyle(bar).columnGap) || 0) + (bar.firstElementChild ? parseFloat(getComputedStyle(bar.firstElementChild).marginRight) || 0 : 0);
     const widths = new Map<string, number>();
     for (const el of bar.querySelectorAll<HTMLElement>("[data-bar-key]")) widths.set(el.dataset.barKey!, el.getBoundingClientRect().width + gap);
     const extra = [...widths.values()].reduce((a, b) => a + b, 0);

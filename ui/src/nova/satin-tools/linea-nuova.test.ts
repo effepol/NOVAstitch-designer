@@ -1,4 +1,4 @@
-// Module m, «Dividi e dirigi» (B57, decision of Signor Poletti, rev 2498): dragging always draws a new line, even from
+// Module m, «Dividi e dirigi» (B57, decision of the human decision-maker, rev 2498): dragging always draws a new line, even from
 // another line's end. An end moves only when its line is chosen first: a click on the line, then the dot dragged.
 //
 // ln.1 a cut begun on another cut's end: a new cut, the other stays (the same for directions)

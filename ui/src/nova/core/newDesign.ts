@@ -1,4 +1,4 @@
-// New designs (module 0; Signor Poletti, 02/12, test c.2): the lock stitches at the start and
+// New designs (module 0; the human decision-maker, 02/12, test c.2): the lock stitches at the start and
 // the end of a new design are «Back and forth» (BackForth) instead of Filum's «Half stitch».
 // Only new designs: the core's default (serde) does not change, so files that have no lock
 // style of their own sew exactly as before (b.27, b.37).

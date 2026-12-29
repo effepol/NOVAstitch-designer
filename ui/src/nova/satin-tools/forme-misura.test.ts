@@ -106,7 +106,7 @@ async function main(): Promise<void> {
       return [cx / (3 * a), cy / (3 * a), near] as [number, number, number];
     });
   // the reference: the group made again with A in the design and no bite (A after it is a new neighbour: the
-  // program's start and end follow the neighbours, Signor Poletti 02/12 point 10)
+  // program's start and end follow the neighbours, the human decision-maker 02/12 point 10)
   const g0 = tri.nova!.splitGroups![0];
   const withA = { ...tri, objects: [...tri.objects, obj("A", [sq(p0[0] - 1, p0[1] - 1, 2)], FILL)] };
   const far = centres(editGroup(withA, { group: g0.id, cuts: g0.cuts, rungs: g0.rungs, laps: g0.laps ?? [] })).filter((c) => c[2] > 2);

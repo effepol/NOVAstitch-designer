@@ -1,5 +1,5 @@
 // Module c, the target grid: axes through the hoop's centre and circles every
-// target.spacing mm, without measures (Signor Poletti, 25/11), drawn in mm as a
+// target.spacing mm, without measures (the human decision-maker, 25/11), drawn in mm as a
 // canvas layer. The plain
 // grid is Filum's own, with its step from grid.step (Architect, 18/11).
 

@@ -1,4 +1,4 @@
-// The window while a long action computes (module 0; Signor Poletti, rev 1971): «Optimizing…» over the
+// The window while a long action computes (module 0; the human decision-maker, rev 1971): «Optimizing…» over the
 // design with the time gone by and Stop. While it is open the design cannot be changed: the window covers
 // the canvas and the menus, and keys, paste and drops outside it go nowhere. It closes by itself at the end.
 // NOVAstitch (module 0, rev 2208 f, proposal approved; callback agreed with r, rev 2209): with reports (ctx.progress of a

@@ -240,11 +240,6 @@ function Included() {
           <span>{charts ? t("filum.finestre.charts_thread_charts", { charts }) : t("filum.finestre.thread_charts")}{t("filum.finestre.from_ink_stitch_and_madeira")}</span>
           <span className="dl-item-meta">{t("filum.finestre.gpl_3_0_colours_sampled")}</span>
         </li>
-        <li>
-          <PackageCheck size={13} />
-          <span>{t("filum.finestre.on_device_ai_models_mobilesam")}</span>
-          <span className="dl-item-meta">{t("filum.finestre.mit_apache_2_0")}</span>
-        </li>
       </ul>
       <p className="hint">
         {t("filum.finestre.filum_itself_is_free_software")}{" "}

@@ -1,4 +1,4 @@
-// NOVAstitch (module 0, Signor Poletti rev 1988 point 7, texts rev 1993): opening or importing an
+// NOVAstitch (module 0, the human decision-maker rev 1988 point 7, texts rev 1993): opening or importing an
 // Ink/Stitch file whose objects carry a minimum jump asks «Align with the design's values?». «Align»
 // drops the minimum jump before the design gets the objects (so it is one step with the import);
 // «Keep the file's», Esc and × change nothing.

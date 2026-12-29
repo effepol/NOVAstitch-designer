@@ -9,7 +9,8 @@
 //   the rules «near» and «far», a lettering module r orders, one with a locked object.
 // - Only when a lettering is laid out (typed or changed): a design opened keeps the objects it was saved with.
 
-import { lettersAsBefore, type TextPassContext } from "../core/textPasses";
+import { fromBodyPass } from "./recipe/fromBody";
+import { lettersAsBefore, lettersNotJoined, type TextPassContext } from "../core/textPasses";
 import { loadFont } from "../../lib/fonts";
 import type { TextSpec } from "../../lib/text";
 import { layoutText, type LetterPlace } from "../../lib/textLayout";
@@ -18,19 +19,23 @@ import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { appEngine } from "./engine";
 import { isLetterLink, letteringPass, lettersOf, moved, ownedElsewhere, travelRuns, type LetteringNova, type PlacedLetter } from "./lettering";
 import { comesBack } from "../core/lineEnds";
+import { hasSign, lettersTooFar, withinReach } from "./dotCuts";
 import { realEndsOf } from "./rtl";
+import { signsLast } from "./signsLast";
+import { joinedPass } from "./recipe/joined";
 import { marked } from "./recipe/letters";
+import { withoutRecipe } from "./recipe/without";
 import { measure, measuredPass, type Measure, type Planner } from "./recipe/measured";
 
 /** Less than this is the same thread (mm). */
 const SAME = 0.01;
 
-/** Nothing worse in `now` than in `was`. */
-export const noWorse = (now: Omit<Measure, "joints">, was: Omit<Measure, "joints">): boolean =>
-  now.trims <= was.trims &&
+/** Nothing worse in `now` than in `was`. First the thread in sight over the design's limit (human decision-maker, rev 2898): to
+ *  have less of it, a trim more is right; then the trims and the rest. */
+export const noWorse = (now: Omit<Measure, "joints" | "longest">, was: Omit<Measure, "joints" | "longest">): boolean =>
+  now.far <= was.far &&
+  (now.far < was.far || (now.trims <= was.trims && now.sight <= was.sight + SAME)) &&
   now.jumps <= was.jumps &&
-  now.sight <= was.sight + SAME &&
-  now.longest <= was.longest + SAME &&
   now.over <= was.over + SAME &&
   now.pieces <= was.pieces &&
   now.piecesLen <= was.piecesLen + SAME &&
@@ -47,8 +52,47 @@ function atOrigin(objs: DesignObject[], [x, y]: Vec2): DesignObject[] {
  *  not the threads chosen: the same lettering whatever its palette. */
 export const manyColours = (objs: readonly DesignObject[]): boolean => new Set(objs.map((o) => o.text?.colorIndex ?? o.thread)).size > 1;
 
-/** The lettering as the program makes it: a font with recipes by them (measuredPass), any other as said above. */
+/** The lettering as the program makes it: its letters as below, then each word where they meet best (recipe/joined.ts, module
+ *  q, B124). What can't be worked out or measured leaves them as they are. */
 export async function authorsPass(spec: TextSpec, objects: DesignObject[], ctx: TextPassContext, planner?: Planner): Promise<DesignObject[]> {
+  const objs = await lettersPass(spec, objects, ctx, planner);
+  if (lettersAsBefore.has(spec)) return objs;
+  const design = ctx.doc as StitchDocument | undefined;
+  const doc = design ?? useStore.getState().doc;
+  let met = objs;
+  if (!lettersNotJoined.has(spec))
+    try {
+      met = await joinedPass(spec, objects, objs, ctx, doc, planner ?? (await appEngine()).plan);
+    } catch (e) {
+      console.warn("nova: where the letters meet could not be worked out; they are sewn as they were", e);
+    }
+  // module 0 (B249–B253): no thread in sight in a letter longer than the design sews straight, and the dots and accents sewn
+  // up to there. As they are: a letter of more colours, sewn as its font has it (human decision-maker, rev 2443, 2602, 2907),
+  // and a lettering the user locked or retouched
+  if (ctx.before?.some((o) => o.locked) || ownedElsewhere(spec, design)) return met;
+  // module q (B173–B192): the dots and accents from the letter's body, before the limit above has the last word
+  if (!lettersNotJoined.has(spec))
+    try {
+      met = await fromBodyPass(spec, objects, met, ctx, doc, planner ?? (await appEngine()).plan, (l) => manyColours(l.objs));
+    } catch (e) {
+      console.warn("nova: the way to the dots could not be worked out; they are sewn as they were", e);
+    }
+  try {
+    const nova = (spec.nova ?? {}) as LetteringNova;
+    const colours = new Set((lettersOf(met) ?? []).filter((l) => manyColours(l.objs)).map((l) => l.letter));
+    const plan = planner ?? (await appEngine()).plan;
+    const endFree = (l: number) => (nova.ends ?? "font") === "font" && !nova.manual?.[l] && !ctx.letters?.get(l)?.glyph.end;
+    const reached = await withinReach(met, doc, plan, (l) => !colours.has(l), !nova.link, endFree, !lettersNotJoined.has(spec));
+    // NOVAstitch (module q, 29/12, Architect, B213): the far dots and accents of a joined script at the end of their word
+    return lettersNotJoined.has(spec) ? reached : await signsLast(spec, reached, ctx, doc, plan, colours, endFree);
+  } catch (e) {
+    console.warn("nova: the thread inside the letters could not be looked at; it stays", e);
+    return met;
+  }
+}
+
+/** The letters of the lettering: a font with recipes by them (measuredPass), any other as said above. */
+async function lettersPass(spec: TextSpec, objects: DesignObject[], ctx: TextPassContext, planner?: Planner): Promise<DesignObject[]> {
   if ([...(ctx.letters?.values() ?? [])].some((p) => p.glyph.route)) return measuredPass(spec, objects, ctx, planner);
   const before = ctx.before as DesignObject[] | undefined;
   const design = ctx.doc as StitchDocument | undefined;
@@ -72,12 +116,29 @@ export async function authorsPass(spec: TextSpec, objects: DesignObject[], ctx: 
   const doc = design ?? useStore.getState().doc;
   try {
     const plan = planner ?? (await appEngine()).plan;
+    // module 0 (B228 point 4, B249): the font's way where the program's leaves a thread too long in sight and the font's does not
+    const far = await lettersTooFar(today.flat(), doc, plan);
+    const kept = new Set<number>();
     const chosen = await Promise.all(
       letters.map(async (l, i) => {
         if (!ask[i]) return today[i];
         const at = l.objs.flatMap((o) => o.paths.flatMap((sp) => sp.nodes))[0]?.p ?? [0, 0];
         const alone = (objs: DesignObject[]) => measure(doc, [atOrigin(objs, at)], plan);
         const was = await alone(today[i]);
+        if (far.has(l.letter) && !same(author[i], today[i]) && !(await lettersTooFar(author[i], doc, plan)).size) {
+          const now = await alone(author[i]);
+          // never for more thread over the sewing (rev 1978)
+          if (now.pieces <= was.pieces && now.piecesLen <= was.piecesLen + SAME) {
+            kept.add(i);
+            return told(author[i], l, ctx.letters?.get(l.letter));
+          }
+        }
+        // module q (B201, rev 1978, 2923): a letter with an accent or a dot that no way of the program sews without a piece too
+        // long over the sewing: as the font has it, when that has none. Its thread to the sign is sewn or cut after (dotCuts.ts)
+        if (was.pieces && hasSign(l.objs[0].text?.glyph ?? "") && !(await alone(author[i])).pieces) {
+          kept.add(i);
+          return told(author[i], l, ctx.letters?.get(l.letter));
+        }
         for (const way of ways) if (!same(way[i], today[i]) && noWorse(await alone(way[i]), was)) return told(way[i], l, ctx.letters?.get(l.letter));
         return today[i];
       }),
@@ -87,9 +148,9 @@ export async function authorsPass(spec: TextSpec, objects: DesignObject[], ctx: 
     await Promise.all(
       [...new Set(word)].map(async (w) => {
         const those = word.flatMap((x, i) => (x === w ? [i] : []));
-        if (!those.some((i) => chosen[i] !== today[i])) return;
-        const [now, was] = await Promise.all([chosen, today].map((x) => measure(doc, those.map((i) => x[i]), plan)));
-        if (!noWorse(now, was)) for (const i of those) out[i] = today[i];
+        if (!those.some((i) => chosen[i] !== today[i] && !kept.has(i))) return;
+        const [now, was] = await Promise.all([chosen, today.map((x, i) => (kept.has(i) ? chosen[i] : x))].map((x) => measure(doc, those.map((i) => x[i]), plan)));
+        if (!noWorse(now, was)) for (const i of those) if (!kept.has(i)) out[i] = today[i];
       }),
     );
     return out.flat();
@@ -125,7 +186,9 @@ function samePaths(a: DesignObject, b: DesignObject): boolean {
  * the id it had; the font's travel runs that were left out come back, with new ids; the runs added in the letter are gone.
  * A letter that can't be told (a piece reshaped, deleted or added) is not in the answer; null: not an embroidery font's.
  */
-export async function authorsLetters(doc: StitchDocument, group: string): Promise<Map<number, DesignObject[]> | null> {
+export async function authorsLetters(design: StitchDocument, group: string): Promise<Map<number, DesignObject[]> | null> {
+  // NOVAstitch (module q, data, Architect, B137): a letter sewn in stretches of its columns is the font's letter whole
+  const doc = withoutRecipe(design);
   const now = lettersOf(doc.objects.filter((o) => o.text?.group === group));
   if (!now) return null;
   const { letter: _l, glyph: _g, role: _r, colorIndex: _c, ...spec } = now[0].objs[0].text!;

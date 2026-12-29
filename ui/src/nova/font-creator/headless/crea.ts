@@ -1,4 +1,4 @@
-// Module k (Font Creator) without its window: «novastitch font crea» for module t (Signor Poletti,
+// Module k (Font Creator) without its window: «novastitch font crea» for module t (the human decision-maker,
 // contract «Modulo t: font, varietà e carving come contenuti»; plan approved by the Architect, 06/12).
 //
 // A source (TTF/OTF, or SVG outlines) and a file of specifications become a font folder in today's
@@ -294,6 +294,8 @@ async function makeLetter(f: FontProject, ch: string, l: SpecLettera, spec: Spec
     start: l.inizio ? fwd(l.inizio) : null,
     end: l.fine ? fwd(l.fine) : null,
     stitch: satinStitch,
+    // module m (B127): a font's letter keeps its jumps (the lettering trims them at its real size)
+    keepJumps: true,
   });
   if (!plan) return { objects: [], stato: "daFare", avvisi: [t("k.crea.noSplit")] };
   if (!l.inizio || !l.fine) avvisi.push(t("k.crea.endsAuto"));

@@ -150,7 +150,7 @@ async function main() {
   while (S().past.length) S().undo();
   check(json() === first, "9 Undo all the way: the design as it was");
 
-  // the catalogue sends «arrotonda» to edit_nodes, not to set_corners (Signor Poletti's battery, 07/12)
+  // the catalogue sends «arrotonda» to edit_nodes, not to set_corners (the human decision-maker's battery, 07/12)
   check(/edit_nodes with action round/.test(toolEntry("set_corners")?.description ?? ""), "10 set_corners says: to round with a radius, edit_nodes");
 
   // English

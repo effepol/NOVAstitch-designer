@@ -1,5 +1,5 @@
 // Module k (Font Creator): the characters of a font, one cell each, in groups.
-// Decision 4 of Signor Poletti: A–Z, a–z, 0–9, accents on lower case only
+// Decision 4 of the human decision-maker: A–Z, a–z, 0–9, accents on lower case only
 // (à è é ì ò ù), signs optional. The order is the grid's. Release 1.0 (06/12): the signs
 // also - % # £ (still optional; no accented capitals).
 

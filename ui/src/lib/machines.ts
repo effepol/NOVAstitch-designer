@@ -523,14 +523,14 @@ export interface SettingsPreset {
  * stitch pystitch writes, and the print preview's estimate defaults
  * (700 spm, 10 s per trim and colour change).
  *
- * NOVAstitch (contract rev 1891, decided by Signor Poletti): trims over 10 mm (Ink/Stitch: 3),
+ * NOVAstitch (contract rev 1891, decided by the human decision-maker): trims over 10 mm (Ink/Stitch: 3),
  * and a connection sewn through up to 3 mm always, up to 10 mm when covered (sewThrough).
  */
 export const INKSTITCH_DEFAULTS: MachineValues = {
   trimDistance: 10,
   sewThrough: 3,
   ties: true,
-  // NOVAstitch (Signor Poletti, rev 1988 point 2): 0.3 mm in every new design, as the machine profiles (Ink/Stitch: 0.1)
+  // NOVAstitch (the human decision-maker, rev 1988 point 2): 0.3 mm in every new design, as the machine profiles (Ink/Stitch: 0.1)
   minStitch: 0.3,
   maxStitch: 12.1,
   spm: 700,

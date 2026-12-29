@@ -1,4 +1,4 @@
-// Module p: «Indica» (key I, Signor Poletti 05/12), the user's finger on the hoop for the chat. A click
+// Module p: «Indica» (key I, the human decision-maker 05/12), the user's finger on the hoop for the chat. A click
 // marks a point, a drag marks an area and the line from where it was pressed to where it was let go (phase 3,
 // Architetto 07/12: a cut or a direction for split_and_direct, one at a time); the mark stays (in any tool) until the next one, Esc with the tool
 // picked, or a new design. The model reads it with read_design («fammi un quadrato lì»). It is not part of

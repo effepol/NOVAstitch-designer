@@ -1,4 +1,4 @@
-// Module r (optimizer): the internal numbers of the algorithm. Not in the panel (Signor Poletti,
+// Module r (optimizer): the internal numbers of the algorithm. Not in the panel (the human decision-maker,
 // 07/12: the order of the criterion and the internal numbers are not editable), but none is a
 // hidden constant: each has its name and its reason here. The user's parameters are in params.ts.
 

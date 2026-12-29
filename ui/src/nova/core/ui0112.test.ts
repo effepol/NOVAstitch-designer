@@ -1,4 +1,4 @@
-// Interface, notes of 01/12 (module 0, Signor Poletti):
+// Interface, notes of 01/12 (module 0, the human decision-maker):
 // 0.ui.1 a registered drawing tool with hint(): its label shows at the bottom
 //        centre for 10 s when the tool is chosen, and again at every new choice
 //        (as pen, curve and satin's hints, nova/core/canvasHint.ts);

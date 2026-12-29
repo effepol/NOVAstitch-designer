@@ -1,5 +1,5 @@
 // Module b, part 2 — tests b.11–b.15 (contract, section 4, «b, parte 2», with Signor
-// Poletti's change of 18/11): the connection after an object, chosen from the menu
+// the human decision-maker's change of 18/11): the connection after an object, chosen from the menu
 // Trim / Jump / Sew through / Automatic, on module 0's link field and plan.links.
 
 import { check, done } from "../core/testkit";

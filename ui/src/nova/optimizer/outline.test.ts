@@ -1,4 +1,4 @@
-// Rev 2323 (Signor Poletti): the drawn outline with its curves, one definition sampled as the engine samples it, for
+// Rev 2323 (the human decision-maker): the drawn outline with its curves, one definition sampled as the engine samples it, for
 // every shape type and for everything that measures. Circles, arcs and curves, not only the Stemma.
 import { check, done } from "../core/testkit";
 import type { DesignObject, PathNode, StitchDocument, SubPath, Vec2 } from "../../types";
@@ -8,7 +8,7 @@ import { defaultStitch } from "../../lib/geometry";
 import { optimizerEngine } from "./optimizerEngine";
 import { planWith } from "./stradaAEngine";
 import { FLAT, fillRings, flattenSubPath } from "./outline";
-import { drawnRing, rails } from "./postman";
+import { centre, drawnRing, rails } from "./postman";
 import { linePoints } from "./stradaA";
 import { measurePlan } from "./planMeasure";
 
@@ -109,6 +109,20 @@ for (const r of [1, 5, 20]) {
   const chord = m.segments.filter((s) => Math.abs(s.a[1] - 7.5) < 1e-6 && Math.abs(s.b[1] - 7.5) < 1e-6);
   const L = chord.reduce((t, s) => t + d(s.a, s.b), 0);
   check(Math.abs(L - 10) < 1e-6 && chord.every((s) => !s.sight) && m.sight === 0, `ol.6 the chord through the circle's bulge, under the fill sewn after: ${L.toFixed(2)} mm, none in sight (in sight in all ${m.sight.toFixed(2)} mm, covered ${m.covered.toFixed(2)} mm)`);
+}
+
+// ol.7 a column that comes back near where it began, as the bowl of a «P»: its two rails run the same way, as the engine
+// reads them, though their ends are nearer crossed. Its centre line stays in the column (before: across its hole, and the
+// passages hidden along it in sight for 8.7 mm)
+{
+  const line = (q: Vec2[]): SubPath => ({ closed: false, nodes: q.map((p) => ({ p })) });
+  const out: Vec2[] = [[1, 0], [12, 0], [12, -12], [0, -12], [0, -2.7]], inn: Vec2[] = [[1, -2.2], [9.8, -2.2], [9.8, -9.8], [2.6, -9.8], [2.6, -2.7]];
+  const o = obj("p", "k1", [line(out), line(inn)], "satin"), ring = [...out, ...[...inn].reverse()];
+  const off = (c: Vec2[]) => Math.max(...c.map((q) => (inRing(q, ring) ? 0 : ringD(q, ring))));
+  const engine = (JSON.parse(eng!.satinCentre!(JSON.stringify({ ...emptyDoc(), threads: [{ id: "k1", name: "R", color: "#c00", brand: "", code: "" }], objects: [o] }), "p")) as { points: Vec2[] }).points;
+  check(off(centre(o)!) < 0.3 && off(engine) < 0.3, `ol.7 a bowl's centre line in its column: ours at most ${off(centre(o)!).toFixed(2)} mm out, the engine's ${off(engine).toFixed(2)}`);
+  const turned = obj("p", "k1", [line(out), line([...inn].reverse())], "satin");
+  check(off(centre(turned)!) < 0.3, "ol.7 the same, its second rail drawn the other way");
 }
 
 done("outline");

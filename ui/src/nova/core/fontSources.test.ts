@@ -1,4 +1,4 @@
-// Font sources for module k's Font Creator (module 0; Signor Poletti, 03/12): a registered source's
+// Font sources for module k's Font Creator (module 0; the human decision-maker, 03/12): a registered source's
 // fonts show in the lettering's font window with the bundled and downloaded ones; the source can say
 // its list changed and the open window reloads it; a font saved again leaves the cache (forgetFont),
 // so the next lettering uses the new version; no source: everything as today.
@@ -12,7 +12,7 @@ import { fontListChanged, fontSources, onFontListChange, registerFontSource, sou
 
 const src = (...p: string[]) => readFileSync(path.join(process.cwd(), "src", ...p), "utf8");
 // a real packed Ink/Stitch font (as packInkFolder makes it), from a bundled one
-const dir = path.join(process.cwd(), "public", "embroidery-fonts", "abecedaire");
+const dir = path.join(process.cwd(), "public", "embroidery-fonts", "auberge_marif");
 // (the project's node typings know only part of zlib)
 const gunzip = (zlib as unknown as { gunzipSync: (b: Uint8Array) => { toString(enc: string): string } }).gunzipSync;
 const gz = (f: string) => JSON.parse(gunzip(readFileSync(path.join(dir, f))).toString("utf8"));

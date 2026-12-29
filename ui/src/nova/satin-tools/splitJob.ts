@@ -48,7 +48,7 @@ export interface SplitPatch {
 }
 
 /** What it gives back: nothing to split, a piece that is no column (nothing made), or the plan (its design as a patch). */
-export type SplitAnswer = ({ kind: "nothing" } | { kind: "blocked" } | { kind: "made"; patch: SplitPatch; info: Omit<SplitPlan, "doc"> }) & {
+export type SplitAnswer = ({ kind: "nothing" } | { kind: "blocked"; allCut?: boolean } | { kind: "made"; patch: SplitPatch; info: Omit<SplitPlan, "doc"> }) & {
   /** The parts the plan used, for the main thread's memory (what comes after Enter there finds them). */
   memory?: SplitMemory;
 };
@@ -93,14 +93,17 @@ export function applySplitContext(ctx: SplitContext): void {
 
 /** m.split.edit's plan, as editGroup makes it (null: the group gone, or changed by hand: the main thread unlinks it).
  *  B83: of a start and end, or an overlap, as setGroupEnds and setGroupOverlap make it. */
+/** B127: the letter cell's «keep the jumps», told by the main thread (the worker has no Font Creator). */
+const keep = (p: SplitParams) => (p.keepJumps !== undefined ? { keepJumps: p.keepJumps } : {});
+
 function editPlan(doc: StitchDocument, edit: NonNullable<SplitJob["edit"]>, p: SplitParams): SplitPlan | null {
   const g = doc.nova?.splitGroups?.find((x) => x.id === edit.group);
   if (!g || splitGroupState(doc, g).state !== "ok") return null;
   if (edit.change) {
     const over = changeOver(edit.change);
-    return over ? groupPlan(doc, g, over) : null;
+    return over ? groupPlan(doc, g, { ...over, ...keep(p) }) : null;
   }
-  return groupPlan(doc, g, { cuts: p.cuts, rungs: p.directions, ...(p.laps ? { laps: p.laps } : {}) });
+  return groupPlan(doc, g, { cuts: p.cuts, rungs: p.directions, ...(p.laps ? { laps: p.laps } : {}), ...keep(p) });
 }
 
 /** The plan of Enter, as today's (planSplit on the design at Enter); of a group's new lines, as m.split.edit's. */
@@ -110,7 +113,8 @@ export function answerOf(job: SplitJob): SplitAnswer {
   const memory = stop();
   if (!plan) return { kind: "nothing" };
   // a piece that is no column: the lines come back and the preview works out the red pieces again, from the memory
-  if (plan.blocked.length) return { kind: "blocked", memory };
+  // (B126: whether every red piece has a cut offered, for the message)
+  if (plan.blocked.length) return { kind: "blocked", allCut: plan.blocked.every((b) => !!b.cut), memory };
   const { doc, ...info } = plan;
   return { kind: "made", patch: patchOf(job.doc, doc), info, memory };
 }

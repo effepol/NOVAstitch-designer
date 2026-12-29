@@ -17,6 +17,9 @@
 // Rev 2264: the objects added after Ottimizza stay:
 // - d.13 an object added (also between two optimized ones): De-ottimizza gives the design before, then it; not «lost»;
 // - d.14 added and one of the design deleted: the design before without it, then the added one, in their order.
+// Board B240, a group the «fratello minore» made (its visits are the design before's):
+// - d.16 De-ottimizza gives every piece back, whatever number its visit has after Ottimizza; a column the
+//   user deleted stays out.
 
 import { check, done } from "../core/testkit";
 import type { StitchDocument } from "../../types";
@@ -106,10 +109,27 @@ check(
   JSON.stringify(bE.objects) === want && JSON.stringify(bM.objects) === want && !editedSince(addedEnd) && !editedSince(addedMid) && optimizationsOf(bE).length === 0,
   `d.13 added after: kept after the design before (${bE.objects.map((o) => o.id).join()} / ${bM.objects.map((o) => o.id).join()}), not lost (${editedSince(addedEnd)} ${editedSince(addedMid)})`,
 );
+// an optimized design imported since: its copies keep the ends of their ids (lib/copies.ts), its passages stay with it
+const guest = [{ ...N1, id: "X-v1" }, { ...N2, id: "X-rp1" }, { ...N2, id: "X-rz1" }];
+const withGuest: StitchDocument = { ...out, objects: [...out.objects, ...guest] };
+check(
+  JSON.stringify(deoptimizeDesign(withGuest).objects) === JSON.stringify([...doc.objects, ...guest]) && !editedSince(withGuest),
+  `d.17 an optimized design imported since: whole (${deoptimizeDesign(withGuest).objects.map((o) => o.id).join()})`,
+);
 const addedNoA: StitchDocument = { ...out, objects: [N2, ...out.objects.filter((o) => !ofA(o)), N1] };
 const bNA = deoptimizeDesign(addedNoA);
 check(
   JSON.stringify(bNA.objects) === JSON.stringify([...doc.objects.filter((o) => o.id !== "A"), N2, N1]) && editedSince(addedNoA),
   `d.14 added and A deleted: ${bNA.objects.map((o) => o.id).join()} (changed since ${editedSince(addedNoA)})`,
+);
+
+const visit = (id: string, n: number) => ({ ...doc.objects.find((o) => o.id === id)!, id: `${id}-v${n}`, visitOf: id, span: { from: [0, 0], to: [10, 0] } }) as unknown as StitchDocument["objects"][number];
+const made = { ...doc, objects: [visit("A", 1), visit("B", 2), visit("C", 3)] };
+const remade: StitchDocument = { ...made, objects: [visit("B", 1), visit("A", 1), visit("C", 2)], nova: { schemaVersion: 1, optimizations: [{ id: "r-1", level: "design", algorithm: ALGORITHM_A, params: {}, status: "optimized", objectIds: ["B-v1", "A-v1", "C-v2"], before: { objects: made.objects } }] } as unknown as StitchDocument["nova"] };
+const names = (d: StitchDocument) => d.objects.map((o) => o.id).join();
+check(
+  JSON.stringify(deoptimizeDesign(remade).objects) === JSON.stringify(made.objects)
+    && names(deoptimizeDesign({ ...remade, objects: remade.objects.filter((o) => o.id !== "B-v1") })) === "A-v1,C-v3",
+  `d.16 a group's visits back: ${names(deoptimizeDesign(remade))}`,
 );
 done("deoptimize");

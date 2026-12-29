@@ -1,4 +1,4 @@
-// Filum's actions as named commands (module 0 for module p, Signor Poletti, 05/12), PR 0-B. For every
+// Filum's actions as named commands (module 0 for module p, the human decision-maker, 05/12), PR 0-B. For every
 // command: one undo step, one undo gives the design back as it was, and the same design as today's
 // action from the panel or the tool. A request that cannot be done throws a CommandError (code, field,
 // reason) and leaves the design and the undo steps as they were. Then isDragging (dragging.ts) and the

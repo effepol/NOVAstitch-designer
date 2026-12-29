@@ -1,4 +1,4 @@
-// Contract test r.13 (module r; Signor Poletti, 07/12): the criterion, in this order: trims, jumps,
+// Contract test r.13 (module r; the human decision-maker, 07/12): the criterion, in this order: trims, jumps,
 // straight stitch in sight, travel. Never one more trim to save jumps, never one more jump to save
 // stitches in sight. On the model: (1) the comparison; (2) three columns 2.5 mm apart in a row: with
 // «Sew straight up to» 3 mm (the machine's, contract rev 1896) the gaps are sewn straight, in sight;

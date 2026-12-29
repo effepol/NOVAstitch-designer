@@ -1,4 +1,4 @@
-// Module k (Font Creator): a lettering locks only where a trim is (rev 1988 point 6, Signor Poletti).
+// Module k (Font Creator): a lettering locks only where a trim is (rev 1988 point 6, the human decision-maker).
 // Saving a font writes a forced lock on the last object of every glyph (protect.ts, as Ink/Stitch's own
 // fonts); the lettering «a rami» pass leaves it in the font, as it does the font's minimum jump (k.68).
 // k.69 a glyph as saved keeps its forced lock on the last object; the letters of a lettering placed in a

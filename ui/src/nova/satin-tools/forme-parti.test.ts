@@ -1,4 +1,4 @@
-// Operazioni fra forme, parts apart (rev 2288, Signor Poletti): an operation that leaves parts apart, whatever the
+// Operazioni fra forme, parts apart (rev 2288, the human decision-maker): an operation that leaves parts apart, whatever the
 // stitch, makes each part an object of its own, born with the original's settings, then independent.
 //   p.1 a fill cut in two by A (Sottrai): two fills «F · 1», «F · 2» in reading order, at F's place; «· 1» keeps the id;
 //   p.2 reading order: one above the other, the upper part is «· 1»;

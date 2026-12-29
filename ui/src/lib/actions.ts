@@ -380,25 +380,13 @@ export function centerInHoop() {
   s.commit((d) => ({ ...d, objects: d.objects.map((o) => (ids.includes(o.id) ? transformObject(o, m) : o)) }));
 }
 
-/** Hand-off slots for dialogs opened by other parts of the UI. */
-/** What the digitizer opens with: a picture, and the output (shapes or cross stitch). */
-export const pending: { image: { name: string; bytes: Uint8Array } | null; output: "shapes" | "cross" | null } = {
-  image: null,
-  output: null,
-};
-
-/** Open the digitizer, optionally set to an output (cross stitch from a picture). */
-export function openDigitizer(output?: "shapes" | "cross") {
-  pending.output = output ?? null;
-  useStore.getState().setDialog("digitize");
-}
-
 /** Linked clones of the selection (Alt+D): they follow their originals. */
 export function cloneSelection() {
   const s = useStore.getState();
   const sel = s.doc.objects.filter((o) => s.selection.includes(o.id));
   if (!sel.length) return;
-  const clones = sel.map((o) => makeClone(o));
+  const columns = new Map<string, string>(); // NOVAstitch (module q, data, Architect, B112): the visits of one column stay one column
+  const clones = sel.map((o) => makeClone(o, 5, columns));
   s.addObjects(clones);
   s.select(clones.map((c) => c.id));
   s.toast(tn("filum.messaggi.n_clones_follow", clones.length));

@@ -41,7 +41,8 @@ pub(crate) fn color_indices(e: &Encoded) -> Vec<usize> {
 }
 
 pub(crate) fn write(p: &Pattern, opts: &WriteOptions) -> Result<Vec<u8>, Error> {
-    let e = encode(p, SETTINGS, opts.long_stitch_as_jumps);
+    let mut e = encode(p, SETTINGS, opts.long_stitch_as_jumps);
+    e.stops_as_near_colors(); // SEW has no stop: NOVAstitch P7
     if e.threads.len() > MAX_COLORS {
         return Err(Error::Unsupported(format!("SEW stores at most {MAX_COLORS} colours, the design has {}", e.threads.len())));
     }

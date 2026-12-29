@@ -62,6 +62,15 @@ impl Engine {
     /// next one leaves, and the start the satin keeps when it is not turned to the exit);
     /// `None`: as `runs_for`.
     fn runs_linked(&mut self, obj: &Object, doc: &Document, near: Option<Point>, ends: Option<(Option<Point>, Option<Point>, Option<Point>)>) -> Vec<Run> {
+        // NOVAstitch (module 0, contract rev 2646, board B196): the first visit of a column with an end left short
+        let short = covered(doc, obj).map(|part| {
+            let mut o = obj.clone();
+            if let Some(sp) = &mut o.span {
+                sp.covered = Some(part);
+            }
+            o
+        });
+        let obj = short.as_ref().unwrap_or(obj);
         let (fabric, weight) = (doc.fabric, doc.thread(&obj.thread).and_then(|t| t.weight).unwrap_or(doc.options.thread_weight));
         crate::prof!("runs_for (incl. generate)");
         let json = {
@@ -71,7 +80,7 @@ impl Engine {
             // NOVAstitch (contract rev 1908–1911): and a visit's stretch (visits share paths and stitch)
             let key = serde_json::to_string(&(&obj.paths, &obj.stitch, &obj.start, &obj.end, &obj.patterns, near.map(|p| [p.x, p.y]))).unwrap_or_default();
             let key = match &obj.span {
-                Some(sp) => format!("{key}{}", serde_json::to_string(sp).unwrap_or_default()),
+                Some(sp) => format!("{key}{}{}", serde_json::to_string(sp).unwrap_or_default(), sp.covered.map_or(String::new(), |c| format!("{c:?}"))),
                 None => key,
             };
             match ends {
@@ -209,6 +218,11 @@ impl Engine {
             to: [to.x, to.y],
             underlay: if first { crate::model::SpanUnderlay::Column } else { crate::model::SpanUnderlay::None },
             sparse: false,
+            from_pairs: 0,
+            to_pairs: 0,
+            from_at: None,
+            to_at: None,
+            covered: None,
         });
         v.visit_of = Some(col_id.to_string());
         let ends = (entry.is_some() || exit.is_some()).then_some((entry, exit, None));
@@ -399,7 +413,7 @@ fn linked_ends(doc: &Document, i: usize, obj: &Object, before: Option<&Object>, 
                 (_, StitchParams::Satin(q)) if same_column_visit(obj, next) => next
                     .span
                     .as_ref()
-                    .and_then(|sp| crate::stitches::satin::visit_ends(&next.paths, q, &sewn_profile(doc, next), Point::from_arr(sp.from), Point::from_arr(sp.to), sp.underlay))
+                    .and_then(|sp| crate::stitches::satin::visit_ends(&next.paths, q, &sewn_profile(doc, next), Point::from_arr(sp.from), Point::from_arr(sp.to), sp.underlay, reach(doc, next, sp)))
                     // NOVAstitch (module 0, contract rev 2326 point c, Architect 22/12): also its first
                     // stitch turned, when it may turn (`satin_span_entered` turns it for this entry)
                     .map(|e| if e.can_turn && next.start.is_none() && next.end.is_none() { vec![e.as_is, e.turned] } else { vec![e.as_is] })
@@ -434,6 +448,25 @@ fn linked_ends(doc: &Document, i: usize, obj: &Object, before: Option<&Object>, 
     (entry.is_some() || exit.is_some()).then_some((entry, exit))
 }
 
+/// NOVAstitch (module 0, contract rev 2646, board B196): the part of the column of the visit `obj` that all its visits
+/// cover (`satin::covered_part`), for the one that sews the column's underlay. `None`: another object, or no end left short.
+fn covered(doc: &Document, obj: &Object) -> Option<(f64, f64)> {
+    let (StitchParams::Satin(p), Some(sp), Some(of)) = (&obj.stitch, &obj.span, &obj.visit_of) else { return None };
+    if sp.sparse || sp.underlay != crate::model::SpanUnderlay::Column {
+        return None;
+    }
+    let visits: Vec<crate::model::Span> = doc.objects.iter().filter(|o| o.visible && o.visit_of.as_ref() == Some(of)).filter_map(|o| o.span).filter(|s| !s.sparse).collect();
+    if visits.iter().all(|s| s.from_pairs == 0 && s.to_pairs == 0) {
+        return None;
+    }
+    crate::stitches::satin::covered_part(&obj.paths, p, &visits)
+}
+
+/// What the visit `obj` has besides its two points, as the plan sews it.
+fn reach(doc: &Document, obj: &Object, sp: &crate::model::Span) -> crate::stitches::satin::Reach {
+    crate::stitches::satin::Reach { covered: covered(doc, obj), ..crate::stitches::satin::Reach::of(sp) }
+}
+
 /// NOVAstitch (module 0, contract rev 2326 point c): `next` is a visit (not sparse) of the column `obj`
 /// is a visit of.
 fn same_column_visit(obj: &Object, next: &Object) -> bool {
@@ -448,7 +481,7 @@ fn visit_last(doc: &Document, obj: &Object, entry: Option<Point>) -> Option<Poin
     if sp.sparse {
         return None;
     }
-    let e = crate::stitches::satin::visit_ends(&obj.paths, p, &sewn_profile(doc, obj), Point::from_arr(sp.from), Point::from_arr(sp.to), sp.underlay)?;
+    let e = crate::stitches::satin::visit_ends(&obj.paths, p, &sewn_profile(doc, obj), Point::from_arr(sp.from), Point::from_arr(sp.to), sp.underlay, reach(doc, obj, sp))?;
     let width = e.as_is.dist(e.turned);
     let turns = e.can_turn && entry.is_some_and(|en| en.dist(e.turned) < en.dist(e.as_is) && en.dist(e.turned) < crate::stitches::satin::ENTRY_TURN * width);
     if turns { e.last_turned } else { e.last_as_is }
@@ -472,8 +505,8 @@ pub fn visit_end(doc: &Document, id: &str, entry: Option<Point>, exit: Option<Po
     }
     let profile = sewn_profile(doc, obj);
     let (from, to) = (Point::from_arr(sp.from), Point::from_arr(sp.to));
-    let entered = entry.filter(|_| obj.start.is_none() && obj.end.is_none()).and_then(|en| satin::satin_span_entered(&obj.paths, p, &profile, from, to, sp.underlay, en, exit));
-    let mut run = entered.or_else(|| satin::satin_span(&obj.paths, p, &profile, from, to, sp.underlay, false))?;
+    let entered = entry.filter(|_| obj.start.is_none() && obj.end.is_none()).and_then(|en| satin::satin_span_entered(&obj.paths, p, &profile, from, to, sp.underlay, en, exit, reach(doc, obj, sp)));
+    let mut run = entered.or_else(|| satin::satin_span_reaching(&obj.paths, p, &profile, from, to, sp.underlay, false, reach(doc, obj, sp)))?;
     if let Some(e) = exit {
         satin::end_on_last_row(&mut run, e, p);
     }
@@ -558,7 +591,7 @@ pub fn visit_ends(doc: &Document, id: &str) -> Option<crate::stitches::satin::Vi
     if sp.sparse {
         return None;
     }
-    let mut ends = crate::stitches::satin::visit_ends(&obj.paths, p, &sewn_profile(doc, obj), Point::from_arr(sp.from), Point::from_arr(sp.to), sp.underlay)?;
+    let mut ends = crate::stitches::satin::visit_ends(&obj.paths, p, &sewn_profile(doc, obj), Point::from_arr(sp.from), Point::from_arr(sp.to), sp.underlay, reach(doc, obj, sp))?;
     ends.can_turn &= obj.start.is_none() && obj.end.is_none();
     Some(ends)
 }
@@ -739,6 +772,14 @@ fn fallback_thread(i: usize) -> Thread {
     Thread { id: format!("auto{i}"), name: "Black".into(), color: "#1c1c1c".into(), brand: String::new(), code: String::new(), weight: None }
 }
 
+/// NOVAstitch (module 0, B60): the stitches of a satin's end its lock looks at, at most.
+const COLUMN_STITCHES: usize = 200;
+
+/// A stitch of a satin's cover: no command, lock, underlay or travel.
+fn on_cover(f: u8) -> bool {
+    f & (flags::COMMANDS | flags::TIE | flags::UNDERLAY | flags::TRAVEL) == 0
+}
+
 /// Machine-level stitch list under construction.
 struct Builder<'a> {
     m: &'a MachineSettings,
@@ -752,6 +793,9 @@ struct Builder<'a> {
     /// and those of the object sewn before (its tie-off is its own).
     lock: LockOverride,
     prev_lock: LockOverride,
+    /// NOVAstitch (module 0, B60): the object being sewn, and the one sewn before, is a satin.
+    satin: bool,
+    prev_satin: bool,
     /// The object the last stitches belong to (its tie-off is its own).
     last_obj: u32,
     /// The current object's minimum stitch and jump (mm), and the jump
@@ -794,10 +838,20 @@ struct Builder<'a> {
 }
 
 impl Builder<'_> {
-    /// NOVAstitch (Signor Poletti, rev 1988 point 1, rev 2146): the general back-and-forth length (machine
+    /// NOVAstitch (the human decision-maker, rev 1988 point 1, rev 2146): the general back-and-forth length (machine
     /// section, base 0.7, presets) is at most 1 mm; an object's own length is used as written.
     fn general_lock_length(&self) -> f64 {
         self.m.lock_length.min(crate::locks::MAX_BACK_FORTH)
+    }
+
+    /// NOVAstitch (module 0, B60, contract rev 2446, 2450): the lock of a satin: a shape along the column
+    /// (`locks::in_column`), back and forth along `path` when it would be too small; the other styles as anywhere.
+    fn shape_in_column(&self, style: crate::model::LockStyle, at: Point, cover: &[Point], path: &[Point], scale: f64, length: f64, end: bool) -> Vec<Point> {
+        match crate::locks::in_column(style, at, cover, scale, end) {
+            Some(crate::locks::ColumnLock::Shape(p)) => p,
+            Some(crate::locks::ColumnLock::BackForth) => crate::locks::lock_points(crate::model::LockStyle::BackForth, path, scale, length, end),
+            None => crate::locks::lock_points(style, path, scale, length, end),
+        }
     }
 
     /// The end lock at `at`, along the stitches sewn before it.
@@ -830,7 +884,15 @@ impl Builder<'_> {
         let behind = if behind.first().is_some_and(|p| p.dist(at) < 1e-6) { behind } else { std::iter::once(at).chain(behind).collect() };
         let l = self.prev_lock;
         let (style, scale, length) = (l.end.unwrap_or(self.m.lock_end), l.end_scale.unwrap_or(self.m.lock_scale), l.end_length.unwrap_or(self.general_lock_length()));
-        for p in crate::locks::lock_points(style, &behind, scale, length, true) {
+        // NOVAstitch (module 0, B60, contract rev 2446, 2450): on a satin a shape lock lies along the column
+        let points = if self.prev_satin {
+            let mut cover: Vec<Point> = self.out.iter().rev().take_while(|s| s.object == o || !s.is_stitch()).filter(|s| on_cover(s.flags)).take(COLUMN_STITCHES).map(|s| s.pos()).collect();
+            cover.reverse();
+            self.shape_in_column(style, at, &cover, &behind, scale, length, true)
+        } else {
+            crate::locks::lock_points(style, &behind, scale, length, true)
+        };
+        for p in points {
             self.out.push(Stitch::new(p, flags::TIE, o));
             // a shape lock (arrow, star…) ends away from the lock point:
             // the trim that follows is where the needle is
@@ -846,7 +908,13 @@ impl Builder<'_> {
         let ahead: Vec<Point> = run.iter().take(20).map(|x| x.0).collect();
         let l = self.lock;
         let (style, scale, length) = (l.start.unwrap_or(self.m.lock_start), l.start_scale.unwrap_or(self.m.lock_scale), l.start_length.unwrap_or(self.general_lock_length()));
-        for p in crate::locks::lock_points(style, &ahead, scale, length, false) {
+        let points = if self.satin {
+            let cover: Vec<Point> = run.iter().filter(|x| on_cover(x.1)).map(|x| x.0).collect();
+            self.shape_in_column(style, run[0].0, &cover, &ahead, scale, length, false)
+        } else {
+            crate::locks::lock_points(style, &ahead, scale, length, false)
+        };
+        for p in points {
             if self.out.last().is_some_and(|s| s.pos().dist(p) < 1e-6) {
                 continue;
             }
@@ -941,7 +1009,7 @@ impl Builder<'_> {
     }
 
     /// A connection nobody chose, sewn: NOVAstitch (contract rev 1891, choice A of the
-    /// Signor Poletti) — longer than the sew-through length it is sewn in running stitches
+    /// the human decision-maker) — longer than the sew-through length it is sewn in running stitches
     /// of 2.5 mm, as a link join, not as one long stitch under what covers it.
     /// NOVAstitch (contract rev 1906 / 1907): a connection nobody chose between two objects,
     /// that would be trimmed, is a jump without a trim up to `jump_up_to`: locked (as the link
@@ -1084,6 +1152,7 @@ impl Builder<'_> {
         self.last_lettering = self.lettering;
         self.prev_ties = self.ties;
         self.prev_lock = self.lock;
+        self.prev_satin = self.satin;
     }
 }
 
@@ -1143,6 +1212,8 @@ fn assemble_basted(doc: &Document, items: &[(usize, Vec<Run>)], prefix: &[Run], 
         prev_ties: Ties::Both,
         lock: LockOverride::default(),
         prev_lock: LockOverride::default(),
+        satin: false,
+        prev_satin: false,
         last_obj: u32::MAX,
         min_stitch: doc.machine.min_stitch,
         min_jump: doc.machine.trim_distance,
@@ -1227,6 +1298,7 @@ fn assemble_basted(doc: &Document, items: &[(usize, Vec<Run>)], prefix: &[Run], 
         }
         b.ties = object_ties(obj);
         b.lock = obj.lock.unwrap_or_default();
+        b.satin = matches!(obj.stitch, StitchParams::Satin(_));
         b.min_stitch = obj.min_stitch.unwrap_or(doc.machine.min_stitch).max(0.0);
         b.min_jump = obj.min_jump.unwrap_or(doc.machine.trim_distance).max(0.0);
         b.min_jump_set = obj.min_jump.is_some();
@@ -1375,7 +1447,7 @@ mod tests {
 
     #[test]
     fn thread_use_follows_the_novastitch_formula() {
-        // NOVAstitch, module l (formula of Signor Poletti, replaces Madeira's):
+        // NOVAstitch, module l (formula of the human decision-maker, replaces Madeira's):
         // top = 5/3 · L + 15 mm · T, bobbin = 1/2 · L + 15 mm · T
         let fill = StitchParams::Fill(FillParams { underlay: false, ..Default::default() });
         let d = doc(vec![obj("a", square(0.0, 0.0, 30.0), fill)]);
@@ -1615,6 +1687,32 @@ mod trim_tests {
         assert!(p.stitches[next + 1].is(flags::TIE), "tie-in after the colour change");
         // only the end trims
         assert_eq!(trims(&p), 1);
+    }
+
+    #[test]
+    fn a_shape_lock_of_a_satin_stays_in_its_column() {
+        // NOVAstitch (module 0, B60, contract rev 2446, 2450): a column 2 mm wide along x, from 0 to 20, with underlay
+        // and without, and one with no room for a shape, where the lock goes back and forth
+        let satin = |wide: f64, long: f64, underlay: bool, style: &str| {
+            let mut o = line("s", "t", &[(0.0, 0.0), (long, 0.0)]);
+            o.stitch = serde_json::from_value(serde_json::json!({ "type": "satin", "width": wide, "spacing": 0.4, "centerWalk": underlay, "contourUnderlay": underlay })).unwrap();
+            o.lock = serde_json::from_value(serde_json::json!({ "start": style, "end": style })).unwrap();
+            plan(vec![o])
+        };
+        let ties = |p: &StitchPlan| -> Vec<(f64, f64)> { p.stitches.iter().filter(|s| s.is(flags::TIE)).map(|s| (s.x, s.y)).collect() };
+        for style in ["arrow", "bowtie", "cross", "star", "simple", "triangle", "zigzag"] {
+            for underlay in [false, true] {
+                let t = ties(&satin(2.0, 20.0, underlay, style));
+                assert!(t.len() >= 6, "{style}: {t:?}");
+                for (x, y) in &t {
+                    assert!(y.abs() <= 1.06 && (-0.06..=20.06).contains(x), "{style}, underlay {underlay}: {x}, {y} out of the column");
+                }
+            }
+            // (the bowtie's stitches are long for its size: it still fits there)
+            if style != "bowtie" {
+                assert_eq!(ties(&satin(0.3, 0.4, false, style)), ties(&satin(0.3, 0.4, false, "backForth")), "{style}: too small there");
+            }
+        }
     }
 
     #[test]

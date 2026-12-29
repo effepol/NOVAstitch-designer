@@ -1,4 +1,4 @@
-// The bar's «Optimise» button on an optimised design (module 0; Signor Poletti, rev 2034; agreement with r rev 2038).
+// The bar's «Optimise» button on an optimised design (module 0; the human decision-maker, rev 2034; agreement with r rev 2038).
 // - Module r registers how to tell an optimised design and how to undo the optimisation: { isOptimized(doc), run() }.
 // - On a design isOptimized says is optimised, the button becomes «De-optimise», in another colour, and runs r's run()
 //   (which asks confirmWholeDesign("deoptimize") itself, then applies one Undo step). Otherwise «Optimise», as before.

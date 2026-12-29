@@ -1,4 +1,4 @@
-// Module k (Font Creator), in module 0's branch for the thresholds of connections (Signor Poletti, 07/12,
+// Module k (Font Creator), in module 0's branch for the thresholds of connections (the human decision-maker, 07/12,
 // contract rev 1891): a connection nobody chose (between two objects, not a jump or join set by hand) is
 // sewn through up to «sewThrough» (3 mm); up to «trimDistance» (10 mm) sewn when covered, trimmed when it
 // would show; beyond it, trimmed. An object's own «Minimum jump» wins: trimmed beyond it, shown or not.

@@ -27,7 +27,7 @@ export interface Variety {
   family?: string;
 }
 
-// ---- provisional values: to check at the first stitch-out (Signor Poletti, 26/11)
+// ---- provisional values: to check at the first stitch-out (the human decision-maker, 26/11)
 
 /** Casuale: lengths 2.5–4.5 mm, shifts 0–1. PROVISIONAL. */
 export const RANDOM_LENGTHS: [number, number] = [2.5, 4.5];
@@ -44,10 +44,10 @@ export const RANGE_KEYS: Record<VarietyKind, [string, string]> = {
 };
 export const SEED_KEY: Record<VarietyKind, string> = { tatami: "seed", satin: "randomSeed" };
 export const BISATIN_KEY = "bisatin";
-/** Tatami: a variety with one length writes it in Filum's own field, so the length stays editable (Signor Poletti, 01/12). */
+/** Tatami: a variety with one length writes it in Filum's own field, so the length stays editable (the human decision-maker, 01/12). */
 export const LENGTH_KEY = "maxStitchLength";
 
-// ---- carving (Signor Poletti, 05/12): Filum's tatami field `carve` / `carveSize` shown as entries of
+// ---- carving (the human decision-maker, 05/12): Filum's tatami field `carve` / `carveSize` shown as entries of
 // the tatami's «Varietà» list. While a carving is on it decides the needle points (fill.rs), so carving
 // and variety are one choice: a carving takes the variety (sequences and «Casuale») away, a variety
 // or «Normale» takes the carving away.
@@ -270,7 +270,7 @@ export function randomPatch(kind: VarietyKind, on: boolean, lengths: [number, nu
 export const bisatinPatch = (on: boolean): Patch => ({ [BISATIN_KEY]: on ? true : undefined });
 
 /** The fields of module n a patch may touch on a stitch of this kind. */
-function allowed(kind: VarietyKind): Set<string> {
+export function allowed(kind: VarietyKind): Set<string> {
   return new Set([...PATTERN_KEYS[kind], ...RANGE_KEYS[kind], SEED_KEY[kind], ...(kind === "satin" ? [BISATIN_KEY] : [LENGTH_KEY, CARVE_KEY, CARVE_SIZE_KEY])]);
 }
 

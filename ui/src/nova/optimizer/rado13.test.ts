@@ -3,7 +3,7 @@
 // M's serif omxdr7auh5v1iyp a sparse copy «-rz1», span 1.59 mm, on a column narrower than 1 mm; before rev 2325 the
 // engine sewed it with no row (only travel along the centre) and the judge priced it with one: the copy is kept here as
 // the route made it (rado-13-copia.json).
-// - rz13.1 rev 2323/2325 (Signor Poletti): the engine sews the copy with at least one row, rail to rail; every stitch a
+// - rz13.1 rev 2323/2325 (the human decision-maker): the engine sews the copy with at least one row, rail to rail; every stitch a
 //   travel (the first: the needle down where the thread lands, alone in its plan);
 // - rz13.2 rev 2120: its stitches at least 0.4 mm inside both heads;
 // - rz13.3 the judge's model (sparseAsSewn, rev 2122) against the engine on the copy: the first and last stitch within
@@ -20,7 +20,7 @@ import { optimizerEngine } from "./optimizerEngine";
 import { optimizeDesignAWith, planWith } from "./stradaAEngine";
 import { measurePlan } from "./planMeasure";
 import { rails } from "./postman";
-import { sparseAsSewn } from "./stradaA";
+import { sparseAsSewn, copyRoute } from "./stradaA";
 import copia from "./rado-13-copia.json";
 import piece from "./rado-13-pezzo.json";
 import { PROGRAM_SEARCH } from "./params";
@@ -86,4 +86,10 @@ const on = optimizeDesignAWith(eng, doc, P).doc.objects, off = optimizeDesignAWi
 const mOn = measurePlan(on, planWith(eng, { ...doc, objects: on })), mOff = measurePlan(off, planWith(eng, { ...doc, objects: off }));
 const copies = on.filter((o) => /-rz\d+$/.test(o.id)).length;
 check(trimsOf(on) === trimsOf(off) && mOn.overNotAllowed <= mOff.overNotAllowed + 1e-6, `rz13.5 the piece: ${copies} sparse copies, trims ${trimsOf(on)} (off ${trimsOf(off)}), over not allowed ${mOn.overNotAllowed.toFixed(2)} mm (off ${mOff.overNotAllowed.toFixed(2)}), in sight ${mOn.sight.toFixed(2)} (off ${mOff.sight.toFixed(2)})`);
+// rz13.6 a walk copied: a stretch over two moves still names its first move, the copy's own; else it was left out of the
+// route and the engine sewed straight there (board B262)
+const moves: any[] = [{ key: "a" }, { key: "b" }];
+for (const m of moves) m.sparse = [{ col: "c", a: [0, 0], b: [1, 0], run: { first: moves[0], to: [2, 0] } }];
+const twin = copyRoute(moves);
+check(twin.every((m, i) => m !== moves[i] && m.sparse[0].run.first === twin[0]) && moves[1].sparse[0].run.first === moves[0], "rz13.6 a copied walk names its own first move");
 done("r sparse satin of 13 «MIL», the judge's model against the engine (rev 2325)");

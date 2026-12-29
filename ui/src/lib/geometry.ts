@@ -13,6 +13,7 @@ import type {
   FlowField,
 } from "../types";
 import { INK_FILL_METHODS, INK_RUNNING, INK_SATIN, INK_TATAMI } from "./inkDefaults";
+import { movedPenRecord, PEN_KEY } from "../nova/satin-tools/penRecord";
 
 // NOVAstitch (module p's report, 06/12): time, a counter of the session and 4 random characters — the counter
 // keeps every id of a session different (many objects in one millisecond, e.g. Split and direct's pieces), the
@@ -271,6 +272,33 @@ export function satinRailIndices(paths: SubPath[]): [number, number] | null {
   return [Math.min(a, b), Math.max(a, b)];
 }
 
+/**
+ * NOVAstitch (module r): whether a satin's second rail runs against the first, as the engine decides it (satin.rs,
+ * rails_should_reverse): the one rule for whoever reads the two rails. Ten places along them, not their ends alone: a
+ * column that comes back near where it began (the bowl of a «P») has ends as near crossed as not, and read by them its
+ * middle goes across its own hole. `how`: the satin's own `reverseRails`, when it sets the direction itself.
+ */
+export function railsAgainst(a: readonly Vec2[], b: readonly Vec2[], how: string = "automatic"): boolean {
+  if (how !== "automatic") return how === "first" || how === "second";
+  const cum = (l: readonly Vec2[]) => l.reduce<number[]>((c, p, i) => (c.push(i ? c[i - 1] + dist(p, l[i - 1]) : 0), c), []);
+  const [ca, cb] = [cum(a), cum(b)];
+  const at = (l: readonly Vec2[], c: number[], t: number): Vec2 => {
+    const s = t * c[c.length - 1];
+    let i = 1;
+    while (i < l.length - 1 && c[i] < s) i++;
+    const u = c[i] > c[i - 1] ? (s - c[i - 1]) / (c[i] - c[i - 1]) : 0;
+    return [l[i - 1][0] + (l[i][0] - l[i - 1][0]) * u, l[i - 1][1] + (l[i][1] - l[i - 1][1]) * u];
+  };
+  if (a.length < 2 || b.length < 2) return false;
+  let same = 0, back = 0;
+  for (let k = 0; k < 10; k++) {
+    const p = at(a, ca, k / 10);
+    same += dist(p, at(b, cb, k / 10));
+    back += dist(p, at(b, cb, 1 - k / 10));
+  }
+  return same > back;
+}
+
 export interface Box {
   x: number;
   y: number;
@@ -396,7 +424,9 @@ export function transformObject(o: DesignObject, m: Mat, rotationDeg = 0): Desig
     stitch = { ...stitch, guides: stitch.guides.map(([a, b]) => [applyMat(m, a), applyMat(m, b)] as [Vec2, Vec2]) };
   if (stitch.type === "satin" && (o.paths.length === 1 || stitch.multi) && Math.abs(scale - 1) > 1e-6)
     stitch = { ...stitch, width: Math.max(0.3, +(stitch.width * scale).toFixed(2)) };
-  const out: DesignObject = { ...o, paths: transformPaths(o.paths, m), stitch };
+  let out: DesignObject = { ...o, paths: transformPaths(o.paths, m), stitch };
+  // NOVAstitch (module m, B138): the pen's line goes with its column, so it opens again with the pen
+  if (o.nova?.ext?.[PEN_KEY]) out = movedPenRecord(o, out, (p) => applyMat(m, p), scale);
   if (o.patterns?.length) out.patterns = o.patterns.map((p) => ({ ...p, paths: transformPaths(p.paths, m) }));
   // a linked clone keeps following its original, through the new transform
   if (o.clone) out.clone = { ...o.clone, m: mulMat(m, o.clone.m), rot: o.clone.rot + rotationDeg };
@@ -424,6 +454,15 @@ export function transformObject(o: DesignObject, m: Mat, rotationDeg = 0): Desig
   // the start / end points move with the shape (and a regenerated lettering keeps them in place)
   if (o.start) out.start = applyMat(m, o.start);
   if (o.end) out.end = applyMat(m, o.end);
+  return placesMapped(out, o, (p) => applyMat(m, p));
+}
+
+/** NOVAstitch (module q, data, Architect, B112): `out`, made from `o` by moving its points with `f`, with the places of the
+ *  path optimizer moved too: the stretch of the column a visit sews (span) and the one of the line a passage runs under
+ *  (along). Left behind, a design moved after «Ottimizza» lost the stitches of its divided columns. */
+export function placesMapped(out: DesignObject, o: DesignObject, f: (p: Vec2) => Vec2): DesignObject {
+  if (o.span) out.span = { ...o.span, from: f(o.span.from), to: f(o.span.to) };
+  if (o.along) out.along = { ...o.along, from: f(o.along.from), to: f(o.along.to) };
   return out;
 }
 
@@ -580,9 +619,7 @@ export function satinOutline(o: DesignObject): Path2D | null {
   const rails = ri ? [o.paths[ri[0]], o.paths[ri[1]]] : [];
   const [r0, r1] = rails.map((r) => flatten(r, 24));
   if (!r0 || !r1) return null;
-  const same = dist(r0[0], r1[0]) + dist(r0[r0.length - 1], r1[r1.length - 1]);
-  const rev = dist(r0[0], r1[r1.length - 1]) + dist(r0[r0.length - 1], r1[0]);
-  const b = same <= rev ? r1.slice().reverse() : r1.slice();
+  const b = railsAgainst(r0, r1, o.stitch.reverseRails) ? r1.slice() : r1.slice().reverse();
   const closedRails = rails[0].closed && rails[1].closed;
   if (closedRails) {
     // ring between two closed rails: draw both with even-odd

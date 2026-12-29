@@ -1,6 +1,6 @@
 // Store-level operations for parametric lettering.
 
-import { lettersAsBefore } from "../nova/core/textPasses";
+import { lettersAsBefore, lettersNotJoined } from "../nova/core/textPasses";
 import { awake } from "../nova/core/trimOver"; // NOVAstitch
 import { withRunning } from "../nova/core/running"; // NOVAstitch (module q, data, Architect, B69)
 import { t } from "../nova/i18n/filum";
@@ -10,6 +10,7 @@ import { DEFAULT_FONT, fontLabel, loadFont } from "./fonts";
 import { uid } from "./geometry";
 import { flattenSubPath } from "./bezier";
 import { DEFAULT_TEXT, generateText, members, type TextSpec } from "./text";
+import { keepVariety } from "../nova/varieties/lettering"; // NOVAstitch
 import { batchFileName, fontSampleText } from "./letteringTools";
 import { carryOver, historyJump, apartFrom } from "./textSettle";
 import type { ZipEntry } from "./zip";
@@ -19,6 +20,7 @@ import { safeSetItem } from "./storage";
 import { blankDraft, currentDrafts, onDrafts, readWriting, writeWriting, draftOf, dropDraft, settleDraft, showDraft, stitchesReady, WRITE_LIMIT, WRITE_PAUSE } from "../nova/core/writing";
 import { modulesReady } from "../nova/core/modules";
 import { setFinisher } from "../nova/core/pendingWork";
+import { finishMeetings, meeting, meetLater, setWriter } from "../nova/core/meeting"; // NOVAstitch (module q, data, Architect, B124)
 
 const LAST_KEY = "filum.textDefaults";
 
@@ -111,16 +113,25 @@ export async function createTextAt(p: Vec2, content = t("filum.pannelli.text"), 
   return group;
 }
 
+/** NOVAstitch (module q, data, Architect, B124): the lettering as its font sews it, at once: where its letters meet best comes
+ *  after (nova/core/meeting.ts). */
+function quickText(spec: TextSpec, before?: readonly DesignObject[]): Promise<DesignObject[]> {
+  const quick = { ...spec };
+  lettersNotJoined.add(quick);
+  return generateText(quick, before);
+}
+
 async function makeText(spec: TextSpec, content: string): Promise<void> {
   const started = epoch;
-  let objs = await generateText(await withPalette(spec));
+  let objs = await quickText(await withPalette(spec));
   if (!objs.length && spec.font !== DEFAULT_FONT) {
     // the remembered font has no glyphs for this text (e.g. a Hebrew-only font)
     useStore.getState().toast(t("filum.messaggi.v1_has_no_letters_for", { v1: fontLabel(spec.font), content, v3: fontLabel(DEFAULT_FONT) }));
-    objs = await generateText(await withPalette({ ...spec, font: DEFAULT_FONT, palette: undefined }));
+    objs = await quickText(await withPalette({ ...spec, font: DEFAULT_FONT, palette: undefined }));
   }
   if (started !== epoch) return;
   useStore.getState().addObjects(objs);
+  meetLater(spec.group, objs);
   useStore.getState().select(objs.map((o) => o.id));
 }
 
@@ -192,14 +203,21 @@ async function madeWith(old: DesignObject[], base: DesignObject[] | null, spec: 
   if (!base || !off || old[0].text?.letter === undefined) return base;
   const { letter: _l, glyph: _g, ...rest } = spec;
   void _l, void _g;
-  const as = { ...rest, role: undefined, colorIndex: undefined } as TextSpec;
-  lettersAsBefore.add(as);
-  try {
-    const before = await generateText(as);
-    return apartFrom(old, before) < off ? before : base;
-  } catch {
-    return base;
+  // NOVAstitch (module q, data, Architect, B124): the same for one saved before its letters met at any point of their columns
+  let [near, least] = [base, off];
+  for (const made of [lettersNotJoined, lettersAsBefore]) {
+    const as = { ...rest, role: undefined, colorIndex: undefined } as TextSpec;
+    made.add(as);
+    try {
+      const before = await generateText(as);
+      const d = apartFrom(old, before);
+      if (d < least) [near, least] = [before, d];
+    } catch {
+      // the layout found so far
+    }
+    if (!least) break;
   }
+  return near;
 }
 
 interface Edit {
@@ -399,7 +417,7 @@ async function layoutEdit(group: string, edit: Edit, again: boolean, jumped: () 
   try {
     spec = await withPalette(spec);
     // NOVAstitch: the lettering as it was goes to the modules' passes (textPasses.ts)
-    [objs, base] = await Promise.all([generateText(spec, before), layoutOf(group, cur)]);
+    [objs, base] = await Promise.all([quickText(spec, before), layoutOf(group, cur)]);
     base = await madeWith(before, base, cur);
   } catch (e) {
     useStore.getState().toast(t("filum.messaggi.lettering_message", { message: (e as Error).message }), "error");
@@ -449,12 +467,13 @@ async function layoutEdit(group: string, edit: Edit, again: boolean, jumped: () 
   if (spec.content !== cur.content || spec.font !== cur.font) withRunning({ id: "0.text.write", system: true }, put);
   else put();
   if (wasSelected) useStore.getState().select(next.map((o) => o.id));
+  meetLater(group, objs);
   remember(spec);
   return true;
 }
 
 /**
- * Add a lettering object (e.g. recognised text from the digitizer): `anchor`
+ * Add a lettering object (e.g. text of an imported file): `anchor`
  * is the centre of the baseline, `size` the cap height (mm).
  */
 export async function createLettering(content: string, anchor: Vec2, size: number, thread: string, font?: string): Promise<DesignObject[]> {
@@ -545,7 +564,8 @@ export async function batchLettering(
     const { index, text } = texts[i];
     progress?.(i, texts.length);
     try {
-      const objs = await generateText({ ...spec, content: text, role: undefined, colorIndex: undefined });
+      // NOVAstitch (module q, data, Architect, rev 2791): with the lettering's variety
+      const objs = keepVariety(members(doc.objects, group), await generateText({ ...spec, content: text, role: undefined, colorIndex: undefined }));
       if (!objs.length) throw new Error("no letters");
       const one = { ...doc, name: text.split("\n")[0], objects: [...rest.slice(0, at), ...objs, ...rest.slice(at)] };
       for (const fmt of formats) files.push({ name: batchFileName(index, text, fmt), bytes: await engine.export(one, fmt) });
@@ -571,7 +591,21 @@ export function endWriting(group: string): void {
   else if (!busy.has(group) && draftOf(group)?.settled === false) dropDraft(group);
 }
 
-setFinisher({ unfinished: () => waiting.size > 0 || busy.size > 0, finish: () => finishWriting(), stuck: () => hung, giveUp: () => dropWriting() });
+const writing = () => waiting.size > 0 || busy.size > 0;
+setWriter({ busy: (group) => busy.has(group), laid: (group, spec, objs) => void lastLayout.set(group, { key: specKey(spec), objs }) });
+setFinisher({
+  unfinished: () => writing() || meeting(),
+  writing,
+  finish: async (whole) => {
+    for (;;) {
+      const r = await finishWriting();
+      if (!r.ok || !whole || !meeting()) return r;
+      await finishMeetings();
+    }
+  },
+  stuck: () => hung,
+  giveUp: () => dropWriting(),
+});
 
 // NOVAstitch (module q, B69): the shapes leave when the engine has given the plan of the design with the lettering in it;
 // a lettering no longer selected is finished at once

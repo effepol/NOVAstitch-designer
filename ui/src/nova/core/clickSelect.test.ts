@@ -1,4 +1,4 @@
-// Click on objects with Select (Signor Poletti, 03/12, «Correzioni della build 0.3.0-2», point 4):
+// Click on objects with Select (il decisore umano, 03/12, «Correzioni della build 0.3.0-2», point 4):
 // Ctrl/Cmd+click adds or removes like Shift+click (the whole group or lettering); Shift as before;
 // Alt+click picks one object inside a group; Alt near the pivot, Alt-drag copy and Ctrl on the side
 // handles (skew) stay as they are; no key: as today.

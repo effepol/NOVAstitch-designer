@@ -1,4 +1,4 @@
-// Module p, battery of 07/12: «Dividi e dirigi» on the Signor Poletti's tribal shape (satin-tools/tribal.json)
+// Module p, battery of 07/12: «Dividi e dirigi» on the human decision-maker's tribal shape (satin-tools/tribal.json)
 // off the hoop, through the window's side of the bridge as the model calls it. 1 his 15 cuts and his
 // directions that count (76 of 84: more than the old limit of 50), the shape off the hoop, start and end on
 // it (off the hoop too): taken, the group made, inside_hoop false in the answer; 2 the group's ends changed

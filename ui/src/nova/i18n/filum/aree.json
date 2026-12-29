@@ -61,7 +61,6 @@
         "components/FabricLook.tsx",
         "components/LockPicker.tsx",
         "components/MeanderPicker.tsx",
-        "components/RegionEditor.tsx",
         "components/MachineOptions.tsx",
         "components/ui.tsx",
         "components/CommandsSection.tsx",
@@ -80,17 +79,15 @@
       "nota_fuori": "Fuori dal controllo i.1 di quest'area: i nomi delle macchine e dei telai preimpostati nei selettori (lib/machines.ts, lib/hoops.ts, area dati; i nomi dei telai finiscono anche nei disegni salvati)."
     },
     "digitalizza": {
-      "descrizione": "Finestre per digitalizzare e provare: digitalizzazione di un'immagine, calibrazione, punto croce, campioni, ricostruzione delle forme",
+      "descrizione": "Finestre per provare e correggere: calibrazione, punto croce, campioni, ricostruzione delle forme",
       "fatta": true,
       "file": [
-        "components/DigitizeDialog.tsx",
         "components/CalibrateDialog.tsx",
         "components/CrossStitchAssistant.tsx",
         "components/TestSwatches.tsx",
         "components/RebuildShapes.tsx"
       ],
       "schermate": [
-        "finestra/digitize",
         "finestra/calibrate",
         "finestra/crossstitch",
         "finestra/swatches",
@@ -179,14 +176,13 @@
       "file": [
         "lib/machines.ts",
         "lib/materials.ts",
-        "lib/digitizePresets.ts",
         "lib/threads.ts",
         "lib/fonts.ts",
         "lib/calibration.ts",
         "lib/hoops.ts"
       ],
       "schermate": [],
-      "nota": "I nomi dei telai e delle macchine preimpostati (lib/hoops.ts, lib/machines.ts) restano in inglese come nomi di prodotto (Signor Poletti, 19/11): sono in non-tradurre.json, e i «fuori» delle aree barre, pannelli, finestre ed esportazione li escludono dal controllo i.1."
+      "nota": "I nomi dei telai e delle macchine preimpostati (lib/hoops.ts, lib/machines.ts) restano in inglese come nomi di prodotto (il decisore umano, 19/11): sono in non-tradurre.json, e i «fuori» delle aree barre, pannelli, finestre ed esportazione li escludono dal controllo i.1."
     }
   }
 }

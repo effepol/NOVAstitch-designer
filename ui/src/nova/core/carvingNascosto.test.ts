@@ -1,4 +1,4 @@
-// The tatami's «Carving» row can be hidden by a module (Signor Poletti, 05/12, «Carving nelle Varietà e
+// The tatami's «Carving» row can be hidden by a module (the human decision-maker, 05/12, «Carving nelle Varietà e
 // carving da file»: module n moves the carvings to its Varieties panel). It has the stable name "carving"
 // (FILUM_SECTIONS) like Filum's sections; with no hook the panel is exactly as today.
 

@@ -1,4 +1,4 @@
-// NOVAstitch (Signor Poletti, 04/12, Font Creator 3B): where the mode bar and the canvas strips go
+// NOVAstitch (the human decision-maker, 04/12, Font Creator 3B): where the mode bar and the canvas strips go
 // (registry.ts: showModeBar, showCanvasStrip). Without them nothing is added: the window is Filum's.
 
 import { activeModeBar, canvasStrip, useRegistry } from "./registry";

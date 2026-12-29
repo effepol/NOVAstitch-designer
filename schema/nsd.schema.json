@@ -258,10 +258,12 @@
       "type": "object",
       "properties": {
         "edited": { "description": "Parameters changed by hand in Studio (\"stitch.underlay\", \"ties\").", "type": "array", "items": { "type": "string" } },
+        "noOptimize": { "description": "true: a program that looks for a better sewing order leaves the object as it is, stitch for stitch, and works around it. It can still be moved and edited: this is not `locked`. Written only when true.", "type": "boolean", "default": false },
         "order": { "$ref": "#/$defs/OrderConstraint" },
         "stitchPreset": { "description": "The stitch preset (SPEC §15, type \"stitch\") the object's stitch comes from, for updating it; the object still carries all its parameters, and applying the preset again leaves those in \"edited\" as they are (contract rev 2107-2109).", "$ref": "#/$defs/PresetRef" },
         "varietyPreset": { "description": "The variety (SPEC §15, type \"variety\") chosen for the object. Information: the values in stitch are the truth; when they are no longer the variety's, the program shows them as the object's own.", "$ref": "#/$defs/PresetRef" },
-        "letterPiece": { "$ref": "#/$defs/LetterPiece" }
+        "letterPiece": { "$ref": "#/$defs/LetterPiece" },
+        "ext": { "description": "Other programs' data for this object, under namespaced keys (SPEC §9), e.g. \"app.novastitch.designer.pen\". A program that does not know a key keeps it and sews the object as it is.", "type": "object", "propertyNames": { "pattern": "\\." } }
       }
     },
     "LetterPiece": {
@@ -273,7 +275,8 @@
         "start": { "description": "The font starts the letter on this piece: the position along it, measured as t of a letter point (SPEC §16). At most one piece of a letter has it; none: the program chooses.", "type": "number", "minimum": 0, "maximum": 1 },
         "end": { "description": "The same for the end of the letter.", "type": "number", "minimum": 0, "maximum": 1 },
         "link": { "description": "The font's link after this piece. Missing: none.", "$ref": "urn:nsd:schema:core#/$defs/ObjectLink" },
-        "trimAfter": { "description": "The font's trim after this piece.", "type": "boolean", "default": false }
+        "trimAfter": { "description": "The font's trim after this piece.", "type": "boolean", "default": false },
+        "stretches": { "description": "How many objects sew this piece: a satin column divided by the recipe is sewn by several, all with the same letterPiece (SPEC §16). When the design holds more or fewer of them, the letter is left as it is. Missing: 1.", "type": "integer", "minimum": 1, "default": 1 }
       }
     },
     "OrderConstraint": {
@@ -331,7 +334,7 @@
       }
     },
     "TextNova": {
-      "description": "How the lettering is built letter by letter, the same on every object of the lettering. Only for regenerating the lettering in a program: the file already holds the final objects, and a reader that does not know these fields keeps them (unknown fields rule). Every field is optional and has a default, so nova.schemaVersion stays the same.",
+      "description": "How the lettering is built letter by letter, the same on every object of the lettering. Except trimOver and trimOverRests, only for regenerating the lettering in a program: the file already holds the final objects, and a reader that does not know these fields keeps them (unknown fields rule). Every field is optional and has a default, so nova.schemaVersion stays the same.",
       "type": "object",
       "properties": {
         "ends": { "description": "Where each letter starts and ends: as the font says, the ends nearest to the neighbouring letters, or the farthest. Default \"font\".", "enum": ["font", "near", "far"], "default": "font" },
@@ -351,7 +354,10 @@
             }
           }
         },
-        "split": { "description": "The letters were split into their own objects. Default false; once true it stays true.", "type": "boolean", "default": false }
+        "split": { "description": "The letters were split into their own objects. Default false; once true it stays true.", "type": "boolean", "default": false },
+        "letterGap": { "description": "The same distance between every two letters of a word: the shortest way from the thread of a letter to the thread of the ones before it, in mm. Only on a straight line, and only for laying the lettering out again: the objects already stand where they belong. Absent: the font's own spacing.", "type": "number", "minimum": 0 },
+        "trimOver": { "description": "Trim over (mm): between two objects of this lettering, a way over nothing longer than this is trimmed and a shorter one is not, in place of the design's own lengths (SPEC §8). It counts for the sewing, not only for laying the lettering out again. Absent: the design's.", "type": "number", "minimum": 0 },
+        "trimOverRests": { "description": "true: trimOver is kept but does not count, because a path optimizer made the lettering's path with the design's lengths. It is taken away when the lettering is changed. Default false.", "type": "boolean", "default": false }
       }
     },
     "LetterPoint": {
@@ -397,6 +403,7 @@
             "overshootBottom": { "description": "Height reached at the bottom by round letters.", "type": "number" }
           }
         },
+        "noOptimize": { "description": "true: the letters are best sewn as they are drawn. A lettering made with the font starts with `noOptimize` on its objects. Said by who makes the font, never guessed. Written only when true.", "type": "boolean", "default": false },
         "link": { "description": "From one letter to the next, as text.nova.link. Missing: the program decides.", "enum": ["trim", "jump", "join"] },
         "threads": { "description": "The threads of the letters (SPEC §6.3).", "type": "array", "items": { "$ref": "urn:nsd:schema:core#/$defs/Thread" } },
         "kerning": {
@@ -433,7 +440,7 @@
       }
     },
     "GlyphRoute": {
-      "description": "The recipe of a letter (SPEC §16): the order and direction of its pieces and the runs between them. Valid only if for is the fingerprint of the letter as written and every object has exactly one step; otherwise it is ignored as a whole.",
+      "description": "The recipe of a letter (SPEC §16): the order and direction of its pieces and the runs between them. Valid only if for is the fingerprint of the letter as written and every object has exactly one step, or, for a satin column sewn in stretches, two or more that all have span and together cover it once, or, for a satin column with an end left short, one with span; otherwise it is ignored as a whole.",
       "type": "object",
       "required": ["for", "steps"],
       "properties": {
@@ -451,7 +458,22 @@
               "end": { "$ref": "#/$defs/Vec2" },
               "via": { "description": "The running-stitch line sewn before the piece, from the end of the previous one: points of the letter, mm.", "type": "array", "items": { "$ref": "#/$defs/Vec2" } },
               "link": { "description": "Before the piece, when it does not touch the previous one.", "enum": ["jump", "trim"] },
-              "span": { "description": "Reserved, with the meaning of an object's span. A reader that does not apply it ignores the whole recipe." }
+              "span": {
+                "description": "The stretch of a divided satin column this step sews (SPEC §16). The step's start and end, where the needle goes in and out, may be other points. A reader that does not apply it ignores the whole recipe.",
+                "type": "object",
+                "required": ["from", "to"],
+                "dependentRequired": { "fromAt": ["toAt"], "toAt": ["fromAt"] },
+                "properties": {
+                  "from": { "$ref": "#/$defs/Vec2" },
+                  "to": { "$ref": "#/$defs/Vec2" },
+                  "fromPairs": { "description": "Pairs of stitches sewn beyond from. Missing: 0.", "type": "integer", "minimum": 0 },
+                  "fromAt": { "description": "On a column that closes or crosses itself: the position of from along it.", "type": "number", "minimum": 0, "maximum": 1 },
+                  "toPairs": { "description": "Pairs of stitches sewn beyond to. Missing: 0.", "type": "integer", "minimum": 0 },
+                  "toAt": { "description": "On a column that closes or crosses itself: the position of to along it.", "type": "number", "minimum": 0, "maximum": 1 },
+                  "underlay": false,
+                  "sparse": false
+                }
+              }
             }
           }
         }

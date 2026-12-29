@@ -22,10 +22,9 @@ for (const kept of [
   "Benjamin Kleinert", // Filum (Cargo.toml authors)
   "Ink/Stitch authors", // ported algorithms, thread charts
   "Copyright (c) 2018 Tatarize", // pystitch, crates/formats
-  "Chaoning Zhang", "Xavier Soria Poma", "Caroline Chan", "Tesseract", // bundled models
   "Copyright 2014 The Nunito Project Authors", "Copyright © 2010 by Dharma Type", "Copyright 2018 The Pacifico Project Authors", // interface fonts
   "ui/public/embroidery-fonts", "infinipicto", "precious", "nick_ainley", "Seniors Studio", // embroidery fonts
-  "Madeira", "Embroidery Nerds", "CC BY-NC-SA 4.0", "Hoshyari", "VTracer", // colours, optional downloads, research
+  "Madeira", "Embroidery Nerds", "CC BY-NC-SA 4.0", "Jobard", "Noris", // colours, optional downloads, research
   "ui/public/licenses/third-party.json",
 ])
   check(notice.includes(kept), `NOTICE keeps: ${kept}`);

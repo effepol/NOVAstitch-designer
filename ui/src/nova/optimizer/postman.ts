@@ -17,14 +17,20 @@
 //   engine can plan it today and module b's measure can compare the model with a real plan.
 
 import type { DesignObject, StitchDocument, SubPath, Vec2 } from "../../types";
-import { defaultStitch, railsBesideAShortRung } from "../../lib/geometry";
+import { defaultStitch, railsAgainst, railsBesideAShortRung } from "../../lib/geometry";
 import { FLAT, flattenSubPath } from "./outline";
 import { append, maxOf, minOf } from "./lists";
 // r's texts as `text` (here `t` is a local name in places, which would hide the import)
 import { t as text } from "./texts";
 import { derivedName } from "../../lib/objectName"; // NOVAstitch (module m, B14): a name made from an object with no name stays none (rev 2385)
 import { comesBack } from "../core/lineEnds";
-import { machineOf, noLetterPiece } from "./doc";
+import { noLetterPiece } from "./doc";
+import { limitOf, tooFar } from "../core/trattoScoperto";
+
+// Where an object is locked, with one more lock: absent it is locked at both ends (assemble.rs, `Ties` default), not at none
+const startTied = (t: DesignObject["ties"]) => (t ?? "both") === "both" || t === "start";
+const tiedAtStart = (t: DesignObject["ties"]) => ((t ?? "both") === "both" || t === "end" ? "both" : "start") as DesignObject["ties"];
+const tiedAtEnd = (t: DesignObject["ties"]) => (startTied(t) ? "both" : "end") as DesignObject["ties"];
 
 const d = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const plen = (pl: Vec2[]) =>
@@ -127,7 +133,7 @@ function offsetLine(P: Vec2[], w: number, closed: boolean): Vec2[] {
 }
 
 /**
- * Contract rev 2164–2165 (Signor Poletti, case 19): a satin of one line, the centre line of its width, as the engine
+ * Contract rev 2164–2165 (the human decision-maker, case 19): a satin of one line, the centre line of its width, as the engine
  * reads it (satin.rs satin_geometry): the line flattened (turned if `reverse`), its rails the line offset by half the
  * width each side (closed: cyclically, the first point repeated at the end), swapped if `swapRails`. Rev 2323: the line
  * flattened as the engine flattens it (outline.ts, 0.05 mm), no longer 12 steps a segment.
@@ -185,13 +191,8 @@ function railsRead(o: DesignObject, curved: boolean): [Vec2[], Vec2[]] | null {
     }),
   );
   if (r.length < 2) return null;
-  let [a, b] = r;
-  if (
-    d(a[0], b[0]) + d(a[a.length - 1], b[b.length - 1]) >
-    d(a[0], b[b.length - 1]) + d(a[a.length - 1], b[0])
-  )
-    b = [...b].reverse();
-  return [a, b];
+  const [a, b] = r;
+  return [a, railsAgainst(a, b, (o.stitch as { reverseRails?: string }).reverseRails) ? [...b].reverse() : b];
 }
 
 const K = 24;
@@ -217,7 +218,7 @@ export type Centres = ((o: DesignObject) => Vec2[] | null) & { engine?: Set<stri
  */
 /** How far the study's centre may go off the engine's before the engine's is taken (mm). */
 const OFF = 0.2;
-// rev 2052 (Signor Poletti, the patch frame's corner): a visit's end on a ring's seam, when it cannot be the seam
+// rev 2052 (the human decision-maker, the patch frame's corner): a visit's end on a ring's seam, when it cannot be the seam
 // itself (a start going backward, an end coming backward: the engine reads the seam point as s = 0 for a start and
 // s = total for an end, satin.rs 1847), goes this far inside its arc (mm): under the engine's END (0.01, satin.rs
 // 1842), so the engine still reads the arc (the direction) from it and takes the seam's row (at_start / at_end, 1855)
@@ -333,6 +334,8 @@ export interface RouteItem {
    *  "sparse" (rev 2093): a passage sewn sparse over the column `id`, already sewn, from line[0] to line[1]. */
   kind: "satin" | "sight" | "covered" | "trim" | "fill" | "line" | "sparse";
   id?: string;
+  /** A stretch of a column: which one, where two lie on the same line (a stem drawn in two, one end over the other). */
+  col?: string;
   free?: [boolean, boolean];
   hidden?: boolean;
   gap?: boolean;
@@ -407,7 +410,7 @@ export interface LineStep {
 }
 
 /**
- * Rev 2093 (Signor Poletti, with 0's engine): a passage over column `k`, already sewn, as a sparse zigzag across it from
+ * Rev 2093 (the human decision-maker, with 0's engine): a passage over column `k`, already sewn, as a sparse zigzag across it from
  * `from` to `to` (points the engine takes onto its centre): the column's copy «<column>-rzN» with span.sparse.
  */
 export interface SparseStep {
@@ -428,6 +431,36 @@ export interface Translation {
   cover: Map<number, [number, number][]>;
 }
 
+/**
+ * Where on a column's centre line `c` a sewn piece starts and ends, from 0 to 1. A ring sewn over its own start passes twice
+ * by the same point: of the places an end can be, the two as far apart along `c` as the piece is long.
+ */
+function alongPiece(c: Vec2[], l: Vec2[]): [number, number] {
+  const long = plen(l);
+  // each place: `u` as `place` gives it, `s` the mm along `c`
+  const places = (q: Vec2): { u: number; s: number }[] => {
+    const near = place(c, q), out = [{ u: near.u, s: alongMm(c, near.u) }];
+    let s = 0;
+    for (let i = 1; i < c.length; i++) {
+      const one = d(c[i - 1], c[i]), w = place([c[i - 1], c[i]], q), at = s + w.u * one;
+      if (w.dist < Math.max(near.dist, 0.01) && out.every((x) => Math.abs(x.s - at) > 0.05)) out.push({ u: (i - 1 + w.u) / (c.length - 1), s: at });
+      s += one;
+    }
+    return out;
+  };
+  const A = places(l[0]), B = places(l[l.length - 1]);
+  let best = [A[0], B[0]];
+  const off = ([a, b]: { s: number }[]) => Math.abs(Math.abs(b.s - a.s) - long);
+  for (const a of A) for (const b of B) if (off([a, b]) < off(best) - 0.01) best = [a, b];
+  return [best[0].u, best[1].u];
+}
+
+/** The mm along a centre line from its start to `u` (its points numbered from 0 to 1, as `place` and `centreAt`). */
+function alongMm(c: Vec2[], u: number): number {
+  const x = Math.max(0, Math.min(1, u)) * (c.length - 1), i = Math.min(c.length - 2, Math.floor(x));
+  return plen(c.slice(0, i + 1)) + (x - i) * d(c[i], c[i + 1]);
+}
+
 /** The route as visits and passages, in sewing order. */
 export function translate(doc: StitchDocument, R: Route, centres: Centres = centre): Translation {
   const cols: { k: number; c: Vec2[] }[] = [];
@@ -438,7 +471,9 @@ export function translate(doc: StitchDocument, R: Route, centres: Centres = cent
   });
   const unplaced: number[] = [];
   // a sewn piece: its column and its two ends' places
-  const find = (line: Vec2[]) => {
+  const find = (line: Vec2[], col?: string) => {
+    const own = col === undefined ? undefined : cols.find((x) => doc.objects[x.k].id === col);
+    if (own && line.every((q) => place(own.c, q).dist < 0.01)) return own;
     let best: { k: number; c: Vec2[]; worst: number } | null = null;
     for (const { k, c } of cols) {
       let worst = 0;
@@ -577,14 +612,13 @@ export function translate(doc: StitchDocument, R: Route, centres: Centres = cent
       return;
     }
     if (it.kind === "satin" && !it.hidden) {
-      const f = find(l);
+      const f = find(l, it.col);
       if (!f) {
         unplaced.push(i);
         return;
       }
       const loop = d(f.c[0], f.c[f.c.length - 1]) < 0.01;
-      let u0 = place(f.c, l[0]).u;
-      let u1 = place(f.c, l[l.length - 1]).u;
+      let [u0, u1] = loop ? [place(f.c, l[0]).u, place(f.c, l[l.length - 1]).u] : alongPiece(f.c, l);
       // on a closed column the seam is u = 0 = 1: a piece across it, or after it, is unrolled
       if (loop) {
         if (open && open.k === f.k) {
@@ -681,10 +715,13 @@ export function rowSnap(centreOf: (id: string) => EngineCentre | null) {
    * the seam's row (rev 1990); a visit going backward gets the end a hair inside its arc, 1e-4 of the ring (the engine's
    * «ends a hair inside a ring's seam say which way»), and the seam's row is the other visit's.
    */
-  return (id: string, q: Vec2, end: boolean, toward?: Vec2, seam: { inner: Vec2; isTo: boolean } | false = false): Vec2 => {
+  const snap = (id: string, q: Vec2, end: boolean, toward?: Vec2, seam: { inner: Vec2; isTo: boolean } | false = false, on?: Along): Vec2 => place(id, q, end, toward, seam, on).p;
+  /** The point, and where along the engine's centre it is (0 to 1; null: no centre, or no `on`). */
+  const place = (id: string, q: Vec2, end: boolean, toward?: Vec2, seam: { inner: Vec2; isTo: boolean } | false = false, on?: Along): { p: Vec2; k: number | null } => {
     if (!cache.has(id)) cache.set(id, centreOf(id));
     const c = cache.get(id);
-    if (!c || c.points.length < 2) return q;
+    if (!c || c.points.length < 2) return { p: q, k: null };
+    const near = on?.u !== undefined && passesTwice(c) ? (backwards(c, on.start) ? 1 - on.u : on.u) : null;
     // a point onto the centre, continuously: its s
     const proj = (q: Vec2) => {
       let best = { d: Infinity, s: 0 };
@@ -701,16 +738,17 @@ export function rowSnap(centreOf: (id: string) => EngineCentre | null) {
             )
           : 0;
         const dd = Math.hypot(q[0] - a[0] - u * dx, q[1] - a[1] - u * dy);
-        if (dd < best.d)
-          best = { d: dd, s: c.s[i - 1] + u * (c.s[i] - c.s[i - 1]) };
+        const s = c.s[i - 1] + u * (c.s[i] - c.s[i - 1]);
+        // of two passages by the same point, the one meant
+        if (dd < best.d && (near === null || Math.abs(s / c.total - near) < 0.25)) best = { d: dd, s };
       }
       return best.s;
     };
     let s = proj(q);
-    if (end) s = s < c.total / 2 ? 0 : c.total;
+    if (end) s = near !== null ? (near < 0.5 ? 0 : c.total) : s < c.total / 2 ? 0 : c.total;
     else if (c.ring && seam) {
       // a ring's seam end: on its own side of the seam, no row moved (08/12, the O of HOTEL: read as a middle end, each
-      // half lost the row next to the seam). Rev 1990 (Signor Poletti, b's patch: the frame's corner): always 1e-4
+      // half lost the row next to the seam). Rev 1990 (the human decision-maker, b's patch: the frame's corner): always 1e-4
       // inside, the engine began a visit at the row after the seam and ended the other at the row before it, and the
       // seam's row was sewn by neither: now exactly on the seam where the engine reads it on this side
       const low = proj(seam.inner) < c.total / 2; // the visit lies just after s = 0 (else just before s = total)
@@ -743,10 +781,50 @@ export function rowSnap(centreOf: (id: string) => EngineCentre | null) {
             : 0;
         const a = c.points[i - 1];
         const b = c.points[i];
-        return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+        return { p: [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f], k: on ? s / c.total : null };
       }
-    return q;
+    return { p: q, k: null };
   };
+  /** `fromAt` and `toAt` of a visit, from 0 to 1 along the column as drawn, where its points alone do not say which passage
+   *  of the column they are on: a ring sewn over its own start (a bold «O»), and a ring's visit from or to its seam, which
+   *  is both its start and its end (rev 2782: a millionth of a mm off, on saving, and the engine sewed the other half of
+   *  the «O» again, this one never). Else nothing. */
+  const written = (o: DesignObject, start: Vec2, from: number | null, to: number | null): { fromAt?: number; toAt?: number } => {
+    const c = cache.get(o.id);
+    if (!c || from === null || to === null) return {};
+    const twice = passesTwice(c), onSeam = (k: number) => Math.min(k, 1 - k) * c.total <= SEAM_HAIR + 1e-6;
+    if (!twice && !(c.ring && onSeam(from) !== onSeam(to))) return {};
+    const as = (k: number) => ((twice ? backwards(c, start) : ringTurned(c, centre(o))) ? 1 - k : k);
+    return { fromAt: as(from), toAt: as(to) };
+  };
+  return Object.assign(snap, { place, written });
+}
+
+/** Where along a column as drawn a point is meant to be: `u`, the part of its length from 0 to 1 (absent: the nearest),
+ *  and the point it starts at. */
+export interface Along { u?: number; start: Vec2 }
+
+/** Whether the engine's centre of a ring runs the other way than the ring as drawn: its two ends are one point, a quarter of the way says it. */
+function ringTurned(c: EngineCentre, drawn: Vec2[] | null): boolean {
+  if (!drawn) return false;
+  const q = centreAt(drawn, 0.25), at = (k: number) => c.points[Math.max(0, c.s.findIndex((s) => s >= c.total * k))];
+  return d(q, at(0.75)) < d(q, at(0.25));
+}
+
+const backwards = (c: EngineCentre, start: Vec2) => d(start, c.points[0]) > d(start, c.points[c.points.length - 1]);
+
+/** Whether an end of the column lies on another part of it (within TWICE mm, the engine's own measure of the same place). */
+const TWICE = 0.5;
+const passes = new WeakMap<EngineCentre, boolean>();
+function passesTwice(c: EngineCentre): boolean {
+  let is = passes.get(c);
+  if (is === undefined) {
+    const n = c.points.length - 1;
+    const far = 4 * TWICE;
+    const on = (e: Vec2, at: number) => c.points.some((p, i) => i > 0 && Math.min(Math.abs(c.s[i] - at), Math.abs(c.s[i - 1] - at)) > far && segDist(e, c.points[i - 1], p) < TWICE);
+    passes.set(c, (is = on(c.points[0], 0) || on(c.points[n], c.total)));
+  }
+  return is;
 }
 
 /** The visits as module 0 sews them (agreement with 0): the column's copy with `span` { from, to, underlay } and `visitOf`. */
@@ -796,13 +874,15 @@ export function asStretches(
         // ending on the seam the long way round was read by the engine as the short way, the same as the first)
         const other = isTo ? v.from : v.to;
         const seam = loop && (w < 1e-3 || w > 1 - 1e-3) ? { inner: centreAt(c, u + Math.sign(other - u) * Math.min(0.01, Math.abs(other - u) / 2)), isTo } : false;
-        return snap ? snap(o.id, q, !loop && (u < 1e-3 || u > 1 - 1e-3), toward, seam) : q;
+        return snap ? snap.place(o.id, q, !loop && (u < 1e-3 || u > 1 - 1e-3), toward, seam, loop ? { start: c[0] } : { u: alongMm(c, u) / plen(c), start: c[0] }) : { p: q, k: null };
       };
+      const from = at(v.from, false), to = at(v.to, true);
       return {
         ...o,
         span: {
-          from: at(v.from, false),
-          to: at(v.to, true),
+          from: from.p,
+          to: to.p,
+          ...snap?.written(o, c[0], from.k, to.k),
           // set below (rev 2070): the column's underlay once, on its first visit
           underlay: "none" as "own" | "none" | "column",
         },
@@ -826,7 +906,7 @@ export function asStretches(
         return [{ ...o, span: undefined }];
       })
     : out;
-  // rev 2070 (Signor Poletti rev 2068, with 0): the column's underlay once, the whole column's, sewn by its first visit
+  // rev 2070 (the human decision-maker rev 2068, with 0): the column's underlay once, the whole column's, sewn by its first visit
   // left (in sewing order), from span.from and back to it («column»); the others none. The engine's rules stay (left out
   // on narrow columns, the one chosen by hand), measured on the whole column. Before: «own», under every visit
   const seen = new Set<string>();
@@ -934,7 +1014,7 @@ function objectsOf<T extends DesignObject>(
         : [onLine(s), s.line[1]]
       : s.line;
   let cut = false;
-  // rev 2026–2038 (Signor Poletti): a column or fill with the user's «rasafilo dopo» or «stop dopo» ends the thread after
+  // rev 2026–2038 (the human decision-maker): a column or fill with the user's «rasafilo dopo» or «stop dopo» ends the thread after
   // its LAST visit (the engine's rule, assemble.rs column_ends_here): the moves up to the next piece are not sewn (no
   // passage), the piece before ends with its tie and the next one starts with its tie, as after r's own trims
   const lastOf = new Map<number, Step>();
@@ -945,7 +1025,7 @@ function objectsOf<T extends DesignObject>(
     const k = out.length - 1;
     if (k < 0) return;
     const o = out[k];
-    out[k] = { ...o, link: undefined, ties: o.ties === "start" || o.ties === "both" ? "both" : "end" };
+    out[k] = { ...o, link: undefined, ties: tiedAtEnd(o.ties) };
   };
   for (const s of t.steps) {
     if (userCutOpen && s.type === "passage") {
@@ -960,7 +1040,7 @@ function objectsOf<T extends DesignObject>(
       const k = out.length - 1;
       if (k >= 0) {
         const o = out[k];
-        out[k] = { ...o, link: undefined, trimAfter: true, ties: o.ties === "start" || o.ties === "both" ? "both" : "end" };
+        out[k] = { ...o, link: undefined, trimAfter: true, ties: tiedAtEnd(o.ties) };
       }
       cut = true;
       prev = s;
@@ -979,7 +1059,7 @@ function objectsOf<T extends DesignObject>(
         // leaving the head to the engine (where the thread arrives); the S kept because the head is then in the file,
         // whatever the needle's place (after a trim, a colour change, a plan made again)
         out.push({ ...o, start: s.start, end: undefined, link: "join" });
-        if (cut) { const k = out.length - 1; const v = out[k]; out[k] = { ...v, ties: v.ties === "end" || v.ties === "both" ? "both" : "start" }; }
+        if (cut) { const k = out.length - 1; const v = out[k]; out[k] = { ...v, ties: tiedAtStart(v.ties) }; }
         cut = false;
         userCutOpen = false;
         if (userCut(s)) (endsThread(), (cut = true), (userCutOpen = true));
@@ -992,7 +1072,7 @@ function objectsOf<T extends DesignObject>(
         const ends = (ps: typeof o.paths) => [ps[0].nodes[0].p, ps[ps.length - 1].nodes[ps[ps.length - 1].nodes.length - 1].p] as [Vec2, Vec2];
         const [a, b] = ends(o.paths), paths = d(b, s.start) < d(a, s.start) ? [...o.paths].reverse().map((q) => ({ ...q, nodes: turned(q.nodes) })) : o.paths;
         const [S0, E0] = ends(paths);
-        out.push({ ...o, paths, start: S0, end: E0, link: "join", ...(cut ? { ties: o.ties === "end" || o.ties === "both" ? "both" : "start" } : {}) });
+        out.push({ ...o, paths, start: S0, end: E0, link: "join", ...(cut ? { ties: tiedAtStart(o.ties) } : {}) });
         cut = false;
         userCutOpen = false;
         if (userCut(s)) (endsThread(), (cut = true), (userCutOpen = true));
@@ -1023,7 +1103,7 @@ function objectsOf<T extends DesignObject>(
       if (cut) {
         const k = out.length - 1;
         const v = out[k];
-        out[k] = { ...v, ties: v.ties === "end" || v.ties === "both" ? "both" : "start" };
+        out[k] = { ...v, ties: tiedAtStart(v.ties) };
       }
       cut = false;
       userCutOpen = false;
@@ -1063,7 +1143,7 @@ function objectsOf<T extends DesignObject>(
       if (cut) {
         const k = out.length - 1;
         const v = out[k];
-        out[k] = { ...v, ties: v.ties === "end" || v.ties === "both" ? "both" : "start" };
+        out[k] = { ...v, ties: tiedAtStart(v.ties) };
       }
       cut = false;
       userCutOpen = false;
@@ -1074,7 +1154,7 @@ function objectsOf<T extends DesignObject>(
     if (s.type === "visit") {
       const o = doc.objects[s.k];
       lastText = o;
-      // rev 2047 (Signor Poletti, 0's measure of assemble.rs:471): the user's trim, stop and forced tie only on the column's
+      // rev 2047 (the human decision-maker, 0's measure of assemble.rs:471): the user's trim, stop and forced tie only on the column's
       // LAST visit (the engine applies them there alone, and reading them on the others misplaces their ends)
       const last = lastOf.get(s.k) === s;
       // rev 2443: a column sewn whole between two trims, by itself, with its S on the rail the thread is nearest to (a visit
@@ -1089,30 +1169,32 @@ function objectsOf<T extends DesignObject>(
       if (cut) {
         const k = out.length - 1;
         const v = out[k];
-        out[k] = { ...v, ties: v.ties === "end" || v.ties === "both" ? "both" : "start" };
+        out[k] = { ...v, ties: tiedAtStart(v.ties) };
       }
       cut = false;
       userCutOpen = false;
       if (userCut(s)) (endsThread(), (cut = true), (userCutOpen = true));
     } else {
       // before any visit: the route's own first object (its thread; a passage of the document's first satin could be
-      // another colour's), a column if there is one
-      const first = t.steps.find((x): x is Visit => x.type === "visit") ?? t.steps.find((x): x is FillStep => x.type === "fill");
+      // another colour's), a column if there is one, else a fill, else a line (a design may have nothing but lines)
+      const first = t.steps.find((x) => x.type === "visit") ?? t.steps.find((x) => x.type === "fill") ?? t.steps.find((x) => x.type === "line");
       const like = lastText ?? (first ? doc.objects[first.k] : doc.objects.find((o) => o.stitch.type === "satin")!);
       const nodes = line(s);
       out.push({
         ...noLetterPiece(like),
         id: `${like.id}-rp${++np}`,
         name: derivedName(like.name, `${like.name} · ${text("r.passage")}`),
-        // a passage is a running object (contract rev 1888). Rev 2078/2081 (Signor Poletti): always plain straight stitch,
+        // a passage is a running object (contract rev 1888). Rev 2078/2081 (the human decision-maker): always plain straight stitch,
         // one pass, with the stitch length of the design's first PLAIN running, else the base (2.5 mm); never a triple,
         // ripple or motif copied (bandiera 18: every passage of 2.0 mm was 3.83 mm in sight over the field)
         stitch: passageStitch(doc.objects),
         paths: [{ closed: false, nodes: nodes.map((p) => ({ p })) }],
         // rev 2435: its first node as S: without it the engine starts an open line at the end nearest to the needle
         // (assemble.rs `near`) and sews the passage backwards where that is its last node (the N of MILAN). Rev 2439: not
-        // on a passage shorter than the design's shortest stitch: the engine sews one point of it, and an S only moves it
-        start: plen(nodes) < (doc.machine?.minStitch ?? 0) ? undefined : ([nodes[0][0], nodes[0][1]] as Vec2),
+        // on a passage shorter than the design's shortest stitch: the engine sews one point of it, and an S only moves it.
+        // Rev 2849: after another passage the thread is already there: with its S, else the end it starts from is left to a
+        // rounding (`near` is read to half a mm) and its point comes and goes when the design is moved
+        start: prev?.type !== "passage" && plen(nodes) < (doc.machine?.minStitch ?? 0) ? undefined : ([nodes[0][0], nodes[0][1]] as Vec2),
         end: undefined,
         // a passage is no column's end: no tie, trim or stop of the column it is copied from (0: forceLock made a
         // tie in the middle of the route)
@@ -1156,31 +1238,34 @@ function objectsOf<T extends DesignObject>(
   for (let i = out.length - 2; i >= 1; i--) {
     const a = out[i - 1], w = out[i], b = out[i + 1];
     if (!isPass(w) || w.along || w.ties !== "none" || a.stitch.type !== "fill" || b.stitch.type !== "fill") continue;
-    const n = w.paths[0].nodes.map((x) => x.p as Vec2), most = machineOf(doc).sewThrough + 1e-6;
+    const n = w.paths[0].nodes.map((x) => x.p as Vec2), most = limitOf(doc);
     if (n.length !== 2 || !same(a.end as Vec2 | undefined, n[0]) || !same(b.start as Vec2 | undefined, n[1])) continue;
     // rev 2465 (board B67): the entries lie a little inside: where that alone makes the stitch too long, S and then E on the borders
     let [e, st] = n as [Vec2, Vec2];
-    if (d(e, st) > most) st = onBorder(b as DesignObject, e);
-    if (d(e, st) > most) e = onBorder(a as DesignObject, st);
-    if (d(e, st) <= most) { out[i - 1] = { ...a, end: e, link: undefined }; out[i + 1] = { ...b, start: st }; out.splice(i, 1); }
+    if (tooFar(e, st, most)) st = onBorder(b as DesignObject, e);
+    if (tooFar(e, st, most)) e = onBorder(a as DesignObject, st);
+    if (!tooFar(e, st, most)) { out[i - 1] = { ...a, end: e, link: undefined }; out[i + 1] = { ...b, start: st }; out.splice(i, 1); }
   }
   for (let i = out.length - 2; i >= 0; i--) {
     const a = out[i], b = out[i + 1];
     if (!isPass(a) || !isPass(b)) continue;
     const an = a.paths[0].nodes, bn = b.paths[0].nodes;
     if (!an.every((n) => d(n.p as Vec2, an[0].p as Vec2) < 1e-9) || d(bn[0].p as Vec2, an[0].p as Vec2) >= 1e-9) continue;
-    const tieStart = a.ties === "start" || a.ties === "both";
+    const tieStart = startTied(a.ties);
     out.splice(i, 1);
     // rev 2278 point 2: the passage that went was the engine's hook (assemble.rs linked_ends: a visit ends towards the
     // nearest end of the next object). Without it the visit would end towards the far end of the next passage, which
     // the engine then sews backwards (+1 stitch, 0.57 mm back over the row). The next passage starts where it is written:
     // its first node as S, however short it is (rev 2439), which linked_ends takes as the visit's exit (a passage is no
     // satin: no S/E on visits, rev 2275).
-    out[i] = { ...b, start: [bn[0].p[0], bn[0].p[1]] as Vec2, ...(tieStart ? { ties: b.ties === "end" || b.ties === "both" ? "both" : "start" } : {}) };
+    out[i] = { ...b, start: [bn[0].p[0], bn[0].p[1]] as Vec2, ...(tieStart ? { ties: tiedAtStart(b.ties) } : {}) };
   }
   if (out.length) {
+    // a way begins and ends the thread, whatever column comes first and last: both locked, as after r's own trims (a font
+    // says «no lock» for the columns that were neither first nor last in its own order)
     const last = out[out.length - 1];
-    out[out.length - 1] = { ...last, link: undefined };
+    out[out.length - 1] = { ...last, link: undefined, ...(last.ties ? { ties: tiedAtEnd(last.ties) } : {}) };
+    if (out[0].ties) out[0] = { ...out[0], ties: tiedAtStart(out[0].ties) };
   }
   return out;
 }

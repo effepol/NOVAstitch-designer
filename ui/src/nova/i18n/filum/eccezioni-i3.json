@@ -3,15 +3,21 @@
   "chiavi": {
     "filum.app.name": "il nome del programma: «NOVAstitch Designer» in italiano e in inglese (Architetto, 13/11)",
     "filum.finestre.pacchetto.embroiderynerd-charts.descrizione": "163 tabelle e non 164: tolta la voce col nome di un programma commerciale (decisione del 23/12, rev 2407)",
-    "filum.finestre.filum_violet": "il colore d'accento di Filum («Filum violet») diventa il rosso di NOVAstitch: «Red» / «Rosso» (Architetto, 18/11; Signor Poletti, 02/12, test i3.1: senza il nome del programma, sta nella sua casella)",
-    "filum.barre.thread_click": "il clic su un colore dei fili in basso non seleziona più i suoi oggetti: dà il colore attivo e ricolora la selezione (Signor Poletti, 02/12, test i3.6). Vale anche dentro il suggerimento composto del campione (giro.mjs: le eccezioni per chiave valgono anche dentro una scritta più lunga)",
-    "filum.messaggi.grouped_v1_items_ctrl_click": "dopo il raggruppamento: un oggetto dentro un gruppo si sceglie con Alt-clic, non più con Ctrl-clic (Ctrl-clic aggiunge o toglie come Maiuscolo-clic; Signor Poletti, 03/12, «Correzioni della build 0.3.0-2», punto 4)",
-    "filum.finestre.ctrl_click": "nella finestra delle scorciatoie la riga «Pick one object inside a group» è di Alt-clic, non più di Ctrl-clic (Ctrl-clic aggiunge o toglie come Maiuscolo-clic; Signor Poletti, 03/12, correzioni della build 0.3.0-3, voce 2)",
-    "filum.barre.drag_to_draw_shift_square": "il comando Arrotonda gli angoli sta in Tracciato ▸ Effetti, non direttamente in Tracciato (segnalazione del modulo w; Signor Poletti, 03/12, correzioni della build 0.3.0-3)",
-    "filum.barre.pivot_for_rotating_and_scaling": "il perno vale per la rotazione; per la scalatura solo tenendo Alt (Canvas.tsx, trascinamento delle maniglie; segnalazione del modulo w; Signor Poletti, 03/12, correzioni della build 0.3.0-3)",
-    "filum.pannelli.not_stitched_hidden_or_covered": "senza la parentesi «(remove hidden stitching)»: «Togli la cucitura nascosta» è tolta, NOVAstitch cuce sempre tutto (Signor Poletti, contratto rev 2051)",
-    "filum.dati.inkstitch_preset_hint": "presentato come preset di NOVAstitch Designer (Ink/Stitch di base usa 0,1 mm) con i valori veri dei disegni nuovi: punto più corto 0,3 mm (Signor Poletti, rev 1988 punto 2) e salti 10 mm (rev 1891), in italiano e in inglese; scostamento voluto dal testo di Filum 0.2.1 (contratto rev 2138, testi approvati rev 2139)",
-    "filum.finestre.smart_guides_and_point_snapping": "rimanda a Visualizza ▸ Aggancia a (View ▸ Snap to) del modulo m: «Aggancio» di Filum non c'è più (guide dai righelli, #481); eccezione decisa dall'Architetto, rev 2338"
+    "filum.finestre.filum_violet": "il colore d'accento di Filum («Filum violet») diventa il rosso di NOVAstitch: «Red» / «Rosso» (Architetto, 18/11; il decisore umano, 02/12, test i3.1: senza il nome del programma, sta nella sua casella)",
+    "filum.barre.thread_click": "il clic su un colore dei fili in basso non seleziona più i suoi oggetti: dà il colore attivo e ricolora la selezione (il decisore umano, 02/12, test i3.6). Vale anche dentro il suggerimento composto del campione (giro.mjs: le eccezioni per chiave valgono anche dentro una scritta più lunga)",
+    "filum.messaggi.grouped_v1_items_ctrl_click": "dopo il raggruppamento: un oggetto dentro un gruppo si sceglie con Alt-clic, non più con Ctrl-clic (Ctrl-clic aggiunge o toglie come Maiuscolo-clic; il decisore umano, 03/12, «Correzioni della build 0.3.0-2», punto 4)",
+    "filum.finestre.ctrl_click": "nella finestra delle scorciatoie la riga «Pick one object inside a group» è di Alt-clic, non più di Ctrl-clic (Ctrl-clic aggiunge o toglie come Maiuscolo-clic; il decisore umano, 03/12, correzioni della build 0.3.0-3, voce 2)",
+    "filum.barre.drag_to_draw_shift_square": "il comando Arrotonda gli angoli sta in Tracciato ▸ Effetti, non direttamente in Tracciato (segnalazione del modulo w; il decisore umano, 03/12, correzioni della build 0.3.0-3)",
+    "filum.barre.pivot_for_rotating_and_scaling": "il perno vale per la rotazione; per la scalatura solo tenendo Alt (Canvas.tsx, trascinamento delle maniglie; segnalazione del modulo w; il decisore umano, 03/12, correzioni della build 0.3.0-3)",
+    "filum.pannelli.not_stitched_hidden_or_covered": "senza la parentesi «(remove hidden stitching)»: «Togli la cucitura nascosta» è tolta, NOVAstitch cuce sempre tutto (il decisore umano, contratto rev 2051)",
+    "filum.dati.inkstitch_preset_hint": "presentato come preset di NOVAstitch Designer (Ink/Stitch di base usa 0,1 mm) con i valori veri dei disegni nuovi: punto più corto 0,3 mm (il decisore umano, rev 1988 punto 2) e salti 10 mm (rev 1891), in italiano e in inglese; scostamento voluto dal testo di Filum 0.2.1 (contratto rev 2138, testi approvati rev 2139)",
+    "filum.finestre.smart_guides_and_point_snapping": "rimanda a Visualizza ▸ Aggancia a (View ▸ Snap to) del modulo m: «Aggancio» di Filum non c'è più (guide dai righelli, #481); eccezione decisa dall'Architetto, rev 2338",
+    "filum.digitalizza.select_fill_shapes_to_stitch": "non nomina più il digitalizzatore automatico, tolto dal programma (sì del decisore, bacheca B202–B205)",
+    "filum.pannelli.flow_fill_rows_follow_the": "non nomina più il digitalizzatore automatico, tolto dal programma (sì del decisore, bacheca B202–B205)",
+    "filum.pannelli.only_for_flow_fills": "non nomina più il digitalizzatore automatico, tolto dal programma (sì del decisore, bacheca B202–B205)",
+    "filum.esportazione.what_ink_stitch_writes_colours": "PES 6 è la scelta di base, il PES 1 resta a mano: il testo vecchio («What Ink/Stitch writes», «Most compatible») era diventato falso. «For very old machines», in italiano e in inglese (decisore, rev 2794; Architetto, P12)",
+    "filum.esportazione.most_compatible_brother_thread_colours": "PES 6 è la scelta di base, il PES 1 resta a mano: il testo vecchio («What Ink/Stitch writes», «Most compatible») era diventato falso. «For very old machines», in italiano e in inglese (decisore, rev 2794; Architetto, P12)",
+    "filum.finestre.most_compatible_what_ink_stitch": "PES 6 è la scelta di base, il PES 1 resta a mano: il testo vecchio («What Ink/Stitch writes», «Most compatible») era diventato falso. «For very old machines», in italiano e in inglese (decisore, rev 2794; Architetto, P12)"
   },
   "_nota_schermate": "Eccezioni legate a una schermata (Architetto, 25/11): sulla schermata indicata la scritta «riferimento» di Filum 0.2.1 è ammessa come «oggi» (‹app› è il nome del programma). giro.mjs le legge.",
   "schermate": {
@@ -19,92 +25,196 @@
       {
         "riferimento": "‹app›",
         "oggi": "Red",
-        "nota": "campione del colore del programma, come filum.finestre.filum_violet; Signor Poletti, 25/11; «Red» dal 02/12 (i3.1)"
+        "nota": "campione del colore del programma, come filum.finestre.filum_violet; the human decision-maker, 25/11; «Red» dal 02/12 (i3.1)"
       }
     ],
     "finestra/settings/appearance": [
       {
         "riferimento": "‹app›",
         "oggi": "Red",
-        "nota": "campione del colore del programma, come filum.finestre.filum_violet; Signor Poletti, 25/11; «Red» dal 02/12 (i3.1)"
+        "nota": "campione del colore del programma, come filum.finestre.filum_violet; the human decision-maker, 25/11; «Red» dal 02/12 (i3.1)"
       }
     ],
     "avvio": [
       {
         "aggiunta": "Alt",
-        "nota": "tasto Alt nella barra di stato: Alt-clic sceglie un oggetto dentro un gruppo, Ctrl-clic aggiunge o toglie (Signor Poletti, 03/12, correzioni della build 0.3.0-3, voce 2)"
+        "nota": "tasto Alt nella barra di stato: Alt-clic sceglie un oggetto dentro un gruppo, Ctrl-clic aggiunge o toglie (il decisore umano, 03/12, correzioni della build 0.3.0-3, voce 2)"
       }
     ],
     "strumento/select": [
       {
         "aggiunta": "Alt",
-        "nota": "tasto Alt nella barra di stato: Alt-clic sceglie un oggetto dentro un gruppo, Ctrl-clic aggiunge o toglie (Signor Poletti, 03/12, correzioni della build 0.3.0-3, voce 2)"
+        "nota": "tasto Alt nella barra di stato: Alt-clic sceglie un oggetto dentro un gruppo, Ctrl-clic aggiunge o toglie (il decisore umano, 03/12, correzioni della build 0.3.0-3, voce 2)"
       }
     ],
     "pannello/disegno": [
       {
         "aggiunta": "Alt",
-        "nota": "tasto Alt nella barra di stato: Alt-clic sceglie un oggetto dentro un gruppo, Ctrl-clic aggiunge o toglie (Signor Poletti, 03/12, correzioni della build 0.3.0-3, voce 2)"
+        "nota": "tasto Alt nella barra di stato: Alt-clic sceglie un oggetto dentro un gruppo, Ctrl-clic aggiunge o toglie (il decisore umano, 03/12, correzioni della build 0.3.0-3, voce 2)"
       }
     ],
     "pannello/disegno#scheda1": [
       {
         "aggiunta": "Alt",
-        "nota": "tasto Alt nella barra di stato: Alt-clic sceglie un oggetto dentro un gruppo, Ctrl-clic aggiunge o toglie (Signor Poletti, 03/12, correzioni della build 0.3.0-3, voce 2)"
+        "nota": "tasto Alt nella barra di stato: Alt-clic sceglie un oggetto dentro un gruppo, Ctrl-clic aggiunge o toglie (il decisore umano, 03/12, correzioni della build 0.3.0-3, voce 2)"
       }
     ],
     "pannello/disegno#scheda2": [
       {
         "aggiunta": "Alt",
-        "nota": "tasto Alt nella barra di stato: Alt-clic sceglie un oggetto dentro un gruppo, Ctrl-clic aggiunge o toglie (Signor Poletti, 03/12, correzioni della build 0.3.0-3, voce 2)"
+        "nota": "tasto Alt nella barra di stato: Alt-clic sceglie un oggetto dentro un gruppo, Ctrl-clic aggiunge o toglie (il decisore umano, 03/12, correzioni della build 0.3.0-3, voce 2)"
       }
     ],
     "pannello/disegno#scheda3": [
       {
         "aggiunta": "Alt",
-        "nota": "tasto Alt nella barra di stato: Alt-clic sceglie un oggetto dentro un gruppo, Ctrl-clic aggiunge o toglie (Signor Poletti, 03/12, correzioni della build 0.3.0-3, voce 2)"
+        "nota": "tasto Alt nella barra di stato: Alt-clic sceglie un oggetto dentro un gruppo, Ctrl-clic aggiunge o toglie (il decisore umano, 03/12, correzioni della build 0.3.0-3, voce 2)"
       }
     ],
     "strumento/curve": [
       {
         "riferimento": "Pen",
         "oggi": "Curvature",
-        "nota": "la Curvatura ha la sua barra: il suo nome e il suo aiuto al posto di quelli della Penna (segnalazione del modulo w; Signor Poletti, 03/12, correzioni della build 0.3.0-3)"
+        "nota": "la Curvatura ha la sua barra: il suo nome e il suo aiuto al posto di quelli della Penna (segnalazione del modulo w; il decisore umano, 03/12, correzioni della build 0.3.0-3)"
       },
       {
         "riferimento": "Drag for curves · Alt breaks handles · Space moves the point · points snap to existing points (Ctrl: off) · ending on another path's end joins them · Alt-click a point to delete",
         "oggi": "Click to add a point: the path curves through it · snaps to points (Ctrl: off) · Enter to finish",
-        "nota": "la Curvatura ha la sua barra: il suo nome e il suo aiuto al posto di quelli della Penna (segnalazione del modulo w; Signor Poletti, 03/12, correzioni della build 0.3.0-3)"
+        "nota": "la Curvatura ha la sua barra: il suo nome e il suo aiuto al posto di quelli della Penna (segnalazione del modulo w; il decisore umano, 03/12, correzioni della build 0.3.0-3)"
       }
     ],
     "finestra/export": [
       {
         "tolta": ".FILUM",
-        "nota": "il programma non scrive più i file .filum (li apre ancora): niente .FILUM fra i formati dell'esportazione e delle Preferenze (Signor Poletti, 04/12, correzioni della build 0.3.0-3, voce 3)"
+        "nota": "il programma non scrive più i file .filum (li apre ancora): niente .FILUM fra i formati dell'esportazione e delle Preferenze (il decisore umano, 04/12, correzioni della build 0.3.0-3, voce 3)"
+      },
+      {
+        "tolta": "# colours look different on the machine screen",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "tolta": "# note",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "tolta": "Brother #",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "tolta": "Brother # Dark Gray",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "tolta": "Brother # Light Blue",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "tolta": "Brother # Orange",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "tolta": "Brother # Peacock Blue",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "tolta": "Brother # Pewter",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "tolta": "Brother # Sky Blue",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "tolta": "Brother # White",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "tolta": "Brother # Wisteria Violet",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "tolta": "Dark Gray",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "tolta": "Light Blue",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "tolta": "‹filum.esportazione.most_compatible_brother_thread_colours›",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "tolta": "Orange",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "tolta": "Peacock Blue",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "tolta": "Pewter",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "tolta": "Sky Blue",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "tolta": "The file stores Brother thread-table colours; load your spool when the machine shows its Brother colour.",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "tolta": "White",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "tolta": "Wisteria Violet",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "tolta": "ΔE #",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "aggiunta": "Exact threads; older machines may not read v#.",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "aggiunta": "Ready for the machine",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "aggiunta": "The file stores the exact threads.",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
+      },
+      {
+        "aggiunta": "exact",
+        "nota": "P10 (rev 2794): il PES 6 è la scelta di base. La finestra mostra i fili esatti al posto dei colori Brother: spariscono i nomi Brother, i ΔE e l'avviso «# colours look different…», compaiono «exact», «The file stores the exact threads.» e «Ready for the machine». Eccezione decisa dall'Architetto"
       }
     ],
     "finestra/settings/export": [
       {
         "tolta": ".FILUM",
-        "nota": "il programma non scrive più i file .filum (li apre ancora): niente .FILUM fra i formati dell'esportazione e delle Preferenze (Signor Poletti, 04/12, correzioni della build 0.3.0-3, voce 3)"
+        "nota": "il programma non scrive più i file .filum (li apre ancora): niente .FILUM fra i formati dell'esportazione e delle Preferenze (il decisore umano, 04/12, correzioni della build 0.3.0-3, voce 3)"
       }
     ],
     "menu/7": [
       {
         "aggiunta": "Text on path",
-        "nota": "strumenti delle scritte nel menu Strumenti, dopo Lettering (Signor Poletti, 04/12, correzioni della build 0.3.0-3): prima erano solo nel pannello e nella barra"
+        "nota": "strumenti delle scritte nel menu Strumenti, dopo Lettering (il decisore umano, 04/12, correzioni della build 0.3.0-3): prima erano solo nel pannello e nella barra"
       },
       {
         "aggiunta": "Lay the lettering along the selected line (Ink/Stitch lettering along path)",
-        "nota": "strumenti delle scritte nel menu Strumenti, dopo Lettering (Signor Poletti, 04/12, correzioni della build 0.3.0-3): prima erano solo nel pannello e nella barra"
+        "nota": "strumenti delle scritte nel menu Strumenti, dopo Lettering (il decisore umano, 04/12, correzioni della build 0.3.0-3): prima erano solo nel pannello e nella barra"
       },
       {
         "aggiunta": "Batch lettering",
-        "nota": "strumenti delle scritte nel menu Strumenti, dopo Lettering (Signor Poletti, 04/12, correzioni della build 0.3.0-3): prima erano solo nel pannello e nella barra"
+        "nota": "strumenti delle scritte nel menu Strumenti, dopo Lettering (il decisore umano, 04/12, correzioni della build 0.3.0-3): prima erano solo nel pannello e nella barra"
       },
       {
         "aggiunta": "Embroidery fonts",
-        "nota": "strumenti delle scritte nel menu Strumenti, dopo Lettering (Signor Poletti, 04/12, correzioni della build 0.3.0-3): prima erano solo nel pannello e nella barra"
+        "nota": "strumenti delle scritte nel menu Strumenti, dopo Lettering (il decisore umano, 04/12, correzioni della build 0.3.0-3): prima erano solo nel pannello e nella barra"
       }
     ],
     "menu/4": [
@@ -985,8 +1095,7 @@
         "finestra/digitize"
       ],
       "motivo": "alle impostazioni predefinite il dettaglio è «Normal» (800 px, come il preset Logo), non più «Custom»: l'opzione Custom compare solo quando le impostazioni sono cambiate a mano; la chiave resta usata (ancora_usata). Segnalazione del modulo w, correzioni della build 0.3.0-3",
-      "contratto": "Correzioni della build 0.3.0-3, Signor Poletti, 03/12",
-      "ancora_usata": true
+      "contratto": "Correzioni della build 0.3.0-3, decisore umano, 03/12; bacheca B202–B205"
     },
     {
       "chiave": "filum.esportazione.project_lossless",
@@ -994,13 +1103,13 @@
         "finestra/export"
       ],
       "motivo": "il pulsante .FILUM dell'esportazione e la voce «project» dell'elenco ZIP: il programma non scrive più i file .filum (li apre ancora)",
-      "contratto": "Correzioni della build 0.3.0-3, voce 3, Signor Poletti, 04/12"
+      "contratto": "Correzioni della build 0.3.0-3, voce 3, il decisore umano, 04/12"
     },
     {
       "chiave": "filum.finestre.project",
       "schermate": [],
       "motivo": "il pulsante .FILUM dell'esportazione e la voce «project» dell'elenco ZIP: il programma non scrive più i file .filum (li apre ancora)",
-      "contratto": "Correzioni della build 0.3.0-3, voce 3, Signor Poletti, 04/12"
+      "contratto": "Correzioni della build 0.3.0-3, voce 3, il decisore umano, 04/12"
     },
     {
       "chiave": "filum.menu.ink_stitch_documentation",
@@ -1008,7 +1117,7 @@
         "menu/8"
       ],
       "motivo": "manda alla documentazione di un altro programma",
-      "contratto": "Menu Aiuto: manuale PDF e wiki di NOVAstitch al suo posto, Signor Poletti, 04/12"
+      "contratto": "Menu Aiuto: manuale PDF e wiki di NOVAstitch al suo posto, il decisore umano, 04/12"
     },
     {
       "chiave": "filum.finestre.stitch_direction_draw_guide_lines",
@@ -1016,7 +1125,7 @@
         "finestra/shortcuts"
       ],
       "motivo": "sostituito dallo strumento Direzioni del modulo m (tasto D, replaces: \"guides\"): lo strumento «Stitch direction» di Filum non c'è più quando quello del modulo m è registrato: la riga «D» delle scorciatoie: al suo posto quella dello strumento del modulo m La chiave resta nel catalogo (ancora_usata): Filum la usa ancora finché lo strumento del modulo m non è registrato.",
-      "contratto": "Dividi e dirigi: pezzi rossi, linee di direzione sui tagli, interfaccia (Signor Poletti, 05/12)",
+      "contratto": "Dividi e dirigi: pezzi rossi, linee di direzione sui tagli, interfaccia (il decisore umano, 05/12)",
       "ancora_usata": true
     },
     {
@@ -1028,7 +1137,7 @@
         "menu/7"
       ],
       "motivo": "sostituito dallo strumento Direzioni del modulo m (tasto D, replaces: \"guides\"): lo strumento «Stitch direction» di Filum non c'è più quando quello del modulo m è registrato: le voci di menu (Stitch e Tools); in Tools al suo posto la voce del modulo m La chiave resta nel catalogo (ancora_usata): Filum la usa ancora finché lo strumento del modulo m non è registrato.",
-      "contratto": "Dividi e dirigi: pezzi rossi, linee di direzione sui tagli, interfaccia (Signor Poletti, 05/12)",
+      "contratto": "Dividi e dirigi: pezzi rossi, linee di direzione sui tagli, interfaccia (il decisore umano, 05/12)",
       "ancora_usata": true
     },
     {
@@ -1039,14 +1148,14 @@
         "menu/4/7"
       ],
       "motivo": "sostituito dallo strumento Direzioni del modulo m (tasto D, replaces: \"guides\"): lo strumento «Stitch direction» di Filum non c'è più quando quello del modulo m è registrato: il suggerimento della voce del menu Stitch La chiave resta nel catalogo (ancora_usata): Filum la usa ancora finché lo strumento del modulo m non è registrato.",
-      "contratto": "Dividi e dirigi: pezzi rossi, linee di direzione sui tagli, interfaccia (Signor Poletti, 05/12)",
+      "contratto": "Dividi e dirigi: pezzi rossi, linee di direzione sui tagli, interfaccia (il decisore umano, 05/12)",
       "ancora_usata": true
     },
     {
       "chiave": "filum.barre.stitch_direction_d_drag_across",
       "schermate": [],
       "motivo": "sostituito dallo strumento Direzioni del modulo m (tasto D, replaces: \"guides\"): lo strumento «Stitch direction» di Filum non c'è più quando quello del modulo m è registrato: il pulsante della barra degli strumenti (il suo suggerimento): al suo posto quello del modulo m La chiave resta nel catalogo (ancora_usata): Filum la usa ancora finché lo strumento del modulo m non è registrato. (le sue schermate le libera già il modello di filum.pannelli.group_row_aria)",
-      "contratto": "Dividi e dirigi: pezzi rossi, linee di direzione sui tagli, interfaccia (Signor Poletti, 05/12)",
+      "contratto": "Dividi e dirigi: pezzi rossi, linee di direzione sui tagli, interfaccia (il decisore umano, 05/12)",
       "ancora_usata": true
     },
     {
@@ -1055,7 +1164,7 @@
         "strumento/guides"
       ],
       "motivo": "sostituito dallo strumento Direzioni del modulo m (tasto D, replaces: \"guides\"): lo strumento «Stitch direction» di Filum non c'è più quando quello del modulo m è registrato: il titolo della barra dello strumento La chiave resta nel catalogo (ancora_usata): Filum la usa ancora finché lo strumento del modulo m non è registrato.",
-      "contratto": "Dividi e dirigi: pezzi rossi, linee di direzione sui tagli, interfaccia (Signor Poletti, 05/12)",
+      "contratto": "Dividi e dirigi: pezzi rossi, linee di direzione sui tagli, interfaccia (il decisore umano, 05/12)",
       "ancora_usata": true
     },
     {
@@ -1064,28 +1173,28 @@
         "strumento/guides"
       ],
       "motivo": "sostituito dallo strumento Direzioni del modulo m (tasto D, replaces: \"guides\"): lo strumento «Stitch direction» di Filum non c'è più quando quello del modulo m è registrato: l'aiuto della barra dello strumento La chiave resta nel catalogo (ancora_usata): Filum la usa ancora finché lo strumento del modulo m non è registrato.",
-      "contratto": "Dividi e dirigi: pezzi rossi, linee di direzione sui tagli, interfaccia (Signor Poletti, 05/12)",
+      "contratto": "Dividi e dirigi: pezzi rossi, linee di direzione sui tagli, interfaccia (il decisore umano, 05/12)",
       "ancora_usata": true
     },
     {
       "chiave": "filum.barre.add_a_direction_guide",
       "schermate": [],
       "motivo": "sostituito dallo strumento Direzioni del modulo m (tasto D, replaces: \"guides\"): lo strumento «Stitch direction» di Filum non c'è più quando quello del modulo m è registrato: i suggerimenti in basso dello strumento La chiave resta nel catalogo (ancora_usata): Filum la usa ancora finché lo strumento del modulo m non è registrato. (i suggerimenti in basso non sono nelle schermate del riferimento)",
-      "contratto": "Dividi e dirigi: pezzi rossi, linee di direzione sui tagli, interfaccia (Signor Poletti, 05/12)",
+      "contratto": "Dividi e dirigi: pezzi rossi, linee di direzione sui tagli, interfaccia (il decisore umano, 05/12)",
       "ancora_usata": true
     },
     {
       "chiave": "filum.barre.turn_it",
       "schermate": [],
       "motivo": "sostituito dallo strumento Direzioni del modulo m (tasto D, replaces: \"guides\"): lo strumento «Stitch direction» di Filum non c'è più quando quello del modulo m è registrato: i suggerimenti in basso dello strumento La chiave resta nel catalogo (ancora_usata): Filum la usa ancora finché lo strumento del modulo m non è registrato. (i suggerimenti in basso non sono nelle schermate del riferimento)",
-      "contratto": "Dividi e dirigi: pezzi rossi, linee di direzione sui tagli, interfaccia (Signor Poletti, 05/12)",
+      "contratto": "Dividi e dirigi: pezzi rossi, linee di direzione sui tagli, interfaccia (il decisore umano, 05/12)",
       "ancora_usata": true
     },
     {
       "chiave": "filum.barre.pick_another_satin",
       "schermate": [],
       "motivo": "sostituito dallo strumento Direzioni del modulo m (tasto D, replaces: \"guides\"): lo strumento «Stitch direction» di Filum non c'è più quando quello del modulo m è registrato: i suggerimenti in basso dello strumento La chiave resta nel catalogo (ancora_usata): Filum la usa ancora finché lo strumento del modulo m non è registrato. (i suggerimenti in basso non sono nelle schermate del riferimento)",
-      "contratto": "Dividi e dirigi: pezzi rossi, linee di direzione sui tagli, interfaccia (Signor Poletti, 05/12)",
+      "contratto": "Dividi e dirigi: pezzi rossi, linee di direzione sui tagli, interfaccia (il decisore umano, 05/12)",
       "ancora_usata": true
     },
     {
@@ -1094,21 +1203,21 @@
         "strumento/guides"
       ],
       "motivo": "sostituito dallo strumento Direzioni del modulo m (tasto D, replaces: \"guides\"): lo strumento «Stitch direction» di Filum non c'è più quando quello del modulo m è registrato: i suggerimenti in basso dello strumento La chiave resta nel catalogo (ancora_usata): Filum la usa ancora finché lo strumento del modulo m non è registrato.",
-      "contratto": "Dividi e dirigi: pezzi rossi, linee di direzione sui tagli, interfaccia (Signor Poletti, 05/12)",
+      "contratto": "Dividi e dirigi: pezzi rossi, linee di direzione sui tagli, interfaccia (il decisore umano, 05/12)",
       "ancora_usata": true
     },
     {
       "chiave": "filum.barre.move_it",
       "schermate": [],
       "motivo": "sostituito dallo strumento Direzioni del modulo m (tasto D, replaces: \"guides\"): lo strumento «Stitch direction» di Filum non c'è più quando quello del modulo m è registrato: i suggerimenti in basso dello strumento; la chiave resta usata per le maniglie delle guide con lo strumento Selezione (ancora_usata) (i suggerimenti in basso non sono nelle schermate del riferimento)",
-      "contratto": "Dividi e dirigi: pezzi rossi, linee di direzione sui tagli, interfaccia (Signor Poletti, 05/12)",
+      "contratto": "Dividi e dirigi: pezzi rossi, linee di direzione sui tagli, interfaccia (il decisore umano, 05/12)",
       "ancora_usata": true
     },
     {
       "chiave": "filum.barre.delete_it",
       "schermate": [],
       "motivo": "sostituito dallo strumento Direzioni del modulo m (tasto D, replaces: \"guides\"): lo strumento «Stitch direction» di Filum non c'è più quando quello del modulo m è registrato: i suggerimenti in basso dello strumento; la chiave resta usata per le maniglie delle guide con lo strumento Selezione (ancora_usata) (i suggerimenti in basso non sono nelle schermate del riferimento)",
-      "contratto": "Dividi e dirigi: pezzi rossi, linee di direzione sui tagli, interfaccia (Signor Poletti, 05/12)",
+      "contratto": "Dividi e dirigi: pezzi rossi, linee di direzione sui tagli, interfaccia (il decisore umano, 05/12)",
       "ancora_usata": true
     },
     {
@@ -1118,7 +1227,7 @@
         "pannello/oggetto/fill#scheda1"
       ],
       "motivo": "riga Carving del tatami nascosta dal modulo n: i carving sono nel pannello Varietà; la chiave resta usata altrove (ancora_usata): la sua scritta manca solo dalle schermate elencate",
-      "contratto": "Carving nelle Varietà e carving da file (Signor Poletti, 05/12)",
+      "contratto": "Carving nelle Varietà e carving da file (il decisore umano, 05/12)",
       "ancora_usata": true
     },
     {
@@ -1128,7 +1237,7 @@
         "pannello/oggetto/fill#scheda1"
       ],
       "motivo": "riga Carving del tatami nascosta dal modulo n: i carving sono nel pannello Varietà; la chiave resta usata altrove (ancora_usata): la sua scritta manca solo dalle schermate elencate",
-      "contratto": "Carving nelle Varietà e carving da file (Signor Poletti, 05/12)",
+      "contratto": "Carving nelle Varietà e carving da file (il decisore umano, 05/12)",
       "ancora_usata": true
     },
     {
@@ -1138,7 +1247,7 @@
         "pannello/oggetto/fill#scheda1"
       ],
       "motivo": "riga Carving del tatami nascosta dal modulo n: i carving sono nel pannello Varietà; la chiave resta usata altrove (ancora_usata): la sua scritta manca solo dalle schermate elencate",
-      "contratto": "Carving nelle Varietà e carving da file (Signor Poletti, 05/12)",
+      "contratto": "Carving nelle Varietà e carving da file (il decisore umano, 05/12)",
       "ancora_usata": true
     },
     {
@@ -1148,7 +1257,7 @@
         "pannello/oggetto/fill#scheda1"
       ],
       "motivo": "riga Carving del tatami nascosta dal modulo n: i carving sono nel pannello Varietà; la chiave resta usata altrove (ancora_usata): la sua scritta manca solo dalle schermate elencate",
-      "contratto": "Carving nelle Varietà e carving da file (Signor Poletti, 05/12)",
+      "contratto": "Carving nelle Varietà e carving da file (il decisore umano, 05/12)",
       "ancora_usata": true
     },
     {
@@ -1158,7 +1267,7 @@
         "pannello/oggetto/fill#scheda1"
       ],
       "motivo": "riga Carving del tatami nascosta dal modulo n: i carving sono nel pannello Varietà; la chiave resta usata altrove (ancora_usata): la sua scritta manca solo dalle schermate elencate",
-      "contratto": "Carving nelle Varietà e carving da file (Signor Poletti, 05/12)",
+      "contratto": "Carving nelle Varietà e carving da file (il decisore umano, 05/12)",
       "ancora_usata": true
     },
     {
@@ -1168,7 +1277,7 @@
         "pannello/oggetto/fill#scheda1"
       ],
       "motivo": "riga Carving del tatami nascosta dal modulo n: i carving sono nel pannello Varietà; la chiave resta usata altrove (ancora_usata): la sua scritta manca solo dalle schermate elencate",
-      "contratto": "Carving nelle Varietà e carving da file (Signor Poletti, 05/12)",
+      "contratto": "Carving nelle Varietà e carving da file (il decisore umano, 05/12)",
       "ancora_usata": true
     },
     {
@@ -1178,7 +1287,7 @@
         "pannello/oggetto/fill#scheda1"
       ],
       "motivo": "riga Carving del tatami nascosta dal modulo n: i carving sono nel pannello Varietà; la chiave resta usata altrove (ancora_usata): la sua scritta manca solo dalle schermate elencate",
-      "contratto": "Carving nelle Varietà e carving da file (Signor Poletti, 05/12)",
+      "contratto": "Carving nelle Varietà e carving da file (il decisore umano, 05/12)",
       "ancora_usata": true
     },
     {
@@ -2716,7 +2825,6 @@
     },
     {
       "chiave": "filum.finestre.digitizer",
-      "ancora_usata": true,
       "schermate": [
         "finestra/settings",
         "finestra/settings/appearance",
@@ -2728,11 +2836,11 @@
         "finestra/settings/keys"
       ],
       "motivo": "l'autodigitalizzatore è fuori dal programma (codice tenuto): la scheda «Digitalizzatore» delle Preferenze non c'è più (il nome della scheda)",
-      "contratto": "contratto rev 2153/2208; segnalazione di w, 17/12"
+      "contratto": "contratto rev 2153/2208; segnalazione di w, 17/12; bacheca B202–B205"
     },
     {
       "schermata": "finestra/settings/digitizer",
-      "motivo": "l'autodigitalizzatore è fuori dal programma (codice tenuto): la scheda «Digitalizzatore» delle Preferenze non c'è più (la sua schermata: il giro non la visita, il riferimento non la chiede)",
+      "motivo": "l'autodigitalizzatore è fuori dal programma: la scheda «Digitalizzatore» delle Preferenze non c'è più (la sua schermata: il giro non la visita, il riferimento non la chiede)",
       "contratto": "contratto rev 2153/2208; segnalazione di w, 17/12"
     },
     {
@@ -3600,9 +3708,2079 @@
       "schermate": [],
       "motivo": "pannello Problemi: «La linea passa sopra se stessa» tolto (i percorsi sotto fatti apposta lo facevano scattare sempre); elenco dei messaggi approvato dal decisore",
       "contratto": "rev 2338"
+    },
+    {
+      "schermata": "finestra/digitize",
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore) (la schermata intera: il giro non la visita, il riferimento non la chiede)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "schermata": "finestra/digitize#scheda1",
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore) (la schermata intera: il giro non la visita, il riferimento non la chiede)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "schermata": "finestra/digitize#scheda2",
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore) (la schermata intera: il giro non la visita, il riferimento non la chiede)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "schermata": "finestra/digitize#scheda3",
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore) (la schermata intera: il giro non la visita, il riferimento non la chiede)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "schermata": "finestra/digitize#scheda4",
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore) (la schermata intera: il giro non la visita, il riferimento non la chiede)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "schermata": "finestra/digitize#scheda5",
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore) (la schermata intera: il giro non la visita, il riferimento non la chiede)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.dati.drawings_and_sketches_few_colours",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.dati.flat_colours_outlines_as_even",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.dati.illustration",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.dati.line_art",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.dati.logo",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.dati.more_colours_and_finer_detail",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.dati.photo",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.dati.smoothed_colours_gradient_fills_rows",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.dati.sprites_and_icons_smooth_depixelized",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.a_drawing_that_follows_the",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.a_learned_line_drawing_informative",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.a_light_foundation_layer_under",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.a_line_along_every_edge",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.a_line_continues_through_a",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.a_quilted_random_walk_light",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.a_space_filling_curve_texture",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.a_spiral_around_the_centre",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.add_to_design",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.add_to_design_centred",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.added_lettering_objects.one",
+      "schermate": [],
+      "solo_schermate": true,
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.added_lettering_objects.other",
+      "schermate": [],
+      "solo_schermate": true,
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.after_adding_show_the_canvas",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.ai",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.ai_drawing",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.ai_edges",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.all_settings_back_to_the",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.always_a_fill_never_lines",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.always_lines_along_the_centre",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.amount",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.an_outline_around_the_whole",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.areas_edited.one",
+      "schermate": [],
+      "solo_schermate": true,
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.areas_edited.other",
+      "schermate": [],
+      "solo_schermate": true,
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.as_drawn_2",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.at_the_edge",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.auto",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.auto_2",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.auto_digitize_image",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.back_to_the_defaults_of",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.back_to_the_digitizer_s",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.background",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.background_left_out_areas",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.base_direction",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.bold",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.bold_fewer_simpler_shapes_fine",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.border",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.border_width",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.boundary_turns_sharper_than_this",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.bridge_gaps",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.cell_size_kind_of_cross",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.cells",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.cells_2",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.choose_image",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.choose_the_thread_colour_for",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.circular",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.cleanup",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.clear",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.click_an_area_to_flip",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.click_colours_in_the_picture",
+      "schermate": [],
+      "solo_schermate": true,
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.click_colours_to_make_them",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.click_to_add_alt_or",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.clipboard_access_was_denied_press",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.coherent",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.colour",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.colour_edges",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.colour_edges_need_seamless_tracing",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.colours",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.colours_appear_here_after_loading",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.colours_stitched",
+      "schermate": [],
+      "solo_schermate": true,
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.contour",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.contour_simplification_tolerance",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.contrast",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.corners_over",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.could_not_load_thread_chart",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.crosses",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.crosses_in_colours.one",
+      "schermate": [],
+      "solo_schermate": true,
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.crosses_in_colours.other",
+      "schermate": [],
+      "solo_schermate": true,
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.curved",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.custom_settings_pick_a_preset",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.dark_lines_found_on_the",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.dark_lines_outlines_ink_as",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.decided_from_the_picture_thin",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.delete",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.denoise",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.density",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.depixelize_sprites_and_icons_into",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.detail",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.digitized_length_objects_in_length_",
+      "schermate": [],
+      "solo_schermate": true,
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.direction",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.direction_of_the_rows",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.distance_between_the_rows_wider",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.done",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.done_selecting",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.drop_paste_or_choose_an",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.each_control_moves_several_settings",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.edge_model",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.edge_preserving_smoothing_before_colours",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.enclosed",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.erase",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.even",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.every_dark_line_becomes_a",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.everywhere",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.exact_colours",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.extra_lines",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.field_cells_across_each_shape",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.fill_fills_satin_satins_running",
+      "schermate": [],
+      "solo_schermate": true,
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.fill_method_density_and_direction",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.find_text",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.find_text_again",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.fine",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.first_sewn_first_a_later",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.fit_hoop",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.fits_hoop",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.fits_the_name_hoop",
+      "schermate": [],
+      "solo_schermate": true,
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.fixed",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.flow",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.follow_width",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.forget_the_areas_you_clicked",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.gradient_rows",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.gradients",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.grow_fills_so_neighbouring_colours",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.hairlines",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.higher_darker_darks_lighter_lights",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.hilbert",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.how_much_rows_follow_the",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.images",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.ink_lines",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.its_own_objects_even_where",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.join_line_ends_that_point",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.larger_than_hoop",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.larger_than_the_name_hoop",
+      "schermate": [],
+      "solo_schermate": true,
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.learned_edges_dexined_on_device",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.leave_light",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.leave_out_the_colour_that",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.leave_this_colour_out",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.left_out",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.left_out_2",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.left_out_review",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.line_centres_follow_the_drawn",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.line_drawing_model",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.lines_2",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.lines_in_the_picture",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.lines_narrower_than_the_hairline",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.lines_narrower_than_the_hairline_2",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.lines_of_the_picture_none",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.lines_that_meet_are_sewn",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.lines_up_to_this_width",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.lock_this_palette",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.locked",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.look",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.lower_strength_straightens_the_rows",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.majority_filter_passes_that_remove",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.max_width",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.meander",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.merge_colours_closer_than_this",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.merge_into_the_nearest_remaining",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.merge_similar",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.min",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.min_length",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.min_region",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.mobilesam_click_an_object_in",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.more_lines_and_fainter_ones",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.name_satin_edge",
+      "schermate": [],
+      "solo_schermate": true,
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.name_sew_as",
+      "schermate": [],
+      "solo_schermate": true,
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.narrow_elongated_regions_become_satin",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.neighbouring_shapes_share_one_traced",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.never_stitch_this_leaves_a",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.no_image_on_the_clipboard",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.no_text_found",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.no_text_found_2",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.none",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.normal",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.nothing_to_stitch_every_colour",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.objects_2",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.of_the_picture_left_out",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.off",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.omit",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.on_device",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.one_angle_for_every_shape",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.one_colour_rows_of_zigzags",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.one_continuous_spiral_from_the",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.one_cross_per_cell_the",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.one_line_per_place_the",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.one_network",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.only_edges_between_colours_at",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.only_the_lines_found_in",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.original",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.outline_width",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.outlines",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.outlines_ink_strokes_and_narrow",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.output",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.output_preset_the_look_and",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.outside_holes",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.overlap",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.palette",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.palette_thread_chart_and_background",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.parallel_staggered_rows_the_classic",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.partly_stitched",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.parts_lighter_than_this_stay",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.paste",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.paste_an_image_ctrl_v",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.per_shape",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.pick_a_colour_on_the",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.pick_on_picture",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.picture",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.picture_left_out",
+      "schermate": [],
+      "solo_schermate": true,
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.picture_stitched",
+      "schermate": [],
+      "solo_schermate": true,
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.pixel_art",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.placement",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.png_jpg_webp_bmp_or",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.preset",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.px",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.rays_from_the_centre_of",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.realistic",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.regions",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.remove",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.remove_it_and_fill_the",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.replace_current_design",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.replace_design",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.reset",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.reset_all",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.reset_colour_edits",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.review",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.rings_that_follow_the_outline",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.row_spacing_smaller_is_denser",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.rows_bend_with_the_picture",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.rows_follow_the_dominant_direction",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.rows_follow_the_outline_of",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.rows_run_along_the_long",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.running",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.satin_edge_a_satin_in",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.satin_lines_get_wider_and",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.satin_strokes",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.satin_strokes_line_art_and",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.satin_width_the_border_uses",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.scale_to_90_of_the",
+      "schermate": [],
+      "solo_schermate": true,
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.scattered_points_joined_into_one",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.seamless",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.segmentation_model",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.select_objects",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.select_objects_and_find_text",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.separate",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.sew_earlier_underneath",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.sew_later_on_top",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.sew_name_earlier",
+      "schermate": [],
+      "solo_schermate": true,
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.sew_name_later",
+      "schermate": [],
+      "solo_schermate": true,
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.sew_order",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.shorter_lines_and_side_branches",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.show_what_is_left_out",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.show_what_is_left_out_2",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.simplify",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.smaller_specks_merge_into_their",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.smooth_colour_ramps_become_dithered",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.smoothing",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.smoothing_passes_of_the_picture",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.snap_colours_to_real_threads",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.spiral",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.stipple",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.stitch_only_the_selected_objects",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.stitch_types",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.stitched",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.stitches_2",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.straight",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.straight_rows_or_streamlines_that",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.strength",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.style",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.sub_pixel",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.sunburst",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.tesseract_ticked_lines_are_erased",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.text",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.text_recognition",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.the_background_colour_left_out",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.the_border_colour_is_left",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.the_border_colour_is_left_2",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.the_border_colour_is_left_3",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.the_models_are_bundled_with",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.the_palette_is_locked_regions",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.the_picture_s_colours_on",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.thin_lines",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.thread_chart",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.thread_of_the_colour_edges",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.threads",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.through_junctions",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.traced_shapes_fills_satin_columns",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.tracing",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.tracing_and_cleanup",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.triple",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.unlock_palette_re_quantise",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.up_to",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.v1_confident",
+      "schermate": [],
+      "solo_schermate": true,
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.v1_crosses_cols_rows_cells",
+      "schermate": [],
+      "solo_schermate": true,
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.v1_crosses_in_length_colours",
+      "schermate": [],
+      "solo_schermate": true,
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.very_thin_lines_become_running",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.where_the_picture_has_no",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.working_resolution_more_is_slower",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.you_left_out",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.you_stitched",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.zig_zag_photo",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.finestre.back_to_the_defaults",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.finestre.bundled_with_filum_and_run",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.finestre.dexined_learned_edges_for_line",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.finestre.informative_drawings_a_learned_line",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.finestre.mobilesam_select_objects_in_a",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.finestre.reset_digitizer_settings",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.finestre.settings",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.finestre.tesseract_text_that_becomes_lettering",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.finestre.the_digitizer_remembers_its_settings",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.pannelli.alt_click_leave_out_the",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.pannelli.alt_click_stitch_the_whole",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.pannelli.click_to_leave_this_area",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.pannelli.click_to_stitch_it_again",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.pannelli.click_to_stitch_this_area",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.pannelli.click_to_stitch_this_area_2",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.pannelli.left_out_background",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.pannelli.left_out_by_you",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.pannelli.left_out_colour_switched_off",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.pannelli.not_editable_here_use_select",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.pannelli.stitched_2",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.pannelli.transparent",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.pannelli.transparent_in_the_picture_or",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.cross_stitch",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.e",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.how_much_of_a_cell",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.keep",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.line",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.lines",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.objects",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.on",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.row_spacing",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.satin",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.shapes",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.size",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.stitch",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.digitalizza.underlay",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.finestre.on_device_ai",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.finestre.on_device_ai_models_mobilesam",
+      "schermate": [],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore) (finestra/settings/downloads: la sua scritta è già libera, il modello di group_row_aria la comprende)",
+      "contratto": "bacheca B202–B205"
+    },
+    {
+      "chiave": "filum.finestre.mit_apache_2_0",
+      "schermate": [
+        "finestra/settings/downloads"
+      ],
+      "motivo": "la digitalizzazione automatica di una foto è tolta dal programma: la sua finestra, i modelli e il punto croce da una foto (sì del decisore)",
+      "contratto": "bacheca B202–B205"
     }
   ],
-  "_nota_sostituiti": "Strumenti di Filum sostituiti dallo strumento di un modulo (registerDrawingTool con replaces; NOVAstitch, «Dividi e dirigi», Signor Poletti, 05/12). Contano solo quando lo strumento che sostituisce è registrato; senza, il giro confronta tutto come prima. Allora: la schermata strumento/<strumento> non è più dovuta (il giro la visita a parte, come modulo/<modulo>/strumento/<strumento>, per i.1 e i.4); la lettera del tasto non è più richiesta sulle schermate_tasto (ora è dello strumento del modulo, marcata, e non conta come scritta di Filum); nei menu il posto della voce tolta resta saltato davanti alla voce di Filum che la seguiva («prima», la sua chiave: il giro la legge nella lingua del giro), così i sottomenu dopo tengono il numero del riferimento. Le scritte delle voci tolte sono nell'elenco «tolte» (ancora_usata). Le funzioni sono in tolte.mjs (withoutReplaced, menuGaps).",
+  "_nota_sostituiti": "Strumenti di Filum sostituiti dallo strumento di un modulo (registerDrawingTool con replaces; NOVAstitch, «Dividi e dirigi», il decisore umano, 05/12). Contano solo quando lo strumento che sostituisce è registrato; senza, il giro confronta tutto come prima. Allora: la schermata strumento/<strumento> non è più dovuta (il giro la visita a parte, come modulo/<modulo>/strumento/<strumento>, per i.1 e i.4); la lettera del tasto non è più richiesta sulle schermate_tasto (ora è dello strumento del modulo, marcata, e non conta come scritta di Filum); nei menu il posto della voce tolta resta saltato davanti alla voce di Filum che la seguiva («prima», la sua chiave: il giro la legge nella lingua del giro), così i sottomenu dopo tengono il numero del riferimento. Le scritte delle voci tolte sono nell'elenco «tolte» (ancora_usata). Le funzioni sono in tolte.mjs (withoutReplaced, menuGaps).",
   "sostituiti": [
     {
       "strumento": "guides",
@@ -3625,7 +5803,7 @@
         }
       ],
       "motivo": "sostituito dallo strumento Direzioni del modulo m (tasto D, replaces: \"guides\"): lo strumento «Stitch direction» di Filum esce dalla barra, dai menu Stitch e Tools, dall'elenco delle scorciatoie e lascia il tasto D allo strumento del modulo m",
-      "contratto": "Dividi e dirigi: pezzi rossi, linee di direzione sui tagli, interfaccia (Signor Poletti, 05/12)"
+      "contratto": "Dividi e dirigi: pezzi rossi, linee di direzione sui tagli, interfaccia (il decisore umano, 05/12)"
     }
   ]
 }

@@ -12,5 +12,5 @@ export function setModeSource(fn: (() => NovaMode) | null): void {
 
 export const currentMode = (): NovaMode => source?.() ?? "studio";
 
-/** Filum's welcome page on an empty design: only in Assisted; in Studio the canvas stays empty (Signor Poletti, 01/12). */
+/** Filum's welcome page on an empty design: only in Assisted; in Studio the canvas stays empty (the human decision-maker, 01/12). */
 export const welcomePageShown = (objects: number): boolean => objects === 0 && currentMode() === "assisted";
