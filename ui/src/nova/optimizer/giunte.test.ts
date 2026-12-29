@@ -184,13 +184,17 @@ const letterI = (size: number, x: number, dot = across): JoinLetter => {
   };
 };
 const signOf = (r: DividedRoute | null) => r!.steps.map((x) => x.object).join();
-const close = joinRoutes([letterI(1, 0), letterI(1, 6)], { sewn: 20 });
+const close = joinRoutes([letterI(1, 0), letterI(1, 6)], { sewn: 3 });
 same("gi.14 near: from the body, back to it", close.map(signOf), ["dot,dot,I", "dot,dot,I"]);
-const wideApart = joinRoutes([letterI(1.8, 0, tall), letterI(1.8, 12), letterI(1.8, 24)], { sewn: 20 });
+const apart = (sewn: number) => joinRoutes([letterI(1.8, 0, tall), letterI(1.8, 12), letterI(1.8, 24)], { sewn });
+const wideApart = apart(3);
 check(signOf(wideApart[0]) === "dot,I" && signOf(wideApart[2]) === "I,dot", `gi.14 far: the word begins and ends in a dot: ${wideApart.map(signOf).join(" ")}`);
 check(signOf(wideApart[1]) === "dot,dot,I", "gi.14 inside the word: from the body");
 const [lastI, lastDot] = wideApart[2]!.steps;
 check(dist(lastI.end, lastDot.via![0]) < 1e-6 && lastDot.hop!.mm * 1.8 <= 3, `gi.14 one way, without a trim: ${(lastDot.hop!.mm * 1.8).toFixed(2)} mm`);
+
+// how far is too far: the design's own limit, whatever it is (rev 2896, board B261)
+same("gi.14 the same word where the machine sews 4 mm: from the body", apart(4).map(signOf), ["dot,dot,I", "dot,dot,I", "dot,dot,I"]);
 
 // gi.15: a table that no longer fits a letter must be seen in the log (nothing else tells it), once, and not cry for fonts without
 const lines: string[] = [];

@@ -182,7 +182,7 @@
         "lib/hoops.ts"
       ],
       "schermate": [],
-      "nota": "I nomi dei telai e delle macchine preimpostati (lib/hoops.ts, lib/machines.ts) restano in inglese come nomi di prodotto (Signor Poletti, 19/11): sono in non-tradurre.json, e i «fuori» delle aree barre, pannelli, finestre ed esportazione li escludono dal controllo i.1."
+      "nota": "I nomi dei telai e delle macchine preimpostati (lib/hoops.ts, lib/machines.ts) restano in inglese come nomi di prodotto (il decisore umano, 19/11): sono in non-tradurre.json, e i «fuori» delle aree barre, pannelli, finestre ed esportazione li escludono dal controllo i.1."
     }
   }
 }

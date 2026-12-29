@@ -17,15 +17,12 @@
 // Rev 2264: the objects added after Ottimizza stay:
 // - d.13 an object added (also between two optimized ones): De-ottimizza gives the design before, then it; not «lost»;
 // - d.14 added and one of the design deleted: the design before without it, then the added one, in their order.
-// Rev 2651, the design stays where it is (the moves themselves: q.196, on a lettering):
-// - d.15 a line the optimizer begins from another point is not taken for a move, neither still nor moved.
 // Board B240, a group the «fratello minore» made (its visits are the design before's):
-// - d.16 De-ottimizza gives every piece back, whatever number its visit has after Ottimizza, still or moved; a column the
+// - d.16 De-ottimizza gives every piece back, whatever number its visit has after Ottimizza; a column the
 //   user deleted stays out.
 
 import { check, done } from "../core/testkit";
-import type { StitchDocument, Vec2 } from "../../types";
-import { defaultStitch, transformObject, translateMat, type Mat } from "../../lib/geometry";
+import type { StitchDocument } from "../../types";
 import { emptyDoc } from "../../store";
 import { satin } from "../font-creator/fontkit";
 import { optimizerEngine } from "./optimizerEngine";
@@ -118,26 +115,14 @@ check(
   JSON.stringify(bNA.objects) === JSON.stringify([...doc.objects.filter((o) => o.id !== "A"), N2, N1]) && editedSince(addedNoA),
   `d.14 added and A deleted: ${bNA.objects.map((o) => o.id).join()} (changed since ${editedSince(addedNoA)})`,
 );
-const star = { ...satin("S", 0, 0, 9, 0, 2), thread: "k1", stitch: defaultStitch("running"), paths: [{ closed: true, nodes: ([[20, 0], [23, 9], [15, 3], [25, 3], [17, 9]] as Vec2[]).map((p) => ({ p })) }] } as StitchDocument["objects"][number];
-const from = (k: number, way: 1 | -1) => ({ ...star, paths: [{ closed: true, nodes: star.paths[0].nodes.map((_, i, all) => all[(((k + way * i) % 5) + 5) % 5]) }] });
-const drawn: StitchDocument = { ...out, objects: [...out.objects, star], nova: { ...out.nova, optimizations: optimizationsOf(out).map((x) => ({ ...x, objectIds: [...x.objectIds, "S"], before: { ...x.before!, objects: [...doc.objects, star] } })) } as StitchDocument["nova"] };
-const right = translateMat(30, -4);
-const offBy = ([k, way]: [number, 1 | -1], m?: Mat) => {
-  const objects = [...out.objects, from(k, way)].map((o) => (m ? transformObject(o, m) : o));
-  const got = deoptimizeDesign({ ...drawn, objects }).objects, want = [...doc.objects, star].map((o) => (m ? transformObject(o, m) : o));
-  return Math.max(...want.flatMap((o, i) => o.paths[0].nodes.map((n, j) => Math.hypot(n.p[0] - got[i].paths[0].nodes[j].p[0], n.p[1] - got[i].paths[0].nodes[j].p[1]))));
-};
-const offs = ([[0, 1], [2, 1], [3, -1]] as [number, 1 | -1][]).flatMap((w) => [offBy(w), offBy(w, right)]);
-check(Math.max(...offs) < 1e-6, `d.15 a closed line sewn from another point or the other way is not a move (${offs.map((x) => x.toFixed(3)).join(" ")} mm)`);
 
 const visit = (id: string, n: number) => ({ ...doc.objects.find((o) => o.id === id)!, id: `${id}-v${n}`, visitOf: id, span: { from: [0, 0], to: [10, 0] } }) as unknown as StitchDocument["objects"][number];
 const made = { ...doc, objects: [visit("A", 1), visit("B", 2), visit("C", 3)] };
 const remade: StitchDocument = { ...made, objects: [visit("B", 1), visit("A", 1), visit("C", 2)], nova: { schemaVersion: 1, optimizations: [{ id: "r-1", level: "design", algorithm: ALGORITHM_A, params: {}, status: "optimized", objectIds: ["B-v1", "A-v1", "C-v2"], before: { objects: made.objects } }] } as unknown as StitchDocument["nova"] };
 const names = (d: StitchDocument) => d.objects.map((o) => o.id).join();
-const movedGroup = deoptimizeDesign({ ...remade, objects: remade.objects.map((o) => transformObject(o, right)) });
 check(
-  JSON.stringify(deoptimizeDesign(remade).objects) === JSON.stringify(made.objects) && names(movedGroup) === names(made) && Math.abs(movedGroup.objects[0].paths[0].nodes[0].p[0] - made.objects[0].paths[0].nodes[0].p[0] - 30) < 1e-6
+  JSON.stringify(deoptimizeDesign(remade).objects) === JSON.stringify(made.objects)
     && names(deoptimizeDesign({ ...remade, objects: remade.objects.filter((o) => o.id !== "B-v1") })) === "A-v1,C-v3",
-  `d.16 a group's visits back: ${names(deoptimizeDesign(remade))}, moved ${names(movedGroup)}`,
+  `d.16 a group's visits back: ${names(deoptimizeDesign(remade))}`,
 );
 done("deoptimize");

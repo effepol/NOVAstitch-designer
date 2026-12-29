@@ -10,7 +10,7 @@ import type { StitchDocument, Vec2 } from "../../types";
 import { isSatin } from "../../lib/satinGuides";
 import { markToolPicked, HINT_MS } from "../core/canvasHint";
 import { registerDrawingTool, type LayerInfo, type ToolPointerEvent } from "../core/registry";
-import { runCommand } from "../core/commands";
+import { runFromPanel } from "../core/commands";
 import { t } from "../core/i18n";
 import { applyCorners, cornerCount, cornerTypes, type CornerKind, type CornerStyle } from "./corners";
 import { splitGroupOf } from "./group";
@@ -77,7 +77,7 @@ export function applyStyle(id: string, style: CornerStyle, corner: number | null
     return;
   }
   const g = splitGroupOf(doc, id);
-  runCommand("m.corners.apply", corner === null ? { id, style } : { id, style, corner });
+  runFromPanel("m.corners.apply", corner === null ? { id, style } : { id, style, corner });
   const now = useStore.getState().doc;
   const made = (now.nova?.splitGroups ?? []).find((x) => (g ? x.id === g.id : x.source.id === id && x.pieceIds.every((p) => !doc.objects.some((o) => o.id === p))));
   if (made && now !== doc) useStore.getState().select([...made.pieceIds, ...made.linkIds]);
@@ -118,7 +118,7 @@ function cornerPointer(e: ToolPointerEvent): void {
   if (e.button === 2) {
     say(null);
     if (hit.kind === "free") applyStyle(id, "normal", hit.index);
-    else runCommand("m.corners.free", { id, corner: hit.index });
+    else runFromPanel("m.corners.free", { id, corner: hit.index });
     return;
   }
   if (hit.kind === "free") {

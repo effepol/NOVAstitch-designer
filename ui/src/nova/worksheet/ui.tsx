@@ -6,7 +6,7 @@
 
 import { useSyncExternalStore } from "react";
 import type { Thread } from "../../types";
-import { runCommand } from "../core/commands";
+import { runFromPanel } from "../core/commands";
 import { getLanguage, onLanguageChange, t } from "../core/i18n";
 import { threadKind } from "./sheetData";
 import "./texts";
@@ -24,7 +24,7 @@ export function ThreadKindPicker({ thread }: { thread: Thread }) {
         data-nova-anchor="l.thread.kind"
         aria-label={t("l.thread.kind")}
         value={kind}
-        onChange={(e) => runCommand("l.thread.setKind", { threadId: thread.id, kind: e.target.value })}
+        onChange={(e) => runFromPanel("l.thread.setKind", { threadId: thread.id, kind: e.target.value })}
       >
         <option value="standard">{t("l.thread.kind.standard")}</option>
         <option value="metallic">{t("l.thread.kind.metallic")}</option>

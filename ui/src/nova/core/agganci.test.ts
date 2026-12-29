@@ -135,7 +135,7 @@ check(st().doc.objects.find((x) => x.id === "c")!.paths[0].nodes[0].p[0] === 40 
 offPass();
 check(runEditPasses(start(), { ...start(), objects: [] }).objects.length === 0, "pass removed: as today");
 check(editChange(start(), { ...start(), objects: [...start().objects, line("d", 60)] })?.added.join() === "d", "editChange: what was added");
-check(/const doc = runEditPasses\(s\.doc, recordEdits\(/.test(src("store.ts")), "store.commit runs the passes inside the command's undo step");
+check(/const edited = recordEdits\(s\.doc, [^\n]*\n[^\n]*\n\s*const passed = runEditPasses\(s\.doc, edited\)/.test(src("store.ts")), "store.commit runs the passes inside the command's undo step");
 check(/const cp = liveCheckpoint\(\);\s*\n\s*if \(cp && s\.doc !== cp\) \{\s*\n\s*const next = runEditPasses\(cp, s\.doc\);/.test(canvas), "the canvas runs them at the end of a drag, before the undo step closes");
 
 done("agganci: doppio clic, dopo l'import, trascinamento sui livelli");

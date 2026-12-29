@@ -2,7 +2,7 @@
 
 Dal modulo p, 07/12 (contratto rev 1895). Per ogni modello che la fase 4 aggiunge: cosa serve, quanto costa, cosa funziona e cosa no. Questo file si aggiorna a ogni modello nuovo.
 
-**Nella 1.0 l'Assistito usa solo Claude** (decisione del Signor Poletti, rev 2241). Ollama, OpenAI e Google arrivano nella 1.5. Per la guida della 1.0 vale solo la parte su Claude. La parte su Ollama resta qui per la 1.5: nella build 1.0 Ollama non compare (né nella scelta del modello né nei testi).
+**Nella 1.0 l'Assistito usa solo Claude** (decisione del decisore umano, rev 2241). Ollama, OpenAI e Google arrivano nella 1.5. Per la guida della 1.0 vale solo la parte su Claude. La parte su Ollama resta qui per la 1.5: nella build 1.0 Ollama non compare (né nella scelta del modello né nei testi).
 
 «Non verificato» vuol dire: non provato con il servizio vero, solo con finti server nei test.
 
@@ -80,7 +80,7 @@ Nella build 1.0 Ollama è spento: il codice c'è, ma l'interfaccia non lo mostra
 - **Le immagini con Ollama:** solo con i modelli che le vedono.
   - Con gli altri, la chat (blocco 2) non offrirà al modello lo strumento «guarda il disegno» e lo dirà all'utente.
   - Come passare l'immagine a Ollama dopo uno strumento è ancora da provare: **non verificato**.
-- **I modelli piccoli** possono sbagliare più spesso gli strumenti, o non seguire bene le istruzioni della cartella ASSISTENTE. Quali modelli vanno bene: **non verificato**. La prova del Signor Poletti dirà quali consigliare.
+- **I modelli piccoli** possono sbagliare più spesso gli strumenti, o non seguire bene le istruzioni della cartella ASSISTENTE. Quali modelli vanno bene: **non verificato**. La prova del decisore umano dirà quali consigliare.
 - **La prima risposta** può essere lenta, perché Ollama carica il modello in memoria. Il programma aspetta fino a 2 minuti.
 - Errori che la scheda spiega a parole:
   - Ollama spento o indirizzo sbagliato;

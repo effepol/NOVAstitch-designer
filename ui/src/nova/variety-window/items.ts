@@ -4,7 +4,7 @@
 // had: the same fields, one undo step.
 
 import type { DesignObject, StitchDocument } from "../../types";
-import { getCommand, runCommand } from "../core/commands";
+import { getCommand, runFromPanel } from "../core/commands";
 import { t } from "../core/i18n";
 import { nameIn, type Preset } from "../preset-files/types";
 import { APPLY_COMMAND, type ApplyParams } from "../variety-creator/apply";
@@ -98,7 +98,7 @@ export function inUse(o: DesignObject, items: readonly Item[]): Item | null {
 /** What can be chosen: one no longer offered only for the object that has it, or for whom has it among the favourites. */
 export const offered = (items: readonly Item[], starred: readonly string[]): Item[] => items.filter((i) => !i.retired || i.on || starred.includes(i.key));
 
-export const choose = (i: Item, ids: string[]): void => runCommand(i.command, i.params(ids));
+export const choose = (i: Item, ids: string[]): void => void runFromPanel(i.command, i.params(ids));
 /** The design as the choice would leave it, without making it. */
 export const tried = (i: Item, ids: string[]) => (doc: StitchDocument): StitchDocument => getCommand(i.command)!.apply(doc, i.params(ids));
 

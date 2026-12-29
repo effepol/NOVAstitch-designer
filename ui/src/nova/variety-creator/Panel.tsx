@@ -7,7 +7,7 @@ import { Plus, X } from "lucide-react";
 import { Num, Toggle } from "../../components/ui";
 import { engine } from "../../engine/client";
 import { useStore } from "../../store";
-import { runCommand } from "../core/commands";
+import { runFromPanel } from "../core/commands";
 import { t } from "../core/i18n";
 import { BAR, Choice, CreatorShell, Field, NOTE, NUM, OpenStep, PresetButtons, SaveStep } from "../preset-creator/Shell";
 import { RETIRED, BASE_ID } from "../base-presets/base";
@@ -337,7 +337,7 @@ function Try({ p }: { p: Preset }) {
     const before = useStore.getState().doc;
     const saved = session.get().saved;
     const ref = saved && !session.dirty() ? { id: saved.id, rev: saved.rev } : undefined;
-    runCommand(APPLY_COMMAND, { ids, data: p.data, ref } satisfies ApplyParams);
+    runFromPanel(APPLY_COMMAND, { ids, data: p.data, ref } satisfies ApplyParams);
     session.say("info", t(useStore.getState().doc === before ? "q.v.try.same" : "q.v.try.done"));
   };
   return (

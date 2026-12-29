@@ -1,4 +1,5 @@
 import { runEditPasses, toolInPlaceOf } from "./nova/core/registry";
+import { changesHeld, copiesOf, keepUnchangedHeld } from "./nova/core/optimizedLock";
 import { t } from "./nova/i18n/filum";
 import { create } from "zustand";
 import { syncClones } from "./lib/clones";
@@ -332,7 +333,8 @@ export const withObjectsDeleted = (d: StitchDocument, ids: ReadonlySet<string>):
 export function duplicatesOf(doc: StitchDocument, ids: ReadonlySet<string>): { copies: DesignObject[]; parents: Record<string, string>; names: Record<string, string> } {
   const fresh = freshCopies(
     doc,
-    doc.objects.filter((o) => ids.has(o.id)),
+    // NOVAstitch (B140): a piece Ottimizza holds is copied as the design before had it
+    copiesOf(doc, doc.objects.filter((o) => ids.has(o.id))),
     { inPlace: true },
   );
   const copies = placeCopies(fresh.objects, translateMat(5, 5)).map((c) => ({ ...c, name: derivedName(c.name, `${c.name} copy`) }));
@@ -361,6 +363,12 @@ export function withThreadOfColor(d: StitchDocument, color: string, name?: strin
   if (hit) return { doc: d, id: hit.id };
   const t: Thread = { id: newId, name: name ?? color.toUpperCase(), color, brand: "", code: "" };
   return { doc: { ...d, threads: [...d.threads, t] }, id: newId };
+}
+
+/** NOVAstitch (module m, B137, rev 2935): an edit of what Ottimizza holds is not made; the Sequence's notice says why,
+ *  with «De-ottimizza» and «Chiudi» (one at a time). Loaded when needed: the notice's window imports this store. */
+function refuseHeld(): void {
+  queueMicrotask(() => void import("./nova/core/orderLocked").then((m) => m.tellOrderLocked()));
 }
 
 export const useStore = create<State>((set, get) => ({
@@ -416,6 +424,12 @@ export const useStore = create<State>((set, get) => ({
   setDoc: (doc0, opts) => {
     const s = get();
     const doc = settleTexts(syncClones(doc0));
+    // NOVAstitch (B137): what Ottimizza holds is not changed (a design opened, Ottimizza and De-ottimizza change the
+    // record and pass); an automatic change (no history) is dropped without a word
+    if (changesHeld(s.doc, doc)) {
+      if (opts?.history !== false) refuseHeld();
+      return;
+    }
     pendingCheckpoint = null;
     set({
       nodeSel: opts?.keepSelection ? s.nodeSel.filter((n) => doc.objects.find((o) => o.id === n.id)?.paths[n.sp]?.nodes[n.ni]) : [],
@@ -440,13 +454,41 @@ export const useStore = create<State>((set, get) => ({
   // clones follow their originals; a lettering moved apart letter by letter becomes plain shapes
   // NOVAstitch: recordEdits notes the parameters changed by hand (nova.edited)
   setLesson: (lesson) => set({ doc: { ...get().doc, nova: { ...(get().doc.nova ?? novaDefaults()), lesson } }, saved: false }),
-  liveUpdate: (fn) => set({ doc: recordEdits(get().doc, settleTexts(syncClones(fn(get().doc), get().doc), get().doc)), saved: false }),
-  liveTransform: (live, fn) => set(fn ? { live, doc: recordEdits(get().doc, settleTexts(syncClones(fn(get().doc), get().doc), get().doc)), saved: false } : { live }),
+  // NOVAstitch (B137): a drag on what Ottimizza holds: the notice at the first move, nothing moves, no empty undo step
+  liveUpdate: (fn) => {
+    const next = keepUnchangedHeld(get().doc, fn(get().doc));
+    if (next === get().doc) return;
+    if (changesHeld(get().doc, next)) {
+      get().dropCheckpoint();
+      return refuseHeld();
+    }
+    set({ doc: recordEdits(get().doc, settleTexts(syncClones(next, get().doc), get().doc)), saved: false });
+  },
+  liveTransform: (live, fn) => {
+    if (!fn) return set({ live });
+    const next = keepUnchangedHeld(get().doc, fn(get().doc));
+    if (next === get().doc) return set({ live: null });
+    if (changesHeld(get().doc, next)) {
+      get().dropCheckpoint();
+      set({ live: null });
+      return refuseHeld();
+    }
+    set({ live, doc: recordEdits(get().doc, settleTexts(syncClones(next, get().doc), get().doc)), saved: false });
+  },
   commit: (fn) => {
     const s = get();
+    const next = fn(s.doc);
+    // NOVAstitch (B137): what Ottimizza holds is not changed, wherever the edit comes from
+    if (changesHeld(s.doc, next)) {
+      get().dropCheckpoint();
+      return refuseHeld();
+    }
     pendingCheckpoint = null;
     // NOVAstitch (03/12): the modules' passes after an edit (nova/core/registry), in this same undo step
-    const doc = runEditPasses(s.doc, recordEdits(s.doc, settleTexts(syncClones(fn(s.doc), s.doc), s.doc)));
+    const edited = recordEdits(s.doc, settleTexts(syncClones(next, s.doc), s.doc));
+    // a pass does not change what Ottimizza holds either (B137): the edit without the passes, then
+    const passed = runEditPasses(s.doc, edited);
+    const doc = changesHeld(s.doc, passed) ? edited : passed;
     // ids of objects the change removed leave the selection
     let selection = s.selection;
     if (selection.length && doc.objects !== s.doc.objects) {
@@ -530,6 +572,8 @@ export const useStore = create<State>((set, get) => ({
     if (!sel.size) return;
     // copies of their own: new groups, letterings, gradients and blends, 5 mm on
     const { copies, parents, names } = duplicatesOf(get().doc, sel);
+    // NOVAstitch (B140, 0 on #710): only Ottimizza's passages chosen: nothing to copy, nothing done
+    if (!copies.length) return;
     get().addObjects(copies, undefined, parents, names);
     set({ selection: copies.map((c) => c.id) });
   },

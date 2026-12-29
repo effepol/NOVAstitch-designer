@@ -605,7 +605,7 @@ mod tests {
     #[test]
     fn thread_metres_follow_the_one_formula_of_the_program() {
         // NOVAstitch, module l: the density view's thread is the plan's (formula of
-        // Signor Poletti, plan.rs), not an estimate of its own
+        // the human decision-maker, plan.rs), not an estimate of its own
         let fill = StitchParams::Fill(FillParams { underlay: false, ..Default::default() });
         let mut d = doc(vec![obj("a", square(0.0, 0.0, 30.0), fill.clone()), obj("b", square(50.0, 0.0, 20.0), fill)]);
         let plan = crate::Engine::new().plan(&d);

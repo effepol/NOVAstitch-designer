@@ -1,4 +1,4 @@
-//! NOVAstitch (module 0, contract rev 2070, Signor Poletti): the underlay of a satin column sewn in
+//! NOVAstitch (module 0, contract rev 2070, the human decision-maker): the underlay of a satin column sewn in
 //! several visits is sewn once, all of it, by the first visit sewn (`span.underlay` "column"), from
 //! `span.from` back to it: first the part of the column away from the visit's way, out and back,
 //! then the part it goes on. The other visits ("none") have none and start on their first point of
