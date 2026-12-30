@@ -4,6 +4,7 @@
 // nothing. A group made again by m starts it as before.
 //   fo.1 «Ottimizza disegno» on a design with a group: its records change, the brother is not called;
 //   fo.2 «De-ottimizza»: the brother is not called;
+//   fo.4 «Ottimizza disegno» from its button (0's replaceAction): the brother is not called (board B297);
 //   fo.3 the group made again by m (its overlap, m.split.setOverlap): the brother is called, once.
 
 import { check, done } from "../core/testkit";
@@ -15,6 +16,7 @@ import { useStore } from "../../store";
 import type { StitchDocument } from "../../types";
 import { setLanguage } from "../core/i18n";
 import { runCommand, runCommandAsync } from "../core/commands";
+import { replaceAction } from "../core/actionReplacement";
 import { setConfirmWholeOpener } from "../core/confirmWhole";
 import { stradaAAnswer } from "../optimizer/stradaAEngine";
 import { install } from "../optimizer/install";
@@ -75,6 +77,13 @@ void (async () => {
   await tick();
   check(!designOptimized(st().doc) && st().doc !== after, "fo.2 the design de-optimized");
   check(calls.length === 0, `fo.2 «De-ottimizza»: the brother not called (${calls.length})`);
+
+  // --- fo.4 the button (board B297: it was not known as the optimizer's, so the brother started again) ----------------
+  calls.length = 0;
+  await replaceAction("optimizeOrder");
+  await tick();
+  check(designOptimized(st().doc), "fo.4 the button: the design optimized");
+  check(calls.length === 0, `fo.4 the button: the brother not called (${calls.length})`);
 
   // --- fo.3 the group made again by m ----------------------------------------------------------------------------
   // a watch of its own, on the design opened again (the one above has tried the groups it saw)

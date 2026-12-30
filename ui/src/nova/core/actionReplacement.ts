@@ -28,6 +28,7 @@ import { t } from "./i18n";
 import { confirmWholeDesign, type WholeAction } from "./confirmWhole";
 import { elapsedText, lastProgressMs, openProgress, type ProgressStep } from "./progress";
 import { withFabricRecord } from "./fabricRecord";
+import { withRunning } from "./running";
 import { optimizeImproved } from "./optimizeSound";
 
 export type ReplaceableAction = "optimizeOrder";
@@ -52,6 +53,8 @@ const entries = new Map<ReplaceableAction, ActionReplacementEntry>();
 export const CONFIRM_OF: Partial<Record<ReplaceableAction, WholeAction>> = { optimizeOrder: "optimize" };
 /** The title of the window shown while an action's replacement computes (rev 1971). */
 export const PROGRESS_OF: Partial<Record<ReplaceableAction, string>> = { optimizeOrder: "core.progress.optimize.title" };
+/** The command that does the same from the Assistant and the bridge: the replacement's result is committed as its own. */
+const COMMAND_OF: Record<ReplaceableAction, string> = { optimizeOrder: "r.optimize.design" };
 const running = new Set<ReplaceableAction>();
 /** After this long, a message says the replacement is still computing (ms). */
 export const BUSY_AFTER = 400;
@@ -133,7 +136,9 @@ export async function replaceAction(action: ReplaceableAction): Promise<boolean>
   }
   // NOVAstitch (module 0, rev 2225): «Ottimizza disegno» applied: the fabric it was made for in its entry, same Undo step
   const result = action === "optimizeOrder" ? withFabricRecord(start, next) : next;
-  useStore.getState().commit(() => result);
+  // NOVAstitch (module 0, board B297): applied as r's command of the same action: not a manual edit (edited.ts), and module
+  // m makes nothing again on it (fratelloWatch.ts: the design is already judged)
+  withRunning({ id: COMMAND_OF[action], system: true }, () => useStore.getState().commit(() => result));
   // NOVAstitch (rev 2208 f): at the end, how long it took («Ottimizzato in 0:42»)
   const ms = progress ? lastProgressMs() : null;
   if (action === "optimizeOrder" && ms !== null) useStore.getState().toast(t("core.progress.done", { time: elapsedText(ms) }), "info");

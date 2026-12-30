@@ -1926,7 +1926,8 @@ body.resizing-y * {
   position: relative;
   overflow-x: hidden;
 }
-.insp-body.filtering .props > :not(.section),
+/* NOVAstitch (module 0, board B298): not the wrapper around a module's section, or the section goes with it */
+.insp-body.filtering .props > :not(.section):not([data-sections]),
 [data-filtered] {
   display: none !important;
 }
