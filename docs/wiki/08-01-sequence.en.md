@@ -4,6 +4,8 @@ The **Sequence** panel is the list of the objects of the design **in the order t
 
 It is for seeing and changing the sewing order, and for setting lock stitches and connections without opening the **Properties** panel.
 
+You decide the order of the colours here, before **Optimise design**: you choose the order of the colours; Optimise finds the route ([8.5](08-05-optimise-design.en.md#before-you-optimise-the-order-of-the-threads)).
+
 ## Opening the panel
 
 The **Sequence** is the first tab of the left panel, with the icon of a numbered list ([1.2](01-02-workspace.en.md)). It is always there: it does not close.

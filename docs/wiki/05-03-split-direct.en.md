@@ -19,7 +19,7 @@ It is for letters, logos and shapes that are to be sewn as satin columns rather 
 5. To move an end of a line, first click the line: you select it. Then drag its dot with the line's button: the left one for a cut, the right one for a direction line. The end slides along the outline, or along the cut it stops on. Dragging always makes a new line, even from the end of a line that is not selected.
 6. Press `Enter`. «Splitting…» appears beside the shape and the lines stay still; meanwhile you can work on the rest of the design. When the work ends, the shape is replaced by the satin columns.
 
-A grey line does not count: it is a cut that does not cross the shape, or a direction outside a piece.
+A grey line does not count: it is a cut that does not cross the shape, or a direction outside a piece. When you apply, and at each change of the group, the program says how many grey direction lines do not count, for example «2 grey direction lines do not count: they leave their piece.» («1 grey direction line does not count: it leaves its piece.» if there is one), and those lines blink white on the canvas for a couple of seconds. The messages at the bottom of the canvas sit above the tool's label.
 
 If you drag but the two ends finish at nearly the same point, the line is not made. At the bottom of the canvas «Cut too short: not made» or «Direction too short: not made» appears, until your next click.
 

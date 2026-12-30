@@ -19,7 +19,7 @@ Serve per le lettere, i loghi e le forme che vanno cucite a colonne satin e non 
 5. Per spostare un'estremità di una linea, prima clicca la linea: la selezioni. Poi trascina il suo pallino col tasto della linea: il sinistro per un taglio, il destro per una linea di direzione. L'estremità scorre lungo il contorno, o lungo il taglio su cui si ferma. Trascinare fa sempre una linea nuova, anche partendo dall'estremità di una linea che non è selezionata.
 6. Premi `Invio`. Accanto alla forma compare «Sto dividendo…» e le linee restano ferme; intanto puoi lavorare sul resto del disegno. Quando il calcolo finisce, la forma è sostituita dalle colonne satin.
 
-Una linea grigia non conta: è un taglio che non attraversa la forma, o una direzione fuori da un pezzo.
+Una linea grigia non conta: è un taglio che non attraversa la forma, o una direzione fuori da un pezzo. Quando applichi, e a ogni modifica del gruppo, il programma dice quante linee di direzione grigie non contano, per esempio «2 linee di direzione grigie non contano: escono dal pezzo.» («1 linea di direzione grigia non conta: esce dal pezzo.» se è una), e quelle linee lampeggiano in bianco sulla tela per un paio di secondi. I messaggi in basso sulla tela stanno sopra la scritta dello strumento.
 
 Se trascini ma le due estremità finiscono quasi nello stesso punto, la linea non si fa. In basso sulla tela compare «Taglio troppo corto: non è fatto» o «Direzione troppo corta: non è fatta», fino al clic successivo.
 

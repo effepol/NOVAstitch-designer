@@ -103,7 +103,7 @@ With **Automatic** the program looks at the gap between the end of the object an
 - if it is longer than the object's **Min. jump**, it cuts the thread. **Min. jump** starts equal to **Trim jumps over**, in the **Design** panel, **Stitch-out** section: 10 mm;
 - if it is shorter, it sews on through. But if the stretch is longer than **Sew through up to** (3 mm, in the same section) and would stay uncovered, because nothing sewn later goes over it, it cuts all the same. This check is not made if you changed the object's **Min. jump** by hand.
 
-**Trim jumps over** applies to designs that are not optimised. In a design through **Optimise design**, the thread is always cut beyond **Sew through up to**, even if something sewn later would cover it ([8.5](08-05-optimise-design.en.md#hidden-passages)).
+**Trim jumps over** is for designs that are not optimised, and under the row the program says so: «For designs not optimised: «Optimise design» always trims beyond «Sew through up to»». In a design through **Optimise design**, the thread is always cut beyond **Sew through up to**, even if something sewn later would cover it ([8.5](08-05-optimise-design.en.md#hidden-passages)).
 
 If in the **Stitch-out** section you set **Jumps without trim up to** above 0, a connection between two objects that would be trimmed becomes a jump without a cut, up to that length.
 

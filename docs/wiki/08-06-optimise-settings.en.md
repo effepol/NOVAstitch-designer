@@ -11,13 +11,38 @@ All the values belong to the design: they are saved in the file and changed in t
 | **Stitch-out** section | **Sew through up to**, the buttons **Use as the base for new designs** and **Restore the NOVAstitch values** |
 | **Path optimiser** section, closed at first: click it to open it | **Settings**, **Optimise running and triple stitch too**, **Hidden passages along lines**, **Also along lines of other colours**, **Margin under fills**, **Pieces over the sewing allowed up to**, **Distance between stops** |
 
-The **Stitch-out** section also has **Trim jumps over**, **Jumps without trim up to** and **Lock jumps over**: they are explained in [8.2](08-02-start-end.en.md#automatic). **Trim jumps over** applies to designs that are not optimised: in **Optimise design**, beyond **Sew through up to**, the thread is always cut.
+The **Stitch-out** section also has **Trim jumps over**, **Jumps without trim up to** and **Lock jumps over**: they are explained in [8.2](08-02-start-end.en.md#automatic). **Trim jumps over** is for designs that are not optimised; under the row the program says so: «For designs not optimised: «Optimise design» always trims beyond «Sew through up to»».
 
 Next to some rows the program shows the recommended range, for example «recommended 0.8–1.5 mm».
 
 ![Design tab, the Path optimiser section open](images/08-06-ottimizzatore.en.png)
 
-<!-- Here the before-and-after pairs (B68), after the decision-maker's yes. -->
+## Before and after: six examples
+
+The same design, optimised twice with one value changed. In the figures: in blue, the dimensions measured on the stitches; in red, the thread in sight, with the number the program gives it; the trims numbered, counting the one at the end of the design too; under each version, the line that says why it changes. The red numbers are the program's measure, which looks at five points per stretch: that is why a passage of 3.5 mm can read 3.6.
+
+| Value | The two versions | Trims | Thread in sight | Why |
+|---|---|---|---|---|
+| [Sew through up to](#sew-through-up-to) | 3 mm / 4 mm | 4 / 1 | 0.0 / 10.5 mm | there are 3.5 mm between the columns: more than 3, it trims; less than 4, it sews straight |
+| [Distance between stops](#distance-between-stops) | 1 mm / 5 mm | 1 / 1 | 7.1 / 7.6 mm | 196 places to stop against 60; with 5 mm Optimise takes about half the time |
+| [Pieces over the sewing allowed up to](#pieces-over-the-sewing-allowed-up-to) | 0.5 mm / 1.5 mm | 2 / 1 | 0.0 / 1.3 mm | the thread would cross 1.3 mm over the blue column already sewn: more than 0.5, it trims; less than 1.5, it crosses |
+| [Margin under fills](#margin-under-fills) | 0 mm / 1.5 mm | 1 / 1 | 0.8 / 0.8 mm | the passage runs 0.5 mm inside the edge of the fill, or 1.5 mm, better covered |
+| [Hidden passages along lines](#hidden-passages-along-lines), with [Also along lines of other colours](#also-along-lines-of-other-colours) | off / on | 2 / 1 | 0.0 / 1.6 mm | 7.0 mm between the columns: off, it trims; on, the thread runs hidden for 17.9 mm under the green outline, sewn later |
+| [Optimise running and triple stitch too](#optimise-running-and-triple-stitch-too) | off / on | 3 / 1 | 2.5 / 7.5 mm | off, the lines stay in the order drawn (1, 3, 2, 4); on, they go in a row and the next one is 2.5 mm away: it gets there by sewing |
+
+![Sew through up to: 3 mm and 4 mm](images/08-06-coppia-cucitura-dritta.en.png)
+
+![Distance between stops: 1 mm and 5 mm](images/08-06-coppia-punti-di-sosta.en.png)
+
+![Pieces over the sewing allowed up to: 0.5 mm and 1.5 mm](images/08-06-coppia-pezzi-sopra-cucito.en.png)
+
+![Margin under fills: 0 mm and 1.5 mm](images/08-06-coppia-margine-riempimenti.en.png)
+
+![Hidden passages along lines: off and on](images/08-06-coppia-passaggi-lungo-linee.en.png)
+
+![Optimise running and triple stitch too: off and on](images/08-06-coppia-punto-dritto-triplo.en.png)
+
+Which version is better depends on the design and the fabric: the numbers say what changes, not which to choose.
 
 ## On an optimised design
 

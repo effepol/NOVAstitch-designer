@@ -38,7 +38,7 @@ On an optimised design the **Optimise** button in the design bar becomes **De-op
 2. The program asks you to confirm: «The design goes back to how it was before the optimisation. You can go back with Undo.» If you have changed the design since the optimisation, it says so: «The design goes back to how it was before the optimisation: the changes made since are lost (Undo brings them back).» Only changes you made count: what **Optimise design** did, from the button or from Assisted, does not count as a change.
 3. Click **De-optimise** to confirm, or **Cancel**.
 
-At the end the program says «De-optimise: the design before is back.» The pieces of «Divide and direct» groups come back too, and the starts and ends set by hand. It is all one `Ctrl+Z` step, which also brings back the changes made since.
+At the end the program says «De-optimise: the design before is back.» The pieces of «Split and direct» groups come back too, and the starts and ends set by hand. It is all one `Ctrl+Z` step, which also brings back the changes made since.
 
 A design optimised with an old version of the program may not have the design before. Then **De-optimise** puts the columns back together and takes the passages out: «De-optimise: columns put back together and passages taken out; the order and ties before were no longer kept.»
 

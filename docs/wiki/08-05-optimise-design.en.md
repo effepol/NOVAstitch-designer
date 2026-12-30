@@ -1,6 +1,6 @@
 # 8.5 How Optimise design thinks
 
-**Optimise design** works out the needle path of the whole design again, the way an expert digitiser would. It does not change the shapes or the stitches: it changes the order, where each piece starts and ends, and how the machine gets from one piece to the next.
+**Optimise design** works out the needle path of the whole design again, the way an expert digitiser would. It does not change the shapes or the stitches, and it does not change the order of the colours: you choose that in the **Sequence** ([Before you optimise: the order of the threads](#before-you-optimise-the-order-of-the-threads)). Within that order it changes the order of the pieces, where each piece starts and ends, and how the machine gets from one piece to the next.
 
 Use it once, on the finished design. Before it starts, the program asks you to confirm: «Optimise reorders and changes the whole design. You can go back with De-optimise or Undo.» On a design already optimised it does not start: «The design is already optimised: De-optimise it first.» The settings that guide it are in [8.6](08-06-optimise-settings.en.md); what happens afterwards (Sequence, **De-optimise**, fabric changed) is in [8.7](08-07-after-optimise.en.md).
 
@@ -30,6 +30,21 @@ Click **Optimise** to start, **Cancel** to leave it.
 
 ![The confirmation before Optimise design](images/08-05-conferma.en.png)
 
+## Before you optimise: the order of the threads
+
+You decide the order of the threads, in the **Sequence** ([8.1](08-01-sequence.en.md)). **Optimise design** works within that order: it does not decide which colour goes on top and which underneath. You choose the order of the colours; Optimise finds the route.
+
+1. **The colour you sew first is underneath.** Optimise keeps the colours in the order of the Sequence; it changes the order of the pieces of one colour, not the order of the colours.
+2. **Plan it before you optimise:** what goes on top, what goes underneath, what must cover the passages. A hidden passage goes under a piece sewn later ([Hidden passages](#hidden-passages)), never under one already sewn.
+3. **An example: two blue columns at the sides of a red fill.** The red is 30 mm wide; on the stitches there are 31.8 mm between the two columns, and each column is 0.9 mm from the red.
+   - **Blue before red** (Sequence: Blue, Blue, Red): the blue passes under the red, which is not sewn yet, and joins the other column; the red covers it. **1 trim**; the two short bits of 0.9 mm between column and red stay in sight (the program counts 1.2 mm).
+   - **Red before blue** (Sequence: Red, Blue, Blue): the red is already sewn, and the blue cannot pass under it. The 31.8 mm between the columns are more than **Sew through up to** (3 mm), and the thread is trimmed: **2 trims**, one more.
+4. **If the result is not the one you want:** **De-optimise** ([8.7](08-07-after-optimise.en.md#de-optimise)), change the order in the Sequence and optimise again.
+
+![Blue first: one trim. Red first: two trims](images/08-05-ordine-dei-fili.en.png)
+
+One case to know: a **hidden** object (eye off) is not sewn and does not separate the colours. Two objects of the same colour with only a hidden object between them are, for Optimise, one piece of a single colour, and it may sew them in any order; the hidden object goes back after the one that came before it in the design.
+
 ## What stays as it is and what changes
 
 - Shapes, stitches, colours and stitch types do not change. The exception is the letters of a lettering sewn as the font's author made them ([Letterings](#letterings)).
@@ -38,9 +53,9 @@ Click **Optimise** to start, **Cancel** to leave it.
 - Tatami **fills**, with their varieties, including those whose start and end were set by hand: the program chooses where they start and end, on the outline. When the thread leaves the fill with a passage, without a trim, the fill ends right on the outline; otherwise start and end lie 0.3 mm inside. Starts and ends set by hand are not kept: **De-optimise** brings them back.
 - The other fills (the other methods, the layers of a gradient or a tartan, those whose density changes) stay as they are, like a locked object: their place in the order, their start, their end and their stitches.
 
-## «Divide and direct» groups
+## «Split and direct» groups
 
-A group made with **Divide and direct** ([5.3](05-03-split-direct.en.md)) goes into **Optimise design** as **one piece**, as a tatami fill does: Optimise chooses its place in the order, where to enter it and where to leave it, and may pass under it. Inside, the group is sewn by its own route, from the entry to the exit chosen.
+A group made with **Split and direct** ([5.3](05-03-split-direct.en.md)) goes into **Optimise design** as **one piece**, as a tatami fill does: Optimise chooses its place in the order, where to enter it and where to leave it, and may pass under it. Inside, the group is sewn by its own route, from the entry to the exit chosen.
 
 - The start and end set by hand on the group are not looked at, as in a tatami; **De-optimise** brings them back.
 - A group set to **Don't optimise** stays stitch by stitch as it is.

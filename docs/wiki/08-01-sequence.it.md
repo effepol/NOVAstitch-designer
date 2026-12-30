@@ -4,6 +4,8 @@ Il pannello **Sequenza** è l'elenco degli oggetti del disegno **nell'ordine in 
 
 Serve per vedere e cambiare l'ordine di cucitura, e per regolare fermature e collegamenti senza aprire il pannello **Proprietà**.
 
+L'ordine dei colori lo decidi qui, prima di **Ottimizza disegno**: tu scegli l'ordine dei colori, Ottimizza trova la strada ([8.5](08-05-optimise-design.it.md#prima-di-ottimizza-lordine-dei-fili)).
+
 ## Aprire il pannello
 
 La **Sequenza** è la prima scheda del pannello di sinistra, con l'icona di un elenco numerato ([1.2](01-02-workspace.it.md)). È sempre lì: non si chiude.

@@ -1,6 +1,6 @@
 # 8.5 Come ragiona Ottimizza disegno
 
-**Ottimizza disegno** rifà il percorso dell'ago di tutto il disegno, come lo farebbe un punciatore esperto. Non cambia le forme né i punti: cambia l'ordine, dove ogni pezzo comincia e finisce, e come la macchina passa da un pezzo all'altro.
+**Ottimizza disegno** rifà il percorso dell'ago di tutto il disegno, come lo farebbe un punciatore esperto. Non cambia le forme né i punti, e non cambia l'ordine dei colori: quello lo scegli tu nella **Sequenza** ([Prima di Ottimizza: l'ordine dei fili](#prima-di-ottimizza-lordine-dei-fili)). Dentro quell'ordine cambia l'ordine dei pezzi, dove ogni pezzo comincia e finisce, e come la macchina passa da un pezzo all'altro.
 
 Si usa una volta, sul disegno finito. Prima di cominciare il programma chiede conferma: «Ottimizza riordina e cambia tutto il disegno. Si può tornare indietro con De-ottimizza o Annulla.» Su un disegno già ottimizzato non parte: «Il disegno è già ottimizzato: prima De-ottimizza.» I parametri che lo guidano sono nella [8.6](08-06-optimise-settings.it.md); cosa succede dopo (Sequenza, **De-ottimizza**, tessuto cambiato) è nella [8.7](08-07-after-optimise.it.md).
 
@@ -29,6 +29,21 @@ Il programma chiede conferma, con un avviso: «Il calcolo può durare a lungo, a
 Clicca **Ottimizza** per partire, **Annulla** per lasciar perdere.
 
 ![La conferma prima di Ottimizza disegno](images/08-05-conferma.it.png)
+
+## Prima di Ottimizza: l'ordine dei fili
+
+L'ordine dei fili lo decidi tu, nella **Sequenza** ([8.1](08-01-sequence.it.md)). **Ottimizza disegno** lavora dentro quell'ordine: non decide quale colore va sopra e quale sotto. Tu scegli l'ordine dei colori, Ottimizza trova la strada.
+
+1. **Il colore che cuci prima sta sotto.** Ottimizza tiene i colori nell'ordine della Sequenza; cambia l'ordine dei pezzi di un colore, non quello dei colori.
+2. **Pensalo prima di ottimizzare:** chi va sopra, chi va sotto, chi deve coprire i passaggi. Un passaggio nascosto passa sotto un pezzo che si cuce dopo ([I passaggi nascosti](#i-passaggi-nascosti)), mai sotto uno già cucito.
+3. **Un esempio: due colonne blu ai lati di un riempimento rosso.** Il rosso è largo 30 mm; sui punti, fra le due colonne ci sono 31,8 mm, e ogni colonna sta a 0,9 mm dal rosso.
+   - **Blu prima del rosso** (Sequenza: Blu, Blu, Rosso): il blu passa sotto il rosso, che non è ancora cucito, e si collega all'altra colonna; il rosso lo copre. **1 rasafilo**; restano in vista i due pezzetti da 0,9 mm fra colonna e rosso (il programma conta 1,2 mm).
+   - **Rosso prima del blu** (Sequenza: Rosso, Blu, Blu): il rosso è già cucito, e il blu non può passargli sotto. I 31,8 mm fra le colonne sono più di **Cucitura dritta fino a** (3 mm), e il filo si taglia: **2 rasafili**, uno in più.
+4. **Se il risultato non è quello che vuoi:** **De-ottimizza** ([8.7](08-07-after-optimise.it.md#de-ottimizza)), cambia l'ordine nella Sequenza e ottimizza di nuovo.
+
+![Prima il blu: un rasafilo. Prima il rosso: due rasafili](images/08-05-ordine-dei-fili.it.png)
+
+Un caso da sapere: un oggetto **nascosto** (con l'occhio spento) non si cuce e non separa i colori. Due oggetti dello stesso colore con in mezzo solo un oggetto nascosto sono per Ottimizza un pezzo di colore unico, e li può cucire in qualsiasi ordine; l'oggetto nascosto torna dopo quello che lo precedeva nel disegno.
 
 ## Cosa resta com'è e cosa cambia
 

@@ -11,13 +11,38 @@ Tutti i valori sono del disegno: si salvano nel file e si cambiano nella scheda 
 | Sezione **Cucitura** | **Cucitura dritta fino a**, i pulsanti **Usa come base per i disegni nuovi** e **Ripristina i valori di NOVAstitch** |
 | Sezione **Ottimizzatore del percorso**, chiusa all'inizio: cliccala per aprirla | **Impostazioni**, **Ottimizza anche punto dritto e triplo**, **Passaggi nascosti lungo le linee**, **Anche lungo linee di altri colori**, **Margine sotto i riempimenti**, **Pezzi sopra il cucito ammessi fino a**, **Distanza fra i punti di sosta** |
 
-Nella sezione **Cucitura** ci sono anche **Rasafilo sui salti oltre**, **Salti senza rasafilo fino a** e **Fermapunti sui salti oltre**: sono spiegati nella [8.2](08-02-start-end.it.md#automatico). **Rasafilo sui salti oltre** vale per i disegni non ottimizzati: in **Ottimizza disegno**, oltre **Cucitura dritta fino a**, il filo si taglia sempre.
+Nella sezione **Cucitura** ci sono anche **Rasafilo sui salti oltre**, **Salti senza rasafilo fino a** e **Fermapunti sui salti oltre**: sono spiegati nella [8.2](08-02-start-end.it.md#automatico). **Rasafilo sui salti oltre** vale per i disegni non ottimizzati; sotto la riga il programma lo scrive: «Vale per i disegni non ottimizzati: «Ottimizza disegno» taglia sempre oltre «Cucitura dritta fino a»».
 
 Accanto ad alcune righe il programma scrive l'intervallo consigliato, per esempio «consigliato 0,8–1,5 mm».
 
 ![Scheda Disegno, sezione Ottimizzatore del percorso aperta](images/08-06-ottimizzatore.it.png)
 
-<!-- Qui le coppie prima e dopo (B68), dopo il sì del decisore. -->
+## Prima e dopo: sei esempi
+
+Lo stesso disegno, ottimizzato due volte con un solo valore cambiato. Nelle figure: in blu le quote misurate sui punti; in rosso il filo in vista, col numero che gli dà il programma; i rasafili numerati, contando anche quello in fondo al disegno; sotto ogni versione, la riga che dice perché cambia. I numeri rossi sono la misura del programma, che guarda cinque punti per tratto: per questo un passaggio di 3,5 mm può leggere 3,6.
+
+| Valore | Le due versioni | Rasafili | Filo in vista | Perché |
+|---|---|---|---|---|
+| [Cucitura dritta fino a](#cucitura-dritta-fino-a) | 3 mm / 4 mm | 4 / 1 | 0,0 / 10,5 mm | fra le colonne ci sono 3,5 mm: più di 3, taglia; meno di 4, cuce dritto |
+| [Distanza fra i punti di sosta](#distanza-fra-i-punti-di-sosta) | 1 mm / 5 mm | 1 / 1 | 7,1 / 7,6 mm | 196 posti per fermarsi contro 60; con 5 mm Ottimizza ci mette circa la metà del tempo |
+| [Pezzi sopra il cucito ammessi fino a](#pezzi-sopra-il-cucito-ammessi-fino-a) | 0,5 mm / 1,5 mm | 2 / 1 | 0,0 / 1,3 mm | il filo passerebbe 1,3 mm sopra la colonna blu già cucita: più di 0,5, taglia; meno di 1,5, ci passa |
+| [Margine sotto i riempimenti](#margine-sotto-i-riempimenti) | 0 mm / 1,5 mm | 1 / 1 | 0,8 / 0,8 mm | il passaggio corre 0,5 mm dentro il bordo del riempimento, oppure 1,5 mm, più coperto |
+| [Passaggi nascosti lungo le linee](#passaggi-nascosti-lungo-le-linee), con [Anche lungo linee di altri colori](#anche-lungo-linee-di-altri-colori) | spenti / accesi | 2 / 1 | 0,0 / 1,6 mm | 7,0 mm fra le colonne: spenti, taglia; accesi, il filo corre nascosto 17,9 mm sotto il contorno verde, cucito dopo |
+| [Ottimizza anche punto dritto e triplo](#ottimizza-anche-punto-dritto-e-triplo) | spento / acceso | 3 / 1 | 2,5 / 7,5 mm | spento, le linee restano nell'ordine disegnato (1, 3, 2, 4); acceso, vanno in fila e la vicina è a 2,5 mm: ci arriva cucendo |
+
+![Cucitura dritta fino a: 3 mm e 4 mm](images/08-06-coppia-cucitura-dritta.it.png)
+
+![Distanza fra i punti di sosta: 1 mm e 5 mm](images/08-06-coppia-punti-di-sosta.it.png)
+
+![Pezzi sopra il cucito ammessi fino a: 0,5 mm e 1,5 mm](images/08-06-coppia-pezzi-sopra-cucito.it.png)
+
+![Margine sotto i riempimenti: 0 mm e 1,5 mm](images/08-06-coppia-margine-riempimenti.it.png)
+
+![Passaggi nascosti lungo le linee: spenti e accesi](images/08-06-coppia-passaggi-lungo-linee.it.png)
+
+![Ottimizza anche punto dritto e triplo: spento e acceso](images/08-06-coppia-punto-dritto-triplo.it.png)
+
+Quale versione è meglio dipende dal disegno e dal tessuto: i numeri dicono che cosa cambia, non quale scegliere.
 
 ## Su un disegno ottimizzato
 
