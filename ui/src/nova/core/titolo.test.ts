@@ -121,7 +121,8 @@ check((dock.match(/<ThreadWeightRow ids=/g) ?? []).length === 2, "in the thread 
 const material = src("components", "MaterialPanel.tsx");
 check(/setNewThreadWeight\(/.test(material) && /data-nova="core"[^>]*>[\s\S]{0,200}core\.material\.new_threads/.test(material), "Material panel: «weight of new threads», marked; it says when the threads differ");
 check(/core\.material\.mixed/.test(material), "it lists the threads' weights when they differ");
-check(/weightOfThread\(/.test(src("components", "ThreadManager.tsx")), "thread manager: every thread shows its weight (the design's when it has none of its own)");
+// NOVAstitch (module m, B174): choiceKey is the thread's weight (weightOfThread) or its list entry (Serafil 200/2)
+check(/weightOfThread\(|choiceKey\(/.test(src("components", "ThreadManager.tsx")), "thread manager: every thread shows its weight (the design's when it has none of its own)");
 check(/data-nova="core"[^>]*>\{t\("core\.thread\.weight_no"/.test(src("components", "ThreadPicker.tsx")) || /data-nova="core"/.test(src("components", "ThreadPicker.tsx")), "the thread card shows its weight");
 
 // --- 0.titolo.7 texts in Italian and English

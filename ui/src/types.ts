@@ -509,6 +509,18 @@ export interface Thread {
 export interface NovaThread {
   /** Standard (default) or metallic: the work sheet's needle and notes (module l). */
   kind?: "standard" | "metallic";
+  /** The thread's list entry with the values it is sewn with (module m, B174; SPEC §6.3, §6.4): the engine reads these. */
+  yarn?: Yarn;
+}
+
+/** NOVAstitch: a thread's list entry (`nova.yarn`). */
+export interface Yarn {
+  /** The entry's name in the writer's thread list ("serafil-200-2"). */
+  id: string;
+  /** Stitch spacing relative to No. 40 (1); smaller is denser. Used instead of the weight's. */
+  densityScale: number;
+  /** The thread's width laid on the fabric (mm), for previews only. */
+  width?: number;
 }
 
 export type Fabric = "cotton" | "polyester" | "denim" | "knit" | "sheer" | "felt" | "towel" | "cap" | "fleece" | "pique" | "leather" | "canvas" | "silk";
