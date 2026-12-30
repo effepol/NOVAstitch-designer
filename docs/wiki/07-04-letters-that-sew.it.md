@@ -89,7 +89,7 @@ Il programma cuce le lettere di un corsivo unito come sono disegnate ([7.1](07-0
 
 ## Esempi
 
-- **«i»**: l'asta e il punto sono due pezzi staccati. Fra i due c'è un rasafilo: **Rasafilo tra i pezzi**.
+- **«i»**: l'asta e il punto sono due pezzi staccati. **Rasafilo tra i pezzi** mette un rasafilo fra i due, e vale finché il disegno non è ottimizzato. **Ottimizza disegno** toglie i rasafili scritti nel font e taglia solo dove serve: oltre **Cucitura dritta fino a** ([8.8](08-08-optimise-settings.it.md)). Un rasafilo messo a mano sull'oggetto resta.
 - **«T»**: il braccio e l'asta. Una delle due colonne entra sotto l'altra di 3 coppie, e si ferma 0,3 mm prima del bordo opposto. Quella sotto si cuce prima.
 - **«E»**: un gruppo **Dividi e dirigi**, oppure colonne separate con l'inizio e la fine scelti. L'asta e il braccio in basso girano nell'angolo, senza tagli. I due bracci in alto e in mezzo sono rami: si cuciono a vicolo cieco.
 - **«A»**: la gamba sotto resta larga fino alla punta; la traversa entra sotto le due gambe.

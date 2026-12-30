@@ -89,7 +89,7 @@ The program sews the letters of a joined script as they are drawn ([7.1](07-01-t
 
 ## Examples
 
-- **«i»**: the stem and the dot are two separate pieces. Between them there is a trim: **Trim between pieces**.
+- **«i»**: the stem and the dot are two separate pieces. **Trim between pieces** puts a trim between them, and it holds as long as the design is not optimised. **Optimise design** removes the trims written in the font and trims only where needed: beyond **Sew through up to** ([8.8](08-08-optimise-settings.en.md)). A trim you put on the object by hand stays.
 - **«T»**: the arm and the stem. One of the two columns goes under the other by 3 pairs, and stops 0.3 mm before the opposite edge. The one underneath is sewn first.
 - **«E»**: a **Split and direct** group, or separate columns with their start and end chosen. The stem and the bottom arm turn in the corner, with no cuts. The top and middle arms are branches: they are sewn as dead ends.
 - **«A»**: the leg underneath stays wide up to the point; the crossbar goes under both legs.
