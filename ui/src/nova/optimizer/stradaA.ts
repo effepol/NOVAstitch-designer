@@ -3435,14 +3435,64 @@ export function nearestChain(parts: DesignObject[][], start?: Vec2, ends?: reado
   }
   return best.map((x, k) => ({ part: parts[x >> 1], ...(k ? { from: gap(best[k - 1], x).at } : {}), ...(k + 1 < n ? { to: boxed[best[k + 1]].into.map((y) => y.l), gap: D(x, best[k + 1]) } : {}) }));
 }
+/** A way to sew a part: the candidate, where it begins and ends, and the trims' length inside it. */
+export type PartWay = { i: number; S: Vec2; E: Vec2; w: number };
+/** Two ways of a part that begin and end as near as this (mm) are the same for the line. */
+const SAME_END = 0.1;
+/** Rev 3094, 2443: the parts and the way of each, in the order with the shortest trims: from `near` (where the thread before
+ *  ends), the first kept first when `pinned`. A stretch of the line moved, or turned round, until nothing gets shorter. */
+export function inLine(ways: readonly PartWay[][], near?: Vec2, pinned = false): { part: number; way: PartWay }[] {
+  const n = ways.length;
+  // the best way of each for an order: from the last back, each way with the shortest rest
+  const walk = (order: readonly number[]) => {
+    let rest = ways[order[n - 1]].map((x) => x.w);
+    const next: number[][] = [];
+    for (let k = n - 2; k >= 0; k--) {
+      const to = ways[order[k + 1]], pick: number[] = [];
+      rest = ways[order[k]].map((x) => {
+        let b = 0, bd = Infinity;
+        for (let y = 0; y < to.length; y++) { const d = d2(x.E, to[y].S) + rest[y]; if (d < bd - 1e-9) (bd = d), (b = y); }
+        pick.push(b);
+        return x.w + bd;
+      });
+      next[k] = pick;
+    }
+    const all = rest.map((d, x) => d + (near ? d2(near, ways[order[0]][x].S) : 0)), first = all.reduce((b, d, x) => (d < all[b] - 1e-9 ? x : b), 0);
+    return { d: all[first], first, next };
+  };
+  const improve = (order: number[]) => {
+    let d = walk(order).d;
+    for (let again = true; again; ) {
+      again = false;
+      for (let i = pinned ? 1 : 0; i < n; i++) for (let j = i; j < n; j++) {
+        const piece = order.slice(i, j + 1), left = [...order.slice(0, i), ...order.slice(j + 1)], tries = [[...order.slice(0, i), ...piece.slice().reverse(), ...order.slice(j + 1)]];
+        if (piece.length <= MOVED_PARTS) for (let k = pinned ? 1 : 0; k <= left.length; k++) if (k !== i) tries.push([...left.slice(0, k), ...piece, ...left.slice(k)]);
+        for (const t of tries) { const got = walk(t).d; if (got < d - 1e-6) { order = t; d = got; again = true; break; } }
+      }
+    }
+    return { order, d };
+  };
+  // from the order it comes in, and from the nearest part each time, beginning at some of them
+  let best = improve(ways.map((_, i) => i));
+  for (let f = 0; f < (pinned ? 1 : Math.min(n, CHAIN_STARTS)); f++) {
+    const order = [f], left = new Set(ways.map((_, i) => i).filter((i) => i !== f));
+    const gap = (i: number, j: number) => Math.min(...ways[i].flatMap((x) => ways[j].map((y) => d2(x.E, y.S))));
+    while (left.size) { const at = order[order.length - 1], to = [...left].reduce((b, j) => (gap(at, j) < gap(at, b) - 1e-9 ? j : b)); order.push(to); left.delete(to); }
+    const got = improve(order);
+    if (got.d < best.d - 1e-6) best = got;
+  }
+  const { first, next } = walk(best.order);
+  let x = first;
+  return best.order.map((part, k) => { const way = ways[part][x]; if (k < n - 1) x = next[k][x]; return { part, way }; });
+}
 /** An object's fields always in the same order: two designs equal in all but that are written the same. */
 const sameOrder = (_: string, v: unknown) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v);
 /** The parts tried as the first of the chain (nearestChain). */
 /** An island this much (mm) nearer than the farthest is an end of its part too. */
-const END_NEAR = 1;
-/** The part before may end this far (mm) from where the next one was searched from. */
-const CAME = 1;
+const END_NEAR = 0.25;
 const CHAIN_STARTS = 12;
+/** At most this many parts are moved together in the line (inLine). */
+const MOVED_PARTS = 3;
 
 /** Rev 2224: a trim of a route's objects but the last: the column before and after it, where the thread is cut and
  *  where it goes on (the visits: `visitOf` and `span`). */
@@ -3665,7 +3715,7 @@ function designOnce(
       }
     : undefined;
   // per thread: the objects that stay, and the route's candidates (made into visits and passages when asked)
-  const parts: { fixed: DesignObject[]; r: StradaAResult | null; satins: DesignObject[]; fills: DesignObject[]; lines: DesignObject[]; th: string; block: number; made: Map<number, DesignObject[]>; pick: number; sibling?: number; cut?: number; again0?: boolean; to?: Vec2[][]; from?: Vec2; cameFrom?: (at: Vec2) => StradaAResult | null; first?: number; seen?: { i: number; s: number[] }[]; exact?: () => StradaAResult | null; again?: () => StradaAResult | null; cloth?: () => StradaAResult | null }[] = [];
+  const parts: { fixed: DesignObject[]; r: StradaAResult | null; satins: DesignObject[]; fills: DesignObject[]; lines: DesignObject[]; th: string; block: number; made: Map<number, DesignObject[]>; pick: number; sibling?: number; cut?: number; again0?: boolean; to?: Vec2[][]; begins?: boolean; first?: number; seen?: { i: number; s: number[] }[]; exact?: () => StradaAResult | null; again?: () => StradaAResult | null; cloth?: () => StradaAResult | null }[] = [];
   // the lines of a held lettering with a filled letter: covers only. As ways, every pair of nodes near a row was a way of
   // its own along metres of to and fro (400 nodes on a line of 12 m: Optimize did not end)
   const held = doc.objects.filter((o) => heldByOptimize(o) && o.text?.group !== undefined), rows = held.length ? filledLetterings({ ...doc, objects: held }) : new Set<string>();
@@ -3695,11 +3745,13 @@ function designOnce(
     if (!m) { const r = q.r; m = timed("stretches", () => asStretches(doc, translate(doc, r.candidates[i].route, centres), snap, centres) as DesignObject[]); if (q.sibling !== undefined && m.length) { m = [...m]; if (q.again0) m[0] = { ...m[0], ties: tiedAtStart(m[0].ties) }; const k = m.length - 1; if (q.cut !== undefined) m[k] = { ...m[k], link: undefined, trimAfter: true, ties: tiedAtEnd(m[k].ties) }; } q.made.set(i, m); }
     return m;
   };
-  /** Where a part searched by itself ends, on the engine's plan. */
-  const endOfPart = (q: (typeof parts)[number], i: number): Vec2 | undefined => {
-    const so = opts.planOf ? groupPieces(objectsOf(q, i), opts.wholes) : [];
-    return so.length ? ends(timed("plan", () => opts.planOf!({ ...doc, objects: so }))).last.get(so.length - 1) : undefined;
+  /** Where a part searched by itself begins and ends, on the engine's plan. */
+  const endsOfPart = (q: (typeof parts)[number], i: number): { S: Vec2; E: Vec2 } | undefined => {
+    const so = opts.planOf ? groupPieces(objectsOf(q, i), opts.wholes) : [], e = so.length ? ends(timed("plan", () => opts.planOf!({ ...doc, objects: so }))) : null;
+    const S = e?.first.get(0), E = e?.last.get(so.length - 1);
+    return S && E && { S, E };
   };
+  const endOfPart = (q: (typeof parts)[number], i: number) => endsOfPart(q, i)?.E;
   const send = opts.send ?? (() => {});
   send("read", 1);
   for (const [ti, th] of blocks.entries()) {
@@ -3924,7 +3976,7 @@ function designOnce(
       const r = sSat.length || sFill.length || sLine.length ? (together ?? route({})) : null, from = needle;
       // the same search with the joints as the engine sews them (needles): only where the real plan shows it is needed
       const exact = r && needles ? () => ((needle = from), route({ needles, roundsDone: undefined })) : undefined;
-      parts.push({ ...(set ? { sibling, cut: chain![n].gap, again0: n > 0, to: chain![n].to, from: cuts.from, cameFrom: (at: Vec2) => { cuts.from = at; needle = from; return route({ roundsDone: undefined }); } } : {}), fixed: fixedHere, r, satins: sSat, fills: sFill, lines: sLine, th, block: ti, made: new Map(), pick: 0, ...(exact ? { exact } : {}), ...(r ? { again: () => ((needle = from), route({ roundsDone: undefined })), cloth: () => ((needle = from), route({ cloth: true, roundsDone: undefined })) } : {}) });
+      parts.push({ ...(set ? { sibling, cut: chain![n].gap, again0: n > 0, to: chain![n].to, begins: !n && (!!st0 || !!fixedHere.length) } : {}), fixed: fixedHere, r, satins: sSat, fills: sFill, lines: sLine, th, block: ti, made: new Map(), pick: 0, ...(exact ? { exact } : {}), ...(r ? { again: () => ((needle = from), route({ roundsDone: undefined })), cloth: () => ((needle = from), route({ cloth: true, roundsDone: undefined })) } : {}) });
       });
     });
   }
@@ -3984,20 +4036,19 @@ function designOnce(
     // limit and their length, fill pieces beyond «Cucitura dritta fino a» and their length, trims, jumps, in sight,
     // sparse, over the sewing allowed (before: no lengths of the pieces, no jumps, no sparse, and all over the sewing).
     // All equal: the candidate first by the route's model stays (rev 2119)
-    const score = (d: StitchDocument, q?: (typeof parts)[number], from?: Vec2) => {
+    const score = (d: StitchDocument, q?: (typeof parts)[number]) => {
       planned++;
       const pl = timed("plan", () => opts.planOf!(d)), m = timed("measure", () => measurePlan(d.objects, pl, { overMax: OV, sewThrough: opts.sewThrough, drawn: drawnLines(doc) }));
       if (!opts.parts) {
         const n = candidateScore(m);
-        // (a part searched by itself: the trims to it and from it are not in its own plan; their length is the last to count)
         if (q?.sibling !== undefined && pl.flags.length) {
           const own = ends(pl), at = objectsOf(q, q.pick), where = (o: DesignObject | undefined) => d.objects.findIndex((x) => x.id === o?.id), k0 = where(at[0]), k1 = where(at[at.length - 1]), a = own.first.get(k0), b = own.last.get(k1);
           // the parts beside it are not in this plan: its trims from what is sewn before them and to what comes after are none
-          // of the design's
+          // of the design's (the true ones are lined up at the end, inLine)
           const cutHere = (i: number, j: number) => d.objects[i].thread !== d.objects[j].thread || !!d.objects[i].trimAfter;
           const i0 = Math.max(-1, ...[...own.last.keys()].filter((i) => i < k0)), i1 = Math.min(Infinity, ...[...own.first.keys()].filter((i) => i > k1));
           const none = (q.again0 && a && i0 >= 0 && cutHere(i0, k0) ? d2(own.last.get(i0)!, a) : 0) + (q.to && b && i1 < Infinity && cutHere(k1, i1) ? d2(b, own.first.get(i1)!) : 0);
-          n[NET_KEYS.findIndex((k) => k.key === "cutTravel")] += -none + (from && a ? d2(from, a) : 0) + (q.to && b ? Math.min(...q.to.map((l) => d2(b, proj(b, l)))) : 0);
+          n[NET_KEYS.findIndex((k) => k.key === "cutTravel")] -= none;
         }
         return n;
       }
@@ -4019,19 +4070,13 @@ function designOnce(
     let checked = 0;
     send("check", 0);
     for (const q of parts) {
-      const came = q.again0 ? endOfPart(parts[parts.indexOf(q) - 1], parts[parts.indexOf(q) - 1].pick) : undefined;
-      // rev 3094: the part before, as chosen now, ends elsewhere than where this one was searched from: searched from there
-      if (q.r && came && q.from && d2(came, q.from) > CAME) {
-        const got = q.cameFrom!(came);
-        if (got) (q.r = got), (q.from = came), q.made.clear();
-      }
       if (!q.r || (q.r.candidates.length < 2 && !cutsLess(q, 0) && !grouped(q))) continue;
       let bestS = null as number[] | null, bestI = 0;
       const thread = { index: q.block + 1, of: blocks.length };
       send("check", (0.9 * checked) / toCheck, thread, true);
       // rev 2221 (passes): a candidate with a column visited more often than allowed only when every one has
       const minExtra = Math.min(...q.r.candidates.map((c) => c.tot.extra ?? 0));
-      const check = (from: number, more = false) => { for (let i = from; i < q.r!.candidates.length; i++) { if (!!q.r!.candidates[i].more !== more) continue; if ((q.r!.candidates[i].tot.extra ?? 0) > minExtra) { send("check", (0.9 * ++checked) / toCheck, thread); continue; } q.pick = i; const sc = score(docOf(q), q, came); (q.seen ??= []).push({ i, s: sc }); if (!bestS || less(sc, bestS)) (bestS = sc), (bestI = i); send("check", (0.9 * ++checked) / toCheck, thread); } };
+      const check = (from: number, more = false) => { for (let i = from; i < q.r!.candidates.length; i++) { if (!!q.r!.candidates[i].more !== more) continue; if ((q.r!.candidates[i].tot.extra ?? 0) > minExtra) { send("check", (0.9 * ++checked) / toCheck, thread); continue; } q.pick = i; const sc = score(docOf(q), q); (q.seen ??= []).push({ i, s: sc }); if (!bestS || less(sc, bestS)) (bestS = sc), (bestI = i); send("check", (0.9 * ++checked) / toCheck, thread); } };
       check(0);
       // the best still has a piece over the sewing not allowed: the way is searched again, once, with the joints as the
       // engine sews them, and those candidates are checked too; the best of all stays
@@ -4098,6 +4143,30 @@ function designOnce(
         if (!one.reds.length && neverWorse(best.side, one.side, one.reds).keep === "after") (best = one), (pick = i);
       }
       q.pick = pick;
+    }
+    // rev 3094, 2443: the parts no way joins in line for the shortest trims, now that how each is sewn is known. Of each, the
+    // walk chosen and those as good in everything but the trims' length, each with where the engine begins and ends it
+    for (const s of new Set(parts.flatMap((q) => q.sibling ?? []))) {
+      const at = parts.findIndex((q) => q.sibling === s), line = parts.filter((q) => q.sibling === s), T = NET_KEYS.findIndex((k) => k.key === "cutTravel");
+      const flat = (v: readonly number[]) => v.map((x, i) => (i === T ? 0 : x));
+      const ways = line.map((q) => {
+        const own = q.seen?.find((x) => x.i === q.pick), out: PartWay[] = [];
+        for (const x of own ? [own, ...q.seen!.filter((y) => y !== own && !less(flat(y.s), flat(own.s)) && !less(flat(own.s), flat(y.s)))] : [{ i: q.pick, s: [] as number[] }]) {
+          const e = endsOfPart(q, x.i), w = e && { i: x.i, ...e, w: x.s[T] ?? 0 };
+          if (w && !out.some((y) => d2(y.S, w.S) < SAME_END && d2(y.E, w.E) < SAME_END && y.w <= w.w + 1e-6)) out.push(w);
+        }
+        return out;
+      });
+      if (ways.some((w) => !w.length)) continue;
+      const near = at ? endsOfPart(parts[at - 1], parts[at - 1].pick)?.E : undefined, got = inLine(ways, near, !!line[0].begins);
+      got.forEach(({ part, way }, k) => {
+        const q = line[part], next = got[k + 1];
+        q.pick = way.i;
+        q.again0 = k > 0;
+        q.cut = next && d2(way.E, next.way.S);
+        q.made.clear();
+        parts[at + k] = q;
+      });
     }
     if (partUnderlays.size) {
       let now = score(docOf());
