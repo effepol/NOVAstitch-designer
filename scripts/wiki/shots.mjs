@@ -804,6 +804,45 @@ const SHOTS = {
     },
     clip: (p) => clipOf(p, ["#wiki-strip"], 0),
   },
+  // 4.7 (B99): la tavola delle varietà, un riquadro per varietà col nome, come le mostra la finestra Varietà (Tutte):
+  // una per il tatami (su un rettangolo) e una per il satin (su una colonna)
+  ...Object.fromEntries(["tatami", "satin"].map((kind) => [`04-07-tavola-${kind}`, {
+    async do(p, lang) {
+      await p.setViewportSize({ width: 1920, height: 3000 });
+      await wait(p, 400);
+      if (kind === "tatami") {
+        await emptyDesign(p);
+        await tatamiRect(p, lang, 25, 30, 50, 40);
+      } else await satinW(p, lang, [[20, 60], [80, 60]], 6);
+      await run(p, `s.select([s.doc.objects[0].id])`);
+      await wait(p, 600);
+      await p.evaluate(() => document.querySelector("[data-q-variety]")?.scrollIntoView({ block: "center" }));
+      await p.locator('[data-nova-anchor="n.list"]').click();
+      await wait(p, 800);
+      await p.locator("[data-q-shelf]").first().click();
+      await wait(p, 600);
+      // la finestra si allunga e si allarga: tutti i riquadri insieme, senza scorrere
+      await p.evaluate(() => {
+        const w = document.querySelector("[data-q-window]");
+        Object.assign(w.style, { height: "auto", width: "1240px", top: "10px", right: "auto", left: "10px", transform: "none" });
+        const g = w.querySelector("[data-q-tiles]");
+        Object.assign(g.style, { overflowY: "visible" });
+        g.parentElement.style.minHeight = "auto";
+        w.querySelector("nav").style.display = "none";
+      });
+      for (let i = 0; i < 120; i++) {
+        const wait_ = await p.evaluate(() => document.querySelectorAll('[data-q-window] [data-q-picture="wait"]').length);
+        if (!wait_) break;
+        await wait(p, 500);
+      }
+      await wait(p, 800);
+    },
+    // la viewport qui è alta 3000 px: il ritaglio non si ferma all'altezza solita
+    clip: (p) => p.evaluate(() => {
+      const r = document.querySelector("[data-q-window] [data-q-tiles]").getBoundingClientRect();
+      return { x: r.left, y: r.top, width: r.width, height: r.height };
+    }),
+  }])),
   // 7.1 (B99): la stessa parola con «Distanza fra le lettere» Del font e Uguale, una sopra l'altra, in vista punti
   "07-01-del-font-uguale": {
     async do(p, lang) {
