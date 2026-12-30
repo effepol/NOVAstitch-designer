@@ -5919,7 +5919,7 @@
     {
       "chiave": "filum.messaggi.parts_of_the_shape_may",
       "schermate": [],
-      "motivo": "l'avviso «Il bordo si incrocia» mandava al Generatore di forme, tolto: ora il testo è nostro (core.check.crossing) e manda allo strumento Nodi",
+      "motivo": "l'avviso «Il bordo si incrocia» mandava al Generatore di forme, tolto: ora il testo è nostro (core.check.crossing) e manda a «Modifica nodi»",
       "contratto": "rev 3071 (B303)"
     },
     {

@@ -32,7 +32,7 @@ const shape = (pts: Vec2[]) => ({ id: "a", visible: true, paths: [{ closed: true
 for (const lang of ["it", "en"] as const) {
   setLanguage(lang);
   const warned = shapeProblems(shape([[0, 0], [20, 22], [20, 0], [0, 15]]));
-  check(warned.length === 1 && !!warned[0].at && (lang === "it" ? /strumento Nodi \(A\)/ : /node tool \(A\)/).test(warned[0].detail) && !word[lang].test(warned[0].detail), `sb.3 ${lang}: the advice names the node tool`);
+  check(warned.length === 1 && !!warned[0].at && warned[0].detail.includes(t("filum.barre.edit_nodes")) && warned[0].detail.includes("(A)") && !word[lang].test(warned[0].detail), `sb.3 ${lang}: the advice names the node tool`);
 }
 check(!shapeProblems(shape([[0, 0], [20, 0], [20, 22], [0, 15]])).length, "sb.3 the points moved, no crossing: no warning");
 done("no Shape Builder");
