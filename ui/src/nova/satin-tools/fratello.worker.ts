@@ -14,13 +14,13 @@ const ready = init().then(() => {
   eng = optimizerEngine();
 });
 
-self.onmessage = async (e: MessageEvent<{ n: number; doc: StitchDocument; group: string; lang: Language }>) => {
-  const { n, doc, group, lang } = e.data;
+self.onmessage = async (e: MessageEvent<{ n: number; doc: StitchDocument; group: string; lang: Language; font?: boolean }>) => {
+  const { n, doc, group, lang, font } = e.data;
   try {
     await ready;
     // the links' names in the user's language
     setLanguage(lang);
-    self.postMessage({ n, ok: true, doc: brotherDoc(doc, group, eng!) });
+    self.postMessage({ n, ok: true, doc: brotherDoc(doc, group, eng!, undefined, true, !!font) });
   } catch (err) {
     self.postMessage({ n, ok: false, error: err instanceof Error ? err.message : String(err) });
   }

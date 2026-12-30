@@ -99,18 +99,15 @@ export function groupMeasure(doc: StitchDocument, objects: DesignObject[], eng: 
  * zero and not better than today's in every number, a passage over the sewing beyond the limit, more trims than today's). No time ceiling (B27–B29): the route is the design's, not the computer's. The
  * doc is the one today's making gave; only the group's objects and its record's ids change.
  */
-export function brotherDoc(doc: StitchDocument, groupId: string, eng: StradaAEngine, search = BROTHER_SEARCH, net = true): StitchDocument | null {
+export function brotherDoc(doc: StitchDocument, groupId: string, eng: StradaAEngine, search = BROTHER_SEARCH, net = true, font = false): StitchDocument | null {
+  if (font) return letterBrother(doc, groupId, eng, search, net);
   const near = brotherOnce(doc, groupId, eng, search, net);
   // B190.2 (the human decision-maker): an S or an E set near a corner of a testata (not at the middle) may be the other
   // corner of the same testata, when on the nearer thread stays in sight or a piece over the sewing beyond 1 mm, and on
   // the other not; the same on both: the nearer. Never another testata
   const g = doc.nova?.splitGroups?.find((x) => x.id === groupId);
   if (!g || (!g.start && !g.end)) return near;
-  const clean = (d: StitchDocument | null) => {
-    if (!d) return false;
-    const m = groupMeasure(d, objectsOf(d, d.nova!.splitGroups!.find((x) => x.id === groupId)!), eng);
-    return m.sight < 0.005 && m.pieces === 0;
-  };
+  const clean = (d: StitchDocument | null) => cleanGroup(d, groupId, eng);
   if (clean(near ?? doc)) return near;
   const satins = objectsOf(doc, g).filter((o) => o.stitch.type === "satin");
   const ce = g.end ? cornerChoice(satins, g.end) : null;
@@ -134,7 +131,48 @@ export function brotherDoc(doc: StitchDocument, groupId: string, eng: StradaAEng
   return near;
 }
 
-function brotherOnce(doc: StitchDocument, groupId: string, eng: StradaAEngine, search: typeof BROTHER_SEARCH, net: boolean, bothCorners = false): StitchDocument | null {
+/** No thread in sight and no piece over the sewing beyond 1 mm, in the group `groupId` of `d`. */
+function cleanGroup(d: StitchDocument | null, groupId: string, eng: StradaAEngine): boolean {
+  const g = d?.nova?.splitGroups?.find((x) => x.id === groupId);
+  if (!d || !g) return false;
+  const m = groupMeasure(d, objectsOf(d, g), eng);
+  return m.sight < 0.005 && m.pieces === 0;
+}
+
+/**
+ * B194.1 (the human decision-maker, 30/12): in a font's letter an S or an E set on the middle of a testata stays there
+ * (split.ts made it so), so the join with the letter before does not move without a reason; it goes to the corner only
+ * where from the middle thread stays in sight or a piece over the sewing beyond 1 mm, with B190.2's check: the corner's
+ * route taken only when clean.
+ */
+function letterBrother(doc: StitchDocument, groupId: string, eng: StradaAEngine, search: typeof BROTHER_SEARCH, net: boolean): StitchDocument | null {
+  const g = doc.nova?.splitGroups?.find((x) => x.id === groupId);
+  const asSet = brotherOnce(doc, groupId, eng, search, net, false, true);
+  if (!g || (!g.start && !g.end) || cleanGroup(asSet ?? doc, groupId, eng)) return asSet;
+  const satins = objectsOf(doc, g).filter((o) => o.stitch.type === "satin");
+  const corners = (q: Vec2 | null | undefined) => {
+    const c = q ? cornerChoice(satins, q) : null;
+    return c ? [c.near, c.far] : [];
+  };
+  const S = g.start ?? null, E = g.end ?? null;
+  const cs = corners(S), ce = corners(E);
+  // the fewest points moved first: the end alone, the start alone, then both
+  const tries: [Vec2 | null, Vec2 | null][] = [...ce.map((e) => [S, e] as [Vec2 | null, Vec2 | null]), ...cs.map((s) => [s, E] as [Vec2 | null, Vec2 | null]), ...cs.flatMap((s) => ce.map((e) => [s, e] as [Vec2 | null, Vec2 | null]))];
+  for (const [s, e] of tries) {
+    const p = groupPlan(doc, g, { start: s, end: e, keepJumps: true });
+    const rec = p?.doc.nova?.splitGroups?.find((x) => x.id === groupId);
+    if (!p || !rec || p.blocked.length) continue;
+    const from = withGroup(doc, rec, objectsOf(p.doc, rec));
+    const got = brotherOnce(from, groupId, eng, search, net, false, true) ?? from;
+    if (!cleanGroup(got, groupId, eng)) continue;
+    // the group keeps the points as they were set
+    const done = got.nova!.splitGroups!.find((x) => x.id === groupId)!;
+    return withGroup(got, { ...done, start: g.start, end: g.end }, objectsOf(got, done));
+  }
+  return asSet;
+}
+
+function brotherOnce(doc: StitchDocument, groupId: string, eng: StradaAEngine, search: typeof BROTHER_SEARCH, net: boolean, bothCorners = false, asSet = false): StitchDocument | null {
   const g = doc.nova?.splitGroups?.find((x) => x.id === groupId);
   if (!g) return null;
   // NOVAstitch (module m, B170–B171): where split.ts's net cut a run too long on the cloth (a trim after a piece), the route
@@ -150,7 +188,7 @@ function brotherOnce(doc: StitchDocument, groupId: string, eng: StradaAEngine, s
     const ids = new Map([...rec.pieceIds.map((id, k) => [id, g.pieceIds[k]] as const), ...unders(rec).map((id, k) => [id, unders(g)[k]] as const)]);
     const objects = objectsOf(plain.doc, rec).map((o) => (ids.has(o.id) ? { ...o, id: ids.get(o.id)! } : o));
     const same = { ...rec, pieceIds: g.pieceIds, ...(g.contourUnderlayIds ? { contourUnderlayIds: g.contourUnderlayIds } : {}), ...(g.contourUnderlayId ? { contourUnderlayId: g.contourUnderlayId } : {}) };
-    return brotherOnce(withGroup(doc, same, objects), groupId, eng, search, false, bothCorners);
+    return brotherOnce(withGroup(doc, same, objects), groupId, eng, search, false, bothCorners, asSet);
   }
   // a shape of more parts (the tribals, the dot of the «i»): groupRoute's spare trims between parts apart (rev 2224);
   // the contour underlays: the first part's sewn first, the others each before its part (rev 2229)
@@ -178,7 +216,7 @@ function brotherOnce(doc: StitchDocument, groupId: string, eng: StradaAEngine, s
   // distance from both corners, the route ends on the one that suits it (the search's end, not exact), and the needle
   // must be on one of them
   // (B190.2, `bothCorners`: either corner of the same testata, also with E near one; brotherDoc)
-  const corners = g.end ? cornerChoice(pieces, g.end) : null;
+  const corners = g.end && !asSet ? cornerChoice(pieces, g.end) : null;
   const either = corners && (corners.tie || bothCorners) ? [corners.near, corners.far] : null;
   const endAt = corners && !either ? corners.near : g.end;
   const end = either ? g.end! : last.stitch.type !== "satin" ? lastPoint(last) : (endAt ?? undefined);
