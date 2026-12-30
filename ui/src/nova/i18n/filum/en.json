@@ -1231,7 +1231,7 @@
   "filum.finestre.fills": "Fills",
   "filum.finestre.filter_shortcuts": "Filter shortcuts…",
   "filum.finestre.filter_shortcuts_2": "Filter shortcuts",
-  "filum.finestre.filum_includes_only_what_it": "{app} includes only what it may share with everyone. Some fonts and thread charts have licences that don't allow that, so you can download them yourself here: read the licence, then ",
+  "filum.finestre.filum_includes_only_what_it": "{app} includes only what it may share with everyone. Some thread charts have licences that don't allow that, so you can download them yourself here: read the licence, then ",
   "filum.finestre.filum_is_free_software_you": "{app} is free software: you can redistribute it and/or modify it under the terms of the ",
   "filum.finestre.filum_itself_is_free_software": "{app} itself is free software under the GPL-3.0-or-later.",
   "filum.finestre.filum_violet": "Red",

@@ -21,6 +21,7 @@
     "filum.finestre.embroidery_fonts_come_from_the": "i font da ricamo inclusi sono i nostri 26 font aperti (.nsd, public/nsd-fonts: 24 da font aperti, 2 disegnati da zero); la raccolta Ink/Stitch non c'è più e il testo vecchio era diventato falso (decisore, B48, B49; PR dei font di w)",
     "filum.finestre.every_ink_stitch_embroidery_font": "i font da ricamo inclusi sono i nostri 26 font aperti (.nsd, public/nsd-fonts: 24 da font aperti, 2 disegnati da zero); la raccolta Ink/Stitch non c'è più e il testo vecchio era diventato falso (decisore, B48, B49; PR dei font di w)",
     "filum.menu.fonts_and_thread_charts_filum": "da scaricare restano solo le cartelle colori: i font Ink/Stitch non ci sono più e il testo vecchio, che nominava i font, era diventato falso (Architetto, bacheca B234, rev 3049)",
+    "filum.finestre.filum_includes_only_what_it": "da scaricare restano solo le cartelle colori: i font Ink/Stitch non ci sono più e il testo vecchio, che nominava i font, era diventato falso (Architetto, bacheca B235, rev 3050)",
     "filum.pannelli.the_ink_stitch_community_collection": "i font da ricamo inclusi sono i nostri 26 font aperti (.nsd, public/nsd-fonts: 24 da font aperti, 2 disegnati da zero); la raccolta Ink/Stitch non c'è più e il testo vecchio era diventato falso (decisore, B48, B49; PR dei font di w)"
   },
   "_nota_schermate": "Eccezioni legate a una schermata (Architetto, 25/11): sulla schermata indicata la scritta «riferimento» di Filum 0.2.1 è ammessa come «oggi» (‹app› è il nome del programma). giro.mjs le legge.",
