@@ -1,60 +1,50 @@
 # 8.6 I parametri di Ottimizza disegno
 
-**Ottimizza disegno** sceglie l'ordine dei pezzi e come la macchina passa dall'uno all'altro: con una cucitura dritta, con un passaggio nascosto, con un salto o con un rasafilo. Come ragiona è spiegato nella [8.5](08-05-optimise-design.it.md). Quattro parametri dicono fin dove può spingersi; tre opzioni dicono quali linee entrano nel calcolo; due righe riguardano i passaggi. I valori di NOVAstitch sono prudenti: preferiscono un rasafilo in più a un filo che si vede.
+**Ottimizza disegno** sceglie l'ordine dei pezzi e come la macchina passa dall'uno all'altro: con una cucitura dritta, con un passaggio nascosto o con un rasafilo. Come ragiona è spiegato nella [8.5](08-05-optimise-design.it.md). Qui ci sono le righe che lo guidano. I valori di NOVAstitch sono prudenti: preferiscono un rasafilo in più a un filo che si vede.
 
 ## Dove sono
 
-Tutti i valori sono del disegno: si salvano nel file e si cambiano nella scheda **Disegno**, sezioni **Cucitura** e **Ottimizzatore del percorso**.
+Tutti i valori sono del disegno: si salvano nel file e si cambiano nella scheda **Disegno**.
 
 | Dove | Righe |
 |---|---|
-| Sezione **Cucitura** | **Cucitura dritta fino a**, **Rasafilo sui salti oltre**, i pulsanti **Usa come base per i disegni nuovi** e **Ripristina i valori di NOVAstitch**, **Salti senza rasafilo fino a** e, se è sopra 0, **Fermapunti sui salti oltre** |
-| Sezione **Ottimizzatore del percorso**, chiusa all'inizio: cliccala per aprirla | **Passaggi nascosti**, **Ottimizza anche punto dritto e triplo**, **Passaggi nascosti lungo le linee**, **Anche lungo linee di altri colori**, **Punto dei passaggi**, **Margine sotto i riempimenti**, **Pezzi sopra il cucito ammessi fino a** |
+| Sezione **Cucitura** | **Cucitura dritta fino a**, i pulsanti **Usa come base per i disegni nuovi** e **Ripristina i valori di NOVAstitch** |
+| Sezione **Ottimizzatore del percorso**, chiusa all'inizio: cliccala per aprirla | **Impostazioni**, **Ottimizza anche punto dritto e triplo**, **Passaggi nascosti lungo le linee**, **Anche lungo linee di altri colori**, **Margine sotto i riempimenti**, **Pezzi sopra il cucito ammessi fino a**, **Distanza fra i punti di sosta** |
 
-Accanto ai quattro parametri la riga scrive l'intervallo consigliato, per esempio «consigliato 2–4 mm».
+Nella sezione **Cucitura** ci sono anche **Rasafilo sui salti oltre**, **Salti senza rasafilo fino a** e **Fermapunti sui salti oltre**: sono spiegati nella [8.2](08-02-start-end.it.md#automatico). **Rasafilo sui salti oltre** vale per i disegni non ottimizzati: in **Ottimizza disegno**, oltre **Cucitura dritta fino a**, il filo si taglia sempre.
+
+Accanto ad alcune righe il programma scrive l'intervallo consigliato, per esempio «consigliato 0,8–1,5 mm».
 
 ![Scheda Disegno, sezione Ottimizzatore del percorso aperta](images/08-06-ottimizzatore.it.png)
 
-## I quattro parametri
+<!-- Qui le coppie prima e dopo (B68), dopo il sì del decisore. -->
 
-| Parametro | Cosa fa | Valore di NOVAstitch | Intervallo consigliato |
-|---|---|---|---|
-| **Cucitura dritta fino a** | Un collegamento più corto si cuce sempre a punto dritto. Uno più lungo, fino al rasafilo, si cuce solo se lo copre ciò che si cuce dopo | 3 mm | 2–4 mm |
-| **Rasafilo sui salti oltre** | Un salto più lungo di così si taglia con il rasafilo. Uno più corto resta un salto | 10 mm | 6–12 mm |
-| **Margine sotto i riempimenti** | Quanto l'ottimizzatore cerca di stare lontano dal bordo di un riempimento quando fa passare un collegamento sotto di esso | 1 mm | 0,8–1,5 mm |
-| **Pezzi sopra il cucito ammessi fino a** | Una linea di collegamento può passare sopra punti già cuciti solo a pezzi corti: ogni pezzo continuo sopra il cucito non supera questa lunghezza | 1 mm | 0,5–1,5 mm |
+## Su un disegno ottimizzato
 
-### Cucitura dritta fino a
+Un disegno ottimizzato è bloccato ([8.7](08-07-after-optimise.it.md)). Le righe della sezione **Cucitura**, il tessuto e le opzioni del disegno non si cambiano: prima **De-ottimizza**. Le righe dell'**Ottimizzatore del percorso** si possono cambiare, ma contano solo alla prossima **Ottimizza disegno**, che parte dopo **De-ottimizza**.
 
-La lunghezza si misura fra il punto in cui l'ago esce da un pezzo e il punto in cui entra nel successivo: i punti veri, non le linee di centro delle forme. Due colonne satin vicine, per esempio, hanno i bordi a 1–2 mm anche quando le linee di centro distano più di 3 mm.
+## Cucitura dritta fino a
 
-- Più alto: meno rasafili e meno salti, ma un collegamento lungo che resta scoperto si vede.
-- Più basso: più rasafili, cucitura più lenta, ma nessun filo dritto in vista.
+Al passaggio del mouse: «Un collegamento più corto si cuce sempre; più lungo, fino al rasafilo, solo se lo copre ciò che si cuce dopo». Valore di NOVAstitch: 3 mm, consigliato 2–4 mm.
 
-### Rasafilo sui salti oltre
+In **Ottimizza disegno** è il limite di ogni tratto di filo in vista: fino a questa lunghezza si cuce, oltre il filo si taglia ([8.5](08-05-optimise-design.it.md#i-passaggi-nascosti)). Il tratto si misura da un bordo all'altro, sui punti veri e non sulle linee di centro delle forme.
 
-Un salto è un filo che corre sopra il tessuto senza punti. Sotto questa lunghezza la macchina salta e basta; sopra, taglia il filo e lo riprende con le fermature.
+- Più alto: meno rasafili, ma tratti dritti più lunghi in vista.
+- Più basso: più rasafili e una cucitura più lenta, tratti in vista più corti.
 
-- Più alto: meno tagli e meno fermature, ma più fili da tagliare a mano a fine lavoro.
-- Più basso: più tagli; ogni taglio costa tempo e una fermatura in più.
+## Impostazioni salvate
 
-### Margine sotto i riempimenti
+La prima riga dell'**Ottimizzatore del percorso** è **Impostazioni**: «Le impostazioni di Ottimizza salvate con un nome. Scegliendone una, il disegno prende i suoi valori».
 
-Il programma può far passare un collegamento a punto dritto sotto un riempimento che si cuce dopo, al posto di un salto. Il riempimento copre il passaggio fino al bordo: il margine non decide cosa si vede. Decide quanto l'ottimizzatore cerca di stare lontano dal bordo quando sceglie la strada sotto il riempimento.
+- Nel menu ci sono **Valori del programma** e le impostazioni che hai salvato. Quando le righe non sono uguali a nessuna delle due, c'è **Cambiate**.
+- **Salva come…** chiede un **Nome**; **Salva** tiene le righe dell'**Ottimizzatore del percorso** come sono nel disegno. Con un nome che c'è già, quella salvata prende i valori nuovi.
+- Con un'impostazione scelta c'è anche **Elimina**.
 
-- Più alto: più prudenza. Serve sui tessuti leggeri o chiari.
-- Più basso: più strade possibili sotto i riempimenti, a volte meno rasafili.
+Le impostazioni salvate stanno nella tua cartella, come gli altri preset ([12.4](12-04-nsd-format.it.md)), e valgono per tutti i disegni.
 
-### Pezzi sopra il cucito ammessi fino a
+## Le opzioni
 
-Una linea di collegamento che passa sopra colonne già cucite si conta pezzo per pezzo: ogni pezzo continuo sopra il cucito deve stare entro questa lunghezza. Un collegamento che tocca il cucito solo ai due capi, entro lo spessore del filo (0,2 mm), va sempre bene.
-
-- Più alto: più collegamenti ammessi, ma un filo sopra il satin si vede.
-- Più basso: collegamenti più puliti, qualche rasafilo in più.
-
-## Le tre opzioni
-
-Sono interruttori, accesi all'inizio. Si salvano nel disegno, come i quattro parametri.
+Sono interruttori, accesi all'inizio. Si salvano nel disegno.
 
 | Opzione | Cosa fa | All'inizio |
 |---|---|---|
@@ -66,81 +56,74 @@ I testi fra virgolette sono quelli che il programma mostra al passaggio del mous
 
 ### Ottimizza anche punto dritto e triplo
 
-Acceso, **Ottimizza disegno** tratta le linee di punto dritto e di punto triplo come i satin e i riempimenti: le mette nell'ordine migliore e le collega. Una linea bloccata resta dov'è, anche con l'opzione accesa.
-
-Spento, le linee restano nell'ordine del disegno.
+Acceso, **Ottimizza disegno** tratta le linee di punto dritto e di punto triplo come i satin e i riempimenti: le mette nell'ordine migliore e le collega. Una linea bloccata resta dov'è, anche con l'opzione accesa. Spento, le linee restano nell'ordine del disegno.
 
 ### Passaggi nascosti lungo le linee
 
-Una linea di punto dritto o triplo cucita dopo copre il filo che corre esattamente sulla sua strada. Acceso, il passaggio può seguire una linea **dello stesso colore** per tutta la lunghezza che serve, anche oltre **Cucitura dritta fino a**.
-
-Spento, lungo le linee il passaggio nascosto si ferma a **Cucitura dritta fino a**, come ogni altro passaggio. Oltre, c'è il rasafilo.
+Una linea di punto dritto o triplo cucita dopo copre il filo che corre esattamente sulla sua strada. Acceso, il passaggio può seguire una linea **dello stesso colore** per tutta la lunghezza che serve, anche oltre **Cucitura dritta fino a**. Spento, lungo le linee il passaggio si ferma a **Cucitura dritta fino a**, come ogni altro passaggio.
 
 ### Anche lungo linee di altri colori
 
-Fa lo stesso lungo le linee di **un altro colore** cucite dopo.
+Fa lo stesso lungo le linee di **un altro colore** cucite dopo. Vale solo con **Passaggi nascosti lungo le linee** acceso. Con la prima spenta, questa riga è rientrata, grigia e non si può cambiare; il suo valore resta salvato e torna quando riaccendi la prima.
 
-Vale solo con **Passaggi nascosti lungo le linee** acceso. Con la prima spenta, questa riga è rientrata, grigia e non si può cambiare; il suo valore resta salvato e torna quando riaccendi la prima.
+## I valori
 
-## I passaggi
+| Riga | Al passaggio del mouse | Valore di NOVAstitch | Consigliato |
+|---|---|---|---|
+| **Margine sotto i riempimenti** | «Un passaggio sotto un riempimento cucito dopo resta, quando può, almeno così lontano dal suo bordo» | 1 mm | 0,8–1,5 mm |
+| **Pezzi sopra il cucito ammessi fino a** | «Un tratto di punto dritto può passare sopra una parte già cucita al massimo per questa lunghezza, tutto di fila» | 1 mm | 0,5–1,5 mm |
+| **Distanza fra i punti di sosta** | «Ogni quanti millimetri, lungo una colonna, Ottimizza può fermarsi, andare a cucire altro e tornare.» | 1 mm, da 1 a 5 mm | — |
 
-| Riga | Cosa fa | All'inizio |
-|---|---|---|
-| **Passaggi nascosti** | «Punto dritto sotto ciò che si cuce dopo, per togliere rasafili e salti» | acceso |
-| **Punto dei passaggi** | «Lunghezza del punto dei passaggi che aggiunge l'ottimizzatore (al massimo 2,5 mm)». Va da 1 a 2,5 mm | 2,5 mm |
+<!-- «Passaggi nascosti» (r.set.hiddenRuns) esce dal pannello (bacheca B76.4): a 294ad593 la riga c'è ancora (anche nella schermata), qui non se ne scrive. «Punto dei passaggi» (r.set.runLength): a 294ad593 la strada di Ottimizza non lo legge (stradaA.ts passa runLength: passageLength(doc.objects), postman.ts: il punto della prima linea di punto dritto semplice del disegno, altrimenti 2,5 mm). Chiesto in bacheca se la riga resta; finché non si sa, qui non se ne descrive l'effetto. -->
 
-Spento **Passaggi nascosti**, al posto di un passaggio c'è un salto o un rasafilo.
+### Margine sotto i riempimenti
 
-## Salti senza rasafilo
+Il programma può far passare un collegamento a punto dritto sotto un riempimento che si cuce dopo. Il riempimento copre il passaggio fino al bordo: il margine non decide cosa si vede, ma quanto Ottimizza cerca di stare lontano dal bordo quando sceglie la strada sotto il riempimento.
 
-Due righe della sezione **Cucitura** decidono cosa succede a un collegamento che verrebbe tagliato:
+- Più alto: più prudenza.
+- Più basso: più strade possibili sotto i riempimenti.
 
-- **Salti senza rasafilo fino a**: «Un collegamento fra due forme che verrebbe tagliato diventa un salto senza rasafilo fino a questa lunghezza; 0: spento». All'inizio è 0.
-- **Fermapunti sui salti oltre**: c'è solo se la riga sopra è più di 0. «Un salto senza rasafilo fino a questa lunghezza non ha fermapunti; più lungo, li ha prima e dopo».
+### Pezzi sopra il cucito ammessi fino a
 
-## Perché i valori sono prudenti
+Un passaggio che corre sopra colonne già cucite si conta pezzo per pezzo: ogni pezzo di fila sopra il cucito deve stare entro questa lunghezza. Le fermature non contano ([8.5](08-05-optimise-design.it.md#sopra-il-cucito-ammesso-e-non-ammesso)).
 
-Gli intervalli consigliati sono stretti di proposito. Un rasafilo in più costa qualche secondo; un filo dritto che si vede rovina il pezzo. I valori di NOVAstitch vanno bene per la maggior parte dei tessuti. Cambiali dopo una prova cucita, non prima.
+- Più alto: più collegamenti ammessi, ma un filo sopra il satin si vede.
+- Più basso: collegamenti più puliti, qualche rasafilo in più.
 
-## Quando cambiarli
+### Distanza fra i punti di sosta
 
-| Tessuto o lavoro | Cosa cambiare |
-|---|---|
-| Tessuto leggero o chiaro (camicia, seta, jersey fine), dove i fili si vedono in trasparenza | **Margine sotto i riempimenti** verso 1,5 mm, **Cucitura dritta fino a** verso 2 mm |
-| Spugna, pile, velluto | **Rasafilo sui salti oltre** verso 6 mm, perché i salti si impigliano nel pelo; **Cucitura dritta fino a** verso 4 mm, perché il punto dritto affonda nel pelo |
-| Satin chiari con fili di collegamento scuri, o lavori da vicino (stemmi, scritte piccole) | **Pezzi sopra il cucito ammessi fino a** verso 0,5 mm |
-| Tessuti fermi (denim, twill, cappelli) e lavori in serie, dove conta la velocità | **Rasafilo sui salti oltre** verso 12 mm, se i salti si tagliano bene a mano |
+Ottimizza può cucire una colonna in più parti ([8.5](08-05-optimise-design.it.md#colonne-cucite-in-più-parti)). Questa riga dice ogni quanti millimetri, lungo la colonna, può fermarsi. Il programma consiglia: «La base è 1 mm. Su forme grandi e lunghe prova circa 3 mm: di solito meno filo in vista e meno tempo. Nelle scritte cambia poco.»
 
-Fuori dall'intervallo consigliato il valore si può mettere: la riga scrive «⚠ fuori dall'intervallo consigliato (…)».
+## Fuori dall'intervallo consigliato
+
+Il valore si può mettere: la riga scrive «⚠ fuori dall'intervallo consigliato (…)». Fai una prova cucita.
 
 ## Valore di base e valore del disegno
 
-Ogni parametro ha due posti:
+Quattro valori hanno due posti: **Cucitura dritta fino a**, **Rasafilo sui salti oltre**, **Margine sotto i riempimenti** e **Pezzi sopra il cucito ammessi fino a**.
 
 - **Nelle Preferenze**, scheda **Ottimizza**, sezione **Valori di base per i disegni nuovi**, c'è il valore di base: con questo partono i **disegni nuovi**.
-- **Nel disegno** c'è il suo valore: si salva nel file e si cambia nella scheda **Disegno**, sezioni **Cucitura** e **Ottimizzatore del percorso**. **Ottimizza disegno** usa sempre il valore del disegno.
+- **Nel disegno** c'è il suo valore: si salva nel file e si cambia nella scheda **Disegno**. **Ottimizza disegno** usa sempre il valore del disegno.
 
 Il pulsante **Usa come base per i disegni nuovi**, nella sezione **Cucitura**, fa diventare valori di base quelli del disegno aperto (cucitura dritta, rasafilo, margine sotto i riempimenti, pezzi sopra il cucito).
 
 Cambiare le Preferenze non tocca i disegni già fatti: tengono i loro valori. Così lo stesso file dà lo stesso risultato su ogni computer.
 
-Il pulsante **Ripristina i valori di NOVAstitch** rimette i quattro valori di base della tabella: «I disegni nuovi ripartono da 3 mm, 10 mm, 1 mm e 1 mm». I disegni aperti e salvati non cambiano.
-
-Accanto ai valori il programma ricorda che valgono per **Ottimizza disegno**.
+Il pulsante **Ripristina i valori di NOVAstitch** rimette i quattro valori di base: «I disegni nuovi ripartono da 3 mm, 10 mm, 1 mm e 1 mm». I disegni aperti e salvati non cambiano.
 
 ## Cosa non c'entra
 
-Il sottopunto di contorno e la sovrapposizione non sono fra questi parametri: dipendono dal tessuto, come prima ([1.3](01-03-new-design.it.md#il-tessuto)).
+Il sottopunto di contorno e la sovrapposizione non sono fra questi parametri: dipendono dal tessuto ([1.3](01-03-new-design.it.md#il-tessuto)).
 
-## Esempio: una toppa su spugna
+## Esempio: una forma grande e lunga
 
-1. Apri le **Preferenze** e lascia i valori di NOVAstitch.
-2. Nella scheda **Disegno**, sezione **Cucitura**, porta **Rasafilo sui salti oltre** a 6 mm: vale solo per questo disegno.
-3. Clicca **Ottimizza** nella barra del disegno e conferma.
-4. Premi `2`, accendi **Percorso ago** e guarda i salti: quelli oltre 6 mm ora hanno il rasafilo.
+1. Nella scheda **Disegno**, sezione **Ottimizzatore del percorso**, porta **Distanza fra i punti di sosta** a 3 mm: vale solo per questo disegno.
+2. Clicca **Ottimizza** nella barra del disegno e conferma.
+3. Leggi il messaggio prima → dopo ([8.5](08-05-optimise-design.it.md#il-messaggio-prima--dopo)). Se il valore ti va bene anche per altri disegni, salvalo con **Salva come…**.
 
 ## Errori tipici
 
 - **«Ho cambiato le Preferenze ma Ottimizza disegno fa come prima».** Le Preferenze valgono per i disegni nuovi; per quello aperto cambia il valore nella scheda **Disegno**.
+- **«Non riesco a cambiare Cucitura dritta fino a».** Il disegno è ottimizzato: prima **De-ottimizza**.
 - **«La riga dice fuori dall'intervallo consigliato».** Il valore si può usare, ma fai una prova cucita.
 - **«Su un altro computer viene uguale anche se lì le Preferenze sono diverse».** È voluto: il disegno porta i suoi valori.

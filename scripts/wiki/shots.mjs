@@ -316,7 +316,7 @@ async function optimise(p) {
   await optimiseButton(p).click();
   await wait(p, 500);
   await p.locator(".dialog .btn.primary").first().click();
-  for (let i = 0; i < 240; i++) {
+  for (let i = 0; i < 960; i++) {
     await wait(p, 250);
     if (!(await p.locator('[data-nova-anchor="core.progress.stop"]').count())) break;
   }
@@ -1162,13 +1162,14 @@ const SHOTS = {
     },
     clip: dialogClip,
   },
-  // 8.7 Tessuto cambiato: il tessuto cambia dopo l'ottimizzazione
+  // 8.7 Tessuto cambiato: su un disegno ottimizzato il tessuto non si cambia più (B274, #713); l'avviso esce quando si
+  // apre un file ottimizzato per un altro tessuto: qui la finestra stessa (tellFabricChanged), come per 08-07-ordine-bloccato
   "08-07-tessuto": {
     async do(p) {
       await grandHotel(p);
       await optimise(p);
       await run(p, `useStore.setState({ toasts: [] })`);
-      await p.locator(".titlebar select").first().selectOption({ index: 3 });
+      await p.evaluate(async () => { void (await import("/src/nova/core/fabricRecord.tsx")).tellFabricChanged(); });
       await wait(p, 800);
     },
     clip: dialogClip,
@@ -1181,7 +1182,7 @@ const SHOTS = {
       await wait(p, 300);
       await p.locator(".side-panel.inspector", { hasText: /OTTIMIZZATORE DEL PERCORSO|PATH OPTIMISER/i }).getByText(/^(Ottimizzatore del percorso|Path optimiser)$/i).first().click();
       await wait(p, 400);
-      await p.locator(".side-panel.inspector").getByText(/^(Ottimizzatore del percorso|Path optimiser)$/i).first().scrollIntoViewIfNeeded();
+      await p.locator(".side-panel.inspector").getByText(/^(Ottimizzatore del percorso|Path optimiser)$/i).first().evaluate((e) => e.scrollIntoView({ block: "start" }));
       await wait(p, 300);
     },
     clip: (p) => clipOf(p, [".side-panel.inspector"], 0),

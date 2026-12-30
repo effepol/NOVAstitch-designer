@@ -63,7 +63,7 @@ Dragging a group's row moves the whole group. For the other ways to change the o
 
 ## After Optimise
 
-On an optimised design ([8.5](08-05-optimise-design.en.md)) there is one row for each object, even when Optimise sews it in several stretches: the mark on the row says «Split by Optimise into 3 stretches», and a click selects all the pieces. Optimise's order cannot be dragged: the program opens «Optimised design: to change the order, De-optimise first», with **De-optimise** and **Close**. All in [8.7](08-07-after-optimise.en.md).
+On an optimised design ([8.5](08-05-optimise-design.en.md)) there is one row for each object, even when Optimise sews it in several stretches: the mark on the row says «Split by Optimise into 3 stretches», and a click selects all the pieces. Optimise's order cannot be dragged: the program opens the **Design optimised** window («It is locked. To move it, change it, delete it or change the order, De-optimise first…»), with **De-optimise** and **Close**. All in [8.7](08-07-after-optimise.en.md).
 
 ## Groups
 

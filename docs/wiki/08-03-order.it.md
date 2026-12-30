@@ -23,7 +23,7 @@ Ci sono tre modi:
 
 Gli oggetti selezionati restano nel loro ordine tra loro. Le voci sono grigie se non c'è niente selezionato. Ogni comando si annulla con `Ctrl+Z`.
 
-Il programma non cambia l'ordine se il comando sposterebbe un oggetto bloccato ([8.4](08-04-organize.it.md#bloccare)): lo dice con un messaggio («Bloccato: non si sposta, non si modifica e Ottimizza non lo riordina…»). Su un disegno ottimizzato non lo cambia se il comando sposta un oggetto di cui Ottimizza ha scelto l'ordine, o mette un oggetto fra due di questi: apre la finestra «Disegno ottimizzato: per cambiare l'ordine, De-ottimizza prima» ([8.7](08-07-after-optimise.it.md#lordine-di-ottimizza-non-si-cambia-a-mano)).
+Il programma non cambia l'ordine se il comando sposterebbe un oggetto bloccato ([8.4](08-04-organize.it.md#bloccare)): lo dice con un messaggio («Bloccato: non si sposta, non si modifica e Ottimizza non lo riordina…»). Su un disegno ottimizzato non lo cambia se il comando sposta un oggetto di cui Ottimizza ha scelto l'ordine, o mette un oggetto fra due di questi: apre la finestra **Disegno ottimizzato**: «È bloccato. Per spostarlo, cambiarlo, cancellarlo o cambiare l'ordine, De-ottimizza prima…» ([8.7](08-07-after-optimise.it.md#un-disegno-ottimizzato-è-bloccato)).
 
 ## Ottimizzare l'ordine
 

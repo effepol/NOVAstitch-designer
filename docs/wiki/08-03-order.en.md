@@ -23,7 +23,7 @@ There are three ways:
 
 The selected objects keep their order among themselves. The items are grey when nothing is selected. Every command is undone with `Ctrl+Z`.
 
-The program does not change the order if the command would move a locked object ([8.4](08-04-organize.en.md#locking)): it says so in a message («Locked: it is not moved, not changed and Optimise does not reorder it…»). On an optimised design it does not change it if the command moves an object whose order Optimise chose, or puts an object between two of them: it opens the window «Optimised design: to change the order, De-optimise first» ([8.7](08-07-after-optimise.en.md#optimises-order-is-not-changed-by-hand)).
+The program does not change the order if the command would move a locked object ([8.4](08-04-organize.en.md#locking)): it says so in a message («Locked: it is not moved, not changed and Optimise does not reorder it…»). On an optimised design it does not change it if the command moves an object whose order Optimise chose, or puts an object between two of them: it opens the **Design optimised** window: «It is locked. To move it, change it, delete it or change the order, De-optimise first…» ([8.7](08-07-after-optimise.en.md#an-optimised-design-is-locked)).
 
 ## Optimising the order
 

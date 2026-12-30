@@ -4,7 +4,7 @@ The words the program and this manual use to talk about the needle path.
 
 | Word | What it means | See |
 |---|---|---|
-| **Trim** | The machine cuts the thread and starts again further on. Every trim stops the machine and needs lock stitches. A jump longer than **Trim jumps over** ends with a trim | [8.5](08-05-optimise-design.en.md), [8.6](08-06-optimise-settings.en.md) |
+| **Trim** | The machine cuts the thread and starts again further on. Every trim stops the machine and needs lock stitches. In a design not optimised, a jump longer than **Trim jumps over** ends with a trim; in an optimised design, every stretch in sight beyond **Sew through up to** | [8.2](08-02-start-end.en.md), [8.5](08-05-optimise-design.en.md) |
 | **Jump** | The thread runs over the fabric from one point to another, with no stitches. A jump without a trim stays on the embroidery and is cut by hand | [8.1](08-01-sequence.en.md), [8.6](08-06-optimise-settings.en.md) |
 | **Lock stitch** | A few small stitches at the start or end of a piece that lock the thread so it does not pull out. They are set in the **Sequence** or in the properties, **Commands** section | [4.1](04-01-properties.en.md), [8.1](08-01-sequence.en.md) |
 | **Hidden passage** | A straight-stitch connection that runs **under what is sewn later**: a fill, a column, a running or triple stitch line. Once the next piece is sewn, the passage does not show | [8.5](08-05-optimise-design.en.md#hidden-passages) |

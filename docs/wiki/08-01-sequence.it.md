@@ -63,7 +63,7 @@ Trascinando la riga di un gruppo si sposta tutto il gruppo. Per gli altri modi d
 
 ## Dopo Ottimizza
 
-Su un disegno ottimizzato ([8.5](08-05-optimise-design.it.md)) c'è una riga per ogni oggetto, anche se Ottimizza lo cuce in più tratti: il segno sulla riga dice «Diviso da Ottimizza in 3 tratti», e un clic seleziona tutti i pezzi. L'ordine di Ottimizza non si trascina: il programma apre «Disegno ottimizzato: per cambiare l'ordine, De-ottimizza prima», con **De-ottimizza** e **Chiudi**. Tutto in [8.7](08-07-after-optimise.it.md).
+Su un disegno ottimizzato ([8.5](08-05-optimise-design.it.md)) c'è una riga per ogni oggetto, anche se Ottimizza lo cuce in più tratti: il segno sulla riga dice «Diviso da Ottimizza in 3 tratti», e un clic seleziona tutti i pezzi. L'ordine di Ottimizza non si trascina: il programma apre la finestra **Disegno ottimizzato** («È bloccato. Per spostarlo, cambiarlo, cancellarlo o cambiare l'ordine, De-ottimizza prima…»), con **De-ottimizza** e **Chiudi**. Tutto in [8.7](08-07-after-optimise.it.md).
 
 ## I gruppi
 

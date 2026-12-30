@@ -4,7 +4,7 @@ Le parole che il programma e questo manuale usano per parlare del percorso dell'
 
 | Parola | Cosa vuol dire | Vedi |
 |---|---|---|
-| **Rasafilo** | La macchina taglia il filo e riparte più in là. Ogni rasafilo ferma la macchina e chiede le fermature. Un salto più lungo di **Rasafilo sui salti oltre** finisce con un rasafilo | [8.5](08-05-optimise-design.it.md), [8.6](08-06-optimise-settings.it.md) |
+| **Rasafilo** | La macchina taglia il filo e riparte più in là. Ogni rasafilo ferma la macchina e chiede le fermature. In un disegno non ottimizzato, un salto più lungo di **Rasafilo sui salti oltre** finisce con un rasafilo; in un disegno ottimizzato, ogni tratto in vista oltre **Cucitura dritta fino a** | [8.2](08-02-start-end.it.md), [8.5](08-05-optimise-design.it.md) |
 | **Salto** | Il filo corre sopra il tessuto da un punto all'altro, senza punti. Un salto senza rasafilo resta sul ricamo e si taglia a mano | [8.1](08-01-sequence.it.md), [8.6](08-06-optimise-settings.it.md) |
 | **Fermatura** | Pochi punti piccoli all'inizio o alla fine di un pezzo, che bloccano il filo perché non si sfili. Si regolano nella **Sequenza** o nelle proprietà, sezione **Comandi** | [4.1](04-01-properties.it.md), [8.1](08-01-sequence.it.md) |
 | **Passaggio nascosto** | Un collegamento a punto dritto che corre **sotto ciò che si cuce dopo**: un riempimento, una colonna, una linea di punto dritto o triplo. Quando il pezzo dopo è cucito, il passaggio non si vede | [8.5](08-05-optimise-design.it.md#i-passaggi-nascosti) |

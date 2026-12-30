@@ -101,7 +101,8 @@ The group's sewing starts exactly on the start and ends exactly on the end you p
 The branch order is the starting point. Each time the group is made or made again (with `Enter`, by moving a line, the start or the end, by changing the **Overlap** or the corners), the program shows the group at once with the branch order. Then, without stopping your work, it looks inside the group for a better route, with the same rules as **Optimise design** ([8.5](08-05-optimise-design.en.md)):
 
 - a column may be sewn in two stretches at most, coming in and going out in the middle too;
-- the thread is never left in sight; over the sewing it runs only along the satin underneath, or across it in short stretches, up to 2.5 mm;
+- a stretch of thread in sight is sewn only up to **Sew through up to**; beyond it the thread is cut, in the branch order too;
+- over the sewing the thread runs at most for **Pieces over the sewing allowed up to** (1 mm), as in the whole design;
 - never more trims or more jumps than the branch order;
 - the route starts at the start and ends at the end you set.
 

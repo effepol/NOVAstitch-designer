@@ -6,7 +6,9 @@ Si usa una volta, sul disegno finito. Prima di cominciare il programma chiede co
 
 ## Il criterio del punciatore
 
-Fra due percorsi, **Ottimizza disegno** sceglie quello che ha meno, in quest'ordine:
+Prima di tutto, due regole che non si scambiano con niente: nessun tratto di filo in vista più lungo di **Cucitura dritta fino a**, e nessun pezzo sopra il cucito oltre **Pezzi sopra il cucito ammessi fino a** ([Sopra il cucito](#sopra-il-cucito-ammesso-e-non-ammesso)). Un rasafilo in meno non vale un filo che si vede.
+
+Poi, fra due percorsi, **Ottimizza disegno** sceglie quello che ha meno, in quest'ordine:
 
 1. **rasafili**: ogni rasafilo ferma la macchina, taglia il filo e chiede le fermature;
 2. **salti**: fili che corrono sul tessuto senza punti, da tagliare a mano;
@@ -22,7 +24,9 @@ Un rasafilo in meno conta più di qualunque quantità di strada a vuoto. Per que
 - il pulsante **Ottimizza** nella barra del disegno;
 - il menu **Punto ▸ Ottimizza**.
 
-Il programma chiede conferma, con un avviso: «Il calcolo può durare a lungo, anche alcuni minuti su un disegno grande. Durante il calcolo il disegno non si può modificare; puoi interromperlo in qualsiasi momento.» Clicca **Ottimizza** per partire, **Annulla** per lasciar perdere.
+Il programma chiede conferma, con un avviso: «Il calcolo può durare a lungo, anche alcuni minuti su un disegno grande. Durante il calcolo il disegno non si può modificare; puoi interromperlo in qualsiasi momento.» Se una **fermata** sta su un pezzo libero, la conferma ha una riga in più: «C'è una fermata su un pezzo libero. Per tenerla ferma, blocca il pezzo.» Ottimizza lavora lo stesso: una fermata tiene il suo posto solo su un pezzo bloccato.
+
+Clicca **Ottimizza** per partire, **Annulla** per lasciar perdere.
 
 ![La conferma prima di Ottimizza disegno](images/08-05-conferma.it.png)
 
@@ -30,8 +34,19 @@ Il programma chiede conferma, con un avviso: «Il calcolo può durare a lungo, a
 
 - Le forme, i punti, i colori e i tipi di punto non cambiano. Fanno eccezione le lettere delle scritte cucite come le ha fatte l'autore del font ([Le scritte](#le-scritte)).
 - Un oggetto **bloccato** con il lucchetto resta al suo posto nell'ordine, con la sua partenza e il suo arrivo.
+- Un oggetto **Non ottimizzare** (il terzo stato del lucchetto della Sequenza, [8.1](08-01-sequence.it.md)) esce punto per punto com'era; Ottimizza lavora il resto intorno.
 - I **riempimenti** tatami, con le loro varianti, anche quelli con partenza e arrivo messi a mano: il programma sceglie dove cominciano e dove finiscono, sul bordo. Quando il filo lascia il riempimento con un passaggio, senza rasafilo, il riempimento finisce proprio sul bordo; negli altri casi partenza e arrivo stanno 0,3 mm all'interno. Partenza e arrivo messi a mano non restano: **De-ottimizza** li riporta.
 - Gli altri riempimenti (gli altri metodi, i livelli di una sfumatura o di un tartan, quelli con la densità che cambia) restano come sono, come un oggetto bloccato: il loro posto nell'ordine, la loro partenza, il loro arrivo e i loro punti.
+
+## I gruppi «Dividi e dirigi»
+
+Un gruppo fatto con **Dividi e dirigi** ([5.3](05-03-split-direct.it.md)) entra in **Ottimizza disegno** come **un pezzo solo**, come un riempimento tatami: Ottimizza sceglie il suo posto nell'ordine, dove entrarci e da dove uscire, e può passare sotto di lui. Dentro, il gruppo si cuce col suo percorso, dall'entrata all'uscita scelte.
+
+- L'inizio e la fine messi a mano sul gruppo non si guardano, come in un tatami; **De-ottimizza** li riporta.
+- Un gruppo **Non ottimizzare** resta punto per punto com'è.
+- Dentro il gruppo, un collegamento fino a **Cucitura dritta fino a** si cuce, anche quello del puntino di una «i»; oltre, il filo si taglia. Mai un salto.
+- Un gruppo disegnato sopra un riempimento del suo filo resta sopra.
+- Un gruppo in più fili, o con un altro colore fra i suoi pezzi, si ottimizza colonna per colonna.
 
 ## Colonne cucite in più parti
 
@@ -43,8 +58,9 @@ Il sottopunto di una colonna si cuce una volta sola, con la prima parte.
 
 Per andare da un pezzo al successivo senza rasafilo, il filo corre a punto dritto **sotto ciò che si cuce dopo**. Quando il pezzo dopo è cucito, il passaggio non si vede più.
 
-- Un collegamento più corto di **Cucitura dritta fino a** si cuce sempre.
-- Uno più lungo, fino al rasafilo, si cuce solo se lo copre ciò che si cuce dopo.
+- Un tratto di filo **in vista** si cuce fino a **Cucitura dritta fino a**; oltre, il filo si taglia lì, con le fermature dai due lati. Vale per tutto il disegno, scritte comprese, e anche per un tratto che c'era già nel disegno o nel font. Restano solo quelli scelti a mano.
+- Il tratto si misura da un bordo all'altro: la parte che corre sopra un pezzo già cucito, o sotto uno che si cuce dopo, non è sul tessuto. Due passaggi di fila senza niente cucito in mezzo sono un tratto solo. Un filo che corre esattamente lungo una linea dello stesso filo non è in vista.
+- Dove un tratto in vista resterebbe entro **Cucitura dritta fino a**, Ottimizza cuce e non mette un rasafilo.
 - Sotto un **riempimento** il passaggio sta lontano dal bordo di **Margine sotto i riempimenti**.
 - Lungo una **linea di punto dritto o triplo** cucita dopo, il passaggio può essere più lungo di **Cucitura dritta fino a**: la linea lo copre. Due opzioni lo decidono per le linee dello stesso colore e di altri colori ([8.6](08-06-optimise-settings.it.md)).
 
@@ -63,6 +79,9 @@ A volte il filo deve tornare indietro **lungo una colonna già cucita dello stes
 - **Le lettere come le ha fatte l'autore del font.** Lettera per lettera, nell'ordine di cucitura, Ottimizza prova anche la lettera cucita come nel font: il suo ordine, il suo verso e le sue ripetizioni. La tiene solo se il disegno intero viene meglio, mai con un rasafilo in più, e mai con un tratto in vista più lungo di **Cucitura dritta fino a** oltre quello che c'era già.
 - Non prova una lettera con un oggetto bloccato o nascosto, una lettera con la S o la E spostata a mano, né una lettera in più di un filo. Una lettera che il font fa in più colori resta com'è. Se il font della scritta non c'è più, le sue lettere non si provano: Ottimizza va avanti senza.
 - **Partenze e arrivi delle colonne.** La partenza e l'arrivo che il font dà alle colonne satin di una lettera non legano il percorso. Quelli messi a mano, e quelli di un oggetto bloccato, restano.
+- **Le fermature.** Una scritta ottimizzata comincia e finisce sempre con una fermatura, anche quando Ottimizza cambia l'ordine delle sue colonne.
+- **I rasafili scritti nel font** (per esempio prima di un puntino o di un accento) dicono solo da dove la lettera può cominciare: Ottimizza li tiene se servono. Restano sempre quelli messi a mano, quello scelto fra le lettere, le fermate e quelli di un oggetto bloccato.
+- **Le lettere con un riempimento** restano come sono disegnate: Ottimizza non le cambia, e la scritta che ne ha una resta ferma.
 - **Rasafilo oltre.** Ottimizza usa le regole del disegno, non il **Rasafilo oltre** scelto per una scritta ([7.1](07-01-text.it.md#nel-pannello-proprietà)). Il valore resta scritto nella scritta, ma non vale finché non modifichi la scritta; le scritte con un oggetto bloccato non cambiano.
 
 Una linea di punto dritto cucita un numero pari di volte finisce dove comincia: il percorso la lascia da quel punto, mai dall'altro capo.
@@ -74,6 +93,9 @@ Un passaggio può correre **sopra il cucito** (sopra punti già fatti) solo a pe
 - Entro il valore: **sopra il cucito ammesso**. Il filo sparisce fra i punti.
 - Oltre il valore: **sopra il cucito non ammesso**. Il filo si vede sopra il ricamo.
 
+- Le fermature non contano come filo sopra il cucito: i loro punti avanti e indietro, e l'ultimo mezzo punto della colonna prima della sua fermatura, sul bordo, nello stesso filo e nella stessa direzione. Il filo che ci arriva conta.
+- Se il percorso migliore ha un solo pezzo sopra il cucito oltre il valore, Ottimizza taglia il filo lì e tiene il resto. Non taglia dove la fermatura del taglio cadrebbe su una colonna già cucita, né dove lascerebbe un tratto in vista oltre **Cucitura dritta fino a**.
+
 Lo stesso vale per un passaggio che **attraversa** una colonna: di traverso è ammesso solo sotto 1 mm. Oltre, **Ottimizza disegno** preferisce correre lungo la colonna con il satin rado, o mettere un rasafilo.
 
 Conta come peggio anche un pezzo di punto dritto **a vista sopra il riempimento di un altro colore** più lungo di **Cucitura dritta fino a**.
@@ -83,14 +105,15 @@ Conta come peggio anche un pezzo di punto dritto **a vista sopra il riempimento 
 Finito il calcolo, il programma calcola i punti veri del disegno di prima e di quello ottimizzato, e li misura tutti e due. Tiene l'ottimizzato **solo se è meglio**. Decide la prima voce che cambia, in quest'ordine:
 
 1. una parte **scucita**: se l'ottimizzato lascia scucita una parte del disegno, non si tiene mai;
-2. **pezzi sopra il cucito** oltre il valore ammesso: prima quanti sono, poi quanto sono lunghi;
-3. **pezzi a vista sopra il riempimento di un altro colore**: quanti, poi quanto lunghi;
-4. **rasafili**;
-5. **salti senza rasafilo**;
-6. **filo in vista**;
-7. **rado sopra le colonne**;
-8. **sopra il cucito ammesso**;
-9. **viaggio a filo tagliato**: la strada dell'ago da ogni rasafilo o cambio colore al primo punto cucito dopo.
+2. un **tratto in vista** più lungo di **Cucitura dritta fino a** che il disegno di prima non aveva: l'ottimizzato non si tiene. Se lo aveva il disegno di prima e l'ottimizzato no, vince l'ottimizzato;
+3. **pezzi sopra il cucito** oltre il valore ammesso: prima quanti sono, poi quanto sono lunghi;
+4. **pezzi a vista sopra il riempimento di un altro colore**: quanti, poi quanto lunghi;
+5. **rasafili**;
+6. **salti senza rasafilo**;
+7. **filo in vista**;
+8. **rado sopra le colonne**;
+9. **sopra il cucito ammesso**;
+10. **viaggio a filo tagliato**: la strada dell'ago da ogni rasafilo o cambio colore al primo punto cucito dopo.
 
 Due lunghezze che differiscono meno di 0,1 mm contano come uguali. Se l'ottimizzato non è meglio, il disegno resta com'era e non c'è niente da annullare.
 
@@ -117,10 +140,11 @@ Il calcolo può durare, anche alcuni minuti su un disegno grande. Intanto il dis
 
 - `Ctrl+Z` annulla **Ottimizza disegno**.
 - **De-ottimizza** riporta il disegno com'era prima di **Ottimizza disegno** ([8.7](08-07-after-optimise.it.md)).
+- Un disegno ottimizzato è bloccato: non si sposta, non si cambia e non si riordina ([8.7](08-07-after-optimise.it.md#un-disegno-ottimizzato-è-bloccato)).
 - Per cambiare un disegno ottimizzato: **De-ottimizza**, fai le modifiche, poi di nuovo **Ottimizza disegno**.
 
 ## Errori tipici
 
-- **«Ottimizza disegno non ha cambiato niente».** Il programma non ha trovato un percorso migliore di quello che c'era. Gli oggetti bloccati e i riempimenti che non sono tatami restano come sono.
+- **«Ottimizza disegno non ha cambiato niente».** Il programma non ha trovato un percorso migliore di quello che c'era. Gli oggetti bloccati o **Non ottimizzare** e i riempimenti che non sono tatami restano come sono.
 - **«Il percorso è più lungo di prima».** È voluto: meno rasafili e meno filo in vista valgono più della strada a vuoto.
 - **«Ho ottimizzato e poi modificato il disegno».** Prima **De-ottimizza**, poi modifica, poi di nuovo **Ottimizza disegno**.

@@ -101,7 +101,8 @@ La cucitura del gruppo comincia esattamente sull'inizio e finisce esattamente su
 L'ordine a rami è il punto di partenza. Ogni volta che il gruppo si fa o si rifà (con `Invio`, spostando una linea, l'inizio o la fine, cambiando il **Sormonto** o gli angoli), il programma mostra subito il gruppo con l'ordine a rami. Poi, senza fermare il lavoro, cerca dentro il gruppo un percorso migliore, con le stesse regole di **Ottimizza disegno** ([8.5](08-05-optimise-design.it.md)):
 
 - una colonna si può cucire in due tratti al massimo, entrando e uscendo anche a metà;
-- il filo non resta mai in vista; sopra il cucito passa solo lungo il satin che sta sotto, oppure di traverso per brevi tratti, fino a 2,5 mm;
+- un tratto di filo in vista si cuce solo fino a **Cucitura dritta fino a**; oltre, il filo si taglia, anche nell'ordine a rami;
+- sopra il cucito il filo passa al massimo per **Pezzi sopra il cucito ammessi fino a** (1 mm), come in tutto il disegno;
 - mai più rasafili né più salti dell'ordine a rami;
 - il percorso comincia sull'inizio e finisce sulla fine che hai messo.
 

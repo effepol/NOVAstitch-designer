@@ -1,60 +1,50 @@
 # 8.6 The settings of Optimise design
 
-**Optimise design** chooses the order of the pieces and how the machine gets from one to the next: with a straight stitch, with a hidden passage, with a jump or with a trim. How it thinks is explained in [8.5](08-05-optimise-design.en.md). Four settings say how far it may go; three options say which lines take part; two rows are about the passages. NOVAstitch's values are cautious: they prefer one trim too many to a thread that shows.
+**Optimise design** chooses the order of the pieces and how the machine gets from one to the next: with a straight stitch, with a hidden passage or with a trim. How it thinks is explained in [8.5](08-05-optimise-design.en.md). Here are the rows that guide it. NOVAstitch's values are cautious: they prefer one trim too many to a thread that shows.
 
 ## Where they are
 
-All the values belong to the design: they are saved in the file and changed in the **Design** tab, **Stitch-out** and **Path optimiser** sections.
+All the values belong to the design: they are saved in the file and changed in the **Design** tab.
 
 | Where | Rows |
 |---|---|
-| **Stitch-out** section | **Sew through up to**, **Trim jumps over**, the buttons **Use as the base for new designs** and **Restore the NOVAstitch values**, **Jumps without trim up to** and, when it is above 0, **Lock jumps over** |
-| **Path optimiser** section, closed at first: click it to open it | **Hidden passages**, **Optimise running and triple stitch too**, **Hidden passages along lines**, **Also along lines of other colours**, **Passage stitch**, **Margin under fills**, **Pieces over the sewing allowed up to** |
+| **Stitch-out** section | **Sew through up to**, the buttons **Use as the base for new designs** and **Restore the NOVAstitch values** |
+| **Path optimiser** section, closed at first: click it to open it | **Settings**, **Optimise running and triple stitch too**, **Hidden passages along lines**, **Also along lines of other colours**, **Margin under fills**, **Pieces over the sewing allowed up to**, **Distance between stops** |
 
-Next to the four settings the row shows the recommended range, for example «recommended 2–4 mm».
+The **Stitch-out** section also has **Trim jumps over**, **Jumps without trim up to** and **Lock jumps over**: they are explained in [8.2](08-02-start-end.en.md#automatic). **Trim jumps over** applies to designs that are not optimised: in **Optimise design**, beyond **Sew through up to**, the thread is always cut.
+
+Next to some rows the program shows the recommended range, for example «recommended 0.8–1.5 mm».
 
 ![Design tab, the Path optimiser section open](images/08-06-ottimizzatore.en.png)
 
-## The four settings
+<!-- Here the before-and-after pairs (B68), after the decision-maker's yes. -->
 
-| Setting | What it does | NOVAstitch value | Recommended range |
-|---|---|---|---|
-| **Sew through up to** | A shorter connection is always sewn in running stitch. A longer one, up to the trim length, is sewn only if what is sewn afterwards covers it | 3 mm | 2–4 mm |
-| **Trim jumps over** | A jump longer than this is cut with the trimmer. A shorter one stays a jump | 10 mm | 6–12 mm |
-| **Margin under fills** | How far the optimiser tries to keep from the edge of a fill when it runs a connection under it | 1 mm | 0.8–1.5 mm |
-| **Pieces over the sewing allowed up to** | A connecting line may cross stitches already sewn only in short pieces: each continuous piece over the sewing is no longer than this | 1 mm | 0.5–1.5 mm |
+## On an optimised design
 
-### Sew through up to
+An optimised design is locked ([8.7](08-07-after-optimise.en.md)). The rows of the **Stitch-out** section, the fabric and the design's options cannot be changed: **De-optimise** first. The rows of the **Path optimiser** can be changed, but they count only at the next **Optimise design**, which starts after **De-optimise**.
 
-The length is measured between the point where the needle leaves one piece and the point where it enters the next: the real stitches, not the centre lines of the shapes. Two satin columns side by side, for example, have their edges 1–2 mm apart even when their centre lines are more than 3 mm apart.
+## Sew through up to
 
-- Higher: fewer trims and jumps, but a long connection left uncovered shows.
-- Lower: more trims and slower sewing, but no straight thread in sight.
+On hover: «A shorter connection is always sewn through; a longer one, up to the trim distance, only when what is sewn later covers it». NOVAstitch value: 3 mm, recommended 2–4 mm.
 
-### Trim jumps over
+In **Optimise design** it is the limit of every stretch of thread in sight: up to this length it is sewn, beyond it the thread is cut ([8.5](08-05-optimise-design.en.md#hidden-passages)). The stretch is measured from one border to the other, on the real stitches and not on the centre lines of the shapes.
 
-A jump is a thread that runs over the fabric with no stitches. Below this length the machine simply jumps; above it, it cuts the thread and picks it up again with tie-offs.
+- Higher: fewer trims, but longer straight stretches in sight.
+- Lower: more trims and slower sewing, shorter stretches in sight.
 
-- Higher: fewer cuts and tie-offs, but more threads to snip by hand at the end.
-- Lower: more cuts; each one costs time and an extra tie-off.
+## Saved settings
 
-### Margin under fills
+The first row of the **Path optimiser** is **Settings**: «Optimise's settings saved with a name. Choosing one gives the design its values».
 
-The program can run a running-stitch connection under a fill that is sewn later, instead of jumping. The fill covers the pass right up to its edge: the margin does not decide what shows. It decides how far the optimiser tries to keep from the edge when it chooses the way under the fill.
+- The menu has **The program's values** and the settings you have saved. When the rows match neither, it shows **Changed**.
+- **Save as…** asks for a **Name**; **Save** keeps the rows of the **Path optimiser** as they are in the design. With a name already there, the saved one takes the new values.
+- With a setting chosen there is also **Delete**.
 
-- Higher: more caution. Useful on light or pale fabrics.
-- Lower: more possible ways under the fills, sometimes fewer trims.
+Saved settings are kept in your folder, like the other presets ([12.4](12-04-nsd-format.en.md)), and apply to every design.
 
-### Pieces over the sewing allowed up to
+## The options
 
-A connecting line that crosses columns already sewn is counted piece by piece: each continuous piece over the sewing must stay within this length. A connection that touches the sewing only at its two ends, within the thickness of the thread (0.2 mm), is always fine.
-
-- Higher: more connections allowed, but a thread over a satin shows.
-- Lower: cleaner connections, a few more trims.
-
-## The three options
-
-They are switches, on at the start. They are saved in the design, like the four settings.
+They are switches, on at the start. They are saved in the design.
 
 | Option | What it does | At the start |
 |---|---|---|
@@ -66,81 +56,74 @@ The texts in quotes are those the program shows when you hover over the row.
 
 ### Optimise running and triple stitch too
 
-On: **Optimise design** treats running and triple stitch lines like satins and fills: it puts them in the best order and connects them. A locked line stays where it is, even with the option on.
-
-Off: the lines stay in the design's order.
+On: **Optimise design** treats running and triple stitch lines like satins and fills: it puts them in the best order and connects them. A locked line stays where it is, even with the option on. Off: the lines stay in the design's order.
 
 ### Hidden passages along lines
 
-A running or triple stitch line sewn later covers the thread that runs exactly along its path. On: the passage may follow a line **of the same colour** for as long as it needs, even beyond **Sew through up to**.
-
-Off: along lines the hidden passage stops at **Sew through up to**, like any other passage. Beyond that, there is a trim.
+A running or triple stitch line sewn later covers the thread that runs exactly along its path. On: the passage may follow a line **of the same colour** for as long as it needs, even beyond **Sew through up to**. Off: along lines the passage stops at **Sew through up to**, like any other passage.
 
 ### Also along lines of other colours
 
-The same, along lines of **another colour** sewn later.
+The same, along lines of **another colour** sewn later. It counts only with **Hidden passages along lines** on. With the first off, this row is indented, grey and cannot be changed; its value stays saved and comes back when you switch the first on again.
 
-It counts only with **Hidden passages along lines** on. With the first off, this row is indented, grey and cannot be changed; its value stays saved and comes back when you switch the first on again.
+## The values
 
-## The passages
+| Row | On hover | NOVAstitch value | Recommended |
+|---|---|---|---|
+| **Margin under fills** | «A passage under a fill sewn later keeps, where it can, at least this far from its border» | 1 mm | 0.8–1.5 mm |
+| **Pieces over the sewing allowed up to** | «A line of straight stitch may run over stitching already sewn for at most this length in one go» | 1 mm | 0.5–1.5 mm |
+| **Distance between stops** | «Every how many millimetres, along a column, Optimise may stop, go and sew something else and come back.» | 1 mm, from 1 to 5 mm | — |
 
-| Row | What it does | At first |
-|---|---|---|
-| **Hidden passages** | «Straight stitch under what is sewn later, to save trims and jumps» | on |
-| **Passage stitch** | «Stitch length of the passages the optimiser adds (at most 2.5 mm)». From 1 to 2.5 mm | 2.5 mm |
+<!-- «Hidden passages» (r.set.hiddenRuns) leaves the panel (board B76.4): at 294ad593 the row is still there (in the screenshot too); nothing is written about it here. «Passage stitch» (r.set.runLength): at 294ad593 the Optimise route does not read it (stradaA.ts passes runLength: passageLength(doc.objects), postman.ts: the stitch of the design's first plain running line, else 2.5 mm). Asked on the board whether the row stays; until then its effect is not described here. -->
 
-With **Hidden passages** off, there is a jump or a trim instead of a passage.
+### Margin under fills
 
-## Jumps without a trim
+The program can run a straight-stitch connection under a fill that is sewn later. The fill covers the passage right up to its edge: the margin does not decide what shows, but how far Optimise tries to keep from the edge when it chooses the way under the fill.
 
-Two rows of the **Stitch-out** section decide what happens to a connection that would be trimmed:
+- Higher: more caution.
+- Lower: more possible ways under the fills.
 
-- **Jumps without trim up to**: «A connection between two shapes that would be trimmed is a jump without a trim up to this length; 0: off». At first it is 0.
-- **Lock jumps over**: only there when the row above is more than 0. «A jump without a trim up to this length has no lock stitches; a longer one is locked before and after».
+### Pieces over the sewing allowed up to
 
-## Why the values are cautious
+A passage that runs over columns already sewn is counted piece by piece: each piece in one go over the sewing must stay within this length. Locks do not count ([8.5](08-05-optimise-design.en.md#over-the-sewing-allowed-and-not-allowed)).
 
-The recommended ranges are narrow on purpose. One more trim costs a few seconds; a straight thread that shows spoils the piece. NOVAstitch's values suit most fabrics. Change them after a test sew-out, not before.
+- Higher: more connections allowed, but a thread over a satin shows.
+- Lower: cleaner connections, a few more trims.
 
-## When to change them
+### Distance between stops
 
-| Fabric or job | What to change |
-|---|---|
-| Light or pale fabric (shirting, silk, fine jersey), where threads show through | **Margin under fills** towards 1.5 mm, **Sew through up to** towards 2 mm |
-| Towelling, fleece, velvet | **Trim jumps over** towards 6 mm, because jumps catch in the pile; **Sew through up to** towards 4 mm, because the running stitch sinks into the pile |
-| Pale satins with dark connecting threads, or work seen close up (badges, small lettering) | **Pieces over the sewing allowed up to** towards 0.5 mm |
-| Firm fabrics (denim, twill, caps) and production runs, where speed counts | **Trim jumps over** towards 12 mm, if the jumps are easy to snip by hand |
+Optimise may sew a column in parts ([8.5](08-05-optimise-design.en.md#columns-sewn-in-parts)). This row says every how many millimetres, along the column, it may stop. The program advises: «The base is 1 mm. For large, long shapes try about 3 mm: usually less thread in sight and less time. In letterings little changes.»
 
-A value outside the recommended range can still be set: the row says «⚠ outside the recommended range (…)».
+## Outside the recommended range
+
+The value can still be set: the row says «⚠ outside the recommended range (…)». Do a test sew-out.
 
 ## Base value and design value
 
-Each setting lives in two places:
+Four values live in two places: **Sew through up to**, **Trim jumps over**, **Margin under fills** and **Pieces over the sewing allowed up to**.
 
 - **In Preferences**, **Optimise** tab, **Base values for new designs** section, is the base value: **new designs** start with it.
-- **In the design** is its own value: it is saved in the file and changed in the **Design** tab, **Stitch-out** and **Path optimiser** sections. **Optimise design** always uses the design's value.
+- **In the design** is its own value: it is saved in the file and changed in the **Design** tab. **Optimise design** always uses the design's value.
 
 The **Use as the base for new designs** button, in the **Stitch-out** section, makes the open design's values the base values (sew through, trim, margin under fills, pieces over the sewing).
 
 Changing Preferences does not touch designs already made: they keep their values. So the same file gives the same result on every computer.
 
-The **Restore the NOVAstitch values** button puts back the four base values in the table: «New designs start again with 3 mm, 10 mm, 1 mm and 1 mm». Open and saved designs do not change.
-
-Next to the values the program reminds you that they are for **Optimise design**.
+The **Restore the NOVAstitch values** button puts back the four base values: «New designs start again with 3 mm, 10 mm, 1 mm and 1 mm». Open and saved designs do not change.
 
 ## What is not among them
 
-The contour underlay and the overlap are not among these settings: they depend on the fabric, as before ([1.3](01-03-new-design.en.md#the-fabric)).
+The contour underlay and the overlap are not among these settings: they depend on the fabric ([1.3](01-03-new-design.en.md#the-fabric)).
 
-## Example: a patch on towelling
+## Example: a large, long shape
 
-1. Open **Preferences** and leave NOVAstitch's values.
-2. In the **Design** tab, **Stitch-out** section, set **Trim jumps over** to 6 mm: it applies to this design only.
-3. Click **Optimise** in the design bar and confirm.
-4. Press `2`, turn on **Needle path** and look at the jumps: those over 6 mm now have a trim.
+1. In the **Design** tab, **Path optimiser** section, set **Distance between stops** to 3 mm: it applies to this design only.
+2. Click **Optimise** in the design bar and confirm.
+3. Read the before → after message ([8.5](08-05-optimise-design.en.md#the-before--after-message)). If the value suits other designs too, save it with **Save as…**.
 
 ## Common mistakes
 
 - **«I changed Preferences but Optimise design does the same as before».** Preferences are for new designs; for the open one, change the value in the **Design** tab.
+- **«I cannot change Sew through up to».** The design is optimised: **De-optimise** first.
 - **«The row says outside the recommended range».** The value can be used, but do a test sew-out.
 - **«On another computer it comes out the same even though Preferences differ there».** That is intended: the design carries its own values.

@@ -18,13 +18,15 @@ The design does not change: only what the Sequence shows.
 2. In the **Sequence**, one row per object.
 3. The before → after message, item by item; below it, «Optimised in m:ss».
 
-## Optimise's order is not changed by hand
+## An optimised design is locked
 
-The order chosen by **Optimise design** stays as it is. If you drag a row, try to change its connection, or use **Object ▸ Stitch order** or **Group** on these objects, the program does not do it and opens a window: «Optimised design: to change the order, De-optimise first», with the buttons **De-optimise** and **Close**.
+What **Optimise design** did stays as it is. If you try to move, change or delete an optimised piece, or to change its order (dragging a row, with **Object ▸ Stitch order** or **Group**), the program does not do it and opens the **Design optimised** window: «It is locked. To move it, change it, delete it or change the order, De-optimise first. You can still select, look, show and hide, save, export, undo and add new objects.» The buttons are **De-optimise** and **Close**.
+
+Neither the fabric, nor the rows of the **Stitch-out** section (for example **Sew through up to**, trims, locks), nor the design's options (thread weight, basting, knockdown) can be changed. The name, the hoop, the guides, the pictures, the speed and the times, the origin and the rows of the **Path optimiser**, which count at the next Optimise ([8.6](08-06-optimise-settings.en.md#on-an-optimised-design)), can.
 
 An object added after the optimisation can be moved, but not between two objects whose order Optimise chose.
 
-![The window: to change the order, De-optimise first](images/08-07-ordine-bloccato.en.png)
+![The Design optimised window: De-optimise first](images/08-07-ordine-bloccato.en.png)
 
 ## De-optimise
 
@@ -34,7 +36,7 @@ On an optimised design the **Optimise** button in the design bar becomes **De-op
 2. The program asks you to confirm: «The design goes back to how it was before the optimisation. You can go back with Undo.» If you have changed the design since the optimisation, it says so: «The design goes back to how it was before the optimisation: the changes made since are lost (Undo brings them back).»
 3. Click **De-optimise** to confirm, or **Cancel**.
 
-At the end the program says «De-optimise: the design before is back.» It is all one `Ctrl+Z` step, which also brings back the changes made since.
+At the end the program says «De-optimise: the design before is back.» The pieces of «Divide and direct» groups come back too, and the starts and ends set by hand. It is all one `Ctrl+Z` step, which also brings back the changes made since.
 
 A design optimised with an old version of the program may not have the design before. Then **De-optimise** puts the columns back together and takes the passages out: «De-optimise: columns put back together and passages taken out; the order and ties before were no longer kept.»
 
@@ -42,7 +44,7 @@ A design optimised with an old version of the program may not have the design be
 
 The program records in the file the fabric the design was optimised for.
 
-If the fabric changes after the optimisation, the **Fabric changed** notice appears: «The fabric has changed since the optimisation: it is worth optimising again.» The notice appears when you change the fabric and when you open an optimised file whose fabric is no longer that one.
+On an optimised design the fabric cannot be changed: **De-optimise** first. When you open an optimised file whose fabric is no longer that one, the **Fabric changed** notice appears: «The fabric has changed since the optimisation: it is worth optimising again.»
 
 - **Optimise again**: runs **De-optimise**, then **Optimise design**, each with its own confirmation.
 - **Close** (or `Esc`): closes the notice. The embroidery does not change.
@@ -59,6 +61,6 @@ A file optimised with a version that did not record the fabric gives no notice.
 
 ## Common mistakes
 
-- **«I can't move a row in the Sequence.»** The design is optimised: **De-optimise** first.
+- **«I can't move a row in the Sequence», «I can't change the fabric».** The design is optimised: **De-optimise** first.
 - **«I de-optimised and lost my changes.»** `Ctrl+Z` brings them back.
 - **«Fabric changed appeared as soon as I opened the file.»** The file was optimised for another fabric: **Optimise again**, or **Close** if it is fine as it is.

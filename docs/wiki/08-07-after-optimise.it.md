@@ -18,13 +18,15 @@ Il disegno non cambia: cambia solo quello che mostra la Sequenza.
 2. Nella **Sequenza**, una riga per oggetto.
 3. Il messaggio prima → dopo, voce per voce; sotto, «Ottimizzato in m:ss».
 
-## L'ordine di Ottimizza non si cambia a mano
+## Un disegno ottimizzato è bloccato
 
-L'ordine che ha scelto **Ottimizza disegno** resta com'è. Se trascini una riga, o provi a cambiarne il collegamento, o usi **Oggetto ▸ Ordine di cucitura** o **Raggruppa** su questi oggetti, il programma non lo fa e apre una finestra: «Disegno ottimizzato: per cambiare l'ordine, De-ottimizza prima», con i pulsanti **De-ottimizza** e **Chiudi**.
+Quello che ha fatto **Ottimizza disegno** resta com'è. Se provi a spostare, cambiare o cancellare un pezzo ottimizzato, o a cambiarne l'ordine (trascinando una riga, con **Oggetto ▸ Ordine di cucitura** o **Raggruppa**), il programma non lo fa e apre la finestra **Disegno ottimizzato**: «È bloccato. Per spostarlo, cambiarlo, cancellarlo o cambiare l'ordine, De-ottimizza prima. Puoi sempre selezionare, guardare, mostrare e nascondere, salvare, esportare, annullare e aggiungere oggetti nuovi.» I pulsanti sono **De-ottimizza** e **Chiudi**.
+
+Non si cambiano nemmeno il tessuto, le righe della sezione **Cucitura** (per esempio **Cucitura dritta fino a**, i rasafili, le fermature) e le opzioni del disegno (titolo del filo, imbastitura, knockdown). Si cambiano il nome, il telaio, le guide, le immagini, la velocità e i tempi, l'origine e le righe dell'**Ottimizzatore del percorso**, che contano alla prossima Ottimizza ([8.6](08-06-optimise-settings.it.md#su-un-disegno-ottimizzato)).
 
 Un oggetto aggiunto dopo l'ottimizzazione si può spostare, ma non fra due oggetti di cui Ottimizza ha scelto l'ordine.
 
-![La finestra: per cambiare l'ordine, De-ottimizza prima](images/08-07-ordine-bloccato.it.png)
+![La finestra Disegno ottimizzato: De-ottimizza prima](images/08-07-ordine-bloccato.it.png)
 
 ## De-ottimizza
 
@@ -34,7 +36,7 @@ Su un disegno ottimizzato il pulsante **Ottimizza** della barra del disegno dive
 2. Il programma chiede conferma: «Il disegno torna com'era prima dell'ottimizzazione. Si può tornare indietro con Annulla.» Se hai cambiato il disegno dopo l'ottimizzazione, lo dice: «Si torna al disegno di prima dell'ottimizzazione: le modifiche fatte dopo si perdono (Annulla le riporta).»
 3. Clicca **De-ottimizza** per confermare, oppure **Annulla**.
 
-Alla fine il programma scrive «De-ottimizza: è tornato il disegno di prima.» Tutto è un solo passo di `Ctrl+Z`, che riporta anche le modifiche fatte dopo.
+Alla fine il programma scrive «De-ottimizza: è tornato il disegno di prima.» Tornano anche i pezzi dei gruppi «Dividi e dirigi», e l'inizio e la fine messi a mano. Tutto è un solo passo di `Ctrl+Z`, che riporta anche le modifiche fatte dopo.
 
 Un disegno ottimizzato con una versione vecchia del programma può non avere il disegno di prima. Allora **De-ottimizza** ricompone le colonne e toglie i passaggi: «De-ottimizza: colonne ricomposte e passaggi tolti; l'ordine e le fermature di prima non c'erano più.»
 
@@ -42,7 +44,7 @@ Un disegno ottimizzato con una versione vecchia del programma può non avere il 
 
 Il programma ricorda nel file il tessuto con cui il disegno è stato ottimizzato.
 
-Se il tessuto cambia dopo l'ottimizzazione, compare l'avviso **Tessuto cambiato**: «Il tessuto è cambiato dopo l'ottimizzazione: conviene ottimizzare di nuovo.» L'avviso compare quando cambi il tessuto e quando apri un file ottimizzato il cui tessuto non è più quello.
+Su un disegno ottimizzato il tessuto non si cambia: prima **De-ottimizza**. Quando apri un file ottimizzato il cui tessuto non è più quello, compare l'avviso **Tessuto cambiato**: «Il tessuto è cambiato dopo l'ottimizzazione: conviene ottimizzare di nuovo.»
 
 - **Ottimizza di nuovo**: fa **De-ottimizza**, poi **Ottimizza disegno**, ognuno con la sua conferma.
 - **Chiudi** (anche `Esc`): chiude l'avviso. Il ricamo non cambia.
@@ -59,6 +61,6 @@ Un file ottimizzato con una versione che non ricordava il tessuto non dà l'avvi
 
 ## Errori tipici
 
-- **«Non riesco a spostare una riga nella Sequenza».** Il disegno è ottimizzato: prima **De-ottimizza**.
+- **«Non riesco a spostare una riga nella Sequenza», «non riesco a cambiare il tessuto».** Il disegno è ottimizzato: prima **De-ottimizza**.
 - **«Ho de-ottimizzato e ho perso le modifiche».** `Ctrl+Z` le riporta.
 - **«È comparso Tessuto cambiato appena ho aperto il file».** Il file è stato ottimizzato per un altro tessuto: **Ottimizza di nuovo**, oppure **Chiudi** se va bene così.
