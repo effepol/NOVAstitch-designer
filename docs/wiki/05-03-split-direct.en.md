@@ -18,7 +18,7 @@ It opens with the `K` key, with the button after **Two-rail satin** in the toolb
 
 **4. Enter.** While the program splits, «Splitting…» shows beside the shape and you can work on the rest of the design. Then the shape becomes satin columns.
 
-**5. How it is sewn.** First the contour underlay, under the columns; then the pieces from **1** to **5**. The running-stitch passages (orange dashes) run along the middle of a piece sewn later, which covers them where it can. On the «k» three stretches stay over the sewing: Optimise ([8.5](08-05-optimise-in-practice.en.md)) brings them down to 0.4 mm in all. Here **S** and **E** are set by hand: the sewing starts on **S** and ends on **E**.
+**5. How it is sewn.** First the contour underlay, under the columns; then the pieces, in the order of the numbers from **1** to **7**: two pieces are sewn in two goes. The running-stitch passages (orange dashes) run along the middle of a piece sewn later, which covers them. The «k» is sewn with 1 trim, the last one, and 0.4 mm of thread in sight. Here **S** and **E** are set by hand, halfway along the top of the stem and halfway along the bottom of the leg: the sewing starts and ends by itself on a corner of that side. A start or an end set on a corner stays there.
 
 ![6 a red piece with the offered cut, dashed yellow, and a grey direction line; 7 fixed](images/05-03-serie-c.en.png)
 
@@ -57,11 +57,11 @@ In place of the shape there is a group with the contour underlay, the satin piec
 
 ## The sewing order
 
-The program sews by branches and tries to pass every link under a satin sewn later. It does not always manage: look at the stitch view.
+The program sews by branches and tries to pass every link under a satin sewn later.
 
 ### The best route
 
-Then, without stopping your work, the program looks for a better route with the rules of **Optimise design** ([8.7](08-07-optimise-design.en.md)), and keeps it only if it is worse in nothing and better in at least one thing. The group and its route are a single `Ctrl+Z` step.
+Then, without stopping your work, the program looks for a better route with the rules of **Optimise design** ([8.7](08-07-optimise-design.en.md)), and keeps it only if it is worse in nothing and better in at least one thing. If it keeps it, the links become passages («… · passage») and a piece may be sewn in two goes. The group and its route are a single `Ctrl+Z` step.
 
 ## Editing the group
 

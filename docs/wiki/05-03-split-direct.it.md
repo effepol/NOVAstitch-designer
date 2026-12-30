@@ -18,7 +18,7 @@ Si apre col tasto `K`, col pulsante dopo **Satin a due binari** nella barra degl
 
 **4. Invio.** Mentre il programma divide, accanto alla forma c'è «Sto dividendo…» e puoi lavorare sul resto del disegno. Poi la forma diventa colonne satin.
 
-**5. Come si cuce.** Prima il sottopunto di contorno, sotto le colonne; poi i pezzi da **1** a **5**. I passaggi in punto dritto (tratteggio arancione) corrono lungo il centro di un pezzo cucito dopo, che li copre dove può. Sulla «k» tre tratti restano sopra il cucito: Ottimizza ([8.5](08-05-optimise-in-practice.it.md)) li porta a 0,4 mm in tutto. Qui **S** ed **E** sono messi a mano: la cucitura comincia su **S** e finisce su **E**.
+**5. Come si cuce.** Prima il sottopunto di contorno, sotto le colonne; poi i pezzi, nell'ordine dei numeri da **1** a **7**: due pezzi si cuciono in due volte. I passaggi in punto dritto (tratteggio arancione) corrono lungo il centro di un pezzo cucito dopo, che li copre. La «k» si cuce con 1 rasafilo, quello finale, e 0,4 mm di filo in vista. Qui **S** ed **E** sono messi a mano, a metà della testa dell'asta e a metà del fondo della gamba: la cucitura comincia e finisce da sola su un angolo di quel lato. Un inizio o una fine messi su un angolo restano lì.
 
 ![6 un pezzo rosso col taglio proposto, giallo tratteggiato, e una linea di direzione grigia; 7 sistemati](images/05-03-serie-c.it.png)
 
@@ -57,11 +57,11 @@ Al posto della forma c'è un gruppo con il sottopunto di contorno, i pezzi satin
 
 ## L'ordine di cucitura
 
-Il programma cuce a rami e cerca di far passare ogni collegamento sotto un satin cucito dopo. Non sempre ci riesce: guarda la vista dei punti.
+Il programma cuce a rami e cerca di far passare ogni collegamento sotto un satin cucito dopo.
 
 ### Il percorso migliore
 
-Poi, senza fermare il lavoro, il programma cerca un percorso migliore con le regole di **Ottimizza disegno** ([8.7](08-07-optimise-design.it.md)), e lo tiene solo se non è peggio in niente ed è meglio in almeno una cosa. Il gruppo e il suo percorso sono un solo passo di `Ctrl+Z`.
+Poi, senza fermare il lavoro, il programma cerca un percorso migliore con le regole di **Ottimizza disegno** ([8.7](08-07-optimise-design.it.md)), e lo tiene solo se non è peggio in niente ed è meglio in almeno una cosa. Se lo tiene, i collegamenti diventano passaggi («… · passaggio») e un pezzo può cucirsi in due volte. Il gruppo e il suo percorso sono un solo passo di `Ctrl+Z`.
 
 ## Modificare il gruppo
 
