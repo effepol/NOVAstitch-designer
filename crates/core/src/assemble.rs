@@ -1522,6 +1522,12 @@ mod tests {
         assert!((s75 - 0.60).abs() < 0.012, "No. 75 {s75:.4}");
         assert!((ss - 0.60 * 0.934).abs() < 0.012, "Serafil {ss:.4}");
         assert!((s60 - 0.60).abs() < 0.012 && (s40 - 0.60).abs() < 0.012, "No. 60 {s60:.4}, No. 40 {s40:.4}");
+        // B183: a thread heavier than No. 40 widens as today (No. 30 × 1.25, No. 12 × 2), for a font of No. 75 or No. 60
+        let (s30, s12) = (at(sewn_for_doc(for75, 30, None)), at(sewn_for_doc(for75, 12, None)));
+        assert!((s30 - 0.75).abs() < 0.015 && (s12 - 1.2).abs() < 0.024, "No. 30 {s30:.4}, No. 12 {s12:.4}");
+        let for60 = Some(r#"{"weight":60}"#);
+        assert_eq!(Engine::new().plan(&sewn_for_doc(for60, 30, None)).stitches, Engine::new().plan(&sewn_for_doc(None, 30, None)).stitches);
+        assert_eq!(Engine::new().plan(&sewn_for_doc(for60, 12, None)).stitches, Engine::new().plan(&sewn_for_doc(None, 12, None)).stitches);
         // a font drawn for the Serafil, sewn with the Serafil: as drawn
         let fors = format!(r#"{{"weight":75,"yarn":{{"id":"serafil-200-2","densityScale":0.467}}}}"#);
         let sss = at(sewn_for_doc(Some(&fors), 75, Some(serafil)));
@@ -1554,6 +1560,7 @@ mod tests {
         denim.fabric = Fabric::Denim;
         assert!(near(sewn_spacing_of(&denim, "a"), 0.6 * 1.05));
         assert!(near(sewn_spacing_of(&sewn_for_doc(None, 75, None), "a"), 0.3) && sewn_spacing_of(&denim, "nessuno").is_none());
+        assert!(near(sewn_spacing_of(&sewn_for_doc(for75, 30, None), "a"), 0.75) && near(sewn_spacing_of(&sewn_for_doc(for75, 12, None), "a"), 1.2));
     }
 
     #[test]

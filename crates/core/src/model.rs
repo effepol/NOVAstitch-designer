@@ -1960,12 +1960,14 @@ pub fn density_scale_of(thread: Option<&Thread>, weight: u32) -> f64 {
 
 /// NOVAstitch (module m, board B176–B178, decided by the human decision-maker): the factor an object's spacing is
 /// sewn with. Its values written for a thread (`sewn_for`, from its font): the chosen thread's factor over
-/// that thread's, never above 1 (a heavier thread keeps the values as drawn). Without: the chosen thread's,
-/// as before. The density map keeps the thread itself (`density.rs`: the thread's width).
+/// that thread's, never above 1. A thread heavier than No. 40 (its factor above 1: No. 30, No. 12) keeps its own
+/// factor, as for every object (board B183). Without: the chosen thread's, as before. The density map keeps the thread itself (`density.rs`: the thread's width).
 pub fn sewn_scale_of(doc: &Document, obj: &Object) -> f64 {
     let thread = doc.thread(&obj.thread);
     let chosen = density_scale_of(thread, thread.and_then(|t| t.weight).unwrap_or(doc.options.thread_weight));
     match obj.sewn_for {
+        // B183: a thread heavier than No. 40 (No. 30, No. 12) widens the spacing as for every object
+        Some(_) if chosen > 1.0 => chosen,
         Some(f) => (chosen / f).min(1.0),
         None => chosen,
     }

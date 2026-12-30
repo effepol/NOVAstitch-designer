@@ -1,7 +1,8 @@
 // NOVAstitch (module m, board B176–B178, decided by the human decision-maker): a lettering's letters say the thread
 // their font was drawn for (`nova.sewnFor`, from `font.threads[].weight` and `nova.yarn`). The engine sews their
 // spacing by the chosen thread's factor over that thread's, never above 1: a font drawn for No. 75 at 0.30 sews
-// 0.30 with No. 75, 0.28 with Serafil, 0.30 with No. 60 and No. 40. A font that does not say its thread: as before.
+// 0.30 with No. 75, 0.28 with Serafil, 0.30 with No. 60 and No. 40; a thread heavier than No. 40 (No. 30, No. 12)
+// widens it as today (B183). A font that does not say its thread: as before.
 // Tests m.sewnfor.1–7.
 
 import { check, done } from "./testkit";
@@ -54,6 +55,8 @@ void (async () => {
   const asDrawn = stitches(docOf(plain, { weight: 40 }));
   const n = (th: Partial<Thread>, objs = l75) => stitches(docOf(objs, th));
   check(n({ weight: 75 }) === asDrawn && n({ weight: 60 }) === asDrawn && n({ weight: 40 }) === asDrawn, `m.sewnfor.2 No. 75, 60, 40: the values as drawn (${n({ weight: 75 })}, ${n({ weight: 60 })}, ${n({ weight: 40 })} / ${asDrawn})`);
+  // B183: a thread heavier than No. 40 widens as today, with the field or without
+  check([30, 12].every((w) => n({ weight: w }) === stitches(docOf(plain, { weight: w })) && n({ weight: w }) < asDrawn), `m.sewnfor.2 No. 30 and No. 12: as today (${n({ weight: 30 })}, ${n({ weight: 12 })} / ${asDrawn})`);
   const withS = n({ weight: 75, nova: { yarn: SERAFIL } } as Partial<Thread>);
   check(withS > asDrawn && withS < asDrawn * 1.12, `m.sewnfor.2 Serafil: denser by 0.5 / 0.467 (${withS} / ${asDrawn})`);
   check(n({ weight: 75, nova: { yarn: SERAFIL } } as Partial<Thread>, lS) === asDrawn, "m.sewnfor.2 a font for Serafil sewn with Serafil: as drawn");
