@@ -1,9 +1,10 @@
 import { currentDrafts, useDrafts } from "../nova/core/writing";
+import { endOpening, typeOpening, useTextOpening } from "../nova/core/textOpening"; // NOVAstitch (module q, data, Architect, rev 3056)
 import { docWithShapes } from "../nova/core/writingView";
 import { t } from "../nova/i18n/filum";
 import { ALargeSmall, AlignCenter, AlignJustify, AlignLeft, AlignRight, Check, Download, Search, Type, Unlink } from "lucide-react";
 import { LetterSpacing, TextArc } from "../icons/stitch";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import opentype from "opentype.js";
 import {
   BUNDLED_OUTLINE,
@@ -521,7 +522,29 @@ export function TextEditorOverlay() {
   const spec = useTextSpec(group);
   const [value, setValue] = useState(spec?.content ?? "");
   const started = useRef(false);
+  // NOVAstitch (module q, data, Architect, rev 3056): open from the click on, its lettering comes after (nova/core/textOpening.ts)
+  const opening = useTextOpening();
+  const early = !group && !!opening && !opening.ended;
+  const typedEarly = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (!early) return;
+    ref.current?.focus();
+    ref.current?.select();
+  }, [early]);
   useEffect(() => {
+    if (early) return;
+    const typed = typedEarly.current;
+    typedEarly.current = null;
+    if (group && typed !== null) {
+      // written meanwhile: the lettering takes it, and the writing goes on
+      setValue(typed);
+      started.current = true;
+      useStore.getState().checkpoint();
+      if (typed.trim()) void updateText(group, { content: typed }, true);
+      else emptyWriting(group);
+      ref.current?.focus();
+      return;
+    }
     // a locked lettering can't be edited (double-click on the canvas or in Layers)
     if (group && textLocked(group)) {
       lockedToast();
@@ -535,12 +558,14 @@ export function TextEditorOverlay() {
       ref.current?.select();
     }, 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [group]);
-  if (!group || !spec) return null;
-  const box = unionBoxes(members(docWithShapes(doc, currentDrafts()).objects, group).map(objectBoundsCached)) ?? { x: spec.anchor[0], y: spec.anchor[1], w: 0, h: 0 };
+  }, [group, early]);
+  if (!early && (!group || !spec)) return null;
+  const at = spec?.anchor ?? opening?.at ?? [0, 0];
+  const box = (group && unionBoxes(members(docWithShapes(doc, currentDrafts()).objects, group).map(objectBoundsCached))) || { x: at[0], y: at[1], w: 0, h: 0 };
   const left = view.ox + (box.x + box.w / 2) * view.scale;
   const top = view.oy + (box.y + box.h) * view.scale + 12;
   const close = () => {
+    if (!group) return endOpening();
     const s = useStore.getState();
     if (!value.trim() && !textLocked(group)) {
       // emptied text removes the lettering (not a locked one)
@@ -553,11 +578,12 @@ export function TextEditorOverlay() {
     <div className="text-editor" style={{ left, top }} onPointerDown={(e) => e.stopPropagation()}>
       <textarea
         ref={ref}
-        value={value}
+        value={early && opening.typed === null ? t("filum.pannelli.text") : value}
         rows={Math.min(6, value.split("\n").length)}
         placeholder={t("filum.pannelli.type_2")}
         onChange={(e) => {
           setValue(e.target.value);
+          if (!group) return typeOpening((typedEarly.current = e.target.value));
           if (!e.target.value.trim()) return emptyWriting(group); // NOVAstitch (module q, B69): nothing written, nothing shown
           if (!started.current) {
             useStore.getState().checkpoint();
@@ -572,7 +598,7 @@ export function TextEditorOverlay() {
           }
           e.stopPropagation();
         }}
-        onBlur={close}
+        onBlur={() => group && close()}
       />
       <span className="text-editor-hint">
         <Check size={11} />{t("filum.pannelli.esc_or_click_outside_to")}

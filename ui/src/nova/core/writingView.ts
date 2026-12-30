@@ -2,7 +2,7 @@
 // stitches and outlines hidden, the letters' shapes in its place, in the thread's colour, the selection's box and
 // handles on them. Pure: the design and its plan are read, never changed.
 
-import { objectOutline, objectPath, type Mat } from "../../lib/geometry";
+import { objectOutline, objectPath, outlineFill, type Mat } from "../../lib/geometry";
 import type { DesignObject, PlanData, StitchDocument } from "../../types";
 import type { Draft } from "./writing";
 
@@ -76,7 +76,7 @@ export function drawShapes(ctx: CanvasRenderingContext2D, shown: StitchDocument,
     if (live && moved.has(o.id)) ctx.transform(...live.m);
     if (o.stitch.type === "satin" || o.stitch.type === "fill") {
       ctx.fillStyle = color;
-      ctx.fill(full, "evenodd");
+      ctx.fill(full, o.stitch.type === "satin" ? outlineFill(o) : "evenodd");
     } else {
       ctx.strokeStyle = color;
       ctx.lineWidth = Math.max(0.4, 1.4 / scale);

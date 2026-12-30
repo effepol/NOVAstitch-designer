@@ -1,4 +1,4 @@
-import { objectBoundsCached, objectOutline, objectPath, pathsToPath2D, shade, unionBoxes, type Box } from "../lib/geometry";
+import { objectBoundsCached, objectOutline, objectPath, outlineFill, pathsToPath2D, shade, unionBoxes, type Box } from "../lib/geometry";
 import type { DensityField, DesignObject, NodeRef, PlanData, ReferenceImage, StitchDocument, SubPath, ThreadWeight, Vec2, ViewMode } from "../types";
 import { referenceBitmap, referencesLoaded, refCorners, refRotateKnob } from "../lib/references";
 import { FLAG } from "../types";
@@ -492,7 +492,7 @@ function drawVectorObject(ctx: CanvasRenderingContext2D, o: DesignObject, color:
     const p = objectOutline(o);
     if (p) {
       ctx.fillStyle = color;
-      ctx.fill(p, "evenodd");
+      ctx.fill(p, outlineFill(o)); // NOVAstitch (module q, data, Architect, rev 3056)
       ctx.strokeStyle = outline;
       ctx.lineWidth = hair;
       ctx.stroke(p);

@@ -40,7 +40,8 @@ import { handlePoints, readTheme, Renderer, rotateHandle, RULER, type Overlay, t
 import { StitchGL } from "./gl";
 import { threadWidth } from "../lib/materials";
 import { computeHandles, computeTextHandles, dragHandle, handleAt, reverseObject, type Handle } from "./handles";
-import { createTextAt, selectedTextGroup, shownSpec, updateText } from "../lib/textOps";
+import { createTextAt, selectedTextGroup, shownSpec, updateText, writeOpened } from "../lib/textOps";
+import { closeOpening, endOpening, openText, textOpening } from "../nova/core/textOpening"; // NOVAstitch (module q, data, Architect, rev 3056)
 import { members, type TextSpec } from "../lib/text";
 import type { InteractiveOverlay } from "./interactive";
 import { buildSatin, satinOutlineOf } from "../lib/satinDraw";
@@ -1481,6 +1482,8 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
       s.set({ refEdit: null });
       return;
     }
+    // NOVAstitch (module q, data, Architect, rev 3056): a click elsewhere leaves the text field, its lettering still being made
+    if (textOpening()?.ended === false) return endOpening();
     // NOVAstitch (module q, data, Architect, B69): a press while a lettering is being edited finishes it, then it is that press
     if (mustWait()) {
       const press: { e: React.PointerEvent; up: React.PointerEvent | null } = { e, up: null };
@@ -1821,12 +1824,15 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
           s.set({ editingText: g });
           return;
         }
+        openText(p); // NOVAstitch (module q, data, Architect, rev 3056): the field opens with the click, before its lettering is made
         createTextAt(p)
           .then((g) => {
             const st = useStore.getState();
             st.setTool("select");
-            st.set({ editingText: g });
+            if (textOpening()?.ended) writeOpened(g);
+            else st.set({ editingText: g });
           })
+          .finally(closeOpening)
           .catch((err) => s.toast(t("filum.barre.lettering_message", { message: (err as Error).message }), "error"));
         return;
       }
@@ -2930,6 +2936,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
         ref={canvasRef}
         style={{ cursor }}
         onPointerDown={onPointerDown}
+        onMouseDown={(e) => textOpening() && e.preventDefault()} // NOVAstitch (module q, data, Architect, rev 3056): the text field just opened keeps the keys
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         // the pointer is gone (cancelled, or the window lost it): the drag ends where it is
