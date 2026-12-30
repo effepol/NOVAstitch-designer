@@ -6,9 +6,19 @@ Real designs, before and after **Optimise design**: the trims marked on the desi
 
 ## GRAND HOTEL
 
-<!-- B99 second round, PLACEHOLDER: GRAND HOTEL (Mattone, trims 17 → 1), approved. Figures and numbers are being made by another worker in contenuti w/wiki-1.0/ottimizza-esempi/grand-hotel/; the main session inserts them. Do not use any older grand-hotel file or figure. -->
+«GRAND HOTEL DE LA LUNEL» on four lines, in **Mattone**, letters 7.6 mm high, one thread. **Trims from 17 to 1**: before, almost every letter ends with a trim; after, the only trim is the final one, at the end of the E of LUNEL.
 
-*In preparation.*
+![GRAND HOTEL before and after Optimise: 17 trims and 2.2 mm of thread in sight before, 1 trim and 26.0 mm after](images/08-05-grand-hotel-coppia.en.png)
+
+The price is the thread in sight, from 2.2 to 26.0 mm, in short pieces between the letters. The stitches go down from 3579 to 3419.
+
+![The route of the needle in GRAND HOTEL, six panels in the order it sews](images/08-05-grand-hotel-percorso.en.png)
+
+To go from one line to the next without trimming, Optimise leaves some letters half-sewn and finishes them on the way back: the E of DE and the A of LA are sewn in passes ([Columns sewn in parts](08-07-optimise-design.en.md#columns-sewn-in-parts), in 8.7).
+
+![The E of DE, sewn in two passes](images/08-05-grand-hotel-lettera-e.en.png)
+
+![The A of LA, sewn in two passes](images/08-05-grand-hotel-lettera-a.en.png)
 
 ## The flag
 
@@ -42,15 +52,13 @@ The «k» of [5.3](05-03-split-direct.en.md), 70 mm high, split with **Split and
 
 ## AUTO trasporti
 
-<!-- B99 second round: the numbers and figures of AUTO trasporti (Trave, r-motore 0d576f29) change with B104: another worker is redoing them. Update here when they are ready. -->
+Two words in **Trave** and a satin-column line between them, one thread. **Trims from 15 to 2**: the letters are sewn on, passing inside the columns and under the line. The thread in sight goes from 0.0 to 18.4 mm, in short pieces between the letters.
 
-Two words in **Trave** and a satin-column line between them, one thread. **Trims from 15 to 3**: the letters are sewn on, passing inside the columns and under the line. The thread in sight goes from 0.0 to 21.1 mm, in short pieces between the letters.
+![AUTO trasporti before and after Optimise: 15 trims before, 2 after](images/08-05-auto-trasporti-coppia.en.png)
 
-![AUTO trasporti before and after Optimise: 15 trims before, 3 after](images/08-05-auto-trasporti-coppia.en.png)
+Two trims remain: the final one and one between the dot of the «i» and the line. The dot is 1 mm from the line, but the thread leaves from the bottom of the dot and the line starts from one end: the jump is 4.47 mm, beyond the 3 mm of **Sew through up to**.
 
-Three trims remain: one inside the «a» of «trasporti», one between the dot of the «i» and the line (5.17 mm, beyond the 3 mm of **Sew through up to**) and the final one.
-
-![The route of the needle in AUTO trasporti, one line per panel](images/08-05-auto-trasporti-percorso.en.png)
+![The route of the needle in AUTO trasporti, in three panels](images/08-05-auto-trasporti-percorso.en.png)
 
 ## Optimise and caps
 

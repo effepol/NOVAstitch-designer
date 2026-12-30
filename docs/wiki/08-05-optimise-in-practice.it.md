@@ -6,9 +6,19 @@ Disegni veri, prima e dopo **Ottimizza disegno**: i rasafili segnati sul disegno
 
 ## GRAND HOTEL
 
-<!-- B99 secondo giro, SEGNAPOSTO: GRAND HOTEL (Mattone, rasafili 17 → 1), approvato. Figure e misure le fa un altro lavoro in contenuti w/wiki-1.0/ottimizza-esempi/grand-hotel/; le inserisce la sessione principale. Non usare file o figure grand-hotel più vecchi. -->
+«GRAND HOTEL DE LA LUNEL» su quattro righe, in **Mattone**, lettere di 7,6 mm, un filo solo. **Rasafili da 17 a 1**: prima quasi ogni lettera finisce con un taglio; dopo, l'unico rasafilo è quello finale, alla fine della E di LUNEL.
 
-*In preparazione.*
+![GRAND HOTEL prima e dopo Ottimizza: 17 rasafili e 2,2 mm di filo in vista prima, 1 rasafilo e 26,0 mm dopo](images/08-05-grand-hotel-coppia.it.png)
+
+Il prezzo è il filo in vista, da 2,2 a 26,0 mm, in tratti corti fra le lettere. I punti scendono da 3579 a 3419.
+
+![La strada dell'ago in GRAND HOTEL, sei pannelli nell'ordine in cui cuce](images/08-05-grand-hotel-percorso.it.png)
+
+Per passare da una riga all'altra senza tagliare, Ottimizza lascia alcune lettere a metà e le finisce al ritorno: la E di DE e la A di LA sono cucite in più riprese ([Colonne cucite in più parti](08-07-optimise-design.it.md#colonne-cucite-in-più-parti), nella 8.7).
+
+![La E di DE, cucita in due riprese](images/08-05-grand-hotel-lettera-e.it.png)
+
+![La A di LA, cucita in due riprese](images/08-05-grand-hotel-lettera-a.it.png)
 
 ## La bandiera
 
@@ -42,15 +52,13 @@ La «k» di [5.3](05-03-split-direct.it.md), alta 70 mm, divisa con **Dividi e d
 
 ## AUTO trasporti
 
-<!-- B99 secondo giro: numeri e figure di AUTO trasporti (Trave, r-motore 0d576f29) cambiano con B104: un altro lavoro li rifà. Da aggiornare qui quando sono pronti. -->
+Due parole in **Trave** e una linea a colonna satin in mezzo, un filo solo. **Rasafili da 15 a 2**: le lettere sono cucite di seguito, passando dentro le colonne e sotto la linea. Il filo in vista va da 0,0 a 18,4 mm, in tratti corti fra le lettere.
 
-Due parole in **Trave** e una linea a colonna satin in mezzo, un filo solo. **Rasafili da 15 a 3**: le lettere sono cucite di seguito, passando dentro le colonne e sotto la linea. Il filo in vista va da 0,0 a 21,1 mm, in tratti corti fra le lettere.
+![AUTO trasporti prima e dopo Ottimizza: 15 rasafili prima, 2 dopo](images/08-05-auto-trasporti-coppia.it.png)
 
-![AUTO trasporti prima e dopo Ottimizza: 15 rasafili prima, 3 dopo](images/08-05-auto-trasporti-coppia.it.png)
+Restano due rasafili: quello finale e uno fra il puntino della «i» e la linea. Il puntino sta a 1 mm dalla linea, ma il filo esce dal fondo del puntino e la linea comincia da un capo: il salto è di 4,47 mm, oltre i 3 mm di **Cucitura dritta fino a**.
 
-Restano tre rasafili: uno dentro la «a» di «trasporti», uno fra il puntino della «i» e la linea (5,17 mm, oltre i 3 mm di **Cucitura dritta fino a**) e quello finale.
-
-![La strada dell'ago in AUTO trasporti, una riga per pannello](images/08-05-auto-trasporti-percorso.it.png)
+![La strada dell'ago in AUTO trasporti, in tre pannelli](images/08-05-auto-trasporti-percorso.it.png)
 
 ## Ottimizza e i cappelli
 
