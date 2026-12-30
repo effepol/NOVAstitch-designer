@@ -74,7 +74,7 @@ The same, along lines of **another colour** sewn later. It counts only with **Hi
 | **Pieces over the sewing allowed up to** | «A line of straight stitch may run over stitching already sewn for at most this length in one go» | 1 mm | 0.5–1.5 mm |
 | **Distance between stops** | «Every how many millimetres, along a column, Optimise may stop, go and sew something else and come back.» | 1 mm, from 1 to 5 mm | — |
 
-<!-- «Hidden passages» (r.set.hiddenRuns) leaves the panel (board B76.4): at 294ad593 the row is still there (in the screenshot too); nothing is written about it here. «Passage stitch» (r.set.runLength): at 294ad593 the Optimise route does not read it (stradaA.ts passes runLength: passageLength(doc.objects), postman.ts: the stitch of the design's first plain running line, else 2.5 mm). Asked on the board whether the row stays; until then its effect is not described here. -->
+**The passages' stitch.** Optimise's passages take the stitch length of the design's first plain running stitch line. If the design has none, they take the running stitch new objects start with: 2.5 mm, unless the fabric or the preset changes it. There is no row to choose it.
 
 ### Margin under fills
 

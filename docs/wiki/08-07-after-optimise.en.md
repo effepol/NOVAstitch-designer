@@ -18,6 +18,8 @@ The design does not change: only what the Sequence shows.
 2. In the **Sequence**, one row per object.
 3. The before → after message, item by item; below it, «Optimised in m:ss».
 
+**Why the thread in sight goes up.** In the example the message says «Trims from 10 to 2 · thread in sight from 0.0 to 15.1 mm». Optimise accepts short stretches in sight, under **Sew through up to** (3 mm, unless you changed it), to remove eight trims: a shorter move is sewn straight, a longer one is cut. Here the thread in sight is in 8 stretches; the longest, from border to border, is 2.2 mm.
+
 ## An optimised design is locked
 
 What **Optimise design** did stays as it is. If you try to move, change or delete an optimised piece, or to change its order (dragging a row, with **Object ▸ Stitch order** or **Group**), the program does not do it and opens the **Design optimised** window: «It is locked. To move it, change it, delete it or change the order, De-optimise first. You can still select, look, show and hide, save, export, undo and add new objects.» The buttons are **De-optimise** and **Close**.
@@ -33,7 +35,7 @@ An object added after the optimisation can be moved, but not between two objects
 On an optimised design the **Optimise** button in the design bar becomes **De-optimise**, in another colour: «The design is optimised: go back to the design as it was before the optimisation».
 
 1. Click **De-optimise**.
-2. The program asks you to confirm: «The design goes back to how it was before the optimisation. You can go back with Undo.» If you have changed the design since the optimisation, it says so: «The design goes back to how it was before the optimisation: the changes made since are lost (Undo brings them back).»
+2. The program asks you to confirm: «The design goes back to how it was before the optimisation. You can go back with Undo.» If you have changed the design since the optimisation, it says so: «The design goes back to how it was before the optimisation: the changes made since are lost (Undo brings them back).» Only changes you made count: what **Optimise design** did, from the button or from Assisted, does not count as a change.
 3. Click **De-optimise** to confirm, or **Cancel**.
 
 At the end the program says «De-optimise: the design before is back.» The pieces of «Divide and direct» groups come back too, and the starts and ends set by hand. It is all one `Ctrl+Z` step, which also brings back the changes made since.

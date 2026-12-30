@@ -74,7 +74,7 @@ Fa lo stesso lungo le linee di **un altro colore** cucite dopo. Vale solo con **
 | **Pezzi sopra il cucito ammessi fino a** | «Un tratto di punto dritto può passare sopra una parte già cucita al massimo per questa lunghezza, tutto di fila» | 1 mm | 0,5–1,5 mm |
 | **Distanza fra i punti di sosta** | «Ogni quanti millimetri, lungo una colonna, Ottimizza può fermarsi, andare a cucire altro e tornare.» | 1 mm, da 1 a 5 mm | — |
 
-<!-- «Passaggi nascosti» (r.set.hiddenRuns) esce dal pannello (bacheca B76.4): a 294ad593 la riga c'è ancora (anche nella schermata), qui non se ne scrive. «Punto dei passaggi» (r.set.runLength): a 294ad593 la strada di Ottimizza non lo legge (stradaA.ts passa runLength: passageLength(doc.objects), postman.ts: il punto della prima linea di punto dritto semplice del disegno, altrimenti 2,5 mm). Chiesto in bacheca se la riga resta; finché non si sa, qui non se ne descrive l'effetto. -->
+**Il punto dei passaggi.** I passaggi di Ottimizza prendono la lunghezza del punto della prima linea di punto dritto semplice del disegno. Se il disegno non ne ha, prendono il punto dritto con cui partono gli oggetti nuovi: 2,5 mm, se il tessuto e il preset non lo cambiano. Non c'è una riga per sceglierlo.
 
 ### Margine sotto i riempimenti
 

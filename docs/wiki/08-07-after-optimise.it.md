@@ -18,6 +18,8 @@ Il disegno non cambia: cambia solo quello che mostra la Sequenza.
 2. Nella **Sequenza**, una riga per oggetto.
 3. Il messaggio prima → dopo, voce per voce; sotto, «Ottimizzato in m:ss».
 
+**Perché il filo in vista sale.** Nell'esempio il messaggio dice «Rasafili da 10 a 2 · filo in vista da 0,0 a 15,1 mm». Ottimizza accetta tratti corti in vista, sotto **Cucitura dritta fino a** (3 mm, se non l'hai cambiata), per togliere otto rasafili: un salto più corto si cuce dritto, uno più lungo si taglia. Qui il filo in vista è in 8 tratti; il più lungo, da bordo a bordo, è di 2,2 mm.
+
 ## Un disegno ottimizzato è bloccato
 
 Quello che ha fatto **Ottimizza disegno** resta com'è. Se provi a spostare, cambiare o cancellare un pezzo ottimizzato, o a cambiarne l'ordine (trascinando una riga, con **Oggetto ▸ Ordine di cucitura** o **Raggruppa**), il programma non lo fa e apre la finestra **Disegno ottimizzato**: «È bloccato. Per spostarlo, cambiarlo, cancellarlo o cambiare l'ordine, De-ottimizza prima. Puoi sempre selezionare, guardare, mostrare e nascondere, salvare, esportare, annullare e aggiungere oggetti nuovi.» I pulsanti sono **De-ottimizza** e **Chiudi**.
@@ -33,7 +35,7 @@ Un oggetto aggiunto dopo l'ottimizzazione si può spostare, ma non fra due ogget
 Su un disegno ottimizzato il pulsante **Ottimizza** della barra del disegno diventa **De-ottimizza**, di un altro colore: «Il disegno è ottimizzato: torna al disegno di prima dell'ottimizzazione».
 
 1. Clicca **De-ottimizza**.
-2. Il programma chiede conferma: «Il disegno torna com'era prima dell'ottimizzazione. Si può tornare indietro con Annulla.» Se hai cambiato il disegno dopo l'ottimizzazione, lo dice: «Si torna al disegno di prima dell'ottimizzazione: le modifiche fatte dopo si perdono (Annulla le riporta).»
+2. Il programma chiede conferma: «Il disegno torna com'era prima dell'ottimizzazione. Si può tornare indietro con Annulla.» Se hai cambiato il disegno dopo l'ottimizzazione, lo dice: «Si torna al disegno di prima dell'ottimizzazione: le modifiche fatte dopo si perdono (Annulla le riporta).» Contano solo le modifiche fatte da te: quello che ha fatto **Ottimizza disegno**, dal pulsante o dall'Assistito, non conta come una modifica.
 3. Clicca **De-ottimizza** per confermare, oppure **Annulla**.
 
 Alla fine il programma scrive «De-ottimizza: è tornato il disegno di prima.» Tornano anche i pezzi dei gruppi «Dividi e dirigi», e l'inizio e la fine messi a mano. Tutto è un solo passo di `Ctrl+Z`, che riporta anche le modifiche fatte dopo.
