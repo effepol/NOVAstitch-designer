@@ -14,6 +14,8 @@ import { lettersNotJoined } from "./textPasses";
 
 const running = new Map<string, Promise<void>>();
 let swapping = false;
+/** Its own change of the design and its steps is going in: not an Undo (lib/textOps.ts applyEdit, B237). */
+export const meetingSwaps = (): boolean => swapping;
 interface Writer {
   /** The lettering is going into the design by the writing itself: it says so with meetLater. */
   busy(group: string): boolean;
