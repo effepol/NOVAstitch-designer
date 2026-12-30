@@ -63,6 +63,7 @@ const trimsAsked = (text: NonNullable<DesignObject["text"]>): boolean => !!text.
  * lettering, or on the object at another point than the font's), a locked object, a line's: kept. No letters given: the same doc.
  * Rev 2648: the same for the trims written in the font, of any piece: where to begin, not an order. A trim put by hand on
  * the object, or asked for between the letters, stays, and a stop too.
+ * Rev 3102 (human decision-maker): the same for the trims the lettering put by itself (nova.writtenTrim), letters given or not.
  */
 export function withoutFontEnds(doc: StitchDocument, authors: AuthorLetters | undefined): StitchDocument {
   const given = new Map([...(authors?.values() ?? [])].flatMap((g) => [...g.values()].flat()).map((o) => [o.id, o]));
@@ -71,7 +72,8 @@ export function withoutFontEnds(doc: StitchDocument, authors: AuthorLetters | un
     const by = o.text && !byHand(o.text) && !heldByOptimize(o) ? given.get(o.id) : undefined;
     const satin = o.stitch.type === "satin";
     const s = satin && same(o.start, by?.start), e = satin && same(o.end, by?.end);
-    const t = !!o.trimAfter && !!by?.trimAfter && !trimsAsked(o.text!);
+    const written = !!o.nova?.writtenTrim && !!o.text && !heldByOptimize(o);
+    const t = !!o.trimAfter && (written || !!by?.trimAfter) && !trimsAsked(o.text!);
     if (!s && !e && !t) return o;
     any = true;
     const out = { ...o };
