@@ -777,9 +777,6 @@ export interface NovaObject {
   letterPiece?: LetterPiece;
   /** «Non ottimizzare» (module m, B96; SPEC §8): Ottimizza leaves the object as it is; written only when true. */
   noOptimize?: true;
-  /** NOVAstitch (rev 3102): the object's trimAfter was put by the lettering itself (its font, a recipe, a dot), not asked by
-   *  the user: Ottimizza may take it away. Counts only with trimAfter; gone when the user sets the trim by hand. */
-  writtenTrim?: true;
   /** NOVAstitch (module m, B176–B178): the thread the object's values were written for (a lettering's font says it:
    *  `font.threads[].weight` and `nova.yarn`). The engine sews its spacing by the chosen thread's factor over this
    *  thread's, never above 1; missing: as before. */

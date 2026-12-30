@@ -11,6 +11,7 @@ import { layoutText } from "../../lib/textLayout";
 import { wireAppEngine } from "../font-creator/fontkit";
 import { letteringPass } from "../font-creator/lettering";
 import { authorLettersOf } from "./lettereAutoreFont";
+import { LETTERING_TRIM } from "../core/letteringTrims";
 import { lettersToTry, withAuthorLetter, withoutFontEnds, type AuthorLetters } from "./lettereAutore";
 import { optimizerEngine } from "./optimizerEngine";
 import { stradaAAnswer } from "./stradaAEngine";
@@ -71,9 +72,9 @@ const ids = (d: StitchDocument) => d.objects.map((o) => o.id).join(" ");
   check(trim(cut(), font), "aut.8 a trim put by hand, where the font has none: stays");
   check(trim(cut({ text: { ...text(0), trims: "word" } })) && trim(cut({ locked: true })), "aut.8 trims asked between the words, a locked object: stay");
   // aut.10 (rev 3102) a trim the lettering put by itself is no order, with the font at hand or not; the user's is
-  const mark = { nova: { writtenTrim: true } }, none: AuthorLetters = new Map();
+  const mark = { [LETTERING_TRIM]: true }, none: AuthorLetters = new Map();
   check(!trim(cut(mark), font) && !trim(cut(mark), none), "aut.10 the lettering's own trim: free, with its font or without");
-  check(trim(cut(), none) && trim(cut({ ...mark, locked: true })) && trim(cut({ ...mark, text: { ...text(0), trims: "word" } }), none), "aut.10 not marked, on a locked object, asked between the words: stays");
+  check(trim(cut(), none) && trim(cut({ ...mark, locked: true })) && trim(cut({ text: text(0, { link: "trim" }) })), "aut.10 not marked, on a locked object, asked between the letters: stays");
 }
 (async () => {
   await wireAppEngine();
