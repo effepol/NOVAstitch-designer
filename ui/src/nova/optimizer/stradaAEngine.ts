@@ -21,7 +21,8 @@ import { sidesTurned } from "./versoBordo";
 import { withRecordA } from "./deoptimize";
 import { atRest } from "../core/trimOver";
 import { techReportOf } from "./techReportOf";
-import { fromRecipe, withGroupRecords } from "./ricetta";
+import { groupsAsOne, withGroupsDrawn } from "./gruppoIntero";
+import { withGroupRecords } from "./ricetta";
 import { withoutRecipe } from "../font-creator/recipe/without";
 
 /** The engine's calls strada A needs (wasm StitchEngine). */
@@ -135,20 +136,19 @@ function answer(eng: StradaAEngine, data: { doc: StitchDocument; params?: Strada
   /** The route on the design, with these letterings held as they are, and the design it started from. `second`: from the
    *  letters as their font's author made them (board B227); no such letter, from the letterings as their recipe wrote them. */
   const solve = (held: ReadonlySet<string>, params: StradaAParams, second = false) => {
-    // rev 2251 (strada R): the groups made by the «fratello minore» go in as their columns, made again from the recipe;
-    // the net still compares with the design as it is, the check of the sewing with those columns (per group, not by id)
+    // rev 3038 (gruppoIntero.ts): a «Dividi e dirigi» group goes in as one piece
     // Rev 2523 (board B104, with module q): letters sewn by their font's recipe go in as the font alone sews them.
     // No recipe: the same doc, nothing changes
     const given = withStays(heldAs(data.doc, held)), plain = withoutRecipe(given);
     const letters = second ? (withAuthorLetters(given, plain, data.authors) ?? given) : plain, clean = letters !== given;
-    // (a group's recipe first: its passes are not a letter's stretches)
-    const { doc: drawn, still } = columnsWhole(fromRecipe(letters));
+    // (the groups first: their passes are not a letter's stretches)
+    const { doc: one, wholes } = groupsAsOne(letters, eng), { doc: drawn, still } = columnsWhole(one);
     // the user's order rules (nova.order, rev 1904; board B81): two against each other, strada A does not start; an order
     // drawn against a rule is put right first
     const no = contradiction(drawn.objects.filter((o) => o.visible !== false));
     if (no) throw new Error(no.message);
     const kept = inOrder(drawn.objects), moved = kept !== drawn.objects;
-    const src = moved ? { ...drawn, objects: kept } : drawn;
+    const route = moved ? { ...drawn, objects: kept } : drawn, src = withGroupsDrawn(route, wholes);
     // a held lettering comes out as it was, its recipe's marks too
     const asWas = (o: DesignObject) => held.has(o.text?.group ?? "") || still.has(o.id) || heldPiece(o);
     const was = data.doc.objects.some(asWas) ? new Map(data.doc.objects.filter(asWas).map((o) => [o.id, o])) : null;
@@ -159,7 +159,9 @@ function answer(eng: StradaAEngine, data: { doc: StitchDocument; params?: Strada
       // every group's record names its objects in the result (pieceIds, linkIds): found by m's tools, kept on saving
       const way = settled(sew(back(withoutLetterPieces(withGroupRecords(route))))), cut = cutPieces(cutStretches(way, drawnLong, sew), limits.overMax, sew);
       const doc = cut === way ? way.doc : withGroupRecords(cut.doc), pa = cut.plan;
-      const lost = unsewn({ objects: src.objects, plan: ps }, { objects: doc.objects, plan: pa }, undefined, limits.drawn);
+      // a group's pieces are checked where they are made (gruppoIntero.ts): here, that the group is in the design
+      const apart = new Map([...(wholes?.by.values() ?? [])].flatMap((w) => (doc.objects.some((o) => o.group === w.own[0].group) ? w.own.map((o) => [o.id, w] as const) : [])));
+      const lost = unsewn({ objects: src.objects, plan: ps }, { objects: doc.objects, plan: pa }, undefined, limits.drawn).filter((x) => !apart.has(x.id));
       // Contract rev 2186: a column buried under a fill of its thread drawn before it and sewn after it is a red too.
       const under = buried(src.objects, { objects: doc.objects, plan: pa });
       // board B82: and an object sewn under another colour that was drawn under it
@@ -167,7 +169,7 @@ function answer(eng: StradaAEngine, data: { doc: StitchDocument; params?: Strada
       const reds = [...lost.filter((x) => x.missing).map((x) => x.name), ...gone(doc, pa), ...[...under, ...other].filter((x) => x.red).map((x) => `${x.name} (sepolta)`)];
       return { doc, pa, side: wholeSide(cut.m, drawnLong), lost, reds };
     };
-    const t = Date.now(), a0 = optimizeDesignAWith(eng, withoutFontEnds(src, data.authors), params, ended);
+    const t = Date.now(), a0 = optimizeDesignAWith(eng, withoutFontEnds(route, data.authors), wholes ? { ...params, wholes } : params, ended);
     routeMs += Date.now() - t;
     const { doc, pa, side, lost, reds } = ended(a0.doc);
     return { letters, clean, moved, src, ps, a: { ...a0, doc }, pa, routed: side, lost, reds };
