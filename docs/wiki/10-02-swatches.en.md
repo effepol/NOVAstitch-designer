@@ -28,6 +28,10 @@ The copies **take the place of the object**: the first sits where the object was
 
 It is all one `Ctrl+Z` step.
 
+![Five copies of a satin column made with Test swatches, from 0.30 to 0.70 mm of Spacing (density), realistic view](images/10-02-campione-densita.en.png)
+
+Once the swatch is sewn, you pick the best copy by eye: its name says the value.
+
 ### The options
 
 | Option | What it does | At the start | Values |
@@ -97,20 +101,14 @@ One disc and one bar, measured in both directions, are enough; with all four pie
 
 ### The result
 
-| Card | Value | Where it comes from |
-|---|---|---|
-| **Satin columns** | **Pull compensation** | How much narrower than 4 mm the bars came out: the column is widened by that much in total |
-| **Satin columns** | **Ends pulled in** | Half of how much longer than 30 mm the bars came out: each end starts that much further in |
-| **Fills** | **Pull compensation** (each side) | Half of how much the discs pulled in along the rows, plus half of how much they grew across them: every row reaches that much further |
-| **Fills** | **Shape** | Half of how much the discs grew across the rows: the shape is stitched that much smaller on each side |
+- **Satin columns**: **Pull compensation**, how much narrower than 4 mm the bars came out; **Ends pulled in**, half of how much longer than 30 mm they came out.
+- **Fills**: **Pull compensation** each side, half of how much the discs pulled in along the rows plus half of how much they grew across them; **Shape**, half of how much they grew across them (the shape is stitched that much smaller on each side).
 
-The values are rounded to 0.05 mm. Beside each value is the one before («before», or «standard» if the fabric was not calibrated). A card with no measurements says «Not measured: these keep their current numbers.»
+The values are rounded to 0.05 mm, beside the ones before («before», or «standard»). A card with no measurements says «Not measured: these keep their current numbers.» The notes under the cards say for example that satins need no compensation on that fabric, or that the fabric gives more in one direction.
 
-Notes may appear under the cards: for example that the bars came out wider than drawn (satins need no compensation on that fabric), or that one disc pulled in more than the other (the fabric gives more in one direction: hoop it the same way, or use a firmer backing).
+A measurement more than 1.5 mm and more than 15 % away from the drawn size is almost always a typo: a note says «Check …» and **Save for** stays off.
 
-A measurement very far from the drawn size (more than 1.5 mm and more than 15 %) is almost always a typo: the field is coloured, a note says «Check …» and the **Save for** button stays off until you correct it.
-
-If the window's fabric is the design's, **Also update the … objects in this design (undo with Ctrl+Z)** appears too: turned on, it gives the new values to the satins and fills already there as well.
+If the window's fabric is the design's, **Also update the … objects in this design (undo with Ctrl+Z)** gives the new values to the satins and fills already there as well.
 
 ### Back to the standard numbers
 

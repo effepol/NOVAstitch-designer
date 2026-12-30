@@ -28,6 +28,10 @@ Le copie **prendono il posto dell'oggetto**: la prima sta dove era l'oggetto, le
 
 Tutto è un passo solo di `Ctrl+Z`.
 
+![Cinque copie di una colonna satin fatte con Campioni di prova, da 0,30 a 0,70 mm di Spaziatura (densità), vista realistica](images/10-02-campione-densita.it.png)
+
+Cucito il campione, si sceglie a occhio la copia migliore: il suo nome dice il valore.
+
 ### Le opzioni
 
 | Opzione | Cosa fa | All'inizio | Valori |
@@ -97,20 +101,14 @@ Bastano un disco e una barra, misurati nelle due direzioni; con tutti e quattro 
 
 ### Il risultato
 
-| Riquadro | Valore | Da dove viene |
-|---|---|---|
-| **Colonne satin** | **Compensazione della trazione** | Quanto le barre sono venute più strette di 4 mm: la colonna viene allargata di tanto in tutto |
-| **Colonne satin** | **Estremità tirate dentro** | Metà di quanto le barre sono venute più lunghe di 30 mm: ogni estremità comincia di tanto più all'interno |
-| **Riempimenti** | **Compensazione della trazione** (per lato) | Metà di quanto i dischi si sono ristretti lungo le file, più metà di quanto sono cresciuti di traverso: ogni fila arriva di tanto più in là |
-| **Riempimenti** | **Forma** | Metà di quanto i dischi sono cresciuti di traverso alle file: la forma si cuce più piccola di tanto per lato |
+- **Colonne satin**: **Compensazione della trazione**, quanto le barre sono venute più strette di 4 mm; **Estremità tirate dentro**, metà di quanto sono venute più lunghe di 30 mm.
+- **Riempimenti**: **Compensazione della trazione** per lato, metà di quanto i dischi si sono ristretti lungo le file più metà di quanto sono cresciuti di traverso; **Forma**, metà di quanto sono cresciuti di traverso (la forma si cuce più piccola di tanto per lato).
 
-I valori sono arrotondati a 0,05 mm. Accanto a ogni valore c'è quello di prima («prima», o «standard» se il tessuto non era calibrato). Un riquadro senza misure dice «Non misurati: mantengono i numeri attuali.»
+I valori sono arrotondati a 0,05 mm, accanto a quelli di prima («prima», o «standard»). Un riquadro senza misure dice «Non misurati: mantengono i numeri attuali.» Le note sotto i riquadri dicono per esempio che su quel tessuto i satin non vogliono compensazione, o che il tessuto cede di più in una direzione.
 
-Sotto i riquadri possono comparire delle note: per esempio che le barre sono venute più larghe del disegno (su quel tessuto i satin non vogliono compensazione), o che un disco si è ristretto più dell'altro (il tessuto cede di più in una direzione: intela nello stesso modo, o usa uno stabilizzatore più rigido).
+Una misura lontana da quella disegnata più di 1,5 mm e più del 15 % è quasi sempre un errore di battitura: una nota dice «Controlla …» e **Salva per** resta spento.
 
-Una misura molto lontana da quella disegnata (più di 1,5 mm e più del 15 %) è quasi sempre un errore di battitura: il campo si colora, una nota dice «Controlla …» e il pulsante **Salva per** resta spento finché non la correggi.
-
-Se il tessuto della finestra è quello del disegno, compare anche **Aggiorna anche … oggetti in questo disegno (annulla con Ctrl+Z)**: acceso, dà i nuovi valori anche ai satin e ai riempimenti che ci sono già.
+Se il tessuto della finestra è quello del disegno, **Aggiorna anche … oggetti in questo disegno (annulla con Ctrl+Z)** dà i nuovi valori anche ai satin e ai riempimenti che ci sono già.
 
 ### Tornare ai numeri standard
 

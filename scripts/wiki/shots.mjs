@@ -965,6 +965,46 @@ const SHOTS = {
     },
     clip: (p) => clipOf(p, ["#wiki-pd"], 0),
   },
+  // 10.2 (B99): un campione di densità fatto con Campioni di prova: cinque colonne satin, Spaziatura (densità) che cresce di 0,05 mm,
+  // vista realistica, il valore scritto sotto ogni striscia
+  "10-02-campione-densita": {
+    async do(p, lang) {
+      await satinW(p, lang, [[30, 30], [30, 52]], 6);
+      await run(p, `s.setDialog("swatches")`);
+      await wait(p, 1000);
+      const nums = p.locator(".dialog .dz-inline input");
+      const set = async (i, v) => { await nums.nth(i).fill(String(v)); await nums.nth(i).press("Enter"); await wait(p, 200); };
+      await set(0, 0.3); await set(1, 0.1); await set(2, 5); await set(3, 1); await set(4, 6);
+      await p.locator(".dialog-foot .btn.primary").click();
+      await wait(p, 1500); await waitPlan(p);
+      await look(p, "realistic");
+      await p.addStyleTag({ content: ".toasts { display: none !important; }" });
+      await wait(p, 2500);
+      const marks = await p.evaluate(async () => {
+        const { useStore } = await import("/src/store.ts");
+        const { objectBoundsCached } = await import("/src/lib/geometry.ts");
+        const s = useStore.getState();
+        const r = document.querySelector(".canvas-wrap canvas:last-of-type").getBoundingClientRect();
+        return s.doc.objects.map((o) => {
+          const b = objectBoundsCached(o);
+          return { x: r.left + s.view.ox + (b.x + b.w / 2) * s.view.scale, y: r.top + s.view.oy + (b.y + b.h) * s.view.scale + 12, v: (o.stitch.spacing ?? 0).toFixed(2) };
+        });
+      });
+      const c = await designClip(p, 24);
+      const img = (await p.screenshot({ clip: c })).toString("base64");
+      await p.evaluate(([img, c, marks, lang]) => {
+        const box = document.createElement("div");
+        box.id = "wiki-cd";
+        Object.assign(box.style, { position: "fixed", left: "0", top: "0", zIndex: 99999, background: "#fff", width: `${c.width}px` });
+        box.innerHTML = `<img src="data:image/png;base64,${img}" style="display:block;width:${c.width}px;height:${c.height}px">` +
+          `<div style="position:relative;height:44px;font:bold 24px/44px DejaVu Sans, Arial, sans-serif;color:#111">` +
+          marks.map((m) => `<span style="position:absolute;left:${m.x - c.x - 100}px;width:200px;text-align:center">${lang === "it" ? m.v.replace(".", ",") : m.v} mm</span>`).join("") + `</div>`;
+        document.body.appendChild(box);
+      }, [img, c, marks, lang]);
+      await wait(p, 400);
+    },
+    clip: (p) => clipOf(p, ["#wiki-cd"], 0),
+  },
   // 7.1 (B99): la stessa parola con «Distanza fra le lettere» Del font e Uguale, una sopra l'altra, in vista punti
   "07-01-del-font-uguale": {
     async do(p, lang) {
