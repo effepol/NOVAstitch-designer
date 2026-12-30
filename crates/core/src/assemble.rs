@@ -569,6 +569,19 @@ fn starts_near(st: &StitchParams) -> bool {
     matches!(st, StitchParams::Running(_) | StitchParams::Satin(_) | StitchParams::Fill(_) | StitchParams::Layered3d(_))
 }
 
+/// NOVAstitch (module m, board B181): the spacing (mm) the object `id` is sewn at, as the stitches use it: a satin's
+/// `spacing`, a fill's `row_spacing`, times the profile it is sewn with (`sewn_profile`: the fabric, the thread, the
+/// thread its values were written for), and the same smallest value (0.1 mm). None: no such object, or another stitch.
+pub fn sewn_spacing_of(doc: &Document, id: &str) -> Option<f64> {
+    let obj = doc.objects.iter().find(|o| o.id == id)?;
+    let d = sewn_profile(doc, obj).density_scale;
+    match &obj.stitch {
+        StitchParams::Satin(p) => Some((p.spacing * d).max(0.1)),
+        StitchParams::Fill(p) => Some((p.row_spacing * d).max(0.1)),
+        _ => None,
+    }
+}
+
 /// NOVAstitch (module 0, contract rev 2326 point c): the fabric profile an object is sewn with (as
 /// `runs_linked`: the fabric, the thread's weight, knockdown).
 fn sewn_profile(doc: &Document, obj: &Object) -> crate::model::FabricProfile {
@@ -1527,6 +1540,20 @@ mod tests {
                 assert_eq!(Engine::new().plan(&sewn_for_doc(Some(sf), w, None)).stitches, before, "No. {w} {sf}");
             }
         }
+    }
+
+    #[test]
+    fn the_spacing_sewn_is_the_engines() {
+        // the panel's «si cuce a»: the font's 0.6 for No. 75, with No. 75 0.6, with Serafil 0.6 × 0.934; on denim × 1.05
+        let serafil = r#"{"yarn":{"id":"serafil-200-2","densityScale":0.467}}"#;
+        let for75 = Some(r#"{"weight":75}"#);
+        let near = |a: Option<f64>, b: f64| a.is_some_and(|a| (a - b).abs() < 1e-9);
+        assert!(near(sewn_spacing_of(&sewn_for_doc(for75, 75, None), "a"), 0.6));
+        assert!(near(sewn_spacing_of(&sewn_for_doc(for75, 75, Some(serafil)), "a"), 0.6 * 0.467 / 0.5));
+        let mut denim = sewn_for_doc(for75, 75, None);
+        denim.fabric = Fabric::Denim;
+        assert!(near(sewn_spacing_of(&denim, "a"), 0.6 * 1.05));
+        assert!(near(sewn_spacing_of(&sewn_for_doc(None, 75, None), "a"), 0.3) && sewn_spacing_of(&denim, "nessuno").is_none());
     }
 
     #[test]

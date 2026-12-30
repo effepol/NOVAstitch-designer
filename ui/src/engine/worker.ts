@@ -53,6 +53,10 @@ self.onmessage = async (e: MessageEvent<Req>) => {
       case "elementInfo":
         result = JSON.parse(eng.elementInfo(args[0] as string, args[1] as string));
         break;
+      // NOVAstitch (module m, B181): the spacing an object is sewn at
+      case "sewnSpacing":
+        result = JSON.parse(eng.sewnSpacing(args[0] as string, args[1] as string));
+        break;
       case "applyThreadList":
         result = JSON.parse(eng.applyThreadList(args[0] as string, args[1] as string));
         break;

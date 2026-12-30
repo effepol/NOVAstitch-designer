@@ -10,11 +10,13 @@ import { emptyDoc } from "../../store";
 import { satin } from "../font-creator/fontkit";
 import { letteringFont, readFontFile } from "../font-creator/nsdFont";
 import { DEFAULT_TEXT, layoutLettering, type TextSpec } from "../../lib/text";
-import { fullPlan } from "../sequence/dst";
+import { fullPlan, sewnSpacing } from "../sequence/dst";
 import { readProject } from "../format/read";
 import { nsdText } from "../format/serialize";
 import { setObjectsChoice } from "./threadWeight";
-import { sewnScaleOf } from "./yarns";
+import Ajv2020 from "ajv/dist/2020";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { optimizerEngine } from "../optimizer/optimizerEngine";
 import { stradaAAnswer } from "../optimizer/stradaAEngine";
 import { PROGRAM_SEARCH } from "../optimizer/params";
@@ -58,11 +60,24 @@ void (async () => {
   const before = stitches(docOf(l0, { weight: 75 }));
   check(before === stitches(docOf(plain, { weight: 75 })) && before > asDrawn, `m.sewnfor.2 a font without its thread: as today, No. 75 halves the spacing (${before} / ${stitches(docOf(plain, { weight: 75 }))})`);
   const d75 = docOf(l75, { weight: 75 }), dS = docOf(l75, { weight: 75, nova: { yarn: SERAFIL } } as Partial<Thread>);
-  check(sewnScaleOf(d75, l75[0]) === 1 && Math.abs(sewnScaleOf(dS, l75[0]) - 0.934) < 1e-9 && sewnScaleOf(docOf(l0, { weight: 75 }), l0[0]) === 0.5, "m.sewnfor.2 the panel's factor is the engine's");
+  const sp = (l75[0].stitch as { spacing: number }).spacing;
+  const at = (d: StitchDocument, o: DesignObject) => sewnSpacing(d, o.id) ?? NaN;
+  const denim = { ...d75, fabric: "denim" } as StitchDocument;
+  check(Math.abs(at(d75, l75[0]) - sp) < 1e-9 && Math.abs(at(dS, l75[0]) - sp * 0.934) < 1e-9 && Math.abs(at(docOf(l0, { weight: 75 }), l0[0]) - sp * 0.5) < 1e-9, `m.sewnfor.2 the panel's number is the engine's (${at(d75, l75[0])}, ${at(dS, l75[0])} for ${sp})`);
+  check(Math.abs(at(denim, l75[0]) - sp * 1.05) < 1e-9, `m.sewnfor.2 the fabric is in it: denim ${at(denim, l75[0])}`);
 
   // --- m.sewnfor.3 saved and opened again
   const again = readProject("x.nsd", enc.encode(nsdText(d75))).doc;
   check(JSON.stringify(again.objects.map((o) => o.nova?.sewnFor)) === JSON.stringify(l75.map((o) => o.nova?.sewnFor)) && stitches(again) === asDrawn, "m.sewnfor.3 the .nsd keeps it, and sews the same");
+
+  const ajv = new Ajv2020({ strict: false, allErrors: true, logger: false });
+  for (const k of ["core", "nsd"]) ajv.addSchema(JSON.parse(readFileSync(path.join(process.cwd(), `../schema/${k}.schema.json`), "utf8")) as object);
+  const valid = ajv.getSchema("urn:nsd:schema:nsd")!;
+  const dSf = docOf(lS, { weight: 75, nova: { yarn: SERAFIL } } as Partial<Thread>);
+  check(valid(JSON.parse(nsdText(d75))) === true && valid(JSON.parse(nsdText(dSf))) === true, `m.sewnfor.3 the file is right by the standard (${ajv.errorsText(valid.errors).slice(0, 200)})`);
+  const wrong = JSON.parse(nsdText(d75)) as { objects: { nova: { sewnFor: unknown } }[] };
+  wrong.objects[0].nova.sewnFor = { yarn: SERAFIL };
+  check(valid(wrong) === false, "m.sewnfor.3 the standard wants the weight");
 
   // --- m.sewnfor.4 the thread changed after writing: the field stays, the engine divides by the new thread
   const toS = setObjectsChoice(d75, l75.map((o) => o.id), "serafil-200-2");
@@ -82,7 +97,7 @@ void (async () => {
   const byHand = loose.map((o) => (o.stitch.type === "satin" ? { ...o, stitch: { ...o.stitch, spacing: 0.5 } } : o)) as DesignObject[];
   const dh = docOf(byHand, { weight: 75, nova: { yarn: SERAFIL } } as Partial<Thread>);
   check(loose.every((o) => o.nova?.sewnFor?.weight === 75) && stitches(docOf(loose, { weight: 75 })) === asDrawn, "m.sewnfor.7 dissolved: the field stays, the stitches too");
-  const panel = 0.5 * sewnScaleOf(dh, byHand[0]);
+  const panel = sewnSpacing(dh, byHand[0].id) ?? NaN;
   check(Math.abs(panel - 0.467) < 1e-9 && panel.toFixed(2) === "0.47", `m.sewnfor.7 by hand 0.50 with Serafil: «si cuce a ${panel.toFixed(2)} mm»`);
 
   done("sewnFor");

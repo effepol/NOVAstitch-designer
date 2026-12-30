@@ -102,22 +102,4 @@ export function sewnForOf(th: Thread | undefined): NonNullable<NonNullable<Desig
   return { weight: w, ...(validYarn(y) ? { yarn: { id: y.id, densityScale: y.densityScale } } : {}) };
 }
 
-/** The factor an object's spacing is sewn with, as the engine does (`sewn_scale_of`): the thread's, over the thread
- *  its values were written for, never above 1. */
-export function sewnScaleOf(doc: StitchDocument, o: DesignObject): number {
-  const th = doc.threads.find((t) => t.id === o.thread);
-  const y = th?.nova?.yarn;
-  const chosen = validYarn(y) ? y.densityScale : weightScale(weightOfThread(doc, th));
-  const sf = o.nova?.sewnFor;
-  if (!sf || typeof sf !== "object") return chosen;
-  const font = validYarn(sf.yarn) ? sf.yarn.densityScale : Number.isInteger(sf.weight) && sf.weight > 0 && sf.weight <= 1000 ? weightScale(sf.weight) : null;
-  return font ? Math.min(chosen / font, 1) : chosen;
-}
-
 const validYarn = (y: Yarn | undefined): y is Yarn => !!y && typeof y.id === "string" && !!y.id && Number.isFinite(y.densityScale) && y.densityScale > 0 && y.densityScale <= 4;
-
-/** A weight number's factor, as the engine's `thread_density_scale`. */
-export function weightScale(w: number): number {
-  const known: Record<number, number> = { 0: 1, 40: 1, 75: 0.5, 60: 0.875, 30: 1.25, 12: 2 };
-  return known[w] ?? Math.min(2, Math.max(0.5, Math.sqrt(40 / w)));
-}
