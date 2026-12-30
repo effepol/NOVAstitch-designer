@@ -18,6 +18,7 @@ import { drawnLines, filledLetterings, lostLines, noLetterPiece, overMaxOf } fro
 import { lettersToTry, withAuthorLetter, withAuthorLetters, withoutFontEnds, type AuthorLetters } from "./lettereAutore";
 import { enteredNear } from "./entrate";
 import { sidesTurned } from "./versoBordo";
+import { withoutEmptyPassages } from "./passaggiVuoti";
 import { withRecordA } from "./deoptimize";
 import { atRest } from "../core/trimOver";
 import { techReportOf } from "./techReportOf";
@@ -262,12 +263,15 @@ function answer(eng: StradaAEngine, data: { doc: StitchDocument; params?: Strada
   const verdict: NetVerdict = stays ? neverWorse(before, all.routed, all.reds) : { keep: "after", ...(moved ? { order: true as const } : {}), ...letters, ...(by ? { by } : {}), reds: [] };
   // as drawn stays: the route's design and numbers are given all the same, with the verdict
   const shown = stays ? routeOf(all) : best;
-  const after = shown.side, out = shown.kind === "route" ? shown.doc : withGroupRecords(shown.doc), { a, lost } = shown.run;
+  // board B189: no piece of 0.00 mm in the design, where taking it out moves no point
+  const sewnDoc = shown.doc, slim = withoutEmptyPassages(sewnDoc.objects, shown.plan, (objects) => planWith(eng, { ...sewnDoc, objects }));
+  const lean = slim.objects === sewnDoc.objects ? sewnDoc : { ...sewnDoc, objects: slim.objects };
+  const after = shown.side, out = shown.kind === "route" && lean === sewnDoc ? lean : withGroupRecords(lean), { a, lost } = shown.run;
   const netMs = Date.now() - t0 - routeMs;
   // rev 2209 (with module 0): the last progress of strada A, always, at the end of «check» (0 signals «apply»)
   data.params?.onProgress?.({ phase: "check", done: 1, total: PROGRESS_SPAN.check[1] });
   // the technical report (rev 2018–2019): only what is measured above, in every case
-  const tech = techReportOf({ doc: data.doc, params: data.params ?? {}, a: { ...a, doc: out }, planBefore: pb, planAfter: shown.plan, before, after, verdict, unsewn: lost, overMax: limits.overMax, netMs });
+  const tech = techReportOf({ doc: data.doc, params: data.params ?? {}, a: { ...a, doc: out }, planBefore: pb, planAfter: slim.plan, before, after, verdict, unsewn: lost, overMax: limits.overMax, netMs });
   return {
     ok: true as const,
     // with strada A's record and the design before (rev 2031), for «De-ottimizza»; the objects as strada A made them
