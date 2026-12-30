@@ -44,6 +44,8 @@ The shapes' licence (CC0, free of any restriction) is written at the bottom of t
 
 ## Example: a 70 × 85 mm shield
 
+![The 70 × 85 mm shield, with the Patch panel rows](images/03-07-esempio-scudo.en.png)
+
 1. **View ▸ Patch**.
 2. **Shape**: Shield; **Width** `70`; **Height** `85`; **Satin border** `3`.
 3. **Insert in the hoop**.

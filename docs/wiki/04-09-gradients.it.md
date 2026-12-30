@@ -75,6 +75,8 @@ Un tatami ha anche una sfumatura semplice nel pannello **Proprietà**: **Fine de
 
 ## Esempio: un cielo dal blu all'azzurro
 
+![Il rettangolo dal blu all'azzurro](images/04-09-esempio-cielo.it.png)
+
 1. Disegna un rettangolo.
 2. Premi `G`, **Tipo di sfumatura**: **Colore**.
 3. Trascina dall'alto in basso tenendo `Maiusc`.

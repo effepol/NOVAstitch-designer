@@ -44,6 +44,8 @@ La licenza delle forme (CC0, libere da ogni vincolo) è scritta in fondo alla se
 
 ## Esempio: uno scudo di 70 × 85 mm
 
+![Lo scudo di 70 × 85 mm, con le righe del pannello Toppe](images/03-07-esempio-scudo.it.png)
+
 1. **Visualizza ▸ Toppe**.
 2. **Forma**: Scudo; **Larghezza** `70`; **Altezza** `85`; **Bordo a satin** `3`.
 3. **Inserisci nel telaio**.

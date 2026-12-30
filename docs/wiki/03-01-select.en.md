@@ -128,6 +128,8 @@ The **Pan** tool (`H`) moves the canvas by dragging, like a hand. With any tool 
 
 ## Example: a logo 70 mm wide, in the centre
 
+![Before the small logo, after 70 mm in the centre, with the Transform section](images/03-01-esempio-logo-70.en.png)
+
 1. Press `V` and drag a box around the whole logo.
 2. `Ctrl+G` to group it.
 3. In the **Transform** section, with the padlock closed, type `70` in **W**: the height follows.

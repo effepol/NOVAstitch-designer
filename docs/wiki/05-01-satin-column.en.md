@@ -90,6 +90,8 @@ A **double-click** on a column made with the satin pen opens it again with the s
 
 ## Example: a tapering column
 
+![The column from 4 to 1.5 mm, in stitch view and sewn](images/05-01-esempio-assottiglia.en.png)
+
 1. Press `S`. With the wheel set the width to `4` mm.
 2. Click the first point.
 3. Drag the second point to make a curve.

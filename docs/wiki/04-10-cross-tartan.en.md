@@ -55,6 +55,8 @@ To remove the tartan, click another fill card: the objects become one again.
 
 ## Example: a cross-stitch heart
 
+![The cross-stitch heart, with the dialog rows](images/04-10-esempio-cuore-croce.en.png)
+
 1. Draw a heart ([3.4](03-04-nodes.en.md)) and leave it selected.
 2. **Stitch ▸ Cross stitch shapes…**
 3. **Cell** `3` mm, **Stitches**: **Both diagonals**.

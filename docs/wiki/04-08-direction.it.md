@@ -58,6 +58,8 @@ Nel pannello **Proprietà** di un satin, la riga **Direzione** dice quante guide
 
 ## Esempio: una curva a U in satin
 
+![La U prima e dopo le tre guide](images/04-08-esempio-curva-u.it.png)
+
 1. Disegna una colonna satin a forma di U e lasciala selezionata.
 2. Premi `D`.
 3. In fondo alla curva trascina una guida dal bordo interno a quello esterno, puntata verso il centro della curva.

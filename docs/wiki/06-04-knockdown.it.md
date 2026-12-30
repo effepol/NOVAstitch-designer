@@ -73,13 +73,15 @@ L'imbastitura è in punto dritto e si cuce prima di tutto, anche prima del knock
 
 ## Esempio: un asciugamano
 
+![La rete sotto il disegno, in vista punti e realistica](images/06-04-esempio-asciugamano.it.png)
+
 1. **Punto ▸ Imbastitura ▸ Riquadro attorno al disegno**.
 2. Togli la selezione (`Esc`) e scegli **Punto ▸ Knockdown…**: la finestra si apre su **Tutto il disegno**.
 3. Accendi **Knockdown**.
 4. **Rete**: **Incrociata**; **Spaziatura** `2` mm.
 5. Controlla che il **Colore** sia quello del tessuto, o premi **Tessuto**.
 6. **Fatto**.
-7. Premi `2` per la vista punti: prima l'imbastitura, poi la rete, poi il disegno.
+7. Premi `3` per la vista realistica: sotto il disegno, e 2 mm oltre il bordo, c'è la rete. L'imbastitura sulla tela non si disegna: la macchina la cuce per prima, poi la rete, poi il disegno.
 
 ## Errori tipici
 

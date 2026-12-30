@@ -128,6 +128,8 @@ Lo strumento **Sposta la vista** (`H`) muove la tela trascinando, come una mano.
 
 ## Esempio: un logo grande 70 mm, al centro
 
+![Prima il logo piccolo, dopo 70 mm al centro, con la sezione Trasforma](images/03-01-esempio-logo-70.it.png)
+
 1. Premi `V` e trascina un riquadro attorno a tutto il logo.
 2. `Ctrl+G` per raggrupparlo.
 3. Nella sezione **Trasforma**, con il lucchetto chiuso, scrivi `70` in **W**: l'altezza segue.

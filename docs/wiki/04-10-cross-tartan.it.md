@@ -55,6 +55,8 @@ Per togliere il tartan, clicca un'altra scheda di riempimento: gli oggetti torna
 
 ## Esempio: un cuore a punto croce
 
+![Il cuore a punto croce, con le righe della finestra](images/04-10-esempio-cuore-croce.it.png)
+
 1. Disegna un cuore ([3.4](03-04-nodes.it.md)) e lascialo selezionato.
 2. **Punto ▸ Forme a punto croce…**
 3. **Cella** `3` mm, **Punti**: **Tutte e due le diagonali**.

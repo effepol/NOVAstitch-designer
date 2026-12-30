@@ -90,6 +90,8 @@ Se a un nodo la curva è più stretta di metà spessore, il pannello lo dice: de
 
 ## Esempio: una colonna che si assottiglia
 
+![La colonna da 4 a 1,5 mm, in vista punti e cucita](images/05-01-esempio-assottiglia.it.png)
+
 1. Premi `S`. Con la rotella porta la larghezza a `4` mm.
 2. Clicca il primo punto.
 3. Trascina il secondo punto per fare una curva.

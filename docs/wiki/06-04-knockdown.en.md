@@ -73,13 +73,15 @@ The basting is a running stitch and is sewn before everything, even before the k
 
 ## Example: a towel
 
+![The net under the design, in stitch and realistic view](images/06-04-esempio-asciugamano.en.png)
+
 1. **Stitch ▸ Basting ▸ Box around the design**.
 2. Clear the selection (`Esc`) and choose **Stitch ▸ Knockdown…**: the window opens on **Whole design**.
 3. Turn on **Knockdown**.
 4. **Net**: **Crossed**; **Spacing** `2` mm.
 5. Check that the **Colour** is the fabric's, or press **Fabric**.
 6. **Done**.
-7. Press `2` for the stitch view: first the basting, then the net, then the design.
+7. Press `3` for the realistic view: under the design, and 2 mm beyond its edge, there is the net. The basting is not drawn on the canvas: the machine sews it first, then the net, then the design.
 
 ## Common mistakes
 

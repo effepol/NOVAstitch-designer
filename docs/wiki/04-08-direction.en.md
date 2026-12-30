@@ -58,6 +58,8 @@ In the **Properties** panel of a satin, the **Direction** row says how many guid
 
 ## Example: a U-shaped satin curve
 
+![The U before and after the three guides](images/04-08-esempio-curva-u.en.png)
+
 1. Draw a U-shaped satin column and leave it selected.
 2. Press `D`.
 3. At the bottom of the curve drag a guide from the inner edge to the outer one, pointing towards the centre of the curve.
