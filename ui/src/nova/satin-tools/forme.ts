@@ -438,6 +438,11 @@ export async function planShapeOp(doc: StitchDocument, selection: readonly strin
     }
     return d;
   };
+  // rev 3080: an area the engine counts as none (a border crossing itself in two equal halves) would vanish: said, nothing changes
+  for (const u of [aUnit, ...bUnits]) {
+    const o = byId.get(u[0])!;
+    if (!isLine(o) && !splitGroupOf(doc, o.id) && !(await bool(doc, [o], "unite")).length) return t("m.forme.noArea");
+  }
   if (op === "unite" || op === "exclude") {
     const all: DesignObject[] = [];
     for (const [k, u] of [aUnit, ...bUnits].entries()) {
