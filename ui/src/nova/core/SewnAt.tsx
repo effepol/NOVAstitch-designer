@@ -8,6 +8,7 @@ import { useStore } from "../../store";
 import { engine } from "../../engine/client";
 import type { DesignObject } from "../../types";
 import { t } from "./i18n";
+import { decimal } from "./numbers";
 
 export function SewnAt({ o }: { o: DesignObject }) {
   const doc = useStore((s) => s.doc);
@@ -33,7 +34,7 @@ export function SewnAt({ o }: { o: DesignObject }) {
   if (!on || mm === null) return null;
   return (
     <p className="hint" data-nova="m" style={{ margin: "0 0 6px" }}>
-      {t("core.sewnAt", { mm: mm.toFixed(2) })}
+      {t("core.sewnAt", { mm: decimal(mm, 2) })}
     </p>
   );
 }
