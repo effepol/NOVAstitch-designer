@@ -769,6 +769,41 @@ const SHOTS = {
       return { x: r.x - 8, y: r.y - 6, width: r.x2 - r.x + 16, height: r.y2 - r.y + 14 };
     },
   },
+  // 1.2 (B99): la barra degli strumenti come striscia, col nome e il tasto sotto ogni pulsante (i suggerimenti del programma)
+  "01-02-strumenti": {
+    async do(p) {
+      await emptyDesign(p);
+      await wait(p, 600);
+      await p.evaluate(() => {
+        const btns = [...document.querySelectorAll(".toolrail button")].filter((b) => b.offsetParent && b.title);
+        const box = document.createElement("div");
+        box.id = "wiki-strip";
+        Object.assign(box.style, { position: "fixed", left: "0", top: "0", width: "1500px", background: "#fff", zIndex: 99998,
+          display: "flex", flexWrap: "wrap", padding: "14px 10px", gap: "10px 0" });
+        for (const b of btns) {
+          // il nome: fino al primo «:», « —» o « (»; il tasto: l'ultimo «(…)» di una lettera o due, o quello subito dopo il nome
+          const ti = b.title.trim();
+          const name = ti.split(/:\s| — |\s\(/)[0].trim();
+          const k = ti.match(/\(([^()]{1,12})\)\s*$/) || ti.slice(name.length).match(/^\s*\(([^()]{1,12})\)/);
+          const m = k ? [null, name, k[1]] : null;
+          const t = name;
+          const cell = document.createElement("div");
+          Object.assign(cell.style, { width: "150px", display: "flex", flexDirection: "column", alignItems: "center", gap: "8px" });
+          const c = b.cloneNode(true);
+          c.classList.remove("on");
+          Object.assign(c.style, { transform: "scale(2)", transformOrigin: "center", margin: "14px 0 10px" });
+          const lab = document.createElement("div");
+          lab.innerHTML = m ? `${m[1]}<br><b>${m[2]}</b>` : t;
+          Object.assign(lab.style, { font: "18px/1.25 DejaVu Sans, Arial, sans-serif", color: "#111", textAlign: "center", padding: "0 4px" });
+          cell.append(c, lab);
+          box.appendChild(cell);
+        }
+        document.body.appendChild(box);
+      });
+      await wait(p, 500);
+    },
+    clip: (p) => clipOf(p, ["#wiki-strip"], 0),
+  },
   // 7.1 (B99): la stessa parola con «Distanza fra le lettere» Del font e Uguale, una sopra l'altra, in vista punti
   "07-01-del-font-uguale": {
     async do(p, lang) {
