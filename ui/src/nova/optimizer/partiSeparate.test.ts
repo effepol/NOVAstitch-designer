@@ -2,8 +2,9 @@
 // them but a trim.
 // - pa.1 two columns 32 mm apart with another colour's fill sewn later between them: a way under the fill joins them, so
 //   they are one part, sewn with no trim between;
-// - pa.2 without that fill: two parts, sewn in the order they were drawn, a trim between them;
-// - pa.3 a search remembered (StradaAParams.made) gives the same design as one made again.
+// - pa.2 without that fill: two parts, a trim between them, the first drawn first when both ways are as long;
+// - pa.3 a search remembered (StradaAParams.made) gives the same design as one made again, and is found again for the
+//   same objects with their fields written in another order.
 
 import { check, done } from "../core/testkit";
 import type { DesignObject, StitchDocument } from "../../types";
@@ -33,11 +34,13 @@ const first = (r: ReturnType<typeof run>) => blue(r).map((o) => o.visitOf ?? o.i
 {
   const r = run([A, B]), back = run([B, A]), cuts = blue(r).slice(0, -1).filter((o) => o.trimAfter).length;
   check(parts(r) === 2 && cuts === 1, `pa.2 no way between them: two parts, one trim between (${parts(r)} parts, ${cuts} trims)`);
-  check(first(r) === "a" && first(back) === "b", `pa.2 sewn in the order they were drawn (${first(r)}, ${first(back)})`);
+  check(first(r) === "a" && first(back) === "b", `pa.2 as long either way: the first drawn first (${first(r)}, ${first(back)})`);
 }
 {
   const made = new Map(), once = run([A, B], { made }), n = made.size, twice = run([A, B], { made }), fresh = run([A, B]);
   const text = (r: ReturnType<typeof run>) => JSON.stringify(r.doc.objects);
+  const turned = [A, B].map((o) => Object.fromEntries(Object.entries(o).reverse()) as unknown as DesignObject);
+  run(turned, { made });
   check(n > 0 && made.size === n && text(once) === text(twice) && text(once) === text(fresh), `pa.3 the search remembered gives the same design (${n} searches)`);
 }
 done("partiSeparate");

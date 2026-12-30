@@ -3400,6 +3400,8 @@ export function nearestChain(parts: DesignObject[][], start?: Vec2): { part: Des
   }
   return best.map((x, k) => ({ part: parts[x], ...(k ? { from: gap(best[k - 1], x).at } : {}), ...(k + 1 < n ? { to: doors[best[k + 1]].into, gap: D(x, best[k + 1]) } : {}) }));
 }
+/** An object's fields always in the same order: two designs equal in all but that are written the same. */
+const sameOrder = (_: string, v: unknown) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v);
 /** The parts tried as the first of the chain (nearestChain). */
 const CHAIN_STARTS = 12;
 
@@ -3836,15 +3838,16 @@ function designOnce(
         for (let k = 0; k < got.length; k++) for (const b of left) if (touch(got[k], b)) { got.push(b); left.delete(b); }
         return near.filter((c) => { const b = of(c); return got.some((x) => touch(x, b)); });
       };
-      // rev 3094 (the human decision-maker): the parts no way joins but a trim are searched one by one, in the order they were
-      // drawn: together the search has to try them all in every order, and ends hours later where each alone takes seconds
+      // rev 3094 (the human decision-maker): the parts no way joins but a trim are searched one by one, in the
+      // order with the shortest trims (nearestChain): together the search has to try them all in every order, and ends hours
+      // later where each alone takes seconds
       let own: string[][] = [];
       const sibling = k * 1000 + ti, routeAll = (more: Partial<StradaAParams>) => stradaA(sSat, { ...opts, alongLines: ALONG, alongOtherLines: ALONG_OTHER, joints, start: st, end: k === segs.length - 1 ? opts.end : undefined, centres, fills: sFill, lines: sLine.map(asLine), pieceSame, drawn, ...(routed0.size ? { sewnAfter } : {}), roundsDone, later: [...after, ...later], before, ...(cover ? { cover } : {}), runLength: passageLength(doc.objects), ...(visitStarts ? { visitStarts, sparseEnds } : {}), ...(objectEnds ? { objectEnds } : {}), ...(fillTail ? { fillTail } : {}), candidates: opts.planOf ? (opts.candidates ?? CANDIDATES_BASE) : 1, ...more });
       const needle0 = needle, splits = sg.route.length > 1 && !opts.start && !opts.end && !opts.parts && !opts.whole;
       /** What a search is given: the same again, the same answer (opts.made). */
       const keyOf = (sat: DesignObject[], fill: DesignObject[], line: DesignObject[], jn: typeof joints, from: Vec2 | undefined, over: unknown[], more: Partial<StradaAParams>) => {
         const all = new Set([...sat, ...fill, ...line]);
-        return JSON.stringify([sg.route.filter((o) => all.has(o)), over, jn, from, fill.length ? needle : null, more.from, more.to, !!more.needles, !!more.cloth]);
+        return JSON.stringify([sg.route.filter((o) => all.has(o)), over, jn, from, fill.length ? needle : null, more.from, more.to, !!more.needles, !!more.cloth], sameOrder);
       };
       // (a group's own ways change as they are asked for: never remembered)
       const made = opts.wholes ? undefined : opts.made;
