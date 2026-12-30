@@ -112,6 +112,8 @@ Gli oggetti bloccati e le scritte non vengono mai tolti; quelli nascosti sì. La
 
 ## Esempio: trovare la densità giusta di un satin
 
+![Sei colonne di prova, con le righe della finestra](images/10-02-esempio-densita.it.png)
+
 1. Disegna una colonna satin larga 4 mm e lunga 30 mm ([5.1](05-01-satin-column.it.md)).
 2. Selezionala e scegli **Punto ▸ Campioni di prova…**.
 3. In **Impostazione** scegli **Spaziatura (densità)**.

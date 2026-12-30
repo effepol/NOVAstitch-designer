@@ -167,6 +167,8 @@ In the left panel, below the sequence, the **Images** section lists the design's
 
 ## Example: tracing a logo
 
+![The reference logo and the outline drawn over it](images/01-04-esempio-ricalcare.en.png)
+
 1. `Ctrl+N` for a new design, then choose hoop and fabric ([1.3](01-03-new-design.en.md)).
 2. Drag the logo file onto the canvas, onto the **Reference picture** zone.
 3. Type in **W** the width the embroidery must have, in millimetres.

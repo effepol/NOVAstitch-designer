@@ -121,6 +121,8 @@ The **Open the folder** button, in the **Open** step, creates it if missing and 
 
 ## Example: a brick tatami
 
+![The tatami before and after the brick variety](images/04-11-esempio-mattoni.en.png)
+
 1. **Tools ▸ Variety Creator**, then **New for tatami**.
 2. In **Stitch lengths**, with **In sequence**, press **+** and type 2 in the second length: now the stitches are 4 mm, 2 mm, 4 mm…
 3. There are already two rows, the second shifted by 50 %: in the sample the needle points make a brick wall.

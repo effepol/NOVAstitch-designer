@@ -66,6 +66,8 @@ The **View ▸ Snap to** menu (and the five small buttons after the magnet, in t
 
 ## Example: a straight rectangle in the hoop's centre
 
+![The straight rectangle in the centre, with the aids on](images/02-02-esempio-rettangolo-dritto.en.png)
+
 1. Click **Target**: you see the axes of the hoop's centre.
 2. Click **Grid** until it reads **Grid 5 mm**.
 3. Click the cross until it reads **Cross: canvas**.

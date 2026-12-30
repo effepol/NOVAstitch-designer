@@ -167,6 +167,8 @@ Nel pannello di sinistra, sotto la sequenza, la sezione **Immagini** elenca le i
 
 ## Esempio: ricalcare un logo
 
+![Il logo di riferimento e il contorno disegnato sopra](images/01-04-esempio-ricalcare.it.png)
+
 1. `Ctrl+N` per un disegno nuovo, poi scegli telaio e tessuto ([1.3](01-03-new-design.it.md)).
 2. Trascina il file del logo sulla tela, sulla zona **Immagine di riferimento**.
 3. Scrivi in **W** la larghezza che deve avere il ricamo, in millimetri.

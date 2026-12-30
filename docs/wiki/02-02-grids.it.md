@@ -66,6 +66,8 @@ Il menu **Visualizza ▸ Aggancia a** (e i cinque pulsantini dopo la calamita, n
 
 ## Esempio: un rettangolo dritto al centro del telaio
 
+![Il rettangolo dritto al centro, con gli aiuti accesi](images/02-02-esempio-rettangolo-dritto.it.png)
+
 1. Clicca **Bersaglio**: vedi gli assi del centro del telaio.
 2. Clicca **Griglia** fino a **Griglia 5 mm**.
 3. Clicca la croce fino a **Croce: tela**.

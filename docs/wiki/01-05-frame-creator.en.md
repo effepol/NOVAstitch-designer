@@ -78,6 +78,8 @@ The **Export** window says so too, among its checks: **Outside the hoop's corner
 
 ## Example: a rounded square hoop
 
+![Try: the red hoop over the design](images/01-05-esempio-quadrato-stondato.en.png)
+
 1. **Tools ▸ Frame Creator**, then **New hoop**.
 2. **Width** 80, **Height** 80, **Corner radius** 15.
 3. Go to **Try**: the red hoop appears over the design and the panel says which objects stick out.

@@ -121,6 +121,8 @@ Il pulsante **Apri la cartella**, nel passo **Apri**, la crea se manca e la most
 
 ## Esempio: un tatami a mattoni
 
+![Il tatami prima e dopo la varietà a mattoni](images/04-11-esempio-mattoni.it.png)
+
 1. **Strumenti ▸ Varietà Creator**, poi **Nuova per tatami**.
 2. In **Lunghezze dei punti**, con **In sequenza**, premi **+** e scrivi 2 nella seconda lunghezza: ora i punti sono 4 mm, 2 mm, 4 mm…
 3. Le righe sono già due, la seconda spostata del 50 %: nel campione i punti d'ago fanno un muro di mattoni.

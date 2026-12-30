@@ -78,6 +78,8 @@ Anche la finestra **Esporta** lo dice, fra i controlli: **Fuori dagli angoli del
 
 ## Esempio: un telaio quadrato stondato
 
+![Prova: il telaio rosso sopra il disegno](images/01-05-esempio-quadrato-stondato.it.png)
+
 1. **Strumenti ▸ Frame Creator**, poi **Nuovo telaio**.
 2. **Larghezza** 80, **Altezza** 80, **Raggio degli angoli** 15.
 3. Vai a **Prova**: il telaio rosso compare sopra il disegno e il pannello dice quali oggetti escono.

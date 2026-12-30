@@ -112,6 +112,8 @@ Locked objects and lettering are never removed; hidden ones are. The clean-up is
 
 ## Example: finding the right density for a satin
 
+![Six test columns, with the dialog rows](images/10-02-esempio-densita.en.png)
+
 1. Draw a satin column 4 mm wide and 30 mm long ([5.1](05-01-satin-column.en.md)).
 2. Select it and choose **Stitch ▸ Test swatches…**.
 3. In **Setting** choose **Spacing (density)**.
