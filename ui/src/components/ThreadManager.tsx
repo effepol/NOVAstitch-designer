@@ -228,9 +228,14 @@ function ThreadRow({
             }}
           >
             <option value="">{t("filum.finestre.wt")}</option>
-            {th.nova?.yarn && !choiceOf(th.nova.yarn.id) && <option value={th.nova.yarn.id}>{th.nova.yarn.id}</option>}
+            {th.nova?.yarn && !choiceOf(th.nova.yarn.id) && (
+              <option data-nova="m" value={th.nova.yarn.id}>
+                {th.nova.yarn.id}
+              </option>
+            )}
+            {/* the list entries (Serafil 200/2) are module m's: marked (rule i.3) */}
             {THREAD_CHOICES.map((c) => (
-              <option key={c.key} value={c.key}>
+              <option key={c.key} value={c.key} {...(c.label ? { "data-nova": "m" } : {})}>
                 {c.label ?? c.weight}
               </option>
             ))}

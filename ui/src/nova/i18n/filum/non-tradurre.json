@@ -2,6 +2,7 @@
   "_nota": "Testi uguali in italiano e in inglese: sigle, unità di misura, nomi di formati e di marche. Ogni voce ha il suo motivo. Il linter (check-texts.mjs) e i controlli dei cataloghi li accettano anche identici.",
   "testi": {
     "mm": "unità di misura",
+    "Amann Serafil 200/2": "nome di un filo della lista (marca e titolo; modulo m, B174)",
     "DST": "formato macchina",
     "PES": "formato macchina",
     "JEF": "formato macchina",
