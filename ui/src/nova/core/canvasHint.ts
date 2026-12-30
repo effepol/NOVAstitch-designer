@@ -81,3 +81,34 @@ export function hintLayout(width: number, height: number, text: string, measure:
   const lines = rows.map((r, i) => ({ text: r.text, joint: r.joint, x: n === 1 ? left : Math.max(8, (width - widths[i]) / 2), y: first + i * HINT_LINE }));
   return { lines, box: { x: left - 7, y: first - 15, w: w + 14, h: 22 + (n - 1) * HINT_LINE } };
 }
+
+// NOVAstitch (module 0, Architect): the toasts go above the label, 8 px away, while it is shown at the bottom.
+// The label is drawn on the canvas, so the painter says where it is (the top of its box, in the window's CSS
+// px), and null when it is not shown at the bottom; the toasts listen.
+
+/** The gap between the label and the lowest toast (px). */
+export const TOAST_GAP = 8;
+/** Where the toast column sits with no label under it: its bottom, from the window's bottom (px). */
+export const TOAST_BOTTOM = 48;
+
+let labelTop: number | null = null;
+const boxListeners = new Set<() => void>();
+
+/** The painter: the label's box top in the window (CSS px), or null when none is at the bottom. */
+export function setLabelTop(top: number | null): void {
+  const v = top === null ? null : Math.round(top);
+  if (v === labelTop) return;
+  labelTop = v;
+  for (const fn of [...boxListeners]) fn();
+}
+export const labelTopNow = (): number | null => labelTop;
+export function onLabelMoved(fn: () => void): () => void {
+  boxListeners.add(fn);
+  return () => boxListeners.delete(fn);
+}
+
+/** The toast column's bottom (px from the window's bottom): above the label with the gap, else where it was. */
+export function toastBottom(windowHeight: number, top: number | null): number {
+  if (top === null) return TOAST_BOTTOM;
+  return Math.max(TOAST_BOTTOM, windowHeight - top + TOAST_GAP);
+}
