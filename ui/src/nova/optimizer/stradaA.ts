@@ -3922,8 +3922,8 @@ function designOnce(
         type B = [number, number, number, number];
         const grow = (b: B, q: Vec2) => { b[0] = Math.min(b[0], q[0]); b[1] = Math.min(b[1], q[1]); b[2] = Math.max(b[2], q[0]); b[3] = Math.max(b[3], q[1]); };
         const box = (ls: readonly Vec2[][]): B => { const b: B = [Infinity, Infinity, -Infinity, -Infinity]; for (const l of ls) for (const q of l) grow(b, q); return b; };
-        const of = (c: { rings: Vec2[][]; line?: Vec2[] }) => box(c.line ? [...c.rings, c.line] : c.rings), m = 2 * sewThrough + STEP;
-        const touch = (a: B, b: B) => a[0] - m <= b[2] && b[0] - m <= a[2] && a[1] - m <= b[3] && b[1] - m <= a[3];
+        const of = (c: { rings: Vec2[][]; line?: Vec2[] }) => box(c.line ? [...c.rings, c.line] : c.rings);
+        const touch = (a: B, b: B) => !isOver((Math.max(a[0] - b[2], b[0] - a[2], a[1] - b[3], b[1] - a[3]) - STEP) / 2, sewThrough);
         const got: B[] = own.flatMap((o) => { const c = coverOf(o); return [c ? of(c) : box(o.paths.map((q) => q.nodes.flatMap((n) => [n.p, n.i, n.o].filter((v): v is Vec2 => !!v))))]; });
         const left = new Set(through.map(of));
         for (let k = 0; k < got.length; k++) for (const b of left) if (touch(got[k], b)) { got.push(b); left.delete(b); }
