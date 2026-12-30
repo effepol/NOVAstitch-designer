@@ -4,7 +4,8 @@
 //   they are one part, sewn with no trim between;
 // - pa.2 without that fill: two parts, a trim between them, the first drawn first when both ways are as long;
 // - pa.3 a search remembered (StradaAParams.made) gives the same design as one made again, and is found again for the
-//   same objects with their fields written in another order.
+//   same objects with their fields written in another order;
+// - pa.4 two lines apart, sewn after another colour: both are sewn, none lost.
 
 import { check, done } from "../core/testkit";
 import type { DesignObject, StitchDocument } from "../../types";
@@ -42,5 +43,10 @@ const first = (r: ReturnType<typeof run>) => blue(r).map((o) => o.visitOf ?? o.i
   const turned = [A, B].map((o) => Object.fromEntries(Object.entries(o).reverse()) as unknown as DesignObject);
   run(turned, { made });
   check(n > 0 && made.size === n && text(once) === text(twice) && text(once) === text(fresh), `pa.3 the search remembered gives the same design (${n} searches)`);
+}
+{
+  const l = (id: string, x: number) => object(id, "b", { type: "running", stitchLength: 2.5 }, [line(false, [[x, 5], [x, 25]])]);
+  const r = run([{ ...column("c", 60), thread: "r" }, l("l1", 6), l("l2", 30)]), sewn = new Set(blue(r).map((o) => o.visitOf ?? o.id));
+  check(parts(r) === 2 && sewn.has("l1") && sewn.has("l2"), `pa.4 two lines apart after another colour: both sewn (${[...sewn]})`);
 }
 done("partiSeparate");

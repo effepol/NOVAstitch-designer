@@ -3410,7 +3410,7 @@ export function nearestChain(parts: DesignObject[][], start?: Vec2, ends?: reado
     return best;
   };
   const D = (x: number, y: number) => gap(x, y).d, all = parts.flatMap((_, i) => (single[i] ? [2 * i, 2 * i + 1] : [2 * i]));
-  const from = (at: Vec2, x: number) => Math.min(...boxed[x].into.map(({ l }) => plDist([at], l))), far = (x: number) => from(start!, x);
+  const from = (at: Vec2, x: number) => Math.min(...boxed[x].into.map(({ l }) => d2(at, proj(at, l)))), far = (x: number) => from(start!, x);
   // (the thread before ends at `near`: the way there is made with the thread cut too)
   const come = (x: number) => (near ? from(near, x) : 0);
   const firsts = start ? [all.reduce((b, x) => (far(x) < far(b) ? x : b), 0)] : all.filter((x) => x >> 1 < CHAIN_STARTS);
