@@ -227,5 +227,7 @@
   "core.trimover.auto_tip": "As the design: “Sew through up to”, in the Design tab, “Stitch-out” section.",
   "core.trimover.own": "Chosen",
   "core.trimover.rests": "Not in use now: Optimise used the design's rules. It holds again when you edit the lettering: then it is best to optimise again.",
-  "core.check.crossing": "Parts of the shape may be left out or sewn twice. With “Edit nodes” (A), move the points near the mark until the border no longer crosses."
+  "core.check.crossing": "Parts of the shape may be left out or sewn twice. With “Edit nodes” (A), move the points near the mark until the border no longer crosses.",
+  "core.divide.keptOne": "One shape stayed as it was: it gives no piece. Its border crosses itself and its parts cancel out, or another shape covers it all.",
+  "core.divide.kept": "{n} shapes stayed as they were: they give no piece. Their border crosses itself and its parts cancel out, or another shape covers them all."
 }
