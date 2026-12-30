@@ -49,7 +49,6 @@ const TOOL_KEYS: Record<string, Tool> = {
   e: "ellipse",
   t: "text",
   g: "gradient",
-  b: "builder",
   d: "guides",
 };
 

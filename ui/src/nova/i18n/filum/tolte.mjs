@@ -16,6 +16,8 @@ const asRead = (s) => norm(s.replace(/\s+/g, " ").trim());
 export function withoutRemoved(ref, tolte, origine) {
   const out = { ...ref };
   for (const t of tolte ?? []) {
+    // NOVAstitch (rev 3071): the letter of a removed tool's key ({ tasto }), on the screens listed
+    if (t.tasto) for (const id of t.schermate ?? []) if (out[id]) out[id] = out[id].filter((s) => s !== t.tasto);
     const testo = origine[t.chiave]?.testo;
     if (testo === undefined) continue;
     // un testo con segnaposti ({name}): qualunque scritta fatta con quel modello, su ogni schermata

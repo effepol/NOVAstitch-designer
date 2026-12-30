@@ -223,7 +223,7 @@ export const bottomBarButtons = (): ToolbarButtonEntry[] => buttons.list().filte
 const tools = registry<DrawingToolEntry>("Drawing tool");
 
 /** The letters Filum's tools use (App.tsx TOOL_KEYS): a module's tool cannot take them. */
-export const FILUM_TOOL_KEYS = "vachmpufsretgbd";
+export const FILUM_TOOL_KEYS = "vachmpufsretgd";
 
 /** The Filum tools a module's tool can take the place of, with their key (the human decision-maker, 05/12). */
 export const REPLACEABLE_TOOLS: Readonly<Record<string, string>> = { guides: "d" };
@@ -275,7 +275,7 @@ export function drawingToolHint(id: string): string | null {
 }
 
 // Filum's rail (components/Bars.tsx RAIL): a tool `after` one of these goes right after it
-const FILUM_RAIL: readonly string[] = ["select", "pan", "ruler", "node", "cut", "pen", "curve", "freehand", "satin", "guides", "rect", "ellipse", "text", "gradient", "builder"];
+const FILUM_RAIL: readonly string[] = ["select", "pan", "ruler", "node", "cut", "pen", "curve", "freehand", "satin", "guides", "rect", "ellipse", "text", "gradient"];
 
 /** Where the registered tools go in the rail: after a Filum tool, or at the end (in order). */
 export function railTools(): { after: Map<string, DrawingToolEntry[]>; end: DrawingToolEntry[] } {

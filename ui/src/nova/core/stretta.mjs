@@ -14,7 +14,7 @@ const REPO = path.resolve(here, "../../../..");
 const UI = path.join(REPO, "ui");
 const { chromium } = createRequire(path.join(REPO, "package.json"))("playwright");
 const WIDTHS = [900, 1000, 1100, 1366];
-const TOOLS = ["select", "node", "pen", "satin", "guides", "rect", "gradient", "builder"];
+const TOOLS = ["select", "node", "pen", "satin", "guides", "rect", "gradient"];
 
 let failed = 0;
 const check = (ok, msg) => {

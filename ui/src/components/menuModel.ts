@@ -337,9 +337,9 @@ export function buildMenus(): Record<string, MenuItem[]> {
             return { label: look?.label ?? filum(), run: () => void combineShapes(op), disabled: !look || look.off !== null, hint: look?.off ?? undefined };
           }),
           "-",
+          // NOVAstitch (rev 3071): no Shape Builder, a double of the combine buttons (no button, key or menu; its code stays, off)
           // NOVAstitch (03/12): the same rule as the Shape Builder bar (two or more selected closed fills)
           { label: t("filum.menu.divide_into_regions"), icon: SquareSplitHorizontal, run: () => void divideSelection(), disabled: builderTargets().length < 2 },
-          tool("builder", t("filum.menu.shape_builder"), "B", t("filum.menu.merge_or_delete_the_overlap")),
         ],
       },
     ],
@@ -557,7 +557,6 @@ export function buildMenus(): Record<string, MenuItem[]> {
       "-",
       tool("gradient", t("filum.menu.gradient"), "G"),
       tool("guides", t("filum.menu.stitch_direction"), "D"),
-      tool("builder", t("filum.menu.shape_builder"), "B"),
     ]),
     Help: [
       { label: t("filum.menu.command_palette"), kbd: `${mod}K`, run: () => s.setDialog("palette"), hint: t("filum.menu.find_any_command_by_name") },
