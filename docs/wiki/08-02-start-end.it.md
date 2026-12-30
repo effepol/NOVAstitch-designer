@@ -145,6 +145,8 @@ Con più oggetti selezionati, **Rasafilo dopo** e **Stop dopo** valgono per l'ul
 
 ## Esempio: due cerchi senza taglio
 
+![Due cerchi: prima il rasafilo, dopo il salto](images/08-02-esempio-due-cerchi.it.png)
+
 1. Disegna due cerchi pieni dello stesso colore, a circa 20 mm l'uno dall'altro ([3.3](03-03-shapes.it.md)).
 2. Clicca **Partenza e arrivo** e **Collegamenti** nella barra del disegno. Tra i cerchi c'è una linea rossa tenue: il programma taglia, perché lo spazio è più lungo di 10 mm.
 3. Seleziona il primo cerchio e trascina **E** sul bordo, dalla parte del secondo cerchio.

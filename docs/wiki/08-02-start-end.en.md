@@ -145,6 +145,8 @@ With several objects selected, **Trim after** and **Stop after** apply to the la
 
 ## Example: two circles without a cut
 
+![Two circles: before the trim, after the jump](images/08-02-esempio-due-cerchi.en.png)
+
 1. Draw two filled circles of the same colour, about 20 mm apart ([3.3](03-03-shapes.en.md)).
 2. Click **Start and end** and **Connections** in the design bar. Between the circles there is a faint red line: the program cuts, because the gap is longer than 10 mm.
 3. Select the first circle and drag **E** onto the edge, on the side of the second circle.
