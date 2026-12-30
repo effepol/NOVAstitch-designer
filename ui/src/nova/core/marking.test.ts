@@ -7,6 +7,7 @@
 import { check, done } from "./testkit";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { t as coreT } from "./i18n";
 import { registerMenuItem } from "./registry";
 import { buildMenus, menuOwner, type MenuEntry } from "../../components/menuModel";
 
@@ -19,7 +20,9 @@ const menus = buildMenus();
 const entries = (name: string) => (menus[name] ?? []).filter((i): i is MenuEntry => i !== "-");
 const mine = entries("Edit").filter((i) => i.nova === "test");
 check(mine.length === 1, "a registered item in a Filum menu carries data-nova's module");
-check(entries("File").length > 0 && entries("File").every((i) => !i.nova), "Filum's own items carry no mark");
+// one item of File is ours, «Open an example…» (rev 3067)
+const example = (i: MenuEntry) => i.label === coreT("core.examples.menu");
+check(entries("File").length > 1 && entries("File").every((i) => (example(i) ? i.nova === "core" : !i.nova)) && entries("File").filter(example).length === 1, "Filum's own items carry no mark");
 check(entries("Prova").every((i) => i.nova === "test") && menuOwner("Prova") === "test", "a menu a module adds is marked with the module");
 check(menuOwner("Edit") === undefined && menuOwner("File") === undefined, "Filum's own menus are not marked");
 offs.forEach((off) => off());

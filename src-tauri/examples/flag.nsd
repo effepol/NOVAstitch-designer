@@ -1,0 +1,4099 @@
+{
+  "version": 1,
+  "name": "Flag",
+  "threads": [
+    {
+      "id": "t-white",
+      "name": "White stripes",
+      "color": "#ffffff",
+      "brand": "",
+      "code": ""
+    },
+    {
+      "id": "t-red",
+      "name": "Red",
+      "color": "#b22234",
+      "brand": "",
+      "code": ""
+    },
+    {
+      "id": "t-blue",
+      "name": "Blue",
+      "color": "#3c3b6e",
+      "brand": "",
+      "code": ""
+    },
+    {
+      "id": "t-white-stars",
+      "name": "White stars",
+      "color": "#ffffff",
+      "brand": "",
+      "code": ""
+    },
+    {
+      "id": "t-gold",
+      "name": "Gold",
+      "color": "#c9a227",
+      "brand": "",
+      "code": ""
+    }
+  ],
+  "objects": [
+    {
+      "id": "stripe-2",
+      "name": "stripe 2",
+      "thread": "t-white",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                38.9,
+                27.634615
+              ]
+            },
+            {
+              "p": [
+                98,
+                27.634615
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                38.9,
+                33.519231
+              ]
+            },
+            {
+              "p": [
+                98,
+                33.519231
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": false,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false,
+        "splitLengthRange": [
+          2.5,
+          4.5
+        ],
+        "splitOffsetRange": [
+          0,
+          1
+        ]
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "nova": {
+        "edited": [
+          "stitch.splitLengthRange",
+          "stitch.splitOffsetRange"
+        ]
+      }
+    },
+    {
+      "id": "stripe-4",
+      "name": "stripe 4",
+      "thread": "t-white",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                38.9,
+                35.403846
+              ]
+            },
+            {
+              "p": [
+                98,
+                35.403846
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                38.9,
+                41.288462
+              ]
+            },
+            {
+              "p": [
+                98,
+                41.288462
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": false,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false,
+        "splitLengthRange": [
+          2.5,
+          4.5
+        ],
+        "splitOffsetRange": [
+          0,
+          1
+        ]
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "nova": {
+        "edited": [
+          "stitch.splitLengthRange",
+          "stitch.splitOffsetRange"
+        ]
+      }
+    },
+    {
+      "id": "stripe-6",
+      "name": "stripe 6",
+      "thread": "t-white",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                38.9,
+                43.173077
+              ]
+            },
+            {
+              "p": [
+                98,
+                43.173077
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                38.9,
+                49.057692
+              ]
+            },
+            {
+              "p": [
+                98,
+                49.057692
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": false,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false,
+        "splitLengthRange": [
+          2.5,
+          4.5
+        ],
+        "splitOffsetRange": [
+          0,
+          1
+        ]
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "nova": {
+        "edited": [
+          "stitch.splitLengthRange",
+          "stitch.splitOffsetRange"
+        ]
+      }
+    },
+    {
+      "id": "stripe-8",
+      "name": "stripe 8",
+      "thread": "t-white",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                2,
+                50.442308
+              ]
+            },
+            {
+              "p": [
+                39.9,
+                50.442308
+              ]
+            },
+            {
+              "p": [
+                40.9,
+                50.942308
+              ]
+            },
+            {
+              "p": [
+                98,
+                50.942308
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                2,
+                56.826923
+              ]
+            },
+            {
+              "p": [
+                98,
+                56.826923
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": false,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false,
+        "splitLengthRange": [
+          2.5,
+          4.5
+        ],
+        "splitOffsetRange": [
+          0,
+          1
+        ]
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "nova": {
+        "edited": [
+          "stitch.splitLengthRange",
+          "stitch.splitOffsetRange"
+        ]
+      }
+    },
+    {
+      "id": "stripe-10",
+      "name": "stripe 10",
+      "thread": "t-white",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                2,
+                58.711538
+              ]
+            },
+            {
+              "p": [
+                98,
+                58.711538
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                2,
+                64.596154
+              ]
+            },
+            {
+              "p": [
+                98,
+                64.596154
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": false,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false,
+        "splitLengthRange": [
+          2.5,
+          4.5
+        ],
+        "splitOffsetRange": [
+          0,
+          1
+        ]
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "nova": {
+        "edited": [
+          "stitch.splitLengthRange",
+          "stitch.splitOffsetRange"
+        ]
+      }
+    },
+    {
+      "id": "stripe-12",
+      "name": "stripe 12",
+      "thread": "t-white",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                2,
+                66.480769
+              ]
+            },
+            {
+              "p": [
+                98,
+                66.480769
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                2,
+                72.365385
+              ]
+            },
+            {
+              "p": [
+                98,
+                72.365385
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": false,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false,
+        "splitLengthRange": [
+          2.5,
+          4.5
+        ],
+        "splitOffsetRange": [
+          0,
+          1
+        ]
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "nova": {
+        "edited": [
+          "stitch.splitLengthRange",
+          "stitch.splitOffsetRange"
+        ]
+      }
+    },
+    {
+      "id": "stripe-1",
+      "name": "stripe 1",
+      "thread": "t-red",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                38.9,
+                24.75
+              ]
+            },
+            {
+              "p": [
+                98,
+                24.75
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                38.9,
+                28.634615
+              ]
+            },
+            {
+              "p": [
+                98,
+                28.634615
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": false,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false,
+        "splitLengthRange": [
+          2.5,
+          4.5
+        ],
+        "splitOffsetRange": [
+          0,
+          1
+        ]
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "nova": {
+        "edited": [
+          "stitch.splitLengthRange",
+          "stitch.splitOffsetRange"
+        ]
+      }
+    },
+    {
+      "id": "stripe-3",
+      "name": "stripe 3",
+      "thread": "t-red",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                38.9,
+                32.519231
+              ]
+            },
+            {
+              "p": [
+                98,
+                32.519231
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                38.9,
+                36.403846
+              ]
+            },
+            {
+              "p": [
+                98,
+                36.403846
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": false,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false,
+        "splitLengthRange": [
+          2.5,
+          4.5
+        ],
+        "splitOffsetRange": [
+          0,
+          1
+        ]
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "nova": {
+        "edited": [
+          "stitch.splitLengthRange",
+          "stitch.splitOffsetRange"
+        ]
+      }
+    },
+    {
+      "id": "stripe-5",
+      "name": "stripe 5",
+      "thread": "t-red",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                38.9,
+                40.288462
+              ]
+            },
+            {
+              "p": [
+                98,
+                40.288462
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                38.9,
+                44.173077
+              ]
+            },
+            {
+              "p": [
+                98,
+                44.173077
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": false,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false,
+        "splitLengthRange": [
+          2.5,
+          4.5
+        ],
+        "splitOffsetRange": [
+          0,
+          1
+        ]
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "nova": {
+        "edited": [
+          "stitch.splitLengthRange",
+          "stitch.splitOffsetRange"
+        ]
+      }
+    },
+    {
+      "id": "stripe-7",
+      "name": "stripe 7",
+      "thread": "t-red",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                38.9,
+                48.057692
+              ]
+            },
+            {
+              "p": [
+                98,
+                48.057692
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                38.9,
+                51.942308
+              ]
+            },
+            {
+              "p": [
+                98,
+                51.942308
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": false,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false,
+        "splitLengthRange": [
+          2.5,
+          4.5
+        ],
+        "splitOffsetRange": [
+          0,
+          1
+        ]
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "nova": {
+        "edited": [
+          "stitch.splitLengthRange",
+          "stitch.splitOffsetRange"
+        ]
+      }
+    },
+    {
+      "id": "stripe-9",
+      "name": "stripe 9",
+      "thread": "t-red",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                2,
+                55.826923
+              ]
+            },
+            {
+              "p": [
+                98,
+                55.826923
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                2,
+                59.711538
+              ]
+            },
+            {
+              "p": [
+                98,
+                59.711538
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": false,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false,
+        "splitLengthRange": [
+          2.5,
+          4.5
+        ],
+        "splitOffsetRange": [
+          0,
+          1
+        ]
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "nova": {
+        "edited": [
+          "stitch.splitLengthRange",
+          "stitch.splitOffsetRange"
+        ]
+      }
+    },
+    {
+      "id": "stripe-11",
+      "name": "stripe 11",
+      "thread": "t-red",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                2,
+                63.596154
+              ]
+            },
+            {
+              "p": [
+                98,
+                63.596154
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                2,
+                67.480769
+              ]
+            },
+            {
+              "p": [
+                98,
+                67.480769
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": false,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false,
+        "splitLengthRange": [
+          2.5,
+          4.5
+        ],
+        "splitOffsetRange": [
+          0,
+          1
+        ]
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "nova": {
+        "edited": [
+          "stitch.splitLengthRange",
+          "stitch.splitOffsetRange"
+        ]
+      }
+    },
+    {
+      "id": "stripe-13",
+      "name": "stripe 13",
+      "thread": "t-red",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                2,
+                71.365385
+              ]
+            },
+            {
+              "p": [
+                98,
+                71.365385
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                2,
+                75.25
+              ]
+            },
+            {
+              "p": [
+                98,
+                75.25
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": false,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false,
+        "splitLengthRange": [
+          2.5,
+          4.5
+        ],
+        "splitOffsetRange": [
+          0,
+          1
+        ]
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "nova": {
+        "edited": [
+          "stitch.splitLengthRange",
+          "stitch.splitOffsetRange"
+        ]
+      }
+    },
+    {
+      "id": "field",
+      "name": "blue field",
+      "thread": "t-blue",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                2,
+                24.75
+              ]
+            },
+            {
+              "p": [
+                40.4,
+                24.75
+              ]
+            },
+            {
+              "p": [
+                40.4,
+                51.942308
+              ]
+            },
+            {
+              "p": [
+                2,
+                51.942308
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5,
+        "lengthRange": [
+          2.5,
+          4.5
+        ],
+        "offsetRange": [
+          0,
+          1
+        ]
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "nova": {
+        "edited": [
+          "stitch.lengthRange",
+          "stitch.offsetRange"
+        ]
+      }
+    },
+    {
+      "id": "star-1",
+      "name": "star 1",
+      "thread": "t-white-stars",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                6.575,
+                28.532051
+              ]
+            },
+            {
+              "p": [
+                7.162785,
+                29.723034
+              ]
+            },
+            {
+              "p": [
+                8.477113,
+                29.914017
+              ]
+            },
+            {
+              "p": [
+                7.526057,
+                30.841068
+              ]
+            },
+            {
+              "p": [
+                7.750571,
+                32.150085
+              ]
+            },
+            {
+              "p": [
+                6.575,
+                31.532051
+              ]
+            },
+            {
+              "p": [
+                5.399429,
+                32.150085
+              ]
+            },
+            {
+              "p": [
+                5.623943,
+                30.841068
+              ]
+            },
+            {
+              "p": [
+                4.672887,
+                29.914017
+              ]
+            },
+            {
+              "p": [
+                5.987215,
+                29.723034
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "star-2",
+      "name": "star 2",
+      "thread": "t-white-stars",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                12.725,
+                28.532051
+              ]
+            },
+            {
+              "p": [
+                13.312785,
+                29.723034
+              ]
+            },
+            {
+              "p": [
+                14.627113,
+                29.914017
+              ]
+            },
+            {
+              "p": [
+                13.676057,
+                30.841068
+              ]
+            },
+            {
+              "p": [
+                13.900571,
+                32.150085
+              ]
+            },
+            {
+              "p": [
+                12.725,
+                31.532051
+              ]
+            },
+            {
+              "p": [
+                11.549429,
+                32.150085
+              ]
+            },
+            {
+              "p": [
+                11.773943,
+                30.841068
+              ]
+            },
+            {
+              "p": [
+                10.822887,
+                29.914017
+              ]
+            },
+            {
+              "p": [
+                12.137215,
+                29.723034
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "star-3",
+      "name": "star 3",
+      "thread": "t-white-stars",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                18.875,
+                28.532051
+              ]
+            },
+            {
+              "p": [
+                19.462785,
+                29.723034
+              ]
+            },
+            {
+              "p": [
+                20.777113,
+                29.914017
+              ]
+            },
+            {
+              "p": [
+                19.826057,
+                30.841068
+              ]
+            },
+            {
+              "p": [
+                20.050571,
+                32.150085
+              ]
+            },
+            {
+              "p": [
+                18.875,
+                31.532051
+              ]
+            },
+            {
+              "p": [
+                17.699429,
+                32.150085
+              ]
+            },
+            {
+              "p": [
+                17.923943,
+                30.841068
+              ]
+            },
+            {
+              "p": [
+                16.972887,
+                29.914017
+              ]
+            },
+            {
+              "p": [
+                18.287215,
+                29.723034
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "star-4",
+      "name": "star 4",
+      "thread": "t-white-stars",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                25.025,
+                28.532051
+              ]
+            },
+            {
+              "p": [
+                25.612785,
+                29.723034
+              ]
+            },
+            {
+              "p": [
+                26.927113,
+                29.914017
+              ]
+            },
+            {
+              "p": [
+                25.976057,
+                30.841068
+              ]
+            },
+            {
+              "p": [
+                26.200571,
+                32.150085
+              ]
+            },
+            {
+              "p": [
+                25.025,
+                31.532051
+              ]
+            },
+            {
+              "p": [
+                23.849429,
+                32.150085
+              ]
+            },
+            {
+              "p": [
+                24.073943,
+                30.841068
+              ]
+            },
+            {
+              "p": [
+                23.122887,
+                29.914017
+              ]
+            },
+            {
+              "p": [
+                24.437215,
+                29.723034
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "star-5",
+      "name": "star 5",
+      "thread": "t-white-stars",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                31.175,
+                28.532051
+              ]
+            },
+            {
+              "p": [
+                31.762785,
+                29.723034
+              ]
+            },
+            {
+              "p": [
+                33.077113,
+                29.914017
+              ]
+            },
+            {
+              "p": [
+                32.126057,
+                30.841068
+              ]
+            },
+            {
+              "p": [
+                32.350571,
+                32.150085
+              ]
+            },
+            {
+              "p": [
+                31.175,
+                31.532051
+              ]
+            },
+            {
+              "p": [
+                29.999429,
+                32.150085
+              ]
+            },
+            {
+              "p": [
+                30.223943,
+                30.841068
+              ]
+            },
+            {
+              "p": [
+                29.272887,
+                29.914017
+              ]
+            },
+            {
+              "p": [
+                30.587215,
+                29.723034
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "star-6",
+      "name": "star 6",
+      "thread": "t-white-stars",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                37.325,
+                28.532051
+              ]
+            },
+            {
+              "p": [
+                37.912785,
+                29.723034
+              ]
+            },
+            {
+              "p": [
+                39.227113,
+                29.914017
+              ]
+            },
+            {
+              "p": [
+                38.276057,
+                30.841068
+              ]
+            },
+            {
+              "p": [
+                38.500571,
+                32.150085
+              ]
+            },
+            {
+              "p": [
+                37.325,
+                31.532051
+              ]
+            },
+            {
+              "p": [
+                36.149429,
+                32.150085
+              ]
+            },
+            {
+              "p": [
+                36.373943,
+                30.841068
+              ]
+            },
+            {
+              "p": [
+                35.422887,
+                29.914017
+              ]
+            },
+            {
+              "p": [
+                36.737215,
+                29.723034
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "star-7",
+      "name": "star 7",
+      "thread": "t-white-stars",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                9.65,
+                32.814103
+              ]
+            },
+            {
+              "p": [
+                10.237785,
+                34.005086
+              ]
+            },
+            {
+              "p": [
+                11.552113,
+                34.196069
+              ]
+            },
+            {
+              "p": [
+                10.601057,
+                35.12312
+              ]
+            },
+            {
+              "p": [
+                10.825571,
+                36.432137
+              ]
+            },
+            {
+              "p": [
+                9.65,
+                35.814103
+              ]
+            },
+            {
+              "p": [
+                8.474429,
+                36.432137
+              ]
+            },
+            {
+              "p": [
+                8.698943,
+                35.12312
+              ]
+            },
+            {
+              "p": [
+                7.747887,
+                34.196069
+              ]
+            },
+            {
+              "p": [
+                9.062215,
+                34.005086
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "star-8",
+      "name": "star 8",
+      "thread": "t-white-stars",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                15.8,
+                32.814103
+              ]
+            },
+            {
+              "p": [
+                16.387785,
+                34.005086
+              ]
+            },
+            {
+              "p": [
+                17.702113,
+                34.196069
+              ]
+            },
+            {
+              "p": [
+                16.751057,
+                35.12312
+              ]
+            },
+            {
+              "p": [
+                16.975571,
+                36.432137
+              ]
+            },
+            {
+              "p": [
+                15.8,
+                35.814103
+              ]
+            },
+            {
+              "p": [
+                14.624429,
+                36.432137
+              ]
+            },
+            {
+              "p": [
+                14.848943,
+                35.12312
+              ]
+            },
+            {
+              "p": [
+                13.897887,
+                34.196069
+              ]
+            },
+            {
+              "p": [
+                15.212215,
+                34.005086
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "star-9",
+      "name": "star 9",
+      "thread": "t-white-stars",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                21.95,
+                32.814103
+              ]
+            },
+            {
+              "p": [
+                22.537785,
+                34.005086
+              ]
+            },
+            {
+              "p": [
+                23.852113,
+                34.196069
+              ]
+            },
+            {
+              "p": [
+                22.901057,
+                35.12312
+              ]
+            },
+            {
+              "p": [
+                23.125571,
+                36.432137
+              ]
+            },
+            {
+              "p": [
+                21.95,
+                35.814103
+              ]
+            },
+            {
+              "p": [
+                20.774429,
+                36.432137
+              ]
+            },
+            {
+              "p": [
+                20.998943,
+                35.12312
+              ]
+            },
+            {
+              "p": [
+                20.047887,
+                34.196069
+              ]
+            },
+            {
+              "p": [
+                21.362215,
+                34.005086
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "star-10",
+      "name": "star 10",
+      "thread": "t-white-stars",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                28.1,
+                32.814103
+              ]
+            },
+            {
+              "p": [
+                28.687785,
+                34.005086
+              ]
+            },
+            {
+              "p": [
+                30.002113,
+                34.196069
+              ]
+            },
+            {
+              "p": [
+                29.051057,
+                35.12312
+              ]
+            },
+            {
+              "p": [
+                29.275571,
+                36.432137
+              ]
+            },
+            {
+              "p": [
+                28.1,
+                35.814103
+              ]
+            },
+            {
+              "p": [
+                26.924429,
+                36.432137
+              ]
+            },
+            {
+              "p": [
+                27.148943,
+                35.12312
+              ]
+            },
+            {
+              "p": [
+                26.197887,
+                34.196069
+              ]
+            },
+            {
+              "p": [
+                27.512215,
+                34.005086
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "star-11",
+      "name": "star 11",
+      "thread": "t-white-stars",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                34.25,
+                32.814103
+              ]
+            },
+            {
+              "p": [
+                34.837785,
+                34.005086
+              ]
+            },
+            {
+              "p": [
+                36.152113,
+                34.196069
+              ]
+            },
+            {
+              "p": [
+                35.201057,
+                35.12312
+              ]
+            },
+            {
+              "p": [
+                35.425571,
+                36.432137
+              ]
+            },
+            {
+              "p": [
+                34.25,
+                35.814103
+              ]
+            },
+            {
+              "p": [
+                33.074429,
+                36.432137
+              ]
+            },
+            {
+              "p": [
+                33.298943,
+                35.12312
+              ]
+            },
+            {
+              "p": [
+                32.347887,
+                34.196069
+              ]
+            },
+            {
+              "p": [
+                33.662215,
+                34.005086
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "star-12",
+      "name": "star 12",
+      "thread": "t-white-stars",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                6.575,
+                37.096154
+              ]
+            },
+            {
+              "p": [
+                7.162785,
+                38.287137
+              ]
+            },
+            {
+              "p": [
+                8.477113,
+                38.47812
+              ]
+            },
+            {
+              "p": [
+                7.526057,
+                39.405171
+              ]
+            },
+            {
+              "p": [
+                7.750571,
+                40.714188
+              ]
+            },
+            {
+              "p": [
+                6.575,
+                40.096154
+              ]
+            },
+            {
+              "p": [
+                5.399429,
+                40.714188
+              ]
+            },
+            {
+              "p": [
+                5.623943,
+                39.405171
+              ]
+            },
+            {
+              "p": [
+                4.672887,
+                38.47812
+              ]
+            },
+            {
+              "p": [
+                5.987215,
+                38.287137
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "star-13",
+      "name": "star 13",
+      "thread": "t-white-stars",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                12.725,
+                37.096154
+              ]
+            },
+            {
+              "p": [
+                13.312785,
+                38.287137
+              ]
+            },
+            {
+              "p": [
+                14.627113,
+                38.47812
+              ]
+            },
+            {
+              "p": [
+                13.676057,
+                39.405171
+              ]
+            },
+            {
+              "p": [
+                13.900571,
+                40.714188
+              ]
+            },
+            {
+              "p": [
+                12.725,
+                40.096154
+              ]
+            },
+            {
+              "p": [
+                11.549429,
+                40.714188
+              ]
+            },
+            {
+              "p": [
+                11.773943,
+                39.405171
+              ]
+            },
+            {
+              "p": [
+                10.822887,
+                38.47812
+              ]
+            },
+            {
+              "p": [
+                12.137215,
+                38.287137
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "star-14",
+      "name": "star 14",
+      "thread": "t-white-stars",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                18.875,
+                37.096154
+              ]
+            },
+            {
+              "p": [
+                19.462785,
+                38.287137
+              ]
+            },
+            {
+              "p": [
+                20.777113,
+                38.47812
+              ]
+            },
+            {
+              "p": [
+                19.826057,
+                39.405171
+              ]
+            },
+            {
+              "p": [
+                20.050571,
+                40.714188
+              ]
+            },
+            {
+              "p": [
+                18.875,
+                40.096154
+              ]
+            },
+            {
+              "p": [
+                17.699429,
+                40.714188
+              ]
+            },
+            {
+              "p": [
+                17.923943,
+                39.405171
+              ]
+            },
+            {
+              "p": [
+                16.972887,
+                38.47812
+              ]
+            },
+            {
+              "p": [
+                18.287215,
+                38.287137
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "star-15",
+      "name": "star 15",
+      "thread": "t-white-stars",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                25.025,
+                37.096154
+              ]
+            },
+            {
+              "p": [
+                25.612785,
+                38.287137
+              ]
+            },
+            {
+              "p": [
+                26.927113,
+                38.47812
+              ]
+            },
+            {
+              "p": [
+                25.976057,
+                39.405171
+              ]
+            },
+            {
+              "p": [
+                26.200571,
+                40.714188
+              ]
+            },
+            {
+              "p": [
+                25.025,
+                40.096154
+              ]
+            },
+            {
+              "p": [
+                23.849429,
+                40.714188
+              ]
+            },
+            {
+              "p": [
+                24.073943,
+                39.405171
+              ]
+            },
+            {
+              "p": [
+                23.122887,
+                38.47812
+              ]
+            },
+            {
+              "p": [
+                24.437215,
+                38.287137
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "star-16",
+      "name": "star 16",
+      "thread": "t-white-stars",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                31.175,
+                37.096154
+              ]
+            },
+            {
+              "p": [
+                31.762785,
+                38.287137
+              ]
+            },
+            {
+              "p": [
+                33.077113,
+                38.47812
+              ]
+            },
+            {
+              "p": [
+                32.126057,
+                39.405171
+              ]
+            },
+            {
+              "p": [
+                32.350571,
+                40.714188
+              ]
+            },
+            {
+              "p": [
+                31.175,
+                40.096154
+              ]
+            },
+            {
+              "p": [
+                29.999429,
+                40.714188
+              ]
+            },
+            {
+              "p": [
+                30.223943,
+                39.405171
+              ]
+            },
+            {
+              "p": [
+                29.272887,
+                38.47812
+              ]
+            },
+            {
+              "p": [
+                30.587215,
+                38.287137
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "star-17",
+      "name": "star 17",
+      "thread": "t-white-stars",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                37.325,
+                37.096154
+              ]
+            },
+            {
+              "p": [
+                37.912785,
+                38.287137
+              ]
+            },
+            {
+              "p": [
+                39.227113,
+                38.47812
+              ]
+            },
+            {
+              "p": [
+                38.276057,
+                39.405171
+              ]
+            },
+            {
+              "p": [
+                38.500571,
+                40.714188
+              ]
+            },
+            {
+              "p": [
+                37.325,
+                40.096154
+              ]
+            },
+            {
+              "p": [
+                36.149429,
+                40.714188
+              ]
+            },
+            {
+              "p": [
+                36.373943,
+                39.405171
+              ]
+            },
+            {
+              "p": [
+                35.422887,
+                38.47812
+              ]
+            },
+            {
+              "p": [
+                36.737215,
+                38.287137
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "star-18",
+      "name": "star 18",
+      "thread": "t-white-stars",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                9.65,
+                41.378205
+              ]
+            },
+            {
+              "p": [
+                10.237785,
+                42.569188
+              ]
+            },
+            {
+              "p": [
+                11.552113,
+                42.760171
+              ]
+            },
+            {
+              "p": [
+                10.601057,
+                43.687222
+              ]
+            },
+            {
+              "p": [
+                10.825571,
+                44.996239
+              ]
+            },
+            {
+              "p": [
+                9.65,
+                44.378205
+              ]
+            },
+            {
+              "p": [
+                8.474429,
+                44.996239
+              ]
+            },
+            {
+              "p": [
+                8.698943,
+                43.687222
+              ]
+            },
+            {
+              "p": [
+                7.747887,
+                42.760171
+              ]
+            },
+            {
+              "p": [
+                9.062215,
+                42.569188
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "star-19",
+      "name": "star 19",
+      "thread": "t-white-stars",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                15.8,
+                41.378205
+              ]
+            },
+            {
+              "p": [
+                16.387785,
+                42.569188
+              ]
+            },
+            {
+              "p": [
+                17.702113,
+                42.760171
+              ]
+            },
+            {
+              "p": [
+                16.751057,
+                43.687222
+              ]
+            },
+            {
+              "p": [
+                16.975571,
+                44.996239
+              ]
+            },
+            {
+              "p": [
+                15.8,
+                44.378205
+              ]
+            },
+            {
+              "p": [
+                14.624429,
+                44.996239
+              ]
+            },
+            {
+              "p": [
+                14.848943,
+                43.687222
+              ]
+            },
+            {
+              "p": [
+                13.897887,
+                42.760171
+              ]
+            },
+            {
+              "p": [
+                15.212215,
+                42.569188
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "star-20",
+      "name": "star 20",
+      "thread": "t-white-stars",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                21.95,
+                41.378205
+              ]
+            },
+            {
+              "p": [
+                22.537785,
+                42.569188
+              ]
+            },
+            {
+              "p": [
+                23.852113,
+                42.760171
+              ]
+            },
+            {
+              "p": [
+                22.901057,
+                43.687222
+              ]
+            },
+            {
+              "p": [
+                23.125571,
+                44.996239
+              ]
+            },
+            {
+              "p": [
+                21.95,
+                44.378205
+              ]
+            },
+            {
+              "p": [
+                20.774429,
+                44.996239
+              ]
+            },
+            {
+              "p": [
+                20.998943,
+                43.687222
+              ]
+            },
+            {
+              "p": [
+                20.047887,
+                42.760171
+              ]
+            },
+            {
+              "p": [
+                21.362215,
+                42.569188
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "star-21",
+      "name": "star 21",
+      "thread": "t-white-stars",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                28.1,
+                41.378205
+              ]
+            },
+            {
+              "p": [
+                28.687785,
+                42.569188
+              ]
+            },
+            {
+              "p": [
+                30.002113,
+                42.760171
+              ]
+            },
+            {
+              "p": [
+                29.051057,
+                43.687222
+              ]
+            },
+            {
+              "p": [
+                29.275571,
+                44.996239
+              ]
+            },
+            {
+              "p": [
+                28.1,
+                44.378205
+              ]
+            },
+            {
+              "p": [
+                26.924429,
+                44.996239
+              ]
+            },
+            {
+              "p": [
+                27.148943,
+                43.687222
+              ]
+            },
+            {
+              "p": [
+                26.197887,
+                42.760171
+              ]
+            },
+            {
+              "p": [
+                27.512215,
+                42.569188
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "star-22",
+      "name": "star 22",
+      "thread": "t-white-stars",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                34.25,
+                41.378205
+              ]
+            },
+            {
+              "p": [
+                34.837785,
+                42.569188
+              ]
+            },
+            {
+              "p": [
+                36.152113,
+                42.760171
+              ]
+            },
+            {
+              "p": [
+                35.201057,
+                43.687222
+              ]
+            },
+            {
+              "p": [
+                35.425571,
+                44.996239
+              ]
+            },
+            {
+              "p": [
+                34.25,
+                44.378205
+              ]
+            },
+            {
+              "p": [
+                33.074429,
+                44.996239
+              ]
+            },
+            {
+              "p": [
+                33.298943,
+                43.687222
+              ]
+            },
+            {
+              "p": [
+                32.347887,
+                42.760171
+              ]
+            },
+            {
+              "p": [
+                33.662215,
+                42.569188
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "star-23",
+      "name": "star 23",
+      "thread": "t-white-stars",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                6.575,
+                45.660256
+              ]
+            },
+            {
+              "p": [
+                7.162785,
+                46.851239
+              ]
+            },
+            {
+              "p": [
+                8.477113,
+                47.042222
+              ]
+            },
+            {
+              "p": [
+                7.526057,
+                47.969273
+              ]
+            },
+            {
+              "p": [
+                7.750571,
+                49.27829
+              ]
+            },
+            {
+              "p": [
+                6.575,
+                48.660256
+              ]
+            },
+            {
+              "p": [
+                5.399429,
+                49.27829
+              ]
+            },
+            {
+              "p": [
+                5.623943,
+                47.969273
+              ]
+            },
+            {
+              "p": [
+                4.672887,
+                47.042222
+              ]
+            },
+            {
+              "p": [
+                5.987215,
+                46.851239
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "star-24",
+      "name": "star 24",
+      "thread": "t-white-stars",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                12.725,
+                45.660256
+              ]
+            },
+            {
+              "p": [
+                13.312785,
+                46.851239
+              ]
+            },
+            {
+              "p": [
+                14.627113,
+                47.042222
+              ]
+            },
+            {
+              "p": [
+                13.676057,
+                47.969273
+              ]
+            },
+            {
+              "p": [
+                13.900571,
+                49.27829
+              ]
+            },
+            {
+              "p": [
+                12.725,
+                48.660256
+              ]
+            },
+            {
+              "p": [
+                11.549429,
+                49.27829
+              ]
+            },
+            {
+              "p": [
+                11.773943,
+                47.969273
+              ]
+            },
+            {
+              "p": [
+                10.822887,
+                47.042222
+              ]
+            },
+            {
+              "p": [
+                12.137215,
+                46.851239
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "star-25",
+      "name": "star 25",
+      "thread": "t-white-stars",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                18.875,
+                45.660256
+              ]
+            },
+            {
+              "p": [
+                19.462785,
+                46.851239
+              ]
+            },
+            {
+              "p": [
+                20.777113,
+                47.042222
+              ]
+            },
+            {
+              "p": [
+                19.826057,
+                47.969273
+              ]
+            },
+            {
+              "p": [
+                20.050571,
+                49.27829
+              ]
+            },
+            {
+              "p": [
+                18.875,
+                48.660256
+              ]
+            },
+            {
+              "p": [
+                17.699429,
+                49.27829
+              ]
+            },
+            {
+              "p": [
+                17.923943,
+                47.969273
+              ]
+            },
+            {
+              "p": [
+                16.972887,
+                47.042222
+              ]
+            },
+            {
+              "p": [
+                18.287215,
+                46.851239
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "star-26",
+      "name": "star 26",
+      "thread": "t-white-stars",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                25.025,
+                45.660256
+              ]
+            },
+            {
+              "p": [
+                25.612785,
+                46.851239
+              ]
+            },
+            {
+              "p": [
+                26.927113,
+                47.042222
+              ]
+            },
+            {
+              "p": [
+                25.976057,
+                47.969273
+              ]
+            },
+            {
+              "p": [
+                26.200571,
+                49.27829
+              ]
+            },
+            {
+              "p": [
+                25.025,
+                48.660256
+              ]
+            },
+            {
+              "p": [
+                23.849429,
+                49.27829
+              ]
+            },
+            {
+              "p": [
+                24.073943,
+                47.969273
+              ]
+            },
+            {
+              "p": [
+                23.122887,
+                47.042222
+              ]
+            },
+            {
+              "p": [
+                24.437215,
+                46.851239
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "star-27",
+      "name": "star 27",
+      "thread": "t-white-stars",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                31.175,
+                45.660256
+              ]
+            },
+            {
+              "p": [
+                31.762785,
+                46.851239
+              ]
+            },
+            {
+              "p": [
+                33.077113,
+                47.042222
+              ]
+            },
+            {
+              "p": [
+                32.126057,
+                47.969273
+              ]
+            },
+            {
+              "p": [
+                32.350571,
+                49.27829
+              ]
+            },
+            {
+              "p": [
+                31.175,
+                48.660256
+              ]
+            },
+            {
+              "p": [
+                29.999429,
+                49.27829
+              ]
+            },
+            {
+              "p": [
+                30.223943,
+                47.969273
+              ]
+            },
+            {
+              "p": [
+                29.272887,
+                47.042222
+              ]
+            },
+            {
+              "p": [
+                30.587215,
+                46.851239
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "star-28",
+      "name": "star 28",
+      "thread": "t-white-stars",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                37.325,
+                45.660256
+              ]
+            },
+            {
+              "p": [
+                37.912785,
+                46.851239
+              ]
+            },
+            {
+              "p": [
+                39.227113,
+                47.042222
+              ]
+            },
+            {
+              "p": [
+                38.276057,
+                47.969273
+              ]
+            },
+            {
+              "p": [
+                38.500571,
+                49.27829
+              ]
+            },
+            {
+              "p": [
+                37.325,
+                48.660256
+              ]
+            },
+            {
+              "p": [
+                36.149429,
+                49.27829
+              ]
+            },
+            {
+              "p": [
+                36.373943,
+                47.969273
+              ]
+            },
+            {
+              "p": [
+                35.422887,
+                47.042222
+              ]
+            },
+            {
+              "p": [
+                36.737215,
+                46.851239
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "fill",
+        "method": "tatami",
+        "angle": 0,
+        "center": [
+          0.5,
+          0.5
+        ],
+        "rowSpacing": 0.25,
+        "endRowSpacing": 0,
+        "maxStitchLength": 4,
+        "staggers": 4,
+        "pullComp": 0,
+        "underlay": true,
+        "underlayAngle": 90,
+        "underlaySpacing": 0.75,
+        "underlayInset": 0,
+        "underlayStitchLength": 4,
+        "underlayAuto": false,
+        "travelLength": 2.5
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    },
+    {
+      "id": "border",
+      "name": "border",
+      "thread": "t-gold",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                3,
+                22.75
+              ],
+              "i": [
+                1.343146,
+                22.75
+              ]
+            },
+            {
+              "p": [
+                97,
+                22.75
+              ],
+              "o": [
+                98.656854,
+                22.75
+              ]
+            },
+            {
+              "p": [
+                100,
+                25.75
+              ],
+              "i": [
+                100,
+                24.093146
+              ]
+            },
+            {
+              "p": [
+                100,
+                74.25
+              ],
+              "o": [
+                100,
+                75.906854
+              ]
+            },
+            {
+              "p": [
+                97,
+                77.25
+              ],
+              "i": [
+                98.656854,
+                77.25
+              ]
+            },
+            {
+              "p": [
+                3,
+                77.25
+              ],
+              "o": [
+                1.343146,
+                77.25
+              ]
+            },
+            {
+              "p": [
+                0,
+                74.25
+              ],
+              "i": [
+                0,
+                75.906854
+              ]
+            },
+            {
+              "p": [
+                0,
+                25.75
+              ],
+              "o": [
+                0,
+                24.093146
+              ]
+            }
+          ]
+        },
+        {
+          "closed": true,
+          "nodes": [
+            {
+              "p": [
+                3.55,
+                26.25
+              ],
+              "i": [
+                3.522386,
+                26.25
+              ]
+            },
+            {
+              "p": [
+                96.45,
+                26.25
+              ],
+              "o": [
+                96.477614,
+                26.25
+              ]
+            },
+            {
+              "p": [
+                96.5,
+                26.3
+              ],
+              "i": [
+                96.5,
+                26.272386
+              ]
+            },
+            {
+              "p": [
+                96.5,
+                73.7
+              ],
+              "o": [
+                96.5,
+                73.727614
+              ]
+            },
+            {
+              "p": [
+                96.45,
+                73.75
+              ],
+              "i": [
+                96.477614,
+                73.75
+              ]
+            },
+            {
+              "p": [
+                3.55,
+                73.75
+              ],
+              "o": [
+                3.522386,
+                73.75
+              ]
+            },
+            {
+              "p": [
+                3.5,
+                73.7
+              ],
+              "i": [
+                3.5,
+                73.727614
+              ]
+            },
+            {
+              "p": [
+                3.5,
+                26.3
+              ],
+              "o": [
+                3.5,
+                26.272386
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": false,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false
+      },
+      "trimAfter": false,
+      "stopAfter": false
+    }
+  ],
+  "hoop": {
+    "name": "100 × 100 mm",
+    "width": 100,
+    "height": 100
+  },
+  "fabric": "cotton",
+  "machine": {
+    "trimDistance": 10,
+    "sewThrough": 3,
+    "ties": true,
+    "minStitch": 0.1,
+    "maxStitch": 12.1,
+    "spm": 700,
+    "trimSeconds": 10,
+    "colorChangeSeconds": 10,
+    "lockStart": "backForth",
+    "lockEnd": "backForth"
+  },
+  "nova": {
+    "schemaVersion": 1,
+    "hoopRef": null,
+    "hoopKind": "flat",
+    "fabricPreset": null,
+    "edit": {
+      "mirrorPivot": "selection",
+      "duplicateOffset": [
+        0,
+        0
+      ]
+    },
+    "patchGroups": [],
+    "mode": "studio",
+    "lesson": null,
+    "ext": {},
+    "app": {
+      "name": "NOVAstitch Designer",
+      "version": "0.7.0-ottimizza.2"
+    }
+  }
+}

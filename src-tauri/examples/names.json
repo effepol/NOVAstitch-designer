@@ -1,0 +1,8 @@
+{
+  "grand-hotel.nsd": { "it": "GRAND HOTEL", "en": "GRAND HOTEL" },
+  "auto-trasporti.nsd": { "it": "AUTO trasporti", "en": "AUTO trasporti" },
+  "flag.nsd": { "it": "Bandiera", "en": "Flag" },
+  "ten-patches.nsd": { "it": "Dieci patch", "en": "Ten patches" },
+  "split-and-direct.nsd": { "it": "Dividi e dirigi", "en": "Split and direct" },
+  "already-right.nsd": { "it": "Già a posto", "en": "Already right" }
+}

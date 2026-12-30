@@ -1,0 +1,1448 @@
+{
+  "version": 1,
+  "name": "Split and direct",
+  "threads": [
+    {
+      "id": "tmyaqhlig0i44k",
+      "name": "Blue",
+      "color": "#1f4fa0",
+      "brand": "",
+      "code": ""
+    }
+  ],
+  "objects": [
+    {
+      "id": "omyaqhrhd2l61a8",
+      "name": "k – contour underlay",
+      "thread": "tmyaqhlig0i44k",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                32,
+                15
+              ]
+            },
+            {
+              "p": [
+                32.3,
+                15.3
+              ]
+            },
+            {
+              "p": [
+                41.7,
+                15.3
+              ]
+            },
+            {
+              "p": [
+                41.77039,
+                48.054328
+              ]
+            },
+            {
+              "p": [
+                64.538225,
+                25.386039
+              ]
+            },
+            {
+              "p": [
+                71.529108,
+                30.046627
+              ]
+            },
+            {
+              "p": [
+                61.656763,
+                39.918973
+              ]
+            },
+            {
+              "p": [
+                76.583772,
+                84.7
+              ]
+            },
+            {
+              "p": [
+                64.711416,
+                84.7
+              ]
+            },
+            {
+              "p": [
+                52.123079,
+                49.452657
+              ]
+            },
+            {
+              "p": [
+                41.7,
+                59.875736
+              ]
+            },
+            {
+              "p": [
+                41.7,
+                84.7
+              ]
+            },
+            {
+              "p": [
+                32.3,
+                84.7
+              ]
+            },
+            {
+              "p": [
+                32.3,
+                15.3
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "running",
+        "length": 2,
+        "tolerance": 0.2,
+        "repeats": 1,
+        "beanRepeats": 0
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "link": "join",
+      "group": "gmyaqhoem1s4ram"
+    },
+    {
+      "id": "omyaqhrhd2kjlhr-rp1",
+      "name": "k 5 · passage",
+      "thread": "tmyaqhlig0i44k",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                37,
+                15.3
+              ]
+            },
+            {
+              "p": [
+                37,
+                15
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "running",
+        "length": 2,
+        "tolerance": 0.2,
+        "repeats": 1,
+        "beanRepeats": 0
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "group": "gmyaqhoem1s4ram",
+      "link": "join",
+      "start": [
+        37,
+        15.3
+      ],
+      "ties": "start"
+    },
+    {
+      "id": "omyaqhrhd2kjlhr-v1",
+      "name": "k 5",
+      "thread": "tmyaqhlig0i44k",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                32,
+                60.100001
+              ]
+            },
+            {
+              "p": [
+                32,
+                59.850499
+              ]
+            },
+            {
+              "p": [
+                32,
+                35.000001
+              ]
+            },
+            {
+              "p": [
+                32,
+                15
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                42,
+                60.100001
+              ]
+            },
+            {
+              "p": [
+                42,
+                59.850499
+              ]
+            },
+            {
+              "p": [
+                42,
+                35.000001
+              ]
+            },
+            {
+              "p": [
+                42,
+                15
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": true,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false,
+        "multi": false,
+        "reverseRails": "none"
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "group": "gmyaqhoem1s4ram",
+      "link": "join",
+      "span": {
+        "from": [
+          37,
+          15
+        ],
+        "to": [
+          37,
+          50.307908
+        ],
+        "underlay": "column"
+      },
+      "visitOf": "omyaqhrhd2kjlhr"
+    },
+    {
+      "id": "omyaqhrhd2kjlhr-rp2",
+      "name": "k 5 · passage",
+      "thread": "tmyaqhlig0i44k",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                37,
+                52.256523
+              ]
+            },
+            {
+              "p": [
+                37,
+                54.217392
+              ]
+            },
+            {
+              "p": [
+                37,
+                56.178262
+              ]
+            },
+            {
+              "p": [
+                37,
+                58.139131
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "running",
+        "length": 2,
+        "tolerance": 0.2,
+        "repeats": 1,
+        "beanRepeats": 0
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "group": "gmyaqhoem1s4ram",
+      "link": "join",
+      "start": [
+        37,
+        52.256523
+      ],
+      "ties": "none"
+    },
+    {
+      "id": "omyaqhrhd2kjlhr-rp3",
+      "name": "k 5 · passage",
+      "thread": "tmyaqhlig0i44k",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                37,
+                58.139131
+              ]
+            },
+            {
+              "p": [
+                37,
+                60.991305
+              ]
+            },
+            {
+              "p": [
+                37,
+                63.173914
+              ]
+            },
+            {
+              "p": [
+                37,
+                65.356523
+              ]
+            },
+            {
+              "p": [
+                37,
+                67.539131
+              ]
+            },
+            {
+              "p": [
+                37,
+                69.72174
+              ]
+            },
+            {
+              "p": [
+                37,
+                71.904348
+              ]
+            },
+            {
+              "p": [
+                37,
+                74.086957
+              ]
+            },
+            {
+              "p": [
+                37,
+                76.269566
+              ]
+            },
+            {
+              "p": [
+                37,
+                78.452174
+              ]
+            },
+            {
+              "p": [
+                37,
+                80.634783
+              ]
+            },
+            {
+              "p": [
+                37,
+                82.817391
+              ]
+            },
+            {
+              "p": [
+                37,
+                85
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "running",
+        "length": 2,
+        "tolerance": 0.2,
+        "repeats": 1,
+        "beanRepeats": 0
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "group": "gmyaqhoem1s4ram",
+      "link": "join",
+      "start": [
+        37,
+        58.139131
+      ],
+      "ties": "none"
+    },
+    {
+      "id": "omyaqhrhd2jh6u8-v2",
+      "name": "k 4",
+      "thread": "tmyaqhlig0i44k",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                42,
+                59.900001
+              ]
+            },
+            {
+              "p": [
+                42,
+                85
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                32,
+                59.900001
+              ]
+            },
+            {
+              "p": [
+                32,
+                85
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": true,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false,
+        "multi": false,
+        "reverseRails": "none"
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "group": "gmyaqhoem1s4ram",
+      "link": "join",
+      "span": {
+        "from": [
+          37,
+          85
+        ],
+        "to": [
+          37,
+          59.900001
+        ],
+        "underlay": "column"
+      },
+      "visitOf": "omyaqhrhd2jh6u8"
+    },
+    {
+      "id": "omyaqhrhd2kjlhr-v3",
+      "name": "k 5",
+      "thread": "tmyaqhlig0i44k",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                32,
+                60.100001
+              ]
+            },
+            {
+              "p": [
+                32,
+                59.850499
+              ]
+            },
+            {
+              "p": [
+                32,
+                35.000001
+              ]
+            },
+            {
+              "p": [
+                32,
+                15
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                42,
+                60.100001
+              ]
+            },
+            {
+              "p": [
+                42,
+                59.850499
+              ]
+            },
+            {
+              "p": [
+                42,
+                35.000001
+              ]
+            },
+            {
+              "p": [
+                42,
+                15
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": true,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false,
+        "multi": false,
+        "reverseRails": "none"
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "group": "gmyaqhoem1s4ram",
+      "link": "join",
+      "span": {
+        "from": [
+          37,
+          60.100001
+        ],
+        "to": [
+          37,
+          50.307908
+        ],
+        "underlay": "none"
+      },
+      "visitOf": "omyaqhrhd2kjlhr"
+    },
+    {
+      "id": "omyaqhrhd2kjlhr-rp6",
+      "name": "k 5 · passage",
+      "thread": "tmyaqhlig0i44k",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                42.732049,
+                53.017951
+              ]
+            },
+            {
+              "p": [
+                42.421366,
+                53.328634
+              ]
+            },
+            {
+              "p": [
+                42.110683,
+                53.639317
+              ]
+            },
+            {
+              "p": [
+                41.8,
+                53.95
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "running",
+        "length": 2,
+        "tolerance": 0.2,
+        "repeats": 1,
+        "beanRepeats": 0
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "group": "gmyaqhoem1s4ram",
+      "link": "join",
+      "start": [
+        42.732049,
+        53.017951
+      ],
+      "ties": "none"
+    },
+    {
+      "id": "omyaqhrhd2h7aqy-v4",
+      "name": "k 2",
+      "thread": "tmyaqhlig0i44k",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                41.8,
+                47.7
+              ]
+            },
+            {
+              "p": [
+                43.458333,
+                46.041667
+              ]
+            },
+            {
+              "p": [
+                45.820711,
+                43.679289
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                41.8,
+                60.2
+              ]
+            },
+            {
+              "p": [
+                49.684211,
+                52.315789
+              ]
+            },
+            {
+              "p": [
+                52.070711,
+                49.929289
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": false,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false,
+        "multi": false,
+        "reverseRails": "none"
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "group": "gmyaqhoem1s4ram",
+      "link": "join",
+      "span": {
+        "from": [
+          41.8,
+          53.95
+        ],
+        "to": [
+          48.945711,
+          46.804289
+        ],
+        "underlay": "column"
+      },
+      "visitOf": "omyaqhrhd2h7aqy"
+    },
+    {
+      "id": "omyaqhrhd2i419o-v5",
+      "name": "k 3",
+      "thread": "tmyaqhlig0i44k",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                45.679289,
+                43.820711
+              ]
+            },
+            {
+              "p": [
+                46.374998,
+                43.125002
+              ]
+            },
+            {
+              "p": [
+                64.5,
+                25
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                51.929289,
+                50.070711
+              ]
+            },
+            {
+              "p": [
+                52.625002,
+                49.374998
+              ]
+            },
+            {
+              "p": [
+                72,
+                30
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": true,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false,
+        "multi": false,
+        "reverseRails": "none"
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "group": "gmyaqhoem1s4ram",
+      "link": "join",
+      "span": {
+        "from": [
+          48.804289,
+          46.945711
+        ],
+        "to": [
+          50.586957,
+          45.163043
+        ],
+        "underlay": "column"
+      },
+      "visitOf": "omyaqhrhd2i419o"
+    },
+    {
+      "id": "omyaqhrhd2i419o-rp8",
+      "name": "k 3 · passage",
+      "thread": "tmyaqhlig0i44k",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                52.186152,
+                43.563848
+              ]
+            },
+            {
+              "p": [
+                53.877083,
+                41.872917
+              ]
+            },
+            {
+              "p": [
+                55.568015,
+                40.181985
+              ]
+            },
+            {
+              "p": [
+                57.258946,
+                38.491054
+              ]
+            },
+            {
+              "p": [
+                58.949878,
+                36.800122
+              ]
+            },
+            {
+              "p": [
+                60.640809,
+                35.109191
+              ]
+            },
+            {
+              "p": [
+                62.33174,
+                33.41826
+              ]
+            },
+            {
+              "p": [
+                64.022672,
+                31.727328
+              ]
+            },
+            {
+              "p": [
+                65.713603,
+                30.036397
+              ]
+            },
+            {
+              "p": [
+                67.404534,
+                28.345466
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "running",
+        "length": 2,
+        "tolerance": 0.2,
+        "repeats": 1,
+        "beanRepeats": 0
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "group": "gmyaqhoem1s4ram",
+      "link": "join",
+      "start": [
+        52.186152,
+        43.563848
+      ],
+      "ties": "none"
+    },
+    {
+      "id": "omyaqhrhd2i419o-rp9",
+      "name": "k 3 · passage",
+      "thread": "tmyaqhlig0i44k",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                67.404534,
+                28.345466
+              ]
+            },
+            {
+              "p": [
+                68.25,
+                27.5
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "running",
+        "length": 2,
+        "tolerance": 0.2,
+        "repeats": 1,
+        "beanRepeats": 0
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "group": "gmyaqhoem1s4ram",
+      "link": "join",
+      "start": [
+        67.404534,
+        28.345466
+      ],
+      "ties": "none"
+    },
+    {
+      "id": "omyaqhrhd2i419o-v6",
+      "name": "k 3",
+      "thread": "tmyaqhlig0i44k",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                45.679289,
+                43.820711
+              ]
+            },
+            {
+              "p": [
+                46.374998,
+                43.125002
+              ]
+            },
+            {
+              "p": [
+                64.5,
+                25
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                51.929289,
+                50.070711
+              ]
+            },
+            {
+              "p": [
+                52.625002,
+                49.374998
+              ]
+            },
+            {
+              "p": [
+                72,
+                30
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": true,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false,
+        "multi": false,
+        "reverseRails": "none"
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "group": "gmyaqhoem1s4ram",
+      "link": "join",
+      "span": {
+        "from": [
+          68.25,
+          27.5
+        ],
+        "to": [
+          50.586957,
+          45.163043
+        ],
+        "underlay": "none"
+      },
+      "visitOf": "omyaqhrhd2i419o"
+    },
+    {
+      "id": "omyaqhrhd2gax05-v7",
+      "name": "k 1",
+      "thread": "tmyaqhlig0i44k",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                61.929289,
+                39.787868
+              ]
+            },
+            {
+              "p": [
+                65.217666,
+                49.652997
+              ]
+            },
+            {
+              "p": [
+                69.75,
+                63.25
+              ]
+            },
+            {
+              "p": [
+                69.828667,
+                63.486002
+              ]
+            },
+            {
+              "p": [
+                69.85489,
+                63.564669
+              ]
+            },
+            {
+              "p": [
+                77,
+                85
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                51.925568,
+                49.79159
+              ]
+            },
+            {
+              "p": [
+                53.360887,
+                53.810484
+              ]
+            },
+            {
+              "p": [
+                58.131221,
+                67.167419
+              ]
+            },
+            {
+              "p": [
+                58.199597,
+                67.358871
+              ]
+            },
+            {
+              "p": [
+                58.25,
+                67.5
+              ]
+            },
+            {
+              "p": [
+                64.5,
+                85
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 3,
+        "swapRails": false,
+        "reverse": false,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false,
+        "multi": false,
+        "reverseRails": "none"
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "group": "gmyaqhoem1s4ram",
+      "span": {
+        "from": [
+          56.927429,
+          44.789729
+        ],
+        "to": [
+          70.75,
+          85
+        ],
+        "underlay": "column"
+      },
+      "visitOf": "omyaqhrhd2gax05"
+    }
+  ],
+  "hoop": {
+    "name": "100 × 100 mm",
+    "width": 100,
+    "height": 100
+  },
+  "fabric": "cotton",
+  "machine": {
+    "trimDistance": 10,
+    "sewThrough": 3,
+    "ties": true,
+    "minStitch": 0.3,
+    "maxStitch": 12.1,
+    "spm": 700,
+    "trimSeconds": 10,
+    "colorChangeSeconds": 10
+  },
+  "nova": {
+    "schemaVersion": 1,
+    "hoopRef": null,
+    "hoopKind": "flat",
+    "fabricPreset": null,
+    "edit": {
+      "mirrorPivot": "selection",
+      "duplicateOffset": [
+        0,
+        0
+      ]
+    },
+    "patchGroups": [],
+    "mode": "studio",
+    "lesson": null,
+    "ext": {},
+    "splitGroups": [
+      {
+        "id": "gmyaqhoem1s4ram",
+        "source": {
+          "id": "k",
+          "name": "k",
+          "thread": "tmyaqhlig0i44k",
+          "visible": true,
+          "locked": false,
+          "paths": [
+            {
+              "closed": true,
+              "nodes": [
+                {
+                  "p": [
+                    32,
+                    85
+                  ]
+                },
+                {
+                  "p": [
+                    42,
+                    85
+                  ]
+                },
+                {
+                  "p": [
+                    42,
+                    60
+                  ]
+                },
+                {
+                  "p": [
+                    52,
+                    50
+                  ]
+                },
+                {
+                  "p": [
+                    64.5,
+                    85
+                  ]
+                },
+                {
+                  "p": [
+                    77,
+                    85
+                  ]
+                },
+                {
+                  "p": [
+                    62,
+                    40
+                  ]
+                },
+                {
+                  "p": [
+                    72,
+                    30
+                  ]
+                },
+                {
+                  "p": [
+                    64.5,
+                    25
+                  ]
+                },
+                {
+                  "p": [
+                    42,
+                    47.5
+                  ]
+                },
+                {
+                  "p": [
+                    42,
+                    15
+                  ]
+                },
+                {
+                  "p": [
+                    32,
+                    15
+                  ]
+                }
+              ]
+            }
+          ],
+          "stitch": {
+            "type": "fill",
+            "method": "tatami",
+            "angle": 0,
+            "rowSpacing": 0.4,
+            "maxStitchLength": 3,
+            "underlay": true
+          },
+          "trimAfter": false,
+          "stopAfter": false
+        },
+        "cuts": [
+          [
+            [
+              42,
+              60.000001
+            ],
+            [
+              42,
+              47.5
+            ]
+          ],
+          [
+            [
+              52,
+              50
+            ],
+            [
+              62.000001,
+              39.999999
+            ]
+          ]
+        ],
+        "rungs": [
+          [
+            [
+              32,
+              35.000001
+            ],
+            [
+              42,
+              35.000001
+            ]
+          ],
+          [
+            [
+              46.374998,
+              43.125002
+            ],
+            [
+              52.625002,
+              49.374998
+            ]
+          ],
+          [
+            [
+              58.131221,
+              67.167419
+            ],
+            [
+              69.75,
+              63.25
+            ]
+          ]
+        ],
+        "start": [
+          37,
+          15
+        ],
+        "end": [
+          70.75,
+          85
+        ],
+        "stitch": {
+          "method": "satin",
+          "width": 3,
+          "swapRails": false,
+          "spacing": 0.4,
+          "pullComp": 0,
+          "pullCompPct": 0,
+          "maxStitchLength": 0,
+          "shortStitchInset": 0.15,
+          "centerWalk": false,
+          "contourUnderlay": false,
+          "contourInset": 0.4,
+          "zigzagUnderlay": false,
+          "zigzagUnderlaySpacing": 3,
+          "zigzagUnderlayInset": 0.2,
+          "underlayAuto": false,
+          "multi": false,
+          "reverseRails": "none",
+          "reverse": false
+        },
+        "pieceIds": [
+          "omyaqhrhd2kjlhr-v1",
+          "omyaqhrhd2jh6u8-v2",
+          "omyaqhrhd2kjlhr-v3",
+          "omyaqhrhd2h7aqy-v4",
+          "omyaqhrhd2i419o-v5",
+          "omyaqhrhd2i419o-v6",
+          "omyaqhrhd2gax05-v7"
+        ],
+        "linkIds": [
+          "omyaqhrhd2l61a8",
+          "omyaqhrhd2kjlhr-rp1",
+          "omyaqhrhd2kjlhr-rp2",
+          "omyaqhrhd2kjlhr-rp3",
+          "omyaqhrhd2kjlhr-rp6",
+          "omyaqhrhd2i419o-rp8",
+          "omyaqhrhd2i419o-rp9"
+        ],
+        "overlap": 0.2,
+        "contourUnderlayId": "omyaqhrhd2l61a8",
+        "contourUnderlayIds": [
+          "omyaqhrhd2l61a8"
+        ]
+      }
+    ],
+    "app": {
+      "name": "NOVAstitch Designer",
+      "version": "0.7.0-ottimizza.2"
+    }
+  }
+}
