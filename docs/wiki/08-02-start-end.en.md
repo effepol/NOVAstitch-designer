@@ -33,37 +33,18 @@ The pin always stays on the object:
 
 ### S and E exact on columns and lines
 
-On a plain **satin column** (without **Bisatin**, not over 3D foam, not **Blanket**, not made of several columns) a marker you place is an exact point. If **S** or **E** is within 1 mm of an end of the column:
+![S and E moved on a satin column: on the left S alone, on the right S and E; the thread's way with the numbers](images/08-02-esatti.en.png)
 
-- the object's first stitch is at **S**: from there the thread runs straight, under the column, to where the sewing begins;
-- its last stitch is at **E**: the column reaches it along its last row. If **E** is 0.3 mm or less from the nearest needle point of the last row, the column ends on that point, with no last stitch that is too short.
+On a **satin column** (not on 3D foam, not made of several columns) an **S** and an **E** you place are exact points: the first stitch is at **S**, the last at **E**.
 
-Farther from an end, the marker only gives the way the column is sewn.
+- **S moved** (left): from **S** the thread goes in straight stitches under the column to the head away from **E** (1); there it sews the underlay, if there is one, then the column to **E** (2).
+- **S and E moved** (right): the column is sewn in two stretches that meet at **E**: from the head to **E** (2), under the rest to the other head (3), then back to **E** (4).
+- **Within 1 mm of a head**, S and E count for that head. If **E** is 0.3 mm or less from a needle of the last row, the column ends on that needle.
+- With **Bisatin** the thread comes back to the head it starts from: the head of **E**, if **E** is on a head, otherwise the one nearest **S**.
+- On an open **line** of a single stretch (**Run**, **Triple** or **Heavy**, with an odd number of **Repeats**), with **S** on an end and **E** on the same end or halfway, the line is sewn to the other end and comes back in its own holes to **E**.
+- **With E alone**: on a head, the object ends there and starts from the other; halfway along a line or a column, it starts from the end nearest the thread coming in and ends at **E**; a fill ends at **E**.
 
-In a column wider than it is long, **S** and **E** go to the nearer end. With **Split above** on, the stitch that closes at **E** is split as the rows are too. With **S** and **E** at the same end, the column ends at **E**.
-
-With **Bisatin** on, the same holds when **S** is on an end, or when there is **E** alone on an end: the first stitch is at **S**, the last at **E**, even with **E** partway along the column. The bisatin comes back to the end it begins from: **E**'s end, if **E** is on one, otherwise **S**'s. If **S** is on the other end, the thread runs from **S** to that end under the centre of the column, hidden. The half sewn first is the one on **S**'s rail.
-
-On an open **line** made of a single stretch, with **Run**, **Triple** or **Heavy** (with an odd number of **Repeats**: 1, 3, 5…), if **S** is within 1 mm of an end and **E** is on the same end or partway along the line, the line goes out and back:
-
-- the first stitch is at **S**: from there the whole line is sewn to the other end, with its repeats and its triple stitches;
-- then it comes back in the holes just made, in a single plain pass, to **E**, where the last stitch is.
-
-The way back stays hidden in the line already sewn. With **E** on the other end, the line is sewn once, from one end to the other.
-
-With **E** alone, it decides the way:
-
-- **E** on an end: a line or a satin column ends at **E** and starts from the other end, even if the object before ended elsewhere;
-- **E** partway along a line or a satin column (bisatin too): the object starts from the end nearest the thread arriving from the object before, is sewn whole, and its last stitch is at **E**. The line goes to the other end and comes back in its holes to **E**;
-- a fill ends at **E** and starts from the point handiest for the thread arriving from the object before.
-
-If the line or the column passes over itself again, a marker within 1 mm of an end counts for that end, even where another stretch passes nearer. Elsewhere, if two passages are at the same distance, **S** goes on the first and **E** on the last.
-
-On the other stitch types S and E say where the object begins and ends, but the first and last stitch do not always fall exactly there.
-
-This also holds for S and E written into the file by **Optimise** ([8.7](08-07-optimise-design.en.md)): the program treats them the same way.
-
-![S and E exact on a satin column: first stitch at S, last at E](images/08-02-esatti.en.png)
+On the other stitch types S and E say where the object starts and ends, but the first and last stitch do not always fall exactly there. The same holds for S and E written by **Optimise** ([8.7](08-07-optimise-design.en.md)).
 
 When you move, copy or rotate an object, S and E move with it. When a command splits the object into several pieces, S and E go to the piece that holds them, or to the nearest piece within 2 mm; further away they are lost.
 

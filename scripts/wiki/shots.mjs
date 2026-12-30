@@ -1340,20 +1340,78 @@ const SHOTS = {
   },
   // 8.2 S ed E esatti: un satin con S ed E messi a mano a metà dei binari, vista punti
   // S ed E sui capi della colonna: esatti entro 1 mm (#513, r-motore 647fdcf5)
+  // 8.2 (B96.6): S ed E spostati su una colonna satin, due casi affiancati, con la strada del filo sopra la vista punti.
+  // La strada è quella del piano del programma (provata sui punti, 30/12): da S i punti dritti sotto la colonna fino al
+  // capo, poi la copertura; con E a metà, la copertura fino a E, sotto il resto fino all'altro capo, e indietro fino a E.
   "08-02-esatti": {
-    async do(p, lang) {
-      await satinW(p, lang, [[20, 30], [80, 70]], 8);
-      await p.evaluate(async () => {
-        const m = await import("/src/store.ts");
-        m.useStore.getState().commit((d) => ({ ...d, objects: d.objects.map((o) => ({ ...o, start: [20, 30], end: [80, 70] })) }));
-      });
-      await waitPlan(p);
-      await run(p, `s.setViewMode("stitch")`);
-      await p.evaluate(async () => (await import("/src/lib/actions.ts")).fit("design"));
-      await run(p, `s.setTool("select"); s.select([s.doc.objects[0].id])`);
-      await wait(p, 600);
+    async do(p) {
+      await emptyDesign(p);
     },
-    clip: canvasClip,
+    async save(p, path) {
+      const lang = path.endsWith(".it.png") ? "it" : "en";
+      const T = lang === "it"
+        ? { a: "S spostato", b: "S ed E spostati", under: "sotto la colonna", toE: "cucendo fino a E", back: "cucendo, torna a E" }
+        : { a: "S moved", b: "S and E moved", under: "under the column", toE: "sewing to E", back: "sewing back to E" };
+      const PX = 7, cases = [
+        // [titolo, S, E, frecce: [tipo, da y, a y, x, numero, scritta, lato della scritta]]
+        [T.a, [50, 40], [50, 85], [["under", 40, 15, 50, 1, T.under, -1], ["sew", 15, 85, 57.5, 2, T.toE, 1]]],
+        [T.b, [50, 40], [50, 65], [["under", 40, 15, 50, 1, T.under, -1], ["sew", 15, 65, 57.5, 2, T.toE, 1], ["under", 65, 85, 50, 3, T.under, 1], ["sew", 85, 65, 42.5, 4, T.back, -1]]],
+      ];
+      const parts = [];
+      for (const [i, [title, s, e, arrows]] of cases.entries()) {
+        await p.evaluate(async ([lang, s, e]) => {
+          const { shape } = await import("/src/nova/satin-tools/fixtures.ts");
+          const { defaultStitch } = await import("/src/lib/geometry.ts");
+          const m = await import("/src/store.ts");
+          m.useStore.getState().setDoc(m.emptyDoc());
+          m.useStore.setState({ showGrid: false });
+          const th = m.useStore.getState().ensureThread("#1f4fa0", lang === "it" ? "Blu" : "Blue");
+          m.useStore.getState().addObjects([{ ...shape("c", [[[0, 0], [1, 0], [1, 1]]]), id: "c", name: lang === "it" ? "Colonna" : "Column", thread: th, start: s, end: e,
+            stitch: { ...defaultStitch("satin"), width: 8 }, paths: [{ closed: false, nodes: [{ p: [50, 15] }, { p: [50, 85] }] }] }]);
+        }, [lang, s, e]);
+        await wait(p, 600);
+        await waitPlan(p);
+        // S ed E come li mostra «Partenza e arrivo» (8.2), senza la selezione e le sue maniglie
+        await p.evaluate(async () => (await import("/src/nova/sequence/view.ts")).setOption("startEnd", true));
+        await run(p, `s.setViewMode("stitch"); s.setTool("select"); s.select([])`);
+        const r = await p.locator(".canvas-wrap").boundingBox();
+        // la colonna (x 46–54, y 15–85 mm) al centro di un riquadro di 440 × 600 px
+        const W = 440, H = 600, ox = 40 + W / 2 - 50 * PX, oy = 40 + 80 - 15 * PX;
+        await run(p, `s.setView({ scale: a[0], ox: a[1], oy: a[2] })`, PX, ox, oy);
+        await wait(p, 900);
+        await p.evaluate(([title, arrows, PX, ox, oy, rx, ry]) => {
+          document.querySelectorAll("[data-wiki-se]").forEach((n) => n.remove());
+          const X = (x) => rx + ox + x * PX, Y = (y) => ry + oy + y * PX;
+          const ns = "http://www.w3.org/2000/svg";
+          const svg = document.createElementNS(ns, "svg");
+          svg.setAttribute("data-wiki-se", "");
+          Object.assign(svg.style, { position: "fixed", left: "0", top: "0", width: "100vw", height: "100vh", zIndex: 99999, pointerEvents: "none" });
+          let html = `<defs><marker id="hu" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#E8590C"/></marker>
+            <marker id="hs" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#CC1219"/></marker></defs>`;
+          html += `<text x="${X(50)}" y="${ry + 40 + 38}" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" font-size="26" font-weight="bold" fill="#222">${title}</text>`;
+          for (const [kind, y0, y1, x, n, label, side] of arrows) {
+            const dir = Math.sign(y1 - y0), a = Y(y0) + dir * (kind === "under" ? 16 : 6), b = Y(y1) - dir * 8;
+            const fill = kind === "under" ? "#E8590C" : "#CC1219";
+            if (kind === "under") html += `<line x1="${X(x)}" y1="${a}" x2="${X(x)}" y2="${b}" stroke="${fill}" stroke-width="4" stroke-dasharray="10 6" marker-end="url(#hu)"/>`;
+            else html += `<line x1="${X(x)}" y1="${a}" x2="${X(x)}" y2="${b}" stroke="${fill}" stroke-width="5" marker-end="url(#hs)"/>`;
+            // la scritta fuori dalla colonna e dalle frecce, dal lato `side`
+            const mid = (Y(y0) + Y(y1)) / 2, edge = side > 0 ? Math.max(X(54), X(x)) + 16 : Math.min(X(46), X(x)) - 16;
+            const anchor = side > 0 ? "start" : "end", cx = edge + side * 14;
+            html += `<circle cx="${cx}" cy="${mid - 8}" r="14" fill="${fill}"/>`;
+            html += `<text x="${cx}" y="${mid - 2}" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" font-size="18" font-weight="bold" fill="#fff">${n}</text>`;
+            html += `<text x="${edge}" y="${mid + 26}" text-anchor="${anchor}" font-family="Liberation Sans, Arial, sans-serif" font-size="18" fill="${fill}">${label}</text>`;
+          }
+          svg.innerHTML = html;
+          document.body.appendChild(svg);
+        }, [title, arrows, PX, ox, oy, r.x, r.y]);
+        await wait(p, 300);
+        const part = path.replace(/\.png$/, `.${i}.tmp.png`);
+        await p.screenshot({ path: part, clip: { x: r.x + 40, y: r.y + 40, width: W, height: H } });
+        parts.push(part);
+      }
+      execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", parts[0], "-i", parts[1], "-filter_complex", "[0][1]hstack=inputs=2", path]);
+      for (const f of parts) rmSync(f, { force: true });
+    },
   },
   // 1.4 Import SVG come tracciati (rev 2342, 2347, 2350; #490 e #503 in claude/r-motore 476215c)
   "01-04-svg-tracciati": {

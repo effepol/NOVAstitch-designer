@@ -33,37 +33,18 @@ Il segnalino resta sempre sull'oggetto:
 
 ### S ed E esatti sulle colonne e sulle linee
 
-Su una **colonna satin** semplice (senza **Bisatin**, non su schiuma 3D, non **Festone**, non fatta di più colonne) un segnalino messo da te è un punto preciso. Se **S** o **E** è a meno di 1 mm da un capo della colonna:
+![S ed E spostati su una colonna satin: a sinistra solo S, a destra S ed E; la strada del filo con i numeri](images/08-02-esatti.it.png)
 
-- il primo punto dell'oggetto è in **S**: da lì il filo va dritto, sotto la colonna, a dove comincia la cucitura;
-- l'ultimo punto è in **E**: la colonna ci arriva lungo la sua ultima fila. Se **E** è a 0,3 mm o meno dall'ago più vicino dell'ultima fila, la colonna finisce su quell'ago, senza un ultimo punto troppo corto.
+Su una **colonna satin** (non su schiuma 3D, non fatta di più colonne) **S** ed **E** messi da te sono punti precisi: il primo punto è in **S**, l'ultimo in **E**.
 
-Più lontano da un capo, il segnalino dice solo il verso in cui si cuce la colonna.
+- **S spostato** (a sinistra): da **S** il filo va a punti dritti sotto la colonna fino al capo lontano da **E** (1); lì cuce il sottofondo, se c'è, e poi la colonna fino a **E** (2).
+- **S ed E spostati** (a destra): la colonna si cuce in due tratti che si incontrano in **E**: dal capo fino a **E** (2), sotto il resto fino all'altro capo (3), poi indietro fino a **E** (4).
+- **A meno di 1 mm da un capo** S ed E valgono per quel capo. Se **E** è a 0,3 mm o meno da un ago dell'ultima fila, la colonna finisce su quell'ago.
+- Con **Bisatin** il filo torna al capo da cui comincia: quello di **E**, se **E** è su un capo, altrimenti quello più vicino a **S**.
+- Su una **linea** aperta di un solo tratto (**Punto dritto**, **Triplo**, **Marcato** con **Ripetizioni** dispari), con **S** su un capo ed **E** sullo stesso capo o a metà, la linea si cuce fino all'altro capo e torna nei suoi fori fino a **E**.
+- **Con la sola E**: su un capo, l'oggetto finisce lì e parte dall'altro; a metà di una linea o di una colonna, parte dal capo più vicino al filo che arriva e finisce in **E**; un riempimento finisce in **E**.
 
-In una colonna più larga che lunga, **S** ed **E** vanno sul capo più vicino. Con **Dividi sopra** acceso anche il punto che chiude su **E** è diviso come le file. Con **S** ed **E** sullo stesso capo, la colonna finisce su **E**.
-
-Con **Bisatin** acceso vale lo stesso quando **S** è su un capo, o quando c'è la sola **E** su un capo: il primo punto è in **S**, l'ultimo in **E**, anche con **E** a metà colonna. Il Bisatin torna al capo da cui comincia: quello di **E**, se **E** è su un capo, altrimenti quello di **S**. Se **S** è sull'altro capo, il filo va da **S** a quel capo sotto il centro della colonna, nascosto. La prima metà cucita è quella sul binario di **S**.
-
-Su una **linea** aperta, fatta di un solo tratto, con **Punto dritto**, **Triplo** o **Marcato** (con **Ripetizioni** dispari: 1, 3, 5…), se **S** è a meno di 1 mm da un capo ed **E** è sullo stesso capo o a metà linea, la linea va e torna:
-
-- il primo punto è in **S**: da lì la linea si cuce tutta, fino all'altro capo, con le sue ripetizioni e i suoi punti tripli;
-- poi torna indietro nei fori appena fatti, con una sola passata semplice, fino a **E**, dove c'è l'ultimo punto.
-
-Il ritorno resta nascosto nella linea già cucita. Con **E** sull'altro capo, la linea si cuce una volta sola, da un capo all'altro.
-
-Con la sola **E**, decide lei il verso:
-
-- **E** su un capo: una linea o una colonna satin finisce in **E** e parte dall'altro capo, anche se l'oggetto prima è finito altrove;
-- **E** a metà di una linea o di una colonna satin (anche Bisatin): l'oggetto parte dal capo più vicino al filo che arriva dall'oggetto prima, si cuce tutto e l'ultimo punto è in **E**. La linea va fino all'altro capo e torna nei suoi fori fino a **E**;
-- un riempimento finisce in **E** e parte dal punto più comodo per il filo che arriva dall'oggetto prima.
-
-Se la linea o la colonna ripassa sopra sé stessa, un segnalino a meno di 1 mm da un capo vale per quel capo, anche dove un altro tratto passa più vicino. Altrove, se due passaggi sono alla stessa distanza, **S** va sul primo ed **E** sull'ultimo.
-
-Sugli altri tipi di punto S ed E dicono da dove l'oggetto comincia e dove finisce, ma non sempre il primo e l'ultimo punto cadono proprio lì.
-
-Vale anche per S ed E scritti nel file da **Ottimizza** ([8.7](08-07-optimise-design.it.md)): il programma li tratta allo stesso modo.
-
-![S ed E esatti su una colonna satin: primo punto in S, ultimo in E](images/08-02-esatti.it.png)
+Sugli altri tipi di punto S ed E dicono da dove l'oggetto comincia e dove finisce, ma il primo e l'ultimo punto non sempre cadono lì. Vale anche per S ed E scritti da **Ottimizza** ([8.7](08-07-optimise-design.it.md)).
 
 Quando sposti, copi o ruoti un oggetto, S ed E si spostano con lui. Quando un comando divide l'oggetto in più pezzi, S ed E vanno al pezzo che li contiene, o al pezzo più vicino entro 2 mm; più lontano si perdono.
 
