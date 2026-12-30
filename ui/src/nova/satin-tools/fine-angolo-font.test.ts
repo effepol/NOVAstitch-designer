@@ -6,7 +6,10 @@
 //   ff.1 a column (an «I», as k.50's), S on the middle of its foot: made in the letter's cell, the needle starts there;
 //   ff.2 the «k» of the bench, S and E on the middle of two testate: from the middle E thread stays in sight, so the
 //        needle ends on a corner of that testata, nothing in sight, one trim; S stays on its middle; the group keeps
-//        S and E as set.
+//        S and E as set;
+//   ff.3 B196 (the human decision-maker, 30/12): the «I» with E on the middle of its top, from where 2 mm stay in sight:
+//        the needle ends on a corner of the top, where only its last stitch (0.10 mm along the rail) stays, which up to
+//        0.5 mm counts as none; S stays on the middle of the foot.
 
 import { check, done } from "../core/testkit";
 import { readFileSync } from "node:fs";
@@ -18,7 +21,7 @@ import { FLAG, type DesignObject, type StitchDocument, type Vec2 } from "../../t
 import { planWith } from "../optimizer/stradaAEngine";
 import { applySplit, cornersOf, type Line } from "./split";
 import { groupPlan } from "./group";
-import { brotherDoc, groupMeasure } from "./fratello";
+import { brotherDoc, END_STITCH_MM, groupMeasure } from "./fratello";
 import { K_CUTS, K_OUT, shape } from "./fixtures";
 import "./texts";
 
@@ -57,5 +60,9 @@ void (async () => {
   const ce = cornersOf(objs(k2.d), kE) ?? [];
   check(near(k2.first, kS) && ce.some((c) => near(c, k2.last)) && k2.m.sight < 0.005 && !k2.m.pieces && k2.m.trims === 1, `ff.2 the «k», S and E on the middle of two testate: S stays, E on a corner, nothing in sight, one trim (${r(k2.first)} ${r(k2.last)}, ${k2.m.sight.toFixed(2)} mm, ${k2.m.pieces} pieces, ${k2.m.trims} trims)`);
   check(near(G(k2.d).start!, kS, 1e-5) && near(G(k2.d).end!, kE, 1e-5), "ff.2 the group keeps S and E as set");
+  // --- ff.3 the «I», E on the middle of its top ----------------------------------------------------------------------
+  const i3 = inCell(I, [2, 0], [2, 20]);
+  check(near(i3.first, [2, 0]) && (near(i3.last, [0, 20], 0.15) || near(i3.last, [4, 20], 0.15)) && i3.m.sight <= END_STITCH_MM && !i3.m.pieces, `ff.3 the «I», E on the middle of its top: S stays, E on a corner, only the last stitch in sight (${r(i3.first)} ${r(i3.last)}, ${i3.m.sight.toFixed(2)} mm, ${i3.m.pieces} pieces)`);
+  check(near(G(i3.d).end!, [2, 20], 1e-5), "ff.3 the group keeps E as set");
   done("Nel Creatore di font l'inizio e la fine a metà del fondo restano, se da lì non resta filo in vista (B194.1)");
 })();

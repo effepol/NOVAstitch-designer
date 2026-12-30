@@ -23,7 +23,7 @@ import type { DesignObject, SatinParams, StitchDocument, StitchParams, Vec2 } fr
 import { copyrightLines } from "../ofl";
 import { cornersOf, planSplit, snapToOutline, splitWarnings, type Line } from "../../satin-tools/split";
 import { measurePlan } from "../../optimizer/planMeasure";
-import { netSide } from "../../optimizer/maiPeggio";
+import { cleanMeasure } from "../../satin-tools/fratello";
 import { drawnLines, machineOf, overMaxOf } from "../../optimizer/doc";
 import { CHARS, MASTER_LETTERS } from "../charset";
 import { glyphIssues } from "../checks";
@@ -307,8 +307,8 @@ async function makeLetter(f: FontProject, ch: string, l: SpecLettera, spec: Spec
   const clean = async (p: typeof made) => {
     if (!p || p.blocked.length) return false;
     const objs = p.doc.objects.filter((o) => o.id !== outline.id);
-    const m = netSide(measurePlan(objs, await engine.plan({ ...p.doc, objects: objs }), { overMax: overMaxOf(p.doc), sewThrough: machineOf(p.doc).sewThrough, drawn: drawnLines(p.doc) }));
-    return m.sight < 0.005 && m.pieces === 0;
+    // B196: the last stitch up to 0.5 mm counts as no thread in sight (fratello.ts)
+    return cleanMeasure(measurePlan(objs, await engine.plan({ ...p.doc, objects: objs }), { overMax: overMaxOf(p.doc), sewThrough: machineOf(p.doc).sewThrough, drawn: drawnLines(p.doc) }));
   };
   // point by point, the fewest moved first: the end alone on a corner, the start alone, then both (as fratello.ts)
   let plan = made;

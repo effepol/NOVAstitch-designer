@@ -15,7 +15,7 @@
 import { FLAG, type DesignObject, type SplitGroup, type StitchDocument, type Vec2 } from "../../types";
 import { groupParts, groupRoute, type GroupMeasure } from "../optimizer/gruppo";
 import { ZERO_TOL } from "../optimizer/pezziInteri";
-import { measurePlan } from "../optimizer/planMeasure";
+import { measurePlan, type PlanMeasure } from "../optimizer/planMeasure";
 import { netSide, type NetSide } from "../optimizer/maiPeggio";
 import { planWith, type StradaAEngine } from "../optimizer/stradaAEngine";
 import { drawnLines, machineOf, overMaxOf } from "../optimizer/doc";
@@ -135,8 +135,26 @@ export function brotherDoc(doc: StitchDocument, groupId: string, eng: StradaAEng
 function cleanGroup(d: StitchDocument | null, groupId: string, eng: StradaAEngine): boolean {
   const g = d?.nova?.splitGroups?.find((x) => x.id === groupId);
   if (!d || !g) return false;
-  const m = groupMeasure(d, objectsOf(d, g), eng);
-  return m.sight < 0.005 && m.pieces === 0;
+  const objects = objectsOf(d, g);
+  return cleanMeasure(measurePlan(objects, planWith(eng, { ...d, objects }), { overMax: overMaxOf(d), sewThrough: machineOf(d).sewThrough, drawn: drawnLines(d) }));
+}
+
+/** B196 (the human decision-maker, 30/12): the first or the last stitch, up to this (mm), counts as no thread in sight. */
+export const END_STITCH_MM = 0.5;
+
+/**
+ * No thread in sight and no piece over the sewing beyond its limit, in a measure of a group alone (B190.2, B194.1). The
+ * sight of the first and of the last stitch (the needle's first and last segment) up to END_STITCH_MM counts as zero
+ * (B196: on the testata, the last stitch from the rail to the exact corner).
+ */
+export function cleanMeasure(m: PlanMeasure): boolean {
+  const n = netSide(m);
+  if (n.pieces) return false;
+  const segs = m.segments;
+  const len = (k: number) => Math.hypot(segs[k].b[0] - segs[k].a[0], segs[k].b[1] - segs[k].a[1]);
+  const ends = [...new Set([0, segs.length - 1])].filter((k) => k >= 0 && segs[k].sight && len(k) <= END_STITCH_MM + 1e-9);
+  const allowed = Math.min(m.sight, ends.reduce((t, k) => t + len(k), 0));
+  return m.sight - allowed < 0.005;
 }
 
 /**
