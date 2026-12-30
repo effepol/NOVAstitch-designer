@@ -113,12 +113,14 @@ If the design has tiny or empty objects, at the top of the panel a line says how
 
 ## Example: a satin too wide
 
+![Before 10 mm stitches, after split at 7 mm](images/10-01-esempio-satin-largo.en.png)
+
 1. Press `S` for the **Satin column** ([5.1](05-01-satin-column.en.md)) and with the wheel set the width to `10` mm.
 2. Click two points and press `Enter`.
 3. Open the **Issues** tab. There is the row **Satin too wide**, with a triangle, and on the canvas a yellow marker on the column.
 4. Click the row: the column is selected and the view moves to it.
 5. Click **Split at 7 mm**. The row goes away: in the **Properties** panel **Split above** is now 7 mm.
-6. Press `2` for the stitch view and look at the split stitches.
+6. Press `3` for the realistic view and look at the split stitches: halfway across the column there is an extra row of needle points.
 
 ## Common mistakes
 

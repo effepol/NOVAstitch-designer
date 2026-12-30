@@ -42,6 +42,8 @@ Sotto i 6 mm gli strati non hanno spazio per salire e il rilievo non si vede. Pe
 
 ## Esempio: una colonna in rilievo
 
+![La colonna 3D a strati in vista punti](images/06-03-esempio-strati.it.png)
+
 1. Disegna una linea con la **Penna** ([3.2](03-02-pen.it.md)).
 2. Nel pannello **Proprietà**, clicca la scheda **3D a strati**.
 3. **Larghezza** `8` mm.

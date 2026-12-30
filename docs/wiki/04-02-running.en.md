@@ -51,6 +51,8 @@ Choosing the **Motif** card sets the stitch length to 1.5 mm.
 
 ## Example: a bold outline around a fill
 
+![The triple outline round the fill](images/04-02-esempio-contorno.en.png)
+
 1. Draw an outline around the fill with the **Pen** ([3.2](03-02-pen.en.md)).
 2. In the **Properties** panel, click the **Triple** card.
 3. In **Stitch**, click **Normal** (2.5 mm).

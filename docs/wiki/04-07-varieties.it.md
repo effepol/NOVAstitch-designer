@@ -58,6 +58,8 @@ Serve per le colonne larghe, dove i punti di un satin normale sarebbero troppo l
 
 ## Esempio: un fondo a rombi in rilievo
 
+![Prima tatami normale, dopo rombi di 10 mm](images/04-07-esempio-rombi.it.png)
+
 1. Seleziona un riempimento tatami.
 2. Nel pannello **Proprietà**, riga **Varietà**, premi **Scegli…** e clicca «Rombi (carving)».
 3. In **Misura del carving** scrivi `10`: rombi di 10 mm.

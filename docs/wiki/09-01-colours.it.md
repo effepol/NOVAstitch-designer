@@ -95,6 +95,8 @@ Per aggiungere una tavolozza come cartella colori, e non come fili del disegno, 
 
 ## Esempio: un logo nei colori Madeira
 
+![Il logo e le righe dei fili prima e dopo il clic](images/09-01-esempio-madeira.it.png)
+
 1. Disegna un cerchio e un rettangolo ([3.3](03-03-shapes.it.md)).
 2. Seleziona il cerchio. Nella sezione **Filo** clicca il **+**.
 3. Nel riquadro, apri l'elenco delle cartelle e scegli **Madeira Rayon**. Nel campo di ricerca scrivi `1147` e clicca il colore trovato. Il cerchio prende quel filo.

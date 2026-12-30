@@ -72,6 +72,8 @@ At the start the underlay is **None**. Outside **Auto** the parts can be set one
 
 ## Example: a 4 mm satin border
 
+![The 4 mm satin border, with the panel rows](images/04-04-esempio-bordo.en.png)
+
 1. Draw the column with the **Satin column** tool, or select a line and click the **Satin** card.
 2. **Width** `4` mm, **Density**: **Normal**.
 3. **Underlay**: **Edges**.

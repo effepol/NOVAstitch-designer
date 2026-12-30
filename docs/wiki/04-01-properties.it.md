@@ -70,6 +70,8 @@ Si copia tutto il punto: il tipo e ogni impostazione. Quindi incollare il punto 
 
 ## Esempio: tutti i contorni a punto triplo
 
+![Tre linee a punto triplo, e la scheda Triplo](images/04-01-esempio-triplo.it.png)
+
 1. Seleziona un contorno a punto dritto.
 2. Nel pannello **Proprietà**, **Opzioni del punto**, clicca la scheda **Triplo**.
 3. **Modifica ▸ Proprietà del punto ▸ Copia**.

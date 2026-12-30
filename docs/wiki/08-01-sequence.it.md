@@ -86,7 +86,7 @@ Con una riga scelta con il tasto `Tab`:
 
 ![Il contorno cucito prima e dopo il riempimento, con la Sequenza sotto](images/08-01-esempio-contorno.it.png)
 
-1. Disegna un cerchio pieno e poi, attorno, un cerchio in punto dritto ([3.3](03-03-shapes.it.md)).
+1. Disegna un cerchio pieno e poi, sul suo bordo, un cerchio in punto dritto ([3.3](03-03-shapes.it.md)).
 2. Nella **Sequenza** il riempimento è la riga 1, il contorno la riga 2.
 3. Per prova, trascina la riga del contorno sulla metà alta della riga 1: ora il contorno è cucito per primo, e il riempimento lo copre.
 4. Premi `Ctrl+Z`: il contorno torna dopo il riempimento.

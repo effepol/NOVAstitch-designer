@@ -52,6 +52,8 @@ To decide yourself where it is split, add a node in the long stitch, or use **Sp
 
 ## Example: three long decorative stitches
 
+![Three long stitches, each sewn three times](images/04-03-esempio-punti-lunghi.en.png)
+
 1. With no object selected, choose the thread in the bottom bar.
 2. Press `N` and click three points 8 mm apart, then a fourth.
 3. Press `Enter`.

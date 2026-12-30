@@ -58,6 +58,8 @@ It is meant for wide columns, where the stitches of a normal satin would be too 
 
 ## Example: an embossed diamond background
 
+![Before plain tatami, after 10 mm diamonds](images/04-07-esempio-rombi.en.png)
+
 1. Select a tatami fill.
 2. In the **Properties** panel, **Variety** row, press **Choose…** and click «Diamonds (carving)».
 3. In **Carving size** type `10`: 10 mm diamonds.

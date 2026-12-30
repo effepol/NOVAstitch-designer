@@ -70,6 +70,8 @@ The whole stitch is copied: the type and every setting. So pasting a satin onto 
 
 ## Example: all outlines in triple stitch
 
+![Three lines in triple stitch, and the Triple card](images/04-01-esempio-triplo.en.png)
+
 1. Select a running-stitch outline.
 2. In the **Properties** panel, **Stitch options**, click the **Triple** card.
 3. **Edit ▸ Stitch properties ▸ Copy**.

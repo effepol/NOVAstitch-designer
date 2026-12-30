@@ -52,6 +52,8 @@ Per decidere tu dove si divide, metti un nodo in più nel punto lungo, oppure us
 
 ## Esempio: tre punti lunghi decorativi
 
+![Tre punti lunghi, ognuno cucito tre volte](images/04-03-esempio-punti-lunghi.it.png)
+
 1. Con nessun oggetto selezionato, scegli il filo nella barra in basso.
 2. Premi `N` e clicca tre punti a 8 mm l'uno dall'altro, poi un quarto.
 3. Premi `Invio`.

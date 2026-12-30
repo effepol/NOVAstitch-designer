@@ -72,6 +72,8 @@ All'inizio il sottopunto è **Nessuno**. Fuori da **Automatico** si possono rego
 
 ## Esempio: un bordo satin di 4 mm
 
+![Il bordo satin di 4 mm, con le righe del pannello](images/04-04-esempio-bordo.it.png)
+
 1. Disegna la colonna con lo strumento **Colonna satin** o seleziona una linea e clicca la scheda **Satin**.
 2. **Larghezza** `4` mm, **Densità**: **Normale**.
 3. **Sottopunto**: **Bordi**.

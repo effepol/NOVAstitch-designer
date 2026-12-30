@@ -86,7 +86,7 @@ With a row reached with the `Tab` key:
 
 ![The outline sewn before and after the fill, with the Sequence below](images/08-01-esempio-contorno.en.png)
 
-1. Draw a filled circle and then, around it, a circle in running stitch ([3.3](03-03-shapes.en.md)).
+1. Draw a filled circle and then, on its edge, a circle in running stitch ([3.3](03-03-shapes.en.md)).
 2. In the **Sequence** the fill is row 1, the outline row 2.
 3. As a test, drag the outline's row onto the upper half of row 1: now the outline is sewn first, and the fill covers it.
 4. Press `Ctrl+Z`: the outline goes back after the fill.

@@ -107,6 +107,8 @@ Il taglio a trascinamento taglia **tutti** i riempimenti visibili e non bloccati
 
 ## Esempio: un cuore da un cerchio
 
+![Prima il cerchio coi suoi quattro punti, dopo il cuore](images/03-04-esempio-cuore.it.png)
+
 1. Premi `E` e, con `Maiusc`, disegna un cerchio.
 2. Premi `A`: compaiono i quattro punti del cerchio (in alto, in basso, a destra, a sinistra).
 3. Clicca il punto in basso e premi `Maiusc+C`: diventa un angolo, la punta del cuore. Trascinalo un po' più in basso.

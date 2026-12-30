@@ -51,6 +51,8 @@ Scegliendo la scheda **Motivo** la lunghezza del punto passa a 1,5 mm.
 
 ## Esempio: un contorno marcato attorno a un riempimento
 
+![Il contorno triplo attorno al riempimento](images/04-02-esempio-contorno.it.png)
+
 1. Disegna con la **Penna** un contorno attorno al riempimento ([3.2](03-02-pen.it.md)).
 2. Nel pannello **Proprietà**, clicca la scheda **Triplo**.
 3. In **Punto**, clicca **Normale** (2,5 mm).

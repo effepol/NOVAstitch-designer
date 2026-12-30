@@ -95,6 +95,8 @@ To add a palette as a thread chart, and not as design threads, use **Install pal
 
 ## Example: a logo in Madeira colours
 
+![The logo and the thread rows before and after the click](images/09-01-esempio-madeira.en.png)
+
 1. Draw a circle and a rectangle ([3.3](03-03-shapes.en.md)).
 2. Select the circle. In the **Thread** section click the **+**.
 3. In the box, open the list of charts and choose **Madeira Rayon**. In the search field type `1147` and click the colour found. The circle takes that thread.

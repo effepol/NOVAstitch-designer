@@ -69,6 +69,8 @@ With **None (raw edge)** the other cover options disappear.
 
 ## Example: a rectangular patch
 
+![The rectangular patch in stitch view](images/06-01-esempio-toppa.en.png)
+
 1. Draw a 60 × 40 mm rectangle ([3.3](03-03-shapes.en.md)).
 2. In the **Properties** panel, **Fill** group, click the **Appliqué** card.
 3. In **2 · Tack-down** leave **Running stitch** with **Inset** `2` mm.

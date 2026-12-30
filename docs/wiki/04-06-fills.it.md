@@ -64,6 +64,8 @@ La scheda **Flusso** è attiva solo per i riempimenti a flusso che portano un ca
 
 ## Esempio: un cerchio a raggiera con il centro spostato
 
+![La raggiera col centro spostato](images/04-06-esempio-raggiera.it.png)
+
 1. Disegna un cerchio con l'**Ellisse** e `Maiusc` ([3.3](03-03-shapes.it.md)).
 2. Nel pannello **Proprietà** clicca la scheda **Raggiera**.
 3. Con lo strumento **Seleziona**, trascina la maniglia del centro in alto a sinistra; oppure scrivi **cx** `0,3` e **cy** `0,3`.

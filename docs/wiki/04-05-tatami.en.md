@@ -46,6 +46,8 @@ Where the fill starts and ends is chosen in the **Commands** section: **Start po
 
 ## Example: the background of a patch
 
+![The patch background, with the panel rows](images/04-05-esempio-toppa.en.png)
+
 1. Draw a 70 × 50 mm rectangle ([3.3](03-03-shapes.en.md)).
 2. In the **Properties** panel check that the **Tatami** card is chosen.
 3. **Density**: **Normal**; **Angle** `45`.

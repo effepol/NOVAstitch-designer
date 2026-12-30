@@ -28,6 +28,8 @@ Nessuno di questi comandi ha un tasto. Tutti si annullano con `Ctrl+Z`.
 
 ## Esempio: una nuvola da tre cerchi
 
+![Prima tre cerchi, dopo la nuvola](images/03-05-esempio-nuvola.it.png)
+
 1. Premi `E` e disegna tre cerchi che si sovrappongono un po', in fila.
 2. Premi `V` e selezionali tutti con un riquadro.
 3. **Oggetto ▸ Combina forme ▸ Unisci**: i tre cerchi diventano una nuvola sola, un unico riempimento.

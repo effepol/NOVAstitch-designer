@@ -65,6 +65,8 @@ Rectangle and Ellipse are always drawn from corner to corner: there is no key to
 
 ## Example: a star patch with a hand-drawn border
 
+![The filled star and the 2 mm satin line](images/03-03-esempio-stella.en.png)
+
 1. Press `R` and choose **Star**, **points** `5`, **inner** `45 %`.
 2. Hold `Shift` and drag: a regular filled star.
 3. **Object ▸ Centre in hoop**.

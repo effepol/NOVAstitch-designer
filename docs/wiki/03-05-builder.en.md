@@ -28,6 +28,8 @@ None of these commands has a key. All are undone with `Ctrl+Z`.
 
 ## Example: a cloud from three circles
 
+![Before three circles, after the cloud](images/03-05-esempio-nuvola.en.png)
+
 1. Press `E` and draw three circles overlapping a little, in a row.
 2. Press `V` and select them all with a box.
 3. **Object ▸ Combine shapes ▸ Unite**: the three circles become one cloud, a single fill.

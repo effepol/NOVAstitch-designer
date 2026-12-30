@@ -69,6 +69,8 @@ Con **Nessuno (bordo vivo)** le altre opzioni della copertura spariscono.
 
 ## Esempio: una toppa rettangolare
 
+![La toppa rettangolare in vista punti](images/06-01-esempio-toppa.it.png)
+
 1. Disegna un rettangolo di 60 × 40 mm ([3.3](03-03-shapes.it.md)).
 2. Nel pannello **Proprietà**, gruppo **Riempimento**, clicca la scheda **Applicazione**.
 3. In **2 · Fissaggio** lascia **Punto dritto** con **Rientro** `2` mm.

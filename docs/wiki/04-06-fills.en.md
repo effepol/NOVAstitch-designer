@@ -64,6 +64,8 @@ The **Flow** card is active only for flow fills that carry a direction field. Fo
 
 ## Example: a sunburst circle with the centre moved
 
+![The sunburst with the centre moved](images/04-06-esempio-raggiera.en.png)
+
 1. Draw a circle with the **Ellipse** and `Shift` ([3.3](03-03-shapes.en.md)).
 2. In the **Properties** panel click the **Sunburst** card.
 3. With the **Select** tool, drag the centre handle to the top left; or type **cx** `0.3` and **cy** `0.3`.

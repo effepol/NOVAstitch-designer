@@ -113,12 +113,14 @@ Se nel disegno ci sono oggetti minuscoli o vuoti, in cima al pannello una riga d
 
 ## Esempio: un satin troppo largo
 
+![Prima punti di 10 mm, dopo divisi a 7 mm](images/10-01-esempio-satin-largo.it.png)
+
 1. Premi `S` per la **Colonna satin** ([5.1](05-01-satin-column.it.md)) e con la rotella porta la larghezza a `10` mm.
 2. Clicca due punti e premi `Invio`.
 3. Apri la scheda **Problemi**. C'è la riga **Satin troppo largo**, con un triangolo, e sulla tela un segno giallo sulla colonna.
 4. Clicca la riga: la colonna si seleziona e la vista va su di lei.
 5. Clicca **Dividi a 7 mm**. La riga sparisce: nel pannello **Proprietà** **Dividi sopra** ora è 7 mm.
-6. Premi `2` per la vista punti e guarda i punti divisi.
+6. Premi `3` per la vista realistica e guarda i punti divisi: a metà colonna c’è una riga di punti in più.
 
 ## Errori tipici
 

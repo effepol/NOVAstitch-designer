@@ -42,6 +42,8 @@ Under 6 mm the layers have no room to rise and the relief does not show. For a n
 
 ## Example: a raised column
 
+![The layered 3D column in stitch view](images/06-03-esempio-strati.en.png)
+
 1. Draw a line with the **Pen** ([3.2](03-02-pen.en.md)).
 2. In the **Properties** panel, click the **Layered 3D** card.
 3. **Width** `8` mm.
