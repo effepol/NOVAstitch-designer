@@ -186,23 +186,9 @@ export function registerClassicOptimize(): () => void {
 /** The rows of the Machine section. */
 export function registerOptimizerSettings(): () => void {
   const offs = [
-    // the human decision-maker (rev 3058): «Hidden passages» (hiddenRuns) is no longer in the panel, nor in the settings kept
-    // with a name: «Ottimizza disegno» (strada A) does not read it. A file that has it opens as before and keeps it
-    registerMachineSetting({
-      id: "r.runLength",
-      module: "r",
-      order: 20,
-      key: "runLength",
-      label: "r.set.runLength",
-      title: "r.set.runLength.title",
-      kind: "number",
-      default: PRESET.runLength,
-      unit: t("r.unit.mm"),
-      step: 0.1,
-      min: 1,
-      max: 2.5,
-      digits: 1,
-    }),
+    // the human decision-maker (rev 3058, 3060): «Hidden passages» (hiddenRuns) and «Passage stitch» (runLength) are no longer in
+    // the panel, nor in the settings kept with a name: «Ottimizza disegno» (strada A) does not read them. A file that has
+    // them opens as before and keeps them
     registerMachineSetting({
       id: "r.fillMargin",
       module: "r",

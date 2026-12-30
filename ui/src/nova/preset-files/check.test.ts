@@ -108,7 +108,7 @@ const spec = preset("optimizer", { fillMargin: 1, optimizeRuns: false, threshold
 check(codes(spec).join() === "empty", "q.4 before the program registers its fields, nothing of the optimizer is known");
 const offs = [registerOptimizerSettings(), registerOptimizeRuns()];
 const keys = machineSettings().map((e) => e.key);
-check(keys.length >= 7 && usable(checkPreset(spec, { optimizer: machineSettings() })), `q.4 with them, it is (${keys.join(", ")})`);
+check(keys.length >= 6 && usable(checkPreset(spec, { optimizer: machineSettings() })), `q.4 with them, it is (${keys.join(", ")})`);
 const all: Data = {};
 for (const e of machineSettings()) {
   if (e.key.startsWith("thresholds.")) all.thresholds = { ...(all.thresholds as Data), [e.key.slice(11)]: e.default };
@@ -124,7 +124,7 @@ for (const e of machineSettings()) {
   const bad: Data = e.key.startsWith("thresholds.") ? { ...all, thresholds: { [e.key.slice(11)]: v } } : { ...all, [e.key]: v };
   check(codes(preset("optimizer", bad)).join() === "wrong", `q.4 ${e.key} of another kind is refused`);
 }
-check(codes(preset("optimizer", { ...all, runLength: 99 })).join() === "limit", "q.4 a number outside the panel's limits is refused");
+check(codes(preset("optimizer", { ...all, fillMargin: 99 })).join() === "limit", "q.4 a number outside the panel's limits is refused");
 const odd = preset("optimizer", { ...all, preset: { id: "x", rev: 1 }, futuro: 3, thresholds: { overMax: 1, altro: 2 } });
 const kd = knownData(odd, { optimizer: machineSettings() });
 check(JSON.stringify(kd.leftOut.sort()) === JSON.stringify(["futuro", "preset", "thresholds.altro"]) && !("futuro" in kd.data) && usable(checkPreset(odd, { optimizer: machineSettings() })), "q.4 what is not known is left out and said, not refused");

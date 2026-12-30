@@ -9,7 +9,7 @@
 //          between them with 3 mm (and with none, the same), straight stitch with 5 mm
 // r.1993.1 the Machine section: the row of thresholds.overMax (default 1, advised 0.5–1.5) and fillMargin advised
 //          0.8–1.5; the row writes overMax inside thresholds, the other thresholds kept, and strada A reads it
-// r.2208.1 the panel has module r's four rows (runLength, fillMargin, thresholds.overMax, visitStep) and no longer
+// r.2208.1 the panel has module r's three rows (fillMargin, thresholds.overMax, visitStep) and no longer
 //          «Inizio e fine messi a mano», «Dopo una modifica», «Ordine dei colori» (strada A does not read them); a
 //          file saved with them still reads them (params.ts)
 
@@ -109,11 +109,11 @@ const json = (d: StitchDocument) => JSON.stringify(d.objects);
   check(o.thresholds?.overMax === 0.6 && o.thresholds?.sightMax === 3 && o.thresholds?.nodeTol === 0.01 && over !== undefined && machineSettingValue(over, o) === 0.6, `r.1993.1 the row writes thresholds.overMax, the other thresholds kept (${JSON.stringify(o.thresholds)})`);
   check(overMaxOf({ ...emptyDoc(), nova: { schemaVersion: 1, optimizer: o } } as StitchDocument) === 0.6, "r.1993.1 the value written is the one strada A, the net and planMeasure read");
   const mine = rows.filter((e) => e.module === "r").map((e) => e.key);
-  check(mine.join() === "runLength,fillMargin,thresholds.overMax,visitStep" && !rows.some((e) => ["manualSE", "afterEdit", "colorOrder"].includes(e.key)), `r.2208.1 module r's rows in the panel: ${mine.join(", ")}`);
+  check(mine.join() === "fillMargin,thresholds.overMax,visitStep" && !rows.some((e) => ["manualSE", "afterEdit", "colorOrder"].includes(e.key)), `r.2208.1 module r's rows in the panel: ${mine.join(", ")}`);
   const saved = paramsOf({ ...emptyDoc(), nova: { schemaVersion: 1, optimizer: { manualSE: "keep", afterEdit: "follow", colorOrder: "may" } } } as StitchDocument);
   check(saved.manualSE === "keep" && saved.afterEdit === "follow" && saved.colorOrder === "may", `r.2208.1 a file saved with them still reads them (${saved.manualSE}, ${saved.afterEdit}, ${saved.colorOrder})`);
-  const kept = withSetting({ hiddenRuns: false }, "fillMargin", 2);
-  check(kept.hiddenRuns === false && kept.fillMargin === 2, "r.3058.1 a file with hiddenRuns keeps it when another row changes");
+  const kept = withSetting({ hiddenRuns: false, runLength: 2 }, "fillMargin", 2);
+  check(kept.hiddenRuns === false && kept.runLength === 2 && kept.fillMargin === 2, "r.3058.1 a file with hiddenRuns and runLength keeps them when another row changes");
   off();
 }
 

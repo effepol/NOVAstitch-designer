@@ -5,8 +5,6 @@
   "r.done": "Percorso ottimizzato: rasafili {beforeTrims} → {afterTrims}, salti {beforeJumps} → {afterJumps}, punto dritto a vista {beforeSight} → {afterSight} mm.",
   "r.same": "Il percorso di oggi è già il migliore: nessun cambio.",
   "r.nothing": "Niente da ottimizzare.",
-  "r.set.runLength": "Punto dei passaggi",
-  "r.set.runLength.title": "Lunghezza del punto dei passaggi che aggiunge l'ottimizzatore (al massimo 2,5 mm)",
   "r.set.fillMargin": "Margine sotto i riempimenti",
   "r.set.fillMargin.title": "Un passaggio sotto un riempimento cucito dopo resta, quando può, almeno così lontano dal suo bordo",
   "r.set.overMax": "Pezzi sopra il cucito ammessi fino a",
