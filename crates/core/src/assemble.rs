@@ -9,7 +9,7 @@ use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
 
 use crate::geom::{point_in_ring, pt, Point, Rect, Ring};
-use crate::model::{thread_density_scale, Basting, Document, Fabric, LockOverride, MachineSettings, Object, ObjectLink, StitchParams, Thread, Ties};
+use crate::model::{density_scale_of, Basting, Document, Fabric, LockOverride, MachineSettings, Object, ObjectLink, StitchParams, Thread, Ties};
 use crate::plan::{flags, Connection, ConnectionKind, Stitch, StitchPlan};
 use crate::region::{object_cover, outline, Cover};
 use crate::stitches::applique::is_stop;
@@ -32,11 +32,13 @@ impl Default for Engine {
     }
 }
 
-fn key(json: &str, fabric: Fabric, weight: u32) -> u64 {
+/// NOVAstitch (module m, B156, B174): with the thread's density factor, not its weight number: a Serafil
+/// (weight 75, its own factor) and a No. 75 are sewn apart, and changing one for the other sews again.
+fn key(json: &str, fabric: Fabric, density: f64) -> u64 {
     let mut h = DefaultHasher::new();
     json.hash(&mut h);
     (fabric as u8).hash(&mut h);
-    weight.hash(&mut h);
+    density.to_bits().hash(&mut h);
     h.finish()
 }
 
@@ -71,7 +73,8 @@ impl Engine {
             o
         });
         let obj = short.as_ref().unwrap_or(obj);
-        let (fabric, weight) = (doc.fabric, doc.thread(&obj.thread).and_then(|t| t.weight).unwrap_or(doc.options.thread_weight));
+        let thread = doc.thread(&obj.thread);
+        let (fabric, density) = (doc.fabric, density_scale_of(thread, thread.and_then(|t| t.weight).unwrap_or(doc.options.thread_weight)));
         crate::prof!("runs_for (incl. generate)");
         let json = {
             crate::prof!("runs_for: json key");
@@ -89,12 +92,12 @@ impl Engine {
             }
         };
         let knockdown = doc.options.knockdown;
-        let k = key(&json, fabric, weight) ^ (knockdown as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ self.cover_margin.to_bits().rotate_left(17);
+        let k = key(&json, fabric, density) ^ (knockdown as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ self.cover_margin.to_bits().rotate_left(17);
         if let Some(r) = self.cache.get(&k) {
             return r.clone();
         }
         let mut profile = fabric.profile();
-        profile.density_scale *= thread_density_scale(weight);
+        profile.density_scale *= density;
         profile.knockdown = knockdown;
         profile.cover_margin = self.cover_margin;
         let r = match ends {
@@ -569,9 +572,9 @@ fn starts_near(st: &StitchParams) -> bool {
 /// NOVAstitch (module 0, contract rev 2326 point c): the fabric profile an object is sewn with (as
 /// `runs_linked`: the fabric, the thread's weight, knockdown).
 fn sewn_profile(doc: &Document, obj: &Object) -> crate::model::FabricProfile {
-    let weight = doc.thread(&obj.thread).and_then(|t| t.weight).unwrap_or(doc.options.thread_weight);
+    let thread = doc.thread(&obj.thread);
     let mut profile = doc.fabric.profile();
-    profile.density_scale *= thread_density_scale(weight);
+    profile.density_scale *= density_scale_of(thread, thread.and_then(|t| t.weight).unwrap_or(doc.options.thread_weight));
     profile.knockdown = doc.options.knockdown;
     profile
 }
@@ -611,7 +614,7 @@ fn sparse_ends(doc: &Document, obj: &Object) -> Option<(Point, Point)> {
 fn knockdown_thread(doc: &Document) -> Thread {
     let c = doc.options.knockdown_color.trim();
     let color = if c.starts_with('#') && c.len() == 7 { c.to_string() } else { "#f4f1ea".to_string() };
-    Thread { id: "knockdown".into(), name: "Knockdown".into(), color, brand: String::new(), code: String::new(), weight: None }
+    Thread { id: "knockdown".into(), name: "Knockdown".into(), color, brand: String::new(), code: String::new(), weight: None, yarn: None }
 }
 
 /// Knockdown (laydown stitch): a light net over the area of the whole
@@ -769,7 +772,7 @@ fn seg_dist(p: Point, a: Point, b: Point) -> f64 {
 }
 
 fn fallback_thread(i: usize) -> Thread {
-    Thread { id: format!("auto{i}"), name: "Black".into(), color: "#1c1c1c".into(), brand: String::new(), code: String::new(), weight: None }
+    Thread { id: format!("auto{i}"), name: "Black".into(), color: "#1c1c1c".into(), brand: String::new(), code: String::new(), weight: None, yarn: None }
 }
 
 /// NOVAstitch (module 0, B60): the stitches of a satin's end its lock looks at, at most.
@@ -1406,7 +1409,7 @@ mod tests {
     }
     fn doc(objects: Vec<Object>) -> Document {
         Document {
-            threads: vec![Thread { id: "t".into(), name: "x".into(), color: "#000000".into(), brand: "".into(), code: "".into(), weight: None }],
+            threads: vec![Thread { id: "t".into(), name: "x".into(), color: "#000000".into(), brand: "".into(), code: "".into(), weight: None, yarn: None }],
             objects,
             ..Default::default()
         }
@@ -1417,7 +1420,7 @@ mod tests {
 
     #[test]
     fn threads_on_the_same_spool_need_no_colour_change() {
-        let th = |id: &str, color: &str, code: &str| Thread { id: id.into(), name: id.into(), color: color.into(), brand: "Madeira".into(), code: code.into(), weight: None };
+        let th = |id: &str, color: &str, code: &str| Thread { id: id.into(), name: id.into(), color: color.into(), brand: "Madeira".into(), code: code.into(), weight: None, yarn: None };
         let fill = StitchParams::Fill(FillParams { underlay: false, ..Default::default() });
         let mk = |a: &str, b: &str| {
             let mut d = doc(vec![Object { thread: "a".into(), ..obj("1", square(0.0, 0.0, 10.0), fill.clone()) }, Object { thread: "b".into(), ..obj("2", square(20.0, 0.0, 10.0), fill.clone()) }]);
@@ -1443,6 +1446,57 @@ mod tests {
         d.options.thread_weight = 12; // 0.80 / 0.40: half the rows
         let heavy = n(&d);
         assert!(fine > std * 1.08 && heavy < std * 0.65, "{fine} / {std} / {heavy}");
+    }
+
+    // NOVAstitch (module m, board B154–B156, B174): a thread's list entry (`nova.yarn`) carries its own density
+    // factor, the human decision-maker's Serafil 200/2: 0.467 (7 % denser than No. 75's 0.5). The satin rows of a
+    // 4 mm column move from 0.30 mm (No. 75) to 0.28 mm; without an entry, or with one the standard does not
+    // allow, every stitch is as before.
+    fn yarn_doc(nova: Option<&str>) -> Document {
+        let satin = StitchParams::Satin(SatinParams { spacing: 0.6, contour_underlay: false, zigzag_underlay: false, center_walk: false, underlay_auto: false, ..Default::default() });
+        let rect = vec![SubPath::polyline(&[pt(0.0, 0.0), pt(4.0, 0.0), pt(4.0, 30.0), pt(0.0, 30.0)], true)];
+        let nova = nova.map_or(String::new(), |n| format!(r#","nova":{n}"#));
+        let thread = format!(r##"{{"id":"t","name":"x","color":"#000000","brand":"","code":"","weight":75{nova}}}"##);
+        Document { threads: vec![serde_json::from_str(&thread).unwrap()], ..doc(vec![obj("a", rect, satin)]) }
+    }
+    /// The satin's row spacing along the column (mm): the mean step along it between two stitches on the same side.
+    fn row_spacing(plan: &StitchPlan) -> f64 {
+        let p: Vec<Point> = plan.stitches.iter().filter(|s| s.is_stitch()).map(|s| s.pos()).collect();
+        let mut d: Vec<f64> = p.windows(3).filter(|w| (w[0].x - w[2].x).abs() < 0.5 && (w[0].x - w[1].x).abs() > 2.0).map(|w| (w[2].y - w[0].y).abs()).collect();
+        d.iter().sum::<f64>() / d.len() as f64
+    }
+
+    #[test]
+    fn a_yarn_sews_with_its_own_factor() {
+        let serafil = r#"{"kind":"standard","yarn":{"id":"serafil-200-2","densityScale":0.467}}"#;
+        let (n75, ns) = (Engine::new().plan(&yarn_doc(None)), Engine::new().plan(&yarn_doc(Some(serafil))));
+        let (s75, ss) = (row_spacing(&n75), row_spacing(&ns));
+        assert!((s75 - 0.30).abs() < 0.006 && (ss - 0.28).abs() < 0.006, "No. 75 {s75:.4} mm, Serafil {ss:.4} mm");
+        // the engine's memory: the same engine sews again when the thread changes (the key has the factor)
+        let mut e = Engine::new();
+        let first = e.plan(&yarn_doc(None)).stitches.len();
+        assert_eq!(e.plan(&yarn_doc(Some(serafil))).stitches.len(), ns.stitches.len());
+        assert_eq!(e.plan(&yarn_doc(None)).stitches.len(), first);
+    }
+
+    #[test]
+    fn without_a_yarn_every_stitch_is_as_before() {
+        let before = Engine::new().plan(&yarn_doc(None)).stitches;
+        for nova in [r#"{"kind":"metallic"}"#, r#"{"yarn":{"id":"x","densityScale":0}}"#, r#"{"yarn":{"id":"x","densityScale":5}}"#, r#"{"yarn":{"densityScale":0.467}}"#, r#"{"yarn":"serafil"}"#] {
+            assert_eq!(Engine::new().plan(&yarn_doc(Some(nova))).stitches, before, "{nova}");
+        }
+    }
+
+    #[test]
+    fn a_yarn_is_its_own_cone() {
+        let mut d = yarn_doc(None);
+        let mut serafil = d.threads[0].clone();
+        serafil.id = "s".into();
+        serafil.yarn = Some(Yarn { id: "serafil-200-2".into(), density_scale: 0.467 });
+        let mut same = d.threads[0].clone();
+        same.id = "u".into();
+        d.threads.extend([serafil, same]);
+        assert!(!d.same_spool("t", "s") && d.same_spool("t", "u"));
     }
 
     #[test]
@@ -1528,7 +1582,7 @@ mod tests {
         assert!(way > 10.0 && !cut, "no appliqué: {way:.2} mm, trimmed {cut}");
     }
     fn two_threads() -> Document {
-        let th = |id: &str, color: &str| Thread { id: id.into(), name: id.into(), color: color.into(), brand: "".into(), code: "".into(), weight: None };
+        let th = |id: &str, color: &str| Thread { id: id.into(), name: id.into(), color: color.into(), brand: "".into(), code: "".into(), weight: None, yarn: None };
         Document { threads: vec![th("t", "#000000"), th("u", "#ff0000")], ..Default::default() }
     }
 
@@ -1665,7 +1719,7 @@ mod trim_tests {
         }
     }
     fn thread(id: &str, color: &str) -> Thread {
-        Thread { id: id.into(), name: id.into(), color: color.into(), brand: "".into(), code: "".into(), weight: None }
+        Thread { id: id.into(), name: id.into(), color: color.into(), brand: "".into(), code: "".into(), weight: None, yarn: None }
     }
     fn plan(objects: Vec<Object>) -> StitchPlan {
         let d = Document { threads: vec![thread("a", "#000000"), thread("b", "#ff0000")], objects, ..Default::default() };
@@ -1980,7 +2034,7 @@ mod link_tests {
         o
     }
     fn doc(objects: Vec<Object>) -> Document {
-        let th = |id: &str, c: &str| Thread { id: id.into(), name: id.into(), color: c.into(), brand: "".into(), code: "".into(), weight: None };
+        let th = |id: &str, c: &str| Thread { id: id.into(), name: id.into(), color: c.into(), brand: "".into(), code: "".into(), weight: None, yarn: None };
         Document { threads: vec![th("t", "#000000"), th("u", "#cc1219")], objects, ..Default::default() }
     }
     /// Two lines 10 mm apart on the same row: a ends at (30, 0), b starts at (40, 0).

@@ -92,7 +92,7 @@ fn the_first_and_the_last_point_are_those_of_the_stitching_the_last_on_a_head() 
             assert!(last.x < 1.0 || last.x > 39.0, "{} layers from x {head}: ends at {last:?}", p.layers);
             // the plan sews the same first and last needle point
             let mut d = Document::default();
-            d.threads = vec![Thread { id: "a".into(), name: "a".into(), color: "#123456".into(), brand: String::new(), code: String::new(), weight: None }];
+            d.threads = vec![Thread { id: "a".into(), name: "a".into(), color: "#123456".into(), brand: String::new(), code: String::new(), weight: None, yarn: None }];
             d.objects = vec![with_start(&o, (head, 0.0))];
             let plan = Engine::new().plan(&d);
             let needle: Vec<&Stitch> = plan.stitches.iter().filter(|s| s.object == 0 && s.flags & (flags::COMMANDS | flags::TIE | flags::JUMP) == 0).collect();
@@ -181,7 +181,7 @@ fn after_the_sparse_copy_a_join_is_no_join() {
         let mut copy = sparse(&o, [40.0, 0.0], [20.0, 0.0]);
         copy.link = link;
         let mut d = Document::default();
-        d.threads = vec![Thread { id: "a".into(), name: "a".into(), color: "#123456".into(), brand: String::new(), code: String::new(), weight: None }];
+        d.threads = vec![Thread { id: "a".into(), name: "a".into(), color: "#123456".into(), brand: String::new(), code: String::new(), weight: None, yarn: None }];
         d.objects = vec![with_start(&o, (0.0, 0.0)), copy, far.clone()];
         let plan = Engine::new().plan(&d);
         let last = plan.stitches.iter().rposition(|s| s.object == 1).unwrap();

@@ -186,7 +186,7 @@ fn an_underlay_chosen_by_hand_stays_under_every_visit_of_a_narrow_column() {
 
 fn doc(objects: Vec<Object>) -> Document {
     let mut d = Document::default();
-    d.threads = vec![Thread { id: "a".into(), name: "Red".into(), color: "#c8102e".into(), brand: String::new(), code: String::new(), weight: None }];
+    d.threads = vec![Thread { id: "a".into(), name: "Red".into(), color: "#c8102e".into(), brand: String::new(), code: String::new(), weight: None, yarn: None }];
     d.objects = objects;
     d
 }

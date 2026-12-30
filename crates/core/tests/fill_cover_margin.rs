@@ -16,7 +16,7 @@ fn design(margin: Option<f64>) -> String {
     };
     let mut d = Document::default();
     d.fabric = Fabric::Pique;
-    d.threads = vec![Thread { id: "a".into(), name: "Red".into(), color: "#c8102e".into(), brand: String::new(), code: String::new(), weight: None }];
+    d.threads = vec![Thread { id: "a".into(), name: "Red".into(), color: "#c8102e".into(), brand: String::new(), code: String::new(), weight: None, yarn: None }];
     d.objects = vec![obj];
     let mut v = serde_json::to_value(&d).unwrap();
     if let Some(m) = margin {

@@ -143,7 +143,8 @@ export function changesHeld(before: StitchDocument, after: StitchDocument): bool
     for (const t of before.threads) {
       if (!used.has(t.id)) continue;
       const n = threadsNow.get(t.id);
-      if (!n || n.color.toLowerCase() !== t.color.toLowerCase() || n.weight !== t.weight) return true;
+      // NOVAstitch (module m, B174): and the list entry (Serafil 200/2), which changes the stitches too
+      if (!n || n.color.toLowerCase() !== t.color.toLowerCase() || n.weight !== t.weight || !sameValue(n.nova?.yarn, t.nova?.yarn)) return true;
     }
   // the order: the held ones as they were; the objects already there between them, the same ones
   const had = new Set(before.objects.map((o) => o.id));

@@ -16,7 +16,7 @@ fn obj(id: &str, paths: Vec<SubPath>, stitch: StitchParams) -> Object {
 
 fn doc(objects: Vec<Object>) -> Document {
     let mut d = Document::default();
-    d.threads = vec![Thread { id: "a".into(), name: "Red".into(), color: "#c8102e".into(), brand: String::new(), code: String::new(), weight: None }];
+    d.threads = vec![Thread { id: "a".into(), name: "Red".into(), color: "#c8102e".into(), brand: String::new(), code: String::new(), weight: None, yarn: None }];
     d.objects = objects;
     d
 }

@@ -20,7 +20,7 @@ fn plan(lock: LockStyle, serif: Object) -> StitchPlan {
     let mut line = obj("line", vec![SubPath::polyline(&[pt(-1.4, 6.0), pt(-1.4, 0.0), pt(0.0, 0.0)], false)], StitchParams::Running(RunningParams::default()));
     line.link = Some(ObjectLink::Join);
     let mut d = Document::default();
-    d.threads = vec![Thread { id: "a".into(), name: "Red".into(), color: "#c8102e".into(), brand: String::new(), code: String::new(), weight: None }];
+    d.threads = vec![Thread { id: "a".into(), name: "Red".into(), color: "#c8102e".into(), brand: String::new(), code: String::new(), weight: None, yarn: None }];
     d.machine.lock_end = lock;
     d.objects = vec![line, serif];
     Engine::new().plan(&d)
@@ -72,7 +72,7 @@ fn dot_plan(at: f64, len: f64, joined: bool) -> StitchPlan {
     let mut dot = obj("dot", vec![SubPath::polyline(&[pt(at, 0.0), pt(at + len, 0.0)], false)], StitchParams::Running(RunningParams::default()));
     dot.ties = Ties::End;
     let mut d = Document::default();
-    d.threads = vec![Thread { id: "a".into(), name: "Red".into(), color: "#c8102e".into(), brand: String::new(), code: String::new(), weight: None }];
+    d.threads = vec![Thread { id: "a".into(), name: "Red".into(), color: "#c8102e".into(), brand: String::new(), code: String::new(), weight: None, yarn: None }];
     d.machine.lock_end = LockStyle::HalfStitch;
     d.objects = vec![line, dot];
     Engine::new().plan(&d)

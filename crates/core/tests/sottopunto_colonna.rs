@@ -210,7 +210,7 @@ fn a_visit_joined_to_what_follows_ends_on_its_last_row_where_that_leaves() {
             p.link = Some(ObjectLink::Join);
             let b = visit(&c, 25.0, 50.0, SpanUnderlay::None);
             let mut d = Document::default();
-            d.threads = vec![Thread { id: "a".into(), name: "Red".into(), color: "#c8102e".into(), brand: String::new(), code: String::new(), weight: None }];
+            d.threads = vec![Thread { id: "a".into(), name: "Red".into(), color: "#c8102e".into(), brand: String::new(), code: String::new(), weight: None, yarn: None }];
             d.objects = vec![a, p, b];
             let plan = Engine::new().plan(&d);
             let last = plan.stitches.iter().filter(|s| s.object == 0 && s.y.abs() >= 1.9).next_back().map(|s| pt(s.x, s.y)).unwrap();

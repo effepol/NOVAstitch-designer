@@ -235,7 +235,7 @@ fn a_sparse_copy_ends_on_its_last_point_and_the_way_on_follows_the_link_rules() 
         copy.id = "striscia-10-rz3".into();
         copy.link = link;
         let mut d = Document::default();
-        d.threads = vec![Thread { id: "a".into(), name: "White".into(), color: "#ffffff".into(), brand: String::new(), code: String::new(), weight: None }];
+        d.threads = vec![Thread { id: "a".into(), name: "White".into(), color: "#ffffff".into(), brand: String::new(), code: String::new(), weight: None, yarn: None }];
         d.objects = vec![stripe.clone(), copy, flag_stripe("striscia-12", 69.423077, 74.307692)];
         let plan = Engine::new().plan(&d);
         let own: Vec<&Stitch> = plan.stitches.iter().filter(|s| s.object == 1).collect();
