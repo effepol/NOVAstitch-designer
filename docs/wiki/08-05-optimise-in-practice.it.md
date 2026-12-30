@@ -45,6 +45,7 @@ Quattro righe a punto dritto, ognuna comincia dove finisce la precedente: un ras
 ![Le quattro righe prima e dopo: 1 rasafilo, niente cambia](images/08-05-gia-a-posto-coppia.it.png)
 
 ## Dividi e dirigi, poi Ottimizza
+<!-- B106.3, da attivare quando è unita la correzione della «k» di m (sua B189, ramo claude/m-k-angolo; non unita in r-motore 5ab58de1): sostituire la frase sotto e i numeri, rimisurati, con «Qui Ottimizza non migliora quasi più niente: la «k» divisa con Dividi e dirigi si cuce già bene, con 1 rasafilo e [n] mm di filo in vista prima di Ottimizza.» Oggi i numeri sono 18,1 → 0,4 mm, quindi la frase non vale ancora. -->
 
 La «k» di [5.3](05-03-split-direct.it.md), alta 70 mm, divisa con **Dividi e dirigi**. Ottimizza tiene l'unico rasafilo, quello finale, e nasconde i passaggi sotto le colonne cucite dopo: **filo in vista da 18,1 a 0,4 mm**, pezzi sopra il cucito oltre 1 mm da 3 a 0. Costa 22 punti in più.
 

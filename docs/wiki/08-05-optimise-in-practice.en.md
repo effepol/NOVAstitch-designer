@@ -45,6 +45,7 @@ Four running-stitch lines, each starting where the one before ends: one trim onl
 ![The four lines before and after: 1 trim, nothing changes](images/08-05-gia-a-posto-coppia.en.png)
 
 ## Split and direct, then Optimise
+<!-- B106.3, to switch on when m's «k» fix is merged (their B189, branch claude/m-k-angolo; not in r-motore 5ab58de1): replace the sentence below and the numbers, re-measured, with «Here Optimise hardly improves anything: the «k» split with Split and direct already sews well, with 1 trim and [n] mm of thread in sight before Optimise.» Today the numbers are 18.1 → 0.4 mm, so the sentence does not hold yet. -->
 
 The «k» of [5.3](05-03-split-direct.en.md), 70 mm high, split with **Split and direct**. Optimise keeps the only trim, the final one, and hides the passages under the columns sewn later: **thread in sight from 18.1 to 0.4 mm**, pieces over the sewing beyond 1 mm from 3 to 0. It costs 22 more stitches.
 
