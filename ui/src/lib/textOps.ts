@@ -21,6 +21,7 @@ import { blankDraft, currentDrafts, onDrafts, readWriting, writeWriting, draftOf
 import { modulesReady } from "../nova/core/modules";
 import { setFinisher } from "../nova/core/pendingWork";
 import { finishMeetings, meeting, meetLater, setWriter } from "../nova/core/meeting"; // NOVAstitch (module q, data, Architect, B124)
+import { warnMissing } from "../nova/core/missingChars"; // NOVAstitch (module w, B69)
 
 const LAST_KEY = "filum.textDefaults";
 
@@ -135,13 +136,16 @@ function quickText(spec: TextSpec, before?: readonly DesignObject[]): Promise<De
 async function makeText(spec: TextSpec, content: string): Promise<void> {
   const started = epoch;
   let objs = await quickText(await withPalette(spec));
+  let used = spec; // NOVAstitch (module w, B69)
   if (!objs.length && spec.font !== DEFAULT_FONT) {
     // the remembered font has no glyphs for this text (e.g. a Hebrew-only font)
     useStore.getState().toast(t("filum.messaggi.v1_has_no_letters_for", { v1: fontLabel(spec.font), content, v3: fontLabel(DEFAULT_FONT) }));
-    objs = await quickText(await withPalette({ ...spec, font: DEFAULT_FONT, palette: undefined }));
+    objs = await quickText(await withPalette((used = { ...spec, font: DEFAULT_FONT, palette: undefined })));
   }
   if (started !== epoch) return;
   useStore.getState().addObjects(objs);
+  // NOVAstitch (module w, B69): the characters its font has no letter for, said once
+  if (objs.length) void warnMissing(used);
   meetLater(spec.group, objs);
   useStore.getState().select(objs.map((o) => o.id));
 }
@@ -480,6 +484,8 @@ async function layoutEdit(group: string, edit: Edit, again: boolean, jumped: () 
   if (wasSelected) useStore.getState().select(next.map((o) => o.id));
   meetLater(group, objs);
   remember(spec);
+  // NOVAstitch (module w, B69): another text or font: the characters it has no letter for, said once
+  if (spec.content !== cur.content || spec.font !== cur.font) void warnMissing(spec);
   return true;
 }
 
