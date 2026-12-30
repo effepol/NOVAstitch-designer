@@ -5,12 +5,12 @@
 
 import { check, done } from "../core/testkit";
 import { useStore, emptyDoc } from "../../store";
-import type { DesignObject, StitchDocument, Vec2 } from "../../types";
+import type { DesignObject, PlanData, StitchDocument, Vec2 } from "../../types";
 import { defaultStitch } from "../../lib/geometry";
 import { runCommand } from "../core/commands";
 import { registerSatinToolCommands } from "../satin-tools/commands";
 import { letterA, A_CUTS } from "../satin-tools/fixtures";
-import { computeHandles } from "../../canvas/handles";
+import { computeHandles, stitchEnds } from "../../canvas/handles";
 import { panelRows } from "./rows";
 import { connections, neighborPoints, startEndMarks } from "./overlay";
 import { branchOf } from "./branch";
@@ -77,7 +77,11 @@ runCommand("m.split.apply", { id: "a", cuts: A_CUTS, directions: [], start: null
   check(row.kind === "object" && row.row.start && row.row.end, "S and E set: the row shows them");
   const ids = [...g2.pieceIds, ...g2.linkIds];
   const mine = marks.filter((m) => ids.includes(m.objId));
-  check(mine.length === 2 && near(mine.find((m) => m.kind === "start")?.p, [9, 0.5]) && near(mine.find((m) => m.kind === "end")?.p, [2, 8]) && mine.every((m) => !m.auto), "the pins at the group's own S and E");
+  // B189.2 (the human decision-maker): on the needle's first and last point, also when set
+  const sewn = fullPlan(doc) as PlanData;
+  const k = ids.map((id) => doc.objects.findIndex((o) => o.id === id)).sort((a, b) => a - b);
+  const ends = k.map((x) => stitchEnds(sewn, x)).filter((x) => !!x);
+  check(mine.length === 2 && near(mine.find((m) => m.kind === "start")?.p, ends[0]![0]) && near(mine.find((m) => m.kind === "end")?.p, ends[ends.length - 1]![1]) && mine.every((m) => !m.auto), `the pins on the needle's first and last point, set (${mine.map((m) => m.kind + " " + m.p).join(" ")})`);
   runCommand("m.split.setEnds", { group: g2.id, start: null, end: g2.end });
   const back = s().doc.nova!.splitGroups![0];
   check(back.start === null && !!back.end, "S back to automatic, E kept");

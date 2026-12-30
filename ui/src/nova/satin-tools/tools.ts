@@ -8,7 +8,7 @@
 import { Columns2 } from "lucide-react";
 import { StitchAngle } from "../../icons/stitch";
 import { SplitIcon } from "./icons";
-import { activeThreadOf, useStore } from "../../store";
+import { activeThreadOf, planOf, useStore } from "../../store";
 import type { DesignObject, PathNode, SplitGroup, StitchDocument, SubPath, Vec2 } from "../../types";
 import { flattenSubPath, constrainAngle } from "../../lib/bezier";
 import { guideAcross, guideHit, guidesOf, isSatin, setGuides, type Guide } from "../../lib/satinGuides";
@@ -24,7 +24,7 @@ import { lineStatus, placeEnd, planSplit, regionsOf, snapToOutline, type Line, t
 import { generatedLines } from "./corners";
 import { busySplits, splitBusy, startSplit } from "./splitRun";
 import "./texts";
-import { nearestMark } from "../../canvas/handles";
+import { nearestMark, stitchEnds } from "../../canvas/handles";
 
 /**
  * Colours of the preview: rail 1 blue, rail 2 orange, rungs grey; cut lines bright green, direction
@@ -271,8 +271,9 @@ const resetSplit = () => {
   pressed = null;
 };
 
-/** Where the group starts and ends: its own points, else the program's (cached: the preview asks at every frame). */
-let endsCache: { doc: unknown; g: SplitGroup; ends: { start: Vec2; end: Vec2 } } | null = null;
+/** Where the group starts and ends: the needle's first and last point (B189.2), else its own points, else the program's
+ * (cached: the preview asks at every frame). */
+let endsCache: { doc: unknown; plan: unknown; g: SplitGroup; ends: { start: Vec2; end: Vec2 } } | null = null;
 /** B125: the group's start (a dot, 5 px) or end (a square, 4.5 px) a pointer at `p` takes. */
 function endAt(g: SplitGroup, p: Vec2, scale: number, press: boolean): "start" | "end" | null {
   const ends = groupEnds(g);
@@ -284,18 +285,23 @@ let overEnd = false;
 
 function groupEnds(g: SplitGroup): { start: Vec2; end: Vec2 } {
   const doc = useStore.getState().doc;
-  if (endsCache && endsCache.doc === doc && endsCache.g === g) return endsCache.ends;
+  const plan = planOf.get(doc) ?? null;
+  if (endsCache && endsCache.doc === doc && endsCache.plan === plan && endsCache.g === g) return endsCache.ends;
   const objs = doc.objects.filter((o) => g.pieceIds.includes(o.id) || g.linkIds.includes(o.id));
   const first = objs[0]?.paths[0]?.nodes[0]?.p ?? [0, 0];
-  const planned = g.start && g.end ? undefined : groupPlan(doc, g, { offers: false })?.ends;
-  const ends = { start: g.start ?? planned?.start ?? first, end: g.end ?? planned?.end ?? first };
-  endsCache = { doc, g, ends };
+  // B189.2 (the human decision-maker): the marks on the needle's first and last point, also when set (an S or an E on the
+  // middle of a testata is sewn from its corner, B189.1)
+  const at = plan ? doc.objects.flatMap((o, k) => (g.pieceIds.includes(o.id) || g.linkIds.includes(o.id) ? [stitchEnds(plan, k)] : [])).filter((x) => !!x) : [];
+  const planned = (g.start && g.end) || at.length ? undefined : groupPlan(doc, g, { offers: false })?.ends;
+  const ends = { start: at[0]?.[0] ?? g.start ?? planned?.start ?? first, end: at[at.length - 1]?.[1] ?? g.end ?? planned?.end ?? first };
+  endsCache = { doc, plan, g, ends };
   return ends;
 }
 
 // B64: the brother's route in the group's place: the same plan, the preview's start, end and red pieces carried
 onGroupPreviewCarried((fromDoc, from, toDoc, to) => {
-  if (endsCache && endsCache.doc === fromDoc && endsCache.g === from) endsCache = { doc: toDoc, g: to, ends: endsCache.ends };
+  // (B189.2: the marks are the needle's, of the brother's route once its plan is there)
+  if (endsCache && endsCache.doc === fromDoc && endsCache.g === from && !planOf.get(toDoc)) endsCache = { doc: toDoc, plan: null, g: to, ends: endsCache.ends };
   if (planned && planned.doc === fromDoc) planned = { ...planned, doc: toDoc };
 });
 
@@ -379,7 +385,7 @@ function seedPreview(doc: StitchDocument, g: SplitGroup, info: Omit<SplitPlan, "
   if (info.ends && !(g.start && g.end)) {
     const objs = doc.objects.filter((o) => g.pieceIds.includes(o.id) || g.linkIds.includes(o.id));
     const first = objs[0]?.paths[0]?.nodes[0]?.p ?? [0, 0];
-    endsCache = { doc, g, ends: { start: g.start ?? info.ends.start ?? first, end: g.end ?? info.ends.end ?? first } };
+    endsCache = { doc, plan: null, g, ends: { start: g.start ?? info.ends.start ?? first, end: g.end ?? info.ends.end ?? first } };
   }
   planned = { key: JSON.stringify([g.id, { cuts: g.cuts, directions: g.rungs }]), doc, plan: { ...info, doc } as SplitPlan };
 }
