@@ -25,7 +25,7 @@ import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import opentype from "opentype.js";
 import { setLanguage, t } from "../core/i18n";
-import { planSplit } from "../satin-tools/split";
+import { cornersOf, planSplit } from "../satin-tools/split";
 import { memStore, wasmEngine } from "./fontkit";
 import { readFont } from "./folder";
 import { OFL_1_1, OFL_NOTICE } from "./ofl";
@@ -138,7 +138,9 @@ const FULL = {
   check(shape(byHand.doc.objects.filter((x) => x.id !== o.id) as never) === shape(full.font.glyphs.L.objects as never), "k.50 the L: the same columns and links as «Dividi e dirigi» by hand with the same cuts, lines, S and E");
   const first = full.font.glyphs.I.objects[0];
   const p0 = first.start ?? first.paths[0].nodes[0].p;
-  check(Math.abs(p0[0] - 130 * s) < 0.3 && Math.abs(p0[1]) < 0.3, `k.50 S given in font units (y up) lands at the baseline in mm (y down) (${p0})`);
+  // module m, B189.1 (the human decision-maker): an S on the middle of a column's testata is sewn from a corner of it
+  const at = cornersOf(full.font.glyphs.I.objects as never, [130 * s, 0]) ?? [[130 * s, 0] as P];
+  check(at.some((c) => Math.abs(p0[0] - c[0]) < 0.3 && Math.abs(p0[1] - c[1]) < 0.3) && Math.abs(p0[1]) < 0.3, `k.50 S given in font units (y up) lands at the baseline in mm (y down), on the corner of the testata (${p0}; ${at.map((c) => c.join(",")).join(" ")})`);
 
   // --- k.51
   const bare = await crea(ttf(), undefined, wasmEngine);

@@ -491,6 +491,9 @@ export interface DesignObject {
   /** NOVAstitch (module m, rev 2342, 2350): a tracciato from an SVG (stitch "none"): the stitch the import would have
    *  given. A namespaced key (NSD SPEC §9: our data never in plain keys); the engine does not read it. */
   "app.novastitch.designer.suggested"?: DesignObject["stitch"];
+  /** NOVAstitch (module q, 31/12, Architect, rev 3102): the trim after it was put by the lettering, not by the person
+   *  (nova/core/letteringTrims.ts). */
+  "app.novastitch.designer.letteringTrim"?: true;
 }
 
 export interface Thread {
