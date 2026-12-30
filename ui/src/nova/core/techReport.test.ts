@@ -5,7 +5,7 @@
 //     fields after), nested values as «a.b.c: value», short lists on one line;
 // t.3 openTechReport: in a release (no technical build) nothing happens; with a window (here the tests' one) it
 //     receives the completed report; the agreed fields all reach it;
-// t.4 technical build = `draft` in build.yml with VITE_NOVA_TECH=1, no other option; vite.config.ts turns it into
+// t.4 technical build = `draft` and `windows_exe_only` in build.yml with VITE_NOVA_TECH=1, no other option; vite.config.ts turns it into
 //     __NOVA_TECH__; the window's code is loaded only past that check; the main process's command is registered;
 // t.5 the window: title, the whole text, «Copy»; texts in Italian and British English;
 // t.6 it opens after «Optimising…» and after «Apply anyway» has been answered.
@@ -103,7 +103,7 @@ void (async () => {
 
   // t.4
   const yml = file(".github", "workflows", "build.yml");
-  check("t.4 build.yml: VITE_NOVA_TECH=1 with draft", /VITE_NOVA_TECH: \$\{\{ inputs\.draft && '1' \|\| '' \}\}/.test(yml));
+  check("t.4 build.yml: VITE_NOVA_TECH=1 with a draft of the .exe alone", /VITE_NOVA_TECH: \$\{\{ inputs\.draft && inputs\.windows_exe_only && '1' \|\| '' \}\}/.test(yml));
   check("t.4 build.yml: no option of its own", !/tech_report|technical_report/.test(yml));
   const vite = file("ui", "vite.config.ts");
   check("t.4 vite.config.ts: __NOVA_TECH__ only from VITE_NOVA_TECH=1", vite.includes('__NOVA_TECH__: JSON.stringify(process.env.VITE_NOVA_TECH === "1")'));
