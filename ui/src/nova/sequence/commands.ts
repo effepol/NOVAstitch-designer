@@ -17,6 +17,7 @@ import "../satin-tools/texts";
 import { reorderRefused } from "../core/optimizedRows";
 import { lockedMoved, refuseLocked } from "../core/lockedObjects";
 import { withOptimize, type OptimizeState } from "../core/noOptimize";
+import { personsTrim } from "../core/letteringTrims"; // NOVAstitch (module q, 31/12, Architect, rev 3102)
 import { refuseReorder } from "../core/orderLocked";
 
 export type Ties = "both" | "start" | "end" | "none";
@@ -118,7 +119,7 @@ export function setLock(doc: StitchDocument, p: { id: string; start?: LockStyle 
 }
 
 export function setTrimAfter(doc: StitchDocument, p: { id: string; value: boolean }): StitchDocument {
-  return patchObject(doc, p.id, (o) => (o.trimAfter === !!p.value ? o : { ...o, trimAfter: !!p.value }));
+  return patchObject(doc, p.id, (o) => (o.trimAfter === !!p.value ? o : { ...personsTrim(o), trimAfter: !!p.value }));
 }
 
 export function setStopAfter(doc: StitchDocument, p: { id: string; value: boolean }): StitchDocument {
@@ -158,7 +159,7 @@ export function setLink(doc: StitchDocument, p: { id: string; link: LinkChoice }
   return patchObject(doc, p.id, (o) => {
     const want = p.link === "trim" || p.link === "auto" ? undefined : p.link;
     if (o.trimAfter === (p.link === "trim") && o.link === want) return o;
-    const base = without(o, "link");
+    const base = personsTrim(without(o, "link"));
     if (p.link === "trim") return { ...base, trimAfter: true };
     if (p.link === "auto") return { ...base, trimAfter: false };
     return { ...base, trimAfter: false, link: p.link };

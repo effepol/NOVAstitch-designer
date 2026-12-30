@@ -38,6 +38,7 @@ import type {
 import { finishFirst, giveUp, stuck, unfinished } from "./nova/core/pendingWork"; // NOVAstitch (module q, data, Architect, B69)
 import { writeWriting, WRITING_KEY } from "./nova/core/writing";
 import { derivedName } from "./lib/objectName"; // NOVAstitch (module m, B14): a name made from an object with no name stays none (rev 2385)
+import { personsTrim } from "./nova/core/letteringTrims"; // NOVAstitch (module q, 31/12, Architect, rev 3102)
 
 export type StitchPatch = { type?: StitchParams["type"] } & Record<string, unknown>;
 
@@ -552,7 +553,7 @@ export const useStore = create<State>((set, get) => ({
   },
   setView: (v) => set({ view: { ...get().view, ...v } }),
   updateObject: (id, patch) =>
-    get().commit((d) => ({ ...d, objects: d.objects.map((o) => (o.id === id ? { ...o, ...patch } : o)) })),
+    get().commit((d) => ({ ...d, objects: d.objects.map((o) => (o.id === id ? { ...("trimAfter" in patch ? personsTrim(o) : o), ...patch } : o)) })), // NOVAstitch (module q, 31/12, Architect, rev 3102)
   updateStitch: (id, patch, live) => {
     // NOVAstitch (module 0, PR 5): a locked object is not changed
     const fn = (d: StitchDocument) => withStitchPatch(d, (typeof id === "string" ? [id] : id).filter((x) => !d.objects.find((o) => o.id === x)?.locked), patch);

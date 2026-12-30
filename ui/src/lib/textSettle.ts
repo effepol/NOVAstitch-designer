@@ -11,6 +11,7 @@
 import type { DesignObject, Vec2 } from "../types";
 import type { TextSpec } from "./text";
 import { PROTECTIONS } from "../nova/font-creator/protect";
+import { isLetteringTrim, LETTERING_TRIM, personsTrim } from "../nova/core/letteringTrims"; // NOVAstitch (module q, 31/12, Architect, rev 3102)
 
 // ---------------------------------------------------------------------------
 // settleTexts
@@ -388,6 +389,8 @@ export function carryOver(old: DesignObject[], base: DesignObject[] | null, fres
   if (sameLetters) {
     old.forEach((o, i) => {
       for (const k of ALL) if (userSet(o, baseOf(i), k)) put(out[match[i]], k, get(o, k));
+      // NOVAstitch (module q, 31/12, Architect, rev 3102): a trim of the person's stays theirs where the lettering puts one too
+      if (o.trimAfter && !isLetteringTrim(o)) out[match[i]] = personsTrim(out[match[i]]);
     });
   } else {
     const first = old[0];
@@ -414,6 +417,8 @@ export function carryOver(old: DesignObject[], base: DesignObject[] | null, fres
     out[j].id = old[i].id;
     return true;
   };
+  // NOVAstitch (module q, 31/12, Architect, rev 3102): no trim, no mark
+  for (const o of out) if (!o.trimAfter) delete o[LETTERING_TRIM];
   const left: number[] = [];
   old.forEach((_, i) => {
     if (!give(i, match[i])) left.push(i);
