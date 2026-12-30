@@ -48,6 +48,7 @@ import {
 } from "./params";
 import { t } from "./texts";
 import { FLAT, fillRings, flattenSubPath } from "./outline";
+import { isPassage } from "./passaggio"; // alone in its file: the Issues panel reads it too (B311)
 import { append } from "./lists";
 import { isOver, limitOf, tooFar } from "../core/trattoScoperto";
 import { derivedName } from "../../lib/objectName"; // NOVAstitch (module m, B14): a name made from an object with no name stays none (rev 2385)
@@ -128,8 +129,7 @@ export function machineOf(doc: StitchDocument): Required<Machine> {
 
 // --- links the optimizer makes again -------------------------------------------------------------------
 
-/** A passage the optimizer added. */
-export const isPassage = (o: DesignObject): boolean => /-rp\d+$/.test(o.id);
+export { isPassage };
 
 /**
  * Ids of the connections the optimizer leaves out and makes again; the groups' contour underlays (kept, sewn first);

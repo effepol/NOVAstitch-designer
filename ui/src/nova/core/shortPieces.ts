@@ -3,10 +3,13 @@
 // its own: the Issues panel says which and where. Designs saved before the lettering left such pieces out keep
 // them until their lettering is laid out again. A letter's last link (B46) is left out: drawn it may be a point, but
 // it takes the needle from the column's end to the letter's E, a stitch of its own.
+// B311: so is a passage the program put (Optimise's, a split group's): of 0.00 mm, it tells the engine where the column
+// before it ends. It is nothing the user drew or can mend: neither this message nor «Produces no stitches».
 
 import type { Issue } from "../../lib/issues";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { objectBoundsCached } from "../../lib/geometry";
+import { isPassage } from "../optimizer/passaggio";
 import { getLanguage, t } from "./i18n";
 
 const SEWN_NOT = new Set(["none"]);
@@ -24,6 +27,23 @@ function sizeOf(o: DesignObject): { size: number; at: Vec2 } | null {
 const lastLetterLink = (objs: DesignObject[], i: number): boolean =>
   /-(ltr|rtl)\d+$/.test(objs[i].id) && i > 0 && objs[i - 1].link === "join" && objs[i].link !== "join";
 
+const ofGroups = new WeakMap<StitchDocument, Set<string>>();
+/** A passage the program put, shorter than the minimum stitch (or of 0.00 mm). A longer one is not left out: if it sews
+ *  nothing, something is wrong. */
+export function shortPassage(doc: StitchDocument, o: DesignObject): boolean {
+  if (o.stitch.type !== "running") return false;
+  if (!isPassage(o)) {
+    let links = ofGroups.get(doc);
+    if (!links) {
+      links = new Set((doc.nova?.splitGroups ?? []).flatMap((g) => (g.linkIds ?? []).filter((id) => !(g.contourUnderlayIds ?? []).includes(id))));
+      ofGroups.set(doc, links);
+    }
+    if (!links.has(o.id)) return false;
+  }
+  const s = sizeOf(o);
+  return !!s && (s.size < 0.005 || s.size < (doc.machine?.minStitch ?? 0.3));
+}
+
 const mm = (v: number): string => (getLanguage() === "it" ? v.toFixed(2).replace(".", ",") : v.toFixed(2));
 
 export function shortPieceIssues(doc: StitchDocument): Issue[] {
@@ -31,7 +51,7 @@ export function shortPieceIssues(doc: StitchDocument): Issue[] {
   if (!(min > 0)) return [];
   const out: Issue[] = [];
   doc.objects.forEach((o, i) => {
-    if (o.visible === false || SEWN_NOT.has(o.stitch.type) || lastLetterLink(doc.objects, i)) return;
+    if (o.visible === false || SEWN_NOT.has(o.stitch.type) || lastLetterLink(doc.objects, i) || shortPassage(doc, o)) return;
     const s = sizeOf(o);
     if (!s || s.size >= min) return;
     out.push({

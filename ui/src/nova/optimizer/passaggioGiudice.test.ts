@@ -42,7 +42,9 @@ const run = (extra: object) => ({ ...(defaultStitch("running") as object), ...ex
   // a column, not a fill: between two fills this near there is no passage (rev 2457)
   const X = obj("X", defaultStitch("satin") as DesignObject["stitch"], [[34, 24], [34, 31]], false);
   const L = obj("L", run({ length: 1.8 }), [[16, 45], [40, 45]], false);
-  const d0: StitchDocument = { ...emptyDoc(), threads: [K], objects: [F1, X, L] };
+  // and a letter of four columns: passages with a length, under them (one of no length leaves the design, board B189)
+  const E = [[[50, 20], [50, 32]], [[50, 20], [58, 20]], [[50, 26], [57, 26]], [[50, 32], [58, 32]]].map((pts, i) => obj(`E${i}`, defaultStitch("satin") as DesignObject["stitch"], pts, false));
+  const d0: StitchDocument = { ...emptyDoc(), threads: [K], objects: [F1, X, L, ...E] };
   const out = (stradaAAnswer(eng, { doc: d0, params: PROGRAM_SEARCH }) as unknown as { doc: StitchDocument }).doc;
   const rp = out.objects.filter((o) => /-rp\d+$/.test(o.id));
   const len = passageLength(d0.objects);
