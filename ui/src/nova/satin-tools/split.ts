@@ -2547,6 +2547,39 @@ function groupObjects(p: SplitPlan): DesignObject[] {
   return p.doc.objects.filter((x) => ids.has(x.id));
 }
 
+/**
+ * B189.1: where `q` lies on a testata of one of `pieces` (the segment between its two rails' first, or last, points,
+ * within 0.05 mm) and not on one of its corners: the testata's corners, the nearer and the other; at the same distance
+ * (within 0.01 mm) `tie`, the nearer the first rail's. Else null.
+ */
+export function testataCorners(pieces: readonly { rails: [Vec2[], Vec2[]] }[], q: Vec2): { near: Vec2; far: Vec2; tie: boolean } | null {
+  for (const { rails: [a, b] } of pieces) {
+    if (a.length < 2 || b.length < 2) continue;
+    for (const [p, r] of [[a[0], b[0]], [a[a.length - 1], b[b.length - 1]]] as [Vec2, Vec2][]) {
+      const dp = len(sub(q, p)), dr = len(sub(q, r));
+      const e = sub(r, p), l2 = dot(e, e);
+      const t = l2 < 1e-18 ? 0 : Math.max(0, Math.min(1, dot(sub(q, p), e) / l2));
+      if (len(sub(q, add(p, mul(e, t)))) > 0.05) continue;
+      if (dp <= 0.05 || dr <= 0.05) return null;
+      const tie = Math.abs(dp - dr) <= 0.01;
+      return tie || dp < dr ? { near: p, far: r, tie } : { near: r, far: p, tie };
+    }
+  }
+  return null;
+}
+
+/** B189.1: the testata `q` lies on among `objects`' satins (testataCorners), or null. */
+export function cornerChoice(objects: readonly DesignObject[], q: Vec2): { near: Vec2; far: Vec2; tie: boolean } | null {
+  const pieces = objects.filter((x) => x.stitch.type === "satin" && x.paths.length === 2).map((x) => ({ rails: [x.paths[0].nodes.map((n) => n.p as Vec2), x.paths[1].nodes.map((n) => n.p as Vec2)] as [Vec2[], Vec2[]] }));
+  return testataCorners(pieces, q);
+}
+
+/** B189.1, B190.2: the corners the needle may start or end on for a point `q` on a testata (both), or null. */
+export function cornersOf(objects: readonly DesignObject[], q: Vec2): Vec2[] | null {
+  const c = cornerChoice(objects, q);
+  return c ? [c.near, c.far] : null;
+}
+
 function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPlan | null {
   // the lines as the group keeps them (6 decimals, as in the .nsd): made again from
   // the record, the satins come out exactly the same
@@ -2637,8 +2670,13 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
   // the sewing order: satins in the order and way the sequence gives, running links between
   const pieces = made.map((m) => ({ id: m.id, rails: [m.paths[0].nodes.map((x) => x.p), m.paths[1].nodes.map((x) => x.p)] as [Vec2[], Vec2[]] }));
   const auto = autoEnds(doc, o, pieces);
-  const S = params.start ?? auto.start;
-  const E = params.end ?? auto.end;
+  // NOVAstitch (module m, B189.1, the human decision-maker): a start or an end set on a column's testata, not on a corner,
+  // is that testata's nearest corner, where a column's rows end (the rule of the exact end stays); at the same distance
+  // from both the first rail's here, and the brother takes the corner whose route is better (fratello.ts; B190.2: the
+  // other corner of the same testata too, where the nearer leaves thread in sight). The group keeps the point as set
+  const atCorner = (q: Vec2 | null | undefined) => (q ? (testataCorners(pieces, q)?.near ?? q) : q);
+  const S = atCorner(params.start) ?? auto.start;
+  const E = atCorner(params.end) ?? auto.end;
   // first the contour underlay of the whole shape, from the outline's point nearest the start
   // (one object, the human decision-maker 02/12), then the columns in a row
   const W = contourWidth(base, params.handUnderlay, doc.fabric);
