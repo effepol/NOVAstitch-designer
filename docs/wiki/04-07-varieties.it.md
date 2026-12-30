@@ -52,9 +52,9 @@ Sul satin la varietà decide dove si dividono i punti. Funziona su ogni satin la
 - un punto lungo al massimo quanto la lunghezza più lunga della varietà si spezza una volta sola: le lunghezze della varietà si riducono in proporzione al punto e nessun pezzo è più corto di 0,5 mm. Per esempio **Lungo-corto** su un punto di 3 mm: 2 + 1 mm e 1 + 2 mm, a turno da un punto al successivo;
 - i punti più lunghi si dividono sulle lunghezze della varietà.
 
-## Le 100 varietà per famiglia
+## Le varietà per famiglia
 
-Oltre alle varietà qui sopra, il programma ha 100 varietà divise in undici famiglie. Le tabelle dicono di ognuna che disegno fa, a cosa serve, la misura minima e a cosa fare attenzione.
+Oltre alle varietà qui sopra, il programma ne ha altre 100, divise in undici famiglie: più di 100 in tutto. Le tabelle dicono di ognuna che disegno fa, a cosa serve, la misura minima e a cosa fare attenzione.
 
 Le stesse indicazioni sono anche nel catalogo: **Aiuto ▸ Catalogo delle varietà (PDF)**, o il pulsante **Catalogo (PDF)** nella finestra delle varietà. Il catalogo si apre nella lingua del programma, solo nel programma installato sul computer. Se manca, il programma dice: «Il catalogo delle varietà non si apre: in questa installazione manca il file, o sul computer non c'è un lettore PDF.»
 

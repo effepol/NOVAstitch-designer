@@ -30,7 +30,7 @@ The menus hold all the commands, each in its place according to what it acts on:
 - **Threads**: thread colours, palettes, thread list.
 - **View**: view modes, grid, snapping and guides ([2.5](02-05-guides.en.md)), zoom, panels, theme.
 - **Tools**: the drawing tools, with their keys.
-- **Help**: command palette, keyboard shortcuts (also as a PDF), the manual (PDF), the NOVAstitch Wiki, the variety catalogue (PDF, [4.7](04-07-varieties.en.md#the-100-varieties-by-family)), optional downloads, licences, about the program, lessons ([below](#manual-wiki-and-lessons)).
+- **Help**: command palette, keyboard shortcuts (also as a PDF), the manual (PDF), the NOVAstitch Wiki, the variety catalogue (PDF, [4.7](04-07-varieties.en.md#the-varieties-by-family)), optional downloads, licences, about the program, lessons ([below](#manual-wiki-and-lessons)).
 
 Next to the menus there are three buttons: **Save** (`Ctrl+S`), **Undo** (`Ctrl+Z`) and **Redo** (`Ctrl+Shift+Z` or `Ctrl+Y`). At the far right, the magnifier opens the **Command palette** (see below).
 

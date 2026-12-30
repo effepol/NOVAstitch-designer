@@ -46,6 +46,11 @@ When a column ends against another, like the arm of a «T» against the stem, th
 
 **What lies underneath is sewn first.** The column that goes under is sewn before the one that covers it. You see and change the order in the **Sequence** ([8.1](08-01-sequence.en.md)). If this rule and the one on thread in sight clash, the thread in sight wins.
 
+Two exceptions:
+
+- **Against a flat serif** the stem does not go under: it arrives flush with the serif and stops there (0 pairs).
+- **The crossbar of the «H»** goes 3 pairs into both stems, but it is sewn after the left stem and lies over it: that way the thread goes from one piece to the next without showing.
+
 ## Corners and points
 
 **A right angle between stem and arm** («L», «E»): the column turns, it is not split. Draw one column that makes the corner. In the **Corners** tool ([5.4](05-04-corners.en.md)) the **Normal** style puts a diagonal direction line in the corner, from the inner vertex to the outer one, with no cuts.

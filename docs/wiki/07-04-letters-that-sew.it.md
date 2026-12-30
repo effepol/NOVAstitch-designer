@@ -46,6 +46,11 @@ Quando una colonna finisce contro un'altra, come il braccio della «T» contro l
 
 **Chi sta sotto si cuce prima.** La colonna che entra sotto va cucita prima di quella che la copre. L'ordine lo vedi e lo cambi nella **Sequenza** ([8.1](08-01-sequence.it.md)). Se questa regola e quella del filo in vista si scontrano, vince quella del filo in vista.
 
+Due eccezioni:
+
+- **Contro una grazia piatta** l'asta non entra: arriva a filo della grazia e si ferma lì (0 coppie).
+- **La traversa della «H»** entra di 3 coppie nelle due aste, ma è cucita dopo l'asta di sinistra e le sta sopra: così il filo passa da un pezzo all'altro senza vedersi.
+
 ## Gli angoli e le punte
 
 **Un angolo retto fra asta e braccio** («L», «E»): la colonna gira, non si spezza. Disegna una colonna sola che fa l'angolo. Nello strumento **Angoli** ([5.4](05-04-corners.it.md)) lo stile **Normale** mette nell'angolo una linea di direzione in diagonale, dal vertice interno a quello esterno, senza tagli.

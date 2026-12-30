@@ -30,7 +30,7 @@ I menu raccolgono tutti i comandi, ognuno al suo posto secondo ciò su cui agisc
 - **Fili**: colori dei fili, tavolozze, elenco fili.
 - **Visualizza**: modi di vista, griglia, aggancio e guide ([2.5](02-05-guides.it.md)), zoom, pannelli, tema.
 - **Strumenti**: gli strumenti di disegno, con il loro tasto.
-- **Aiuto**: cerca comandi, scorciatoie da tastiera (anche in PDF), il manuale (PDF), la Wiki di NOVAstitch, il catalogo delle varietà (PDF, [4.7](04-07-varieties.it.md#le-100-varietà-per-famiglia)), download facoltativi, licenze, informazioni sul programma, le lezioni ([più sotto](#manuale-wiki-e-lezioni)).
+- **Aiuto**: cerca comandi, scorciatoie da tastiera (anche in PDF), il manuale (PDF), la Wiki di NOVAstitch, il catalogo delle varietà (PDF, [4.7](04-07-varieties.it.md#le-varietà-per-famiglia)), download facoltativi, licenze, informazioni sul programma, le lezioni ([più sotto](#manuale-wiki-e-lezioni)).
 
 Accanto ai menu ci sono tre pulsanti: **Salva** (`Ctrl+S`), **Annulla** (`Ctrl+Z`) e **Ripeti** (`Ctrl+Maiusc+Z` oppure `Ctrl+Y`). In fondo a destra, la lente apre **Cerca comandi** (vedi più sotto).
 

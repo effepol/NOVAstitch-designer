@@ -52,9 +52,9 @@ On a satin the variety decides where the stitches are split. It works on every s
 - a stitch no longer than the variety's longest length is split once only: the variety's lengths are reduced in proportion to the stitch and no piece is shorter than 0.5 mm. For example **Long-short** on a 3 mm stitch: 2 + 1 mm and 1 + 2 mm, in turn from one stitch to the next;
 - longer stitches are split on the variety's lengths.
 
-## The 100 varieties by family
+## The varieties by family
 
-Besides the varieties above, the program has 100 varieties in eleven families. The tables give, for each one, the pattern it makes, what it is good for, its minimum size and what to take care about.
+Besides the varieties above, the program has another 100, in eleven families: more than 100 in all. The tables give, for each one, the pattern it makes, what it is good for, its minimum size and what to take care about.
 
 The same notes are also in the catalogue: **Help ▸ Variety catalogue (PDF)**, or the **Catalogue (PDF)** button in the varieties window. The catalogue opens in the program's language, only in the program installed on the computer. If it is missing, the program says: «The variety catalogue does not open: this installation has no file for it, or the computer has no PDF reader.»
 
