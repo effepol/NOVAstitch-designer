@@ -12,6 +12,7 @@ import { weightOfObject } from "../nova/core/threadWeight";
 import { shapeProblems } from "./shapeCheck";
 import { lineOverlaps } from "./lineOverlaps";
 import { issueChecksVersion, moduleIssues } from "../nova/core/issueChecks";
+import { shortPassage } from "../nova/core/shortPieces";
 import { isSet } from "../nova/varieties/absent";
 
 export interface Issue {
@@ -198,7 +199,8 @@ export function computeIssues(doc: StitchDocument, plan: PlanData | null): Issue
         at: c,
       });
     }
-    if (plan && st.type !== "none" && !stitchesOf(index)) {
+    // NOVAstitch (module 0, B311): not for a passage the program put, shorter than the minimum stitch
+    if (plan && st.type !== "none" && !stitchesOf(index) && !shortPassage(doc, o)) {
       add({ level: "warning", title: t("filum.messaggi.produces_no_stitches"), detail: t("filum.messaggi.the_shape_may_be_too"), at: c });
     }
     if (st.type === "satin") {
