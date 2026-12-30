@@ -66,6 +66,8 @@ The **Convert to shapes** button, at the bottom of the **Properties** panel: «T
 
 ## Example: three names on an arc
 
+![«Anna» on the arc, with the Batch lettering section](images/07-02-esempio-tre-nomi.en.png)
+
 1. Draw an arc with the **Pen**.
 2. Press `T`, click near the arc, type `Anna` and press `Esc`.
 3. Hold `Shift` and click the arc: the lettering and the arc are selected.

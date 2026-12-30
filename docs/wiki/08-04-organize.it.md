@@ -112,6 +112,8 @@ Il nome di ogni oggetto si vede nella sua riga della **Sequenza** e in cima al p
 
 ## Esempio: un logo con il fondo
 
+![Il fondo e le lettere, con la Sequenza](images/08-04-esempio-fondo.it.png)
+
 1. Il logo ha un fondo in riempimento e tre lettere in satin sopra.
 2. Seleziona il fondo e premi `Ctrl+2`: ora non lo prendi più cliccando sulle lettere.
 3. Seleziona le tre lettere e premi `Ctrl+G`. Nella **Sequenza** fai doppio clic su «Gruppo 1» e scrivi `Lettere`.

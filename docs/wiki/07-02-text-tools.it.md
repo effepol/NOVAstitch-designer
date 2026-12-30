@@ -66,6 +66,8 @@ Il pulsante **Converti in forme**, in fondo al pannello **Proprietà**: «Trasfo
 
 ## Esempio: tre nomi su un arco
 
+![«Anna» sull'arco, con la sezione Scritte in serie](images/07-02-esempio-tre-nomi.it.png)
+
 1. Disegna un arco con la **Penna**.
 2. Premi `T`, clicca vicino all'arco, scrivi `Anna` e premi `Esc`.
 3. Tieni premuto `Maiusc` e clicca l'arco: sono selezionati la scritta e l'arco.

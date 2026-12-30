@@ -77,12 +77,13 @@ Il file tiene per questo filo il titolo 75, e accanto il nome e il suo numero: c
 
 ## Esempio: una scritta piccola in filo fine
 
+![La scritta di 4 mm, l'avviso e la riga del filo N. 60](images/09-03-esempio-filo-fine.it.png)
+
 1. Scrivi una scritta alta 4 mm ([7.1](07-01-text.it.md)), con un filo N. 40.
 2. Nella scheda **Problemi** del pannello di sinistra compare «Scritta troppo piccola per il filo»: il filo N. 40 richiede 5 mm.
-3. Seleziona la scritta. Nel pannello **Selezione**, sezione **Filo**, nell'elenco **Titolo** scegli **Filo N. 60**.
-4. Se lo stesso filo è usato anche da altri oggetti, il programma fa un filo nuovo N. 60 solo per la scritta; gli altri oggetti restano N. 40.
+3. Apri **Fili ▸ Colori dei fili…**: nella riga del filo della scritta, nell'elenco del titolo (**n.**), scegli **60**. Una scritta selezionata non ha la sezione **Filo** nel pannello: il titolo di una scritta si cambia qui.
+4. Il titolo vale per il filo: se lo stesso filo è usato anche da altri oggetti, diventano N. 60 anche loro. Se non lo vuoi, prima dai alla scritta un colore suo.
 5. L'avviso sparisce: il filo N. 60 richiede 3 mm. La spaziatura della scritta diventa più fitta da sola.
-6. Se il programma ha fatto un filo nuovo, in **Fili ▸ Colori dei fili…** ci sono due righe con lo stesso colore, una 40 e una 60: sono due rocchetti diversi.
 
 ## Errori tipici
 

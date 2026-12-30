@@ -77,12 +77,13 @@ For this thread the file keeps weight 75, and beside it the name and its number:
 
 ## Example: small lettering in fine thread
 
+![The 4 mm lettering, the warning and the No. 60 thread row](images/09-03-esempio-filo-fine.en.png)
+
 1. Write a lettering 4 mm high ([7.1](07-01-text.en.md)), with a No. 40 thread.
 2. In the **Issues** tab of the left panel «Lettering too small for the thread» appears: the No. 40 thread needs 5 mm.
-3. Select the lettering. In the **Selection** panel, **Thread** section, in the **Weight** list choose **Thread No. 60**.
-4. If the same thread is also used by other objects, the program makes a new No. 60 thread for the lettering only; the other objects stay No. 40.
+3. Open **Threads ▸ Thread colours…**: in the row of the lettering's thread, in the weight list (**wt**), choose **60**. A selected lettering has no **Thread** section in the panel: a lettering's weight is changed here.
+4. The weight belongs to the thread: if the same thread is also used by other objects, they become No. 60 too. If you don't want that, first give the lettering a colour of its own.
 5. The warning disappears: the No. 60 thread needs 3 mm. The lettering's spacing becomes denser by itself.
-6. If the program made a new thread, **Threads ▸ Thread colours…** has two rows with the same colour, one 40 and one 60: they are two different spools.
 
 ## Common mistakes
 

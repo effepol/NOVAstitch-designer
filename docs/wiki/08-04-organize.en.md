@@ -112,6 +112,8 @@ Each object's name shows in its row of the **Sequence** and at the top of the **
 
 ## Example: a logo with a background
 
+![The background and the letters, with the Sequence](images/08-04-esempio-fondo.en.png)
+
 1. The logo has a filled background and three satin letters on top.
 2. Select the background and press `Ctrl+2`: now you no longer pick it when clicking the letters.
 3. Select the three letters and press `Ctrl+G`. In the **Sequence** double-click «Group 1» and type `Letters`.

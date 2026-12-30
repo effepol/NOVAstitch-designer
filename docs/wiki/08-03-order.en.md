@@ -50,6 +50,8 @@ After **Optimise** the order can no longer be changed by hand: to change it, **D
 
 ## Example: a three-colour logo
 
+![The logo and the colour bar before and after](images/08-03-esempio-tre-colori.en.png)
+
 1. Open a design whose colours alternate in the **Sequence**: red, blue, red, blue, and a black border.
 2. Look at the colours in the bottom bar: there are several blocks of the same colour.
 3. In the **Sequence** drag the objects of the same colour next to each other, where the overlaps allow it.

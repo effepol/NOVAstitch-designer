@@ -76,7 +76,9 @@ The rows, columns and gaps of a grid already made cannot be changed: undo with `
 
 ## Example: six round patches
 
-1. Draw a 30 mm circle with a satin border, or take the **Circle** from the **Base shapes** ([3.7](03-07-library.en.md)). Choose a hoop big enough for six circles ([1.3](01-03-new-design.en.md#the-hoop)).
+![Six round patches in the centre of the hoop](images/10-03-esempio-sei-toppe.en.png)
+
+1. Draw a 30 mm circle with a satin border, or take the **Circle** from the **Base shapes** with **Width** and **Height** `30` ([3.7](03-07-library.en.md)). Choose a hoop big enough for six circles ([1.3](01-03-new-design.en.md#the-hoop)).
 2. Select the background and the border.
 3. Open **View ▸ Patch**. In **Grid of patches** write **Rows** `2`, **Columns** `3`: «6 pieces in all, the original included».
 4. Leave the gaps at 5 mm, **Row by row** and **One colour at a time across all pieces**.

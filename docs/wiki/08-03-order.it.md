@@ -50,6 +50,8 @@ Dopo **Ottimizza** l'ordine non si cambia più a mano: per cambiarlo, prima **De
 
 ## Esempio: un logo a tre colori
 
+![Il logo e la barra dei colori prima e dopo](images/08-03-esempio-tre-colori.it.png)
+
 1. Apri un disegno in cui i colori si alternano nella **Sequenza**: rosso, blu, rosso, blu, e un bordo nero.
 2. Guarda i colori nella barra in basso: ci sono più blocchi dello stesso colore.
 3. Nella **Sequenza** trascina gli oggetti dello stesso colore uno vicino all'altro, dove la sovrapposizione lo permette.

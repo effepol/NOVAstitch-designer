@@ -76,7 +76,9 @@ Righe, colonne e distanze di una griglia già fatta non si cambiano: annulla con
 
 ## Esempio: sei toppe rotonde
 
-1. Disegna un cerchio di 30 mm con un bordo satin, oppure prendi il **Cerchio** dalle **Forme base** ([3.7](03-07-library.it.md)). Scegli un telaio abbastanza grande per sei cerchi ([1.3](01-03-new-design.it.md#il-telaio)).
+![Sei toppe rotonde al centro del telaio](images/10-03-esempio-sei-toppe.it.png)
+
+1. Disegna un cerchio di 30 mm con un bordo satin, oppure prendi il **Cerchio** dalle **Forme base** con **Larghezza** e **Altezza** `30` ([3.7](03-07-library.it.md)). Scegli un telaio abbastanza grande per sei cerchi ([1.3](01-03-new-design.it.md#il-telaio)).
 2. Seleziona il fondo e il bordo.
 3. Apri **Visualizza ▸ Toppe**. In **Griglia di toppe** scrivi **Righe** `2`, **Colonne** `3`: «6 pezzi in tutto, compreso l'originale».
 4. Lascia le distanze a 5 mm, **Per righe** e **Un colore alla volta su tutti i pezzi**.
