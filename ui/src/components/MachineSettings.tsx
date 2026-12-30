@@ -141,7 +141,7 @@ export function MachineSettings() {
             <AdvisedNote advised={advisedOf("sewThrough")} value={m.sewThrough ?? 3} />
           </Row>
         </span>
-        <Row label={t("filum.pannelli.trim_jumps_over")} title={t("filum.pannelli.longer_travel_becomes_tie_off")}>
+        <Row label={t("filum.pannelli.trim_jumps_over")} title={`${t("filum.pannelli.longer_travel_becomes_tie_off")}. ${coreT("core.machine.trim_not_optimized")}` /* NOVAstitch (rev 3058): not one of Optimise's */}>
           <Num value={m.trimDistance} unit="mm" step={0.5} min={0.5} onChange={(v) => up({ trimDistance: v })} />
           {/* NOVAstitch (rev 1978/1979): the recommended range, yellow outside it */}
           <AdvisedNote advised={advisedOf("trimDistance")} value={m.trimDistance} />

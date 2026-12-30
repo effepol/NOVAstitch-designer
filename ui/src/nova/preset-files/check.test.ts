@@ -104,7 +104,7 @@ const vs = varieties.map((v) => preset("variety", { type: v.type === "tatami" ? 
 check(vs.every((p) => valid(p) && !checkPreset(p).length), `q.3 the program's varieties as presets: all right (${vs.length})`);
 
 // ---- the optimizer: the fields are the ones registered, never a list here
-const spec = preset("optimizer", { hiddenRuns: true, optimizeRuns: false, thresholds: { overMax: 1 } });
+const spec = preset("optimizer", { fillMargin: 1, optimizeRuns: false, thresholds: { overMax: 1 } });
 check(codes(spec).join() === "empty", "q.4 before the program registers its fields, nothing of the optimizer is known");
 const offs = [registerOptimizerSettings(), registerOptimizeRuns()];
 const keys = machineSettings().map((e) => e.key);
