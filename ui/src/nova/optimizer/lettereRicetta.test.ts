@@ -9,14 +9,15 @@
 // - lr.5 nothing better than the lettering with its recipe: it stays, recipe and all;
 // - lr.7 it stays too when the route is better than the clean letters but worse than it, alone and among other objects,
 //   which are optimized all the same; two letterings: one choice each. Never worse than the design drawn;
-// - lr.8 the route starts from the lettering in front of the user too (rev 2565, board B122): AGS Garamond's «aco», with a
-//   recipe of its own, leaves less thread in sight that way than from the clean letters;
+// - lr.8 the route starts from the lettering in front of the user too (rev 2565, board B122): Base Inclinato's «aco», with the
+//   recipes of the font (module w, B48: they were AGS Garamond's, with recipes written here), leaves less thread in sight
+//   that way than from the clean letters;
 // - lr.9 a column the recipe sews in two stretches enters the route whole, once (it was sewn whole twice); one of them
 //   changed: both stay as they are, locked; the lettering whole, given back by «Ottimizza», is sewn once. The same for
 //   stretches with nothing of a recipe on them;
 // - lr.10 the guard (contaColonne.ts): a stretch sewn twice, or missing, is a red; the column sewn otherwise is not;
 // - lr.11 «Ottimizza» on a lettering it has optimized already, with its font's letters at hand, never sews it twice (rev
-//   2809: AGS Garamond's «HOTEL» went from 2697 points to 3801).
+//   2809: AGS Garamond's «HOTEL» went from 2697 points to 3801; module w, B48: now Base's «HOTEL»).
 
 // - lr.12 a lettering the user holds (locked, «Non ottimizzare») is not made again from its font's letters.
 
@@ -41,6 +42,7 @@ import { netSide, neverWorse } from "./maiPeggio";
 import { measurePlan } from "./planMeasure";
 import { optimizeDesignAWith, planWith, stradaAAnswer, withoutLetterPieces } from "./stradaAEngine";
 import { stradaAText, type StradaAReport } from "./stradaAClient";
+import { OUR, serveOurFonts } from "../font-creator/ourFonts"; // module w (B48): our fonts in place of the Ink/Stitch ones
 
 // an H: two posts and a bar; the recipe sews left post, bar, right post
 const H = (): DesignObject[] => [satin("l", 0.8, 0, 0.8, -10, 1.6), satin("r", 6.8, 0, 6.8, -10, 1.6), satin("b", 0.8, -5, 6.8, -5, 1.6)];
@@ -81,23 +83,6 @@ async function lay(recipe: boolean, content: string, own: EmbroideryFont = font(
   forgetMeasures();
   return { ...emptyDoc(), threads: [{ id: "t1", name: "Nero", color: "#000000", brand: "", code: "" }], objects } as StitchDocument;
 }
-// recipes for three letters of AGS Garamond: the pieces by their place among the letter's objects
-const GARAMOND: Record<string, (Omit<RouteStep, "object"> & { object: number })[]> = {
-  a: [{object: 1, start: [9.132, -5.691], end: [10.871, -10.289], via: [[1.316, -1.049], [3.308, -0.902], [5.578, -2.204], [8.77, -5.195], [9.132, -5.691], [9.527, -6.734], [9.527, -6.734]]}, {object: 3, start: [13.42, -12.429], end: [12.633, -2.0], via: [[11.305, -11.436], [11.305, -11.436], [12.197, -9.864], [12.708, -11.055], [13.222, -12.132], [13.36, -12.458], [13.36, -12.458]]}, {object: 5, start: [14.311, -3.95], end: [12.634, -2.0], via: [[12.748, -3.008], [12.748, -3.008], [13.096, -2.405], [13.41, -2.712], [13.864, -3.242], [14.2, -3.758], [14.311, -3.95], [14.311, -3.95]]}],
-  c: [{object: 1, start: [10.186, -10.319], end: [5.82, -1.236], via: [[2.348, -2.079], [5.82, -1.236], [3.31, -1.27], [2.263, -2.55], [1.917, -4.205], [2.175, -5.93], [2.741, -7.588], [3.526, -9.156], [4.589, -10.543], [6.042, -11.48], [7.577, -11.461], [10.186, -10.319]]}, {object: 3, start: [5.82, -1.236], end: [8.599, -3.836]}],
-  o: [{object: 1, start: [6.525, -0.817], end: [6.526, -0.817], via: [[2.196, -0.831], [6.172, -0.61], [5.944, -1.296], [5.944, -1.296]]}],
-};
-/** The font with those recipes: its letters clean of their own runs. */
-const withRecipes = (f: EmbroideryFont): EmbroideryFont => ({
-  ...f,
-  glyph: async (name, ...rest) => {
-    const g = await f.glyph(name, ...rest), steps = GARAMOND[name];
-    if (!g?.objects || !steps) return g;
-    const pieces = steps.map((s) => s.object).sort((a, b) => a - b);
-    const objects = pieces.map((i) => { const { start: _s, end: _e, link: _l, minJump: _j, forceLock: _f, ...o } = g.objects![i]; return { ...o, trimAfter: false }; });
-    return { ...g, objects, colors: pieces.map((i) => g.colors[i]), route: steps.map((s) => ({ ...s, object: g.objects![s.object].id })) } as EmbroideryGlyph;
-  },
-});
 const eng = optimizerEngine();
 const go = (doc: StitchDocument) => stradaAAnswer(eng, { doc, params: { rounds: 60, tries: 100 } }) as unknown as { doc: StitchDocument; report: StradaAReport };
 const written = (d: StitchDocument) => d.objects.filter((o) => o.nova?.letterPiece).length;
@@ -162,8 +147,9 @@ const text = (x: unknown) => JSON.stringify(x, round);
   {
     const g = globalThis as unknown as { fetch: (url: string) => Promise<Response> };
     g.fetch = async (url) => new Response(readFileSync(`public${url}`));
+    serveOurFonts();
     await wireAppEngine();
-    const f = (await loadFont("emb:ags_garamond_latin_grec")) as EmbroideryFont, d = await lay(true, "aco", withRecipes(f), f.size * 0.7);
+    const f = (await loadFont(OUR.baseInclinato)) as EmbroideryFont, d = await lay(true, "aco", f, f.size * 0.7);
     const side = (x: StitchDocument) => netSide(measurePlan(x.objects, planWith(eng, x), { overMax: overMaxOf(d), sewThrough: machineOf(d).sewThrough }));
     const from = (x: StitchDocument) => side(withoutLetterPieces(optimizeDesignAWith(eng, x).doc));
     const clean = from(withoutRecipe(d)), drawn = from(d), a = stradaAAnswer(eng, { doc: d }) as unknown as { doc: StitchDocument; report: StradaAReport }, got = side(a.doc);
@@ -199,7 +185,7 @@ const text = (x: unknown) => JSON.stringify(x, round);
     check(half.length === 1 && half[0].missing > 0 && !half[0].twice, `lr.10 10 mm missing (${text(half)})`);
   }
   {
-    const f = (await loadFont("emb:ags_garamond_latin_grec")) as EmbroideryFont, d = await lay(false, "HOTEL", f, f.size), letters = new Map<number, DesignObject[]>();
+    const f = (await loadFont(OUR.base)) as EmbroideryFont, d = await lay(false, "HOTEL", f, f.size), letters = new Map<number, DesignObject[]>();
     for (const o of d.objects) letters.set(o.text!.letter!, [...(letters.get(o.text!.letter!) ?? []), o]);
     const again = (x: StitchDocument) => { const r = stradaAAnswer(eng, { doc: x, authors: new Map([["g", letters]]) }) as unknown as { doc: StitchDocument; report: StradaAReport }; return r.report.verdict.keep === "after" ? r.doc : x; };
     const sewn = (x: StitchDocument) => [...planWith(eng, x).flags].filter((q) => !(q & 31)).length;

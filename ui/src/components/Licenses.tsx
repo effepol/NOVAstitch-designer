@@ -1,7 +1,8 @@
 // Help → Licences: Filum's own licence and every third-party component it
 // ships (embroidery fonts, outline fonts, ported code, npm packages, Rust
 // crates) with full licence texts. Data: public/licenses/third-party.json
-// (scripts/gen-licenses.mjs) and public/embroidery-fonts (scripts/bundle-fonts.mjs).
+// (scripts/gen-licenses.mjs), the included font files (public/nsd-fonts,
+// scripts/include-fonts.mjs) and public/embroidery-fonts when a build has it.
 
 import { ChevronDown, ChevronRight, ExternalLink, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";

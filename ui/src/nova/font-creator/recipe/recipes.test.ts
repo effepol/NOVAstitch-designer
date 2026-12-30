@@ -1,7 +1,7 @@
 // Module q (B55): the letters' recipes.
 //   q.70 the fingerprint: RFC 8785 as its text writes it, SHA-256 of { objects, start, end } and of nothing else
 //   q.71 the pair table: ends of a word, accents, capitals, digits; its counts are whole numbers above zero
-//   q.72 the recipes of real letters (AGS Garamond, a font of columns): each piece once and whole, one trim, nothing
+//   q.72 the recipes of real letters (Base, a font of columns; module w, B48: it was AGS Garamond): each piece once and whole, one trim, nothing
 //        in sight, by the engine; the same answer twice; the letters' own objects not touched
 //   q.73 a start and an end set by hand stay; a letter of a fill or of two threads has no recipe
 //   q.74 a recipe that names a piece not there, or leaves one out, is ignored as a whole
@@ -15,19 +15,21 @@ import { emptyDoc } from "../../../store";
 import { FLAG, type DesignObject, type StitchDocument, type Vec2 } from "../../../types";
 import { optimizerEngine } from "../../optimizer/optimizerEngine";
 import { planWith } from "../../optimizer/stradaAEngine";
-import { groupMeasure, zeroAlong } from "../../optimizer/gruppo";
+import { groupMeasure } from "../../optimizer/gruppo";
 import { fillRect, satin, wireAppEngine } from "../fontkit";
 import { isLetterLink, pointOf } from "../lettering";
 import { applyRecipe } from "./apply";
 import { jcs, letterFingerprint } from "./fingerprint";
 import table from "./pairs.json";
 import { pairWeight } from "./pairs";
-import { letterRecipes, recipeFits } from "./recipes";
+import { letterRecipes, recipeFits, sewnClean } from "./recipes";
 import type { FontLetter } from "./types";
+import { OUR, serveOurFonts } from "../ourFonts"; // module w (B48): our fonts in place of the Ink/Stitch ones
 
 const g = globalThis as unknown as { fetch: (u: string) => Promise<Response> };
 const f0 = g.fetch;
 g.fetch = async (u: string) => (u.startsWith("/embroidery-fonts/") ? new Response(readFileSync(path.join(process.cwd(), "public", u))) : f0(u));
+serveOurFonts();
 
 /** What came out and what was expected, both written when they differ. */
 const same = (what: string, got: unknown, want: unknown) => {
@@ -57,9 +59,9 @@ const docOf = (objects: DesignObject[]): StitchDocument => ({ ...emptyDoc(), thr
   // q.72
   await wireAppEngine();
   const eng = optimizerEngine();
-  const font = (await loadFont("emb:ags_garamond_latin_grec")) as EmbroideryFont;
+  const font = (await loadFont(OUR.base)) as EmbroideryFont;
   const letters: FontLetter[] = [];
-  const glyph = async (c: string): Promise<FontLetter> => {
+  const glyphIn = async (font: EmbroideryFont, c: string): Promise<FontLetter> => {
     const x = (await font.glyph(c, font.variant))!;
     return {
       name: c,
@@ -68,6 +70,7 @@ const docOf = (objects: DesignObject[]): StitchDocument => ({ ...emptyDoc(), thr
       drawn: x.objects.map((o, i) => ({ ...o, id: `d${i}`, thread: "k1" })),
     };
   };
+  const glyph = (c: string) => glyphIn(font, c);
   for (const c of LETTERS) letters.push(await glyph(c));
   const before = JSON.stringify(letters);
   const p = { minScale: 0.8, tries: 8 };
@@ -80,7 +83,7 @@ const docOf = (objects: DesignObject[]): StitchDocument => ({ ...emptyDoc(), thr
     const sewn = applyRecipe(l.objects, r.steps)!;
     same(`q.72 ${l.name}: the pieces whole`, l.objects.every((o) => JSON.stringify(sewn.find((s) => s.id === o.id)!.paths) === JSON.stringify(o.paths)), true);
     const m = groupMeasure(docOf(sewn), inText(sewn), eng);
-    same(`q.72 ${l.name}: sewn without defects`, [m.trims, m.jumps, zeroAlong(m)], [1, 0, true]);
+    same(`q.72 ${l.name}: sewn without defects`, [m.trims, m.jumps, sewnClean(m)], [1, 0, true]);
   }
   same("q.72 the same answer twice", JSON.stringify([...letterRecipes(letters, eng, p)]), JSON.stringify([...found]));
   same("q.72 the letters not touched", JSON.stringify(letters), before);
@@ -99,11 +102,10 @@ const docOf = (objects: DesignObject[]): StitchDocument => ({ ...emptyDoc(), thr
   same("q.72 columns sewn backwards: module r's route", backwards?.from, "whole");
   if (backwards) {
     const sewn = inText(applyRecipe(back, backwards.steps)!);
-    same("q.72 columns sewn backwards: without defects", zeroAlong(groupMeasure(docOf(sewn), sewn, eng)), true);
+    same("q.72 columns sewn backwards: without defects", sewnClean(groupMeasure(docOf(sewn), sewn, eng)), true);
   }
 
-  // never worse than drawn: every letter beside itself as the font sews it, and a letter the font sews with nothing in
-  // sight has no recipe that leaves thread along a column
+  // never worse than drawn: every letter beside itself as the font sews it
   for (const l of letters) {
     const steps = found.get(l.name)?.steps;
     if (!steps) continue;
@@ -111,18 +113,20 @@ const docOf = (objects: DesignObject[]): StitchDocument => ({ ...emptyDoc(), thr
     const [a, b] = [net(applyRecipe(l.objects, steps)!), net(l.drawn!)];
     same(`q.72 ${l.name}: not worse than drawn`, [a.sight <= b.sight + 0.05, a.piecesLen <= b.piecesLen + 0.05], [true, true]);
   }
-  // E: sewn by the font with nothing in sight, by its best route with thread along a column: it stays the font's
-  const E = await glyph("E");
-  same("q.72 E: as the font draws it", letterRecipes([E], eng, p).size, 0);
+  // Lastra's K (module w, B48; it was AGS Garamond's E): sewn by the font with nothing in sight, by its best route with thread
+  // along a column: it stays the font's
+  const E = await glyphIn((await loadFont(OUR.lastra)) as EmbroideryFont, "K");
+  same("q.72 K: as the font draws it", letterRecipes([E], eng, p).size, 0);
   // the same letter, badly drawn: its pieces the other way round, nothing hidden between them
   const bad: FontLetter = { ...E, drawn: [...E.objects].reverse().map(({ start: _s, end: _e, ...o }) => (void _s, void _e, o as DesignObject)) };
-  same("q.72 E badly drawn: thread along a column", (letterRecipes([bad], eng, p).get("E")?.along ?? 0) > 0.05, true);
+  // human decision-maker, rev 3030: a run along the satin under it is thread in sight, however badly the letter is drawn
+  same("q.72 K badly drawn: no recipe with thread along a column", letterRecipes([bad], eng, p).size, 0);
 
   // q.73
   const T = letters[0];
   const free = found.get("T")!.steps;
-  // by hand: the other way round
-  const hand: FontLetter = { ...T, start: { object: free[free.length - 1].object, t: 0.1 }, end: { object: free[0].object, t: 1 } };
+  // by hand: elsewhere than the program's (module w, B48: Base's T, whose two pieces go only one way round)
+  const hand: FontLetter = { ...T, start: { object: free[0].object, t: 0.5 }, end: { object: free[free.length - 1].object, t: 0.9 } };
   const at = (q: { object: string; t: number }) => pointOf(T.objects.filter((o) => o.id === q.object), { piece: 0, t: q.t })!;
   const byHand = letterRecipes([hand, ...letters.slice(1)], eng, p).get("T");
   same("q.73 a recipe by hand", !!byHand, true);

@@ -1,4 +1,4 @@
-// Types of inkFontPack.mjs (shared with scripts/bundle-fonts.mjs).
+// Types of inkFontPack.mjs (read by lib/fonts.ts, lib/letteringTools.ts and the Font Creator's svgFont.ts).
 
 export const VARIANTS: [string, string][];
 export const PX_PER: Record<string, number>;

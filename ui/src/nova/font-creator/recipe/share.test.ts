@@ -185,7 +185,8 @@ const font = (more: Record<string, DesignObject[]> = {}): FontProject => {
   same("q.125 a worker that fails", [await why(recipeRunner(worker(() => 0, "I"), () => 4)(input, {}, new AbortController().signal, () => {})), open], ["Error: broken", 0]);
 
   // --- q.128: only the letters beside a letter change: what was kept gives what computing from nothing gives
-  const Z = [{ ...satin("top", 1, -14, 11, -14, 1.6), start: [1, -14] } as DesignObject, satin("slope", 10.5, -14, 1.4, -1, 1.6), { ...satin("low", 1, -1, 11, -1, 1.6), end: [11, -1] } as DesignObject];
+  // (wide columns: with its ends on the join the way over the sewing is beyond the limit and there is no recipe, rev 3030)
+  const Z = [{ ...satin("top", 1, -14, 11, -14, 4), start: [1, -14] } as DesignObject, satin("slope", 10.5, -14, 1.4, -1, 4), { ...satin("low", 1, -1, 11, -1, 4), end: [11, -1] } as DesignObject];
   const beside = (gap: number): typeof input0 => {
     const letter = (name: string, objects: DesignObject[], advance: number) => ({ name, advance: advance + gap, objects, drawn: objects });
     return { ...input0, kerning: {}, letters: [letter("Z", Z, 12), ...[..."aeiornt"].map((n) => letter(n, [run("r", [[-1, -1], [9, -14]])], 8))] };
