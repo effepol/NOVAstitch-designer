@@ -29,6 +29,7 @@ const README_OUT = join(ROOT, "docs", "readme");
 const URL = process.env.URL || "http://localhost:1420";
 const W = 1920, H = 1080;
 const LANGS = { it: "it-IT", en: "en-US" };
+const LETTERGAP_FONT = process.env.LETTERGAP_FONT || "0d9e960f-44eb-4d99-acaf-3de30c8077d9"; // B99: Lastra, un font in cui la distanza del font fra le lettere non è uguale
 
 mkdirSync(OUT, { recursive: true });
 mkdirSync(README_OUT, { recursive: true });
@@ -485,6 +486,45 @@ async function qName(p, name) {
 // Ogni voce: do(p, lang) prepara la schermata; clip(p) il ritaglio (niente: la finestra intera);
 // save(p, path) al posto della schermata, per la scheda di lavoro (PDF reso in PNG da pdftoppm).
 
+// ---------------------------------------------------------------- B99: figure ritagliate sul disegno, con etichette
+
+/** Il rettangolo (px) dei punti del disegno (s.plan), con un margine in px. */
+async function designClip(p, pad = 24, extra = {}) {
+  const r = await run(p, `const pl = s.plan; const c = document.querySelector(".canvas-wrap canvas:last-of-type").getBoundingClientRect();
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (let i = 0; i < pl.flags.length; i++) { if (pl.flags[i] & 31) continue; const x = pl.coords[2 * i], y = pl.coords[2 * i + 1];
+      x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+    const X = (x) => c.left + s.view.ox + x * s.view.scale, Y = (y) => c.top + s.view.oy + y * s.view.scale;
+    return { x: X(x0), y: Y(y0), x2: X(x1), y2: Y(y1) };`);
+  const x = Math.max(0, r.x - pad - (extra.left ?? 0)), y = Math.max(0, r.y - pad - (extra.top ?? 0));
+  return { x, y, width: Math.min(W, r.x2 + pad + (extra.right ?? 0)) - x, height: Math.min(H, r.y2 + pad + (extra.bottom ?? 0)) - y };
+}
+/** Etichette scritte sulla finestra, in px della finestra: [testo, x, y, allineamento]. */
+async function labels(p, list, size = 26) {
+  await p.evaluate(([list, size]) => {
+    for (const [t, x, y, al = "left"] of list) {
+      const b = document.createElement("div");
+      b.textContent = t;
+      b.setAttribute("data-wiki-badge", "");
+      Object.assign(b.style, { position: "fixed", left: `${al === "center" ? x - 300 : x}px`, top: `${y}px`, width: al === "center" ? "600px" : "auto",
+        textAlign: al, font: `bold ${size}px/1.2 DejaVu Sans, Arial, sans-serif`, color: "#111", background: "rgba(255,255,255,0.92)",
+        padding: "2px 6px", zIndex: 99999, pointerEvents: "none", whiteSpace: "nowrap" });
+      document.body.appendChild(b);
+    }
+  }, [list, size]);
+}
+/** Una scritta nuova col testo dato, nel punto (mm) dato; resta selezionata. */
+async function writeText(p, text, mx, my) {
+  await press(p, "t");
+  await clickAt(p, mx, my);
+  await wait(p, 500);
+  await p.keyboard.press("Control+a");
+  await p.keyboard.type(text);
+  await p.keyboard.press("Escape");
+  await wait(p, 1500);
+  await waitPlan(p);
+}
+
 const SHOTS = {
 
   // ------------------------------------------------ README della 0.3 (docs/readme/)
@@ -728,6 +768,55 @@ const SHOTS = {
       });
       return { x: r.x - 8, y: r.y - 6, width: r.x2 - r.x + 16, height: r.y2 - r.y + 14 };
     },
+  },
+  // 7.1 (B99): la stessa parola con «Distanza fra le lettere» Del font e Uguale, una sopra l'altra, in vista punti
+  "07-01-del-font-uguale": {
+    async do(p, lang) {
+      await emptyDesign(p);
+      await writeText(p, "AGRICOLA", 60, 40);
+      await writeText(p, "AGRICOLA", 60, 72);
+      const groups = await run(p, `return [...new Set(s.doc.objects.filter((o) => o.text).map((o) => o.text.group))]`);
+      for (const g of groups) await p.evaluate(async ([g, f]) => (await import("/src/lib/textOps.ts")).updateText(g, f ? { size: 14, font: f } : { size: 14 }), [g, LETTERGAP_FONT]);
+      await wait(p, 1500);
+      await waitPlan(p);
+      await run(p, `s.setTool("select"); s.select(s.doc.objects.filter((o) => o.text && o.text.group === a[0]).map((o) => o.id))`, groups[1]);
+      await wait(p, 800);
+      await p.locator('[data-nova="letterGap"] button').nth(1).click();
+      await wait(p, 1500);
+      await waitPlan(p);
+      await look(p, "stitch");
+      const c = await designClip(p, 24, { top: 60 });
+      const ys = await run(p, `return a[0].map((g) => { const o = s.doc.objects.filter((o) => o.text && o.text.group === g); let y0 = 1e9, y1 = -1e9;
+        const pl = s.plan; const ids = new Set(o.map((q) => s.doc.objects.indexOf(q)));
+        for (let i = 0; i < pl.flags.length; i++) { if (pl.flags[i] & 31 || !ids.has(pl.objects[i])) continue; y0 = Math.min(y0, pl.coords[2 * i + 1]); y1 = Math.max(y1, pl.coords[2 * i + 1]); }
+        const c = document.querySelector(".canvas-wrap canvas:last-of-type").getBoundingClientRect(); return c.top + s.view.oy + y0 * s.view.scale; })`, groups);
+      await labels(p, [[L(lang, "Del font", "By the font"), c.x + 24, ys[0] - 52], [L(lang, "Uguale", "Equal"), c.x + 24, ys[1] - 52]]);
+      this._clip = c;
+    },
+    clip(p) { return this._clip; },
+  },
+  // 7.1 (B99): una lettera a rami: la «A» di Base grande, vista punti col percorso dell'ago, S ed E
+  "07-01-rami": {
+    async do(p) {
+      await emptyDesign(p);
+      await writeText(p, "A", 60, 60);
+      await run(p, `const t = s.doc.objects.filter((o) => o.text)[0]; s.updateObject ? 0 : 0; return t.id`);
+      await p.locator('[data-nova="capHeight"] input, label:has-text("Altezza delle maiuscole") input, label:has-text("Cap height") input').first().fill("60").catch(() => {});
+      await p.keyboard.press("Enter").catch(() => {});
+      await wait(p, 1500);
+      await waitPlan(p);
+      await p.evaluate(async () => {
+        const m = await import("/src/nova/needle-path/state.ts");
+        await m.setNeedlePathSetting("enabled", true);
+        await m.setNeedlePathSetting("dots", false);
+      });
+      await run(p, `s.setTool("select"); s.select(s.doc.objects.filter((o) => o.text).map((o) => o.id))`);
+      await run(p, `s.setViewMode("stitch")`);
+      await p.evaluate(async () => (await import("/src/lib/actions.ts")).fit("design"));
+      await wait(p, 1200);
+      this._clip = await designClip(p, 50);
+    },
+    clip(p) { return this._clip; },
   },
   // 7.5 (B96.4): un'immagine per font inclusa nella tabella: «ABC abc 123» (Polsino «mr», che cuce «M.R.»),
   // cucito, vista punti, tutti alla stessa scala (8 px per mm; la pagina li mostra a metà). L'altezza è quella più vicina a 15 mm che il
