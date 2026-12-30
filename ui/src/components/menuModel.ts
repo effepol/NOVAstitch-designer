@@ -68,6 +68,7 @@ import { getCommand, runCommand } from "../nova/core/commands";
 import { SHORTCUTS_PDF_COMMAND } from "../nova/core/shortcuts";
 import { t as coreT } from "../nova/core/i18n";
 import { openManual, openWiki } from "../nova/core/manual";
+import { exampleName, examples, noExamples, openExample } from "../nova/core/examples";
 import { openCatalogue } from "../nova/variety-window/catalogue";
 import { saveKey } from "../nova/core/saveKey";
 import { deoptimizeFor } from "../nova/core/optimizeButton";
@@ -212,6 +213,12 @@ export function buildMenus(): Record<string, MenuItem[]> {
     File: [
       { label: t("filum.menu.new_design"), icon: FilePlus, kbd: `${mod}N`, run: newDocument },
       { label: t("filum.menu.open"), icon: FolderOpen, kbd: `${mod}O`, run: openDocument },
+      // NOVAstitch (module 0, B302, rev 3067): the installer's examples (nova/core/examples.ts)
+      {
+        label: coreT("core.examples.menu"),
+        nova: "core",
+        ...(examples().length ? { sub: examples().map((e): MenuItem => ({ label: exampleName(e), run: () => void openExample(e), nova: "core" })) } : { run: () => void noExamples() }),
+      },
       // NOVAstitch (module 0, contract rev 2051): no «Load sample design» (the Mountain badge demo is gone)
       "-",
       { label: t("filum.menu.import_artwork_or_embroidery"), icon: Import, kbd: `${mod}I`, run: importFile, hint: t("filum.menu.svg_artwork_machine_files_dst") },
