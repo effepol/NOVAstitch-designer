@@ -120,6 +120,7 @@ function answer(eng: StradaAEngine, data: { doc: StitchDocument; params?: Strada
   const measured = (d: StitchDocument, plan: PlanData) => wholeSide(measuredWhole(d, plan), drawnLong);
   const sew = (doc: StitchDocument): Sewn => { const plan = planWith(eng, doc); return { doc, plan, m: measuredWhole(doc, plan) }; };
   let routeMs = 0;
+  const made: NonNullable<StradaAParams["made"]> = new Map();
   /** A letter's filling taken for its font's travel runs, against the design in front of the user: the letters made again
    *  from their font may have lost it before the route starts. And a column with a stretch sewn twice, or missing (rev
    *  2809). Asked of every candidate. */
@@ -169,7 +170,7 @@ function answer(eng: StradaAEngine, data: { doc: StitchDocument; params?: Strada
       const reds = [...lost.filter((x) => x.missing).map((x) => x.name), ...gone(doc, pa), ...[...under, ...other].filter((x) => x.red).map((x) => `${x.name} (sepolta)`)];
       return { doc, pa, side: wholeSide(cut.m, drawnLong), lost, reds };
     };
-    const t = Date.now(), a0 = optimizeDesignAWith(eng, withoutFontEnds(route, data.authors), wholes ? { ...params, wholes } : params, ended);
+    const t = Date.now(), a0 = optimizeDesignAWith(eng, withoutFontEnds(route, data.authors), { ...params, made, ...(wholes ? { wholes } : {}) }, ended);
     routeMs += Date.now() - t;
     const { doc, pa, side, lost, reds } = ended(a0.doc);
     return { letters, clean, moved, src, ps, a: { ...a0, doc }, pa, routed: side, lost, reds };

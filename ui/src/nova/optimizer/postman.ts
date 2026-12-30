@@ -29,8 +29,8 @@ import { limitOf, tooFar } from "../core/trattoScoperto";
 
 // Where an object is locked, with one more lock: absent it is locked at both ends (assemble.rs, `Ties` default), not at none
 const startTied = (t: DesignObject["ties"]) => (t ?? "both") === "both" || t === "start";
-const tiedAtStart = (t: DesignObject["ties"]) => ((t ?? "both") === "both" || t === "end" ? "both" : "start") as DesignObject["ties"];
-const tiedAtEnd = (t: DesignObject["ties"]) => (startTied(t) ? "both" : "end") as DesignObject["ties"];
+export const tiedAtStart = (t: DesignObject["ties"]) => ((t ?? "both") === "both" || t === "end" ? "both" : "start") as DesignObject["ties"];
+export const tiedAtEnd = (t: DesignObject["ties"]) => (startTied(t) ? "both" : "end") as DesignObject["ties"];
 
 const d = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const plen = (pl: Vec2[]) =>
