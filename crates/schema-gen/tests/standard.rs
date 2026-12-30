@@ -9,7 +9,8 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// effepol/nsd-format 43734bd, on main: an object's nova.sewnFor, the thread its values were written for, and a font's
+/// effepol/nsd-format 3d15668, on main: the description of sewnFor says a thread heavier than No. 40 keeps its own
+/// factor (board B183, B184), in nsd.schema.json only; fields, examples and validity are the same. Before it (43734bd): an object's nova.sewnFor, the thread its values were written for, and a font's
 /// threads with the same nova block as a design's, yarn included (SPEC §6.4, board B176–B181, PR #53), in nsd.schema.json
 /// only; core.schema.json is the same. Before it (795420e): the optimizer's visitStep (SPEC §8, contract rev 3025, 3028, PR #52) and a thread's nova.yarn
 /// (SPEC §6.3, §6.4), in nsd.schema.json only; core.schema.json is the same. Before it (8403fa0): an object's nova.ext, other programs' data for one object under namespaced keys
@@ -25,7 +26,7 @@ use std::process::Command;
 /// the presets (designer/salti-senza-preset, ae8c131): nsd.schema.json now has the licence and the presets of a file
 /// (SPEC §14–15, rev 2346–2349, PR #30) and the ruler guides nova.guides (SPEC §8, rev 2359, PR #31); core.schema.json
 /// is the same as before.
-pub const NSD_FORMAT_COMMIT: &str = "43734bddbdd8eb929c9eccd4825f736424e7f11e";
+pub const NSD_FORMAT_COMMIT: &str = "3d1566878f5b5ac8e80a7539bcac76bfa0a4fe1d";
 const NSD_FORMAT_URL: &str = "https://github.com/effepol/nsd-format.git";
 
 fn root() -> PathBuf {
