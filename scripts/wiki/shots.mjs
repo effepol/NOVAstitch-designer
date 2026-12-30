@@ -887,6 +887,9 @@ const SHOTS = {
         await wait(p, 500);
       }
       await wait(p, 4000);
+      // la finestra più bassa: due file di schede, il resto scorre (B99: la figura deve stare bassa nella pagina)
+      await p.evaluate(() => { const d = document.querySelector(".dialog"); d.style.height = "600px"; d.style.maxHeight = "600px"; });
+      await wait(p, 600);
       await badges(p, [
         [1, ".font-tabs .seg", "l"],
         [2, '[data-nova="fontsOf"]', "tl", 40, -34],
@@ -969,7 +972,7 @@ const SHOTS = {
   // vista realistica, il valore scritto sotto ogni striscia
   "10-02-campione-densita": {
     async do(p, lang) {
-      await satinW(p, lang, [[30, 30], [30, 52]], 6);
+      await satinW(p, lang, [[30, 30], [30, 44]], 6);
       await run(p, `s.setDialog("swatches")`);
       await wait(p, 1000);
       const nums = p.locator(".dialog .dz-inline input");
