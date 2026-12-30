@@ -1025,12 +1025,15 @@ const SHOTS = {
       await wait(p, 600);
     },
     async save(p) {
-      const PX = 8, PAD = 2.5;
+      // B101.2: le maiuscole alte uguali nella pagina, non la stessa scala vera: CAP pixel per l'altezza
+      // a cui il font è cucito, qualunque sia; la misura è scritta accanto, nella pagina
+      const CAP = 120, PAD = 2.5;
       const fonts = await p.evaluate(async () => (await (await fetch("/nsd-fonts/index.json")).json()).fonts);
       for (const f of fonts) {
         const lo = f.size * (f.minScale ?? 1), hi = f.size * (f.maxScale ?? 1);
         const size = /^Polsino/.test(f.name) ? f.size : Math.round(Math.min(hi, Math.max(lo, 15)) * 100) / 100;
         const word = /^Polsino/.test(f.name) ? "mr" : "ABC abc 123";
+        const PX = CAP / size;
         // un telaio grande e senza griglia: intorno alla scritta solo il tessuto, senza bordi né linee di mezzo
         await p.evaluate(async () => {
           const m = await import("/src/store.ts");
@@ -1050,12 +1053,14 @@ const SHOTS = {
           return unionBoxes(useStore.getState().doc.objects.map(objectBounds));
         });
         const r = await p.locator(".canvas-wrap").boundingBox();
-        await run(p, `s.setView({ scale: a[0], ox: a[1], oy: a[2] })`, PX, 20 - (box.x - PAD) * PX, 20 - (box.y - PAD) * PX);
+        await run(p, `s.setView({ scale: a[0], ox: a[1], oy: a[2] })`, PX, 20 - (box.x - PAD * 8 / PX) * PX, 20 - (box.y - PAD * 8 / PX) * PX);
         await wait(p, 900);
-        const clip = { x: r.x + 20, y: r.y + 20, width: Math.ceil((box.w + 2 * PAD) * PX), height: Math.ceil((box.h + 2 * PAD) * PX) };
+        const pad = PAD * 8 / PX; // lo stesso margine in pixel per tutti
+        // 4 px in meno a sinistra e in alto: lì c'è il bordo dei righelli
+        const clip = { x: r.x + 24, y: r.y + 24, width: Math.ceil((box.w + 2 * pad) * PX) - 4, height: Math.ceil((box.h + 2 * pad) * PX) - 4 };
         const name = f.name.toLowerCase().replace(/\s+/g, "-");
         await p.screenshot({ path: join(OUT, `07-05-font-${name}.png`), clip });
-        console.log(`  ${f.name}: ${size} mm, ${box.w.toFixed(1)} × ${box.h.toFixed(1)} mm`);
+        console.log(`  ${f.name}: ${size} mm, ${box.w.toFixed(1)} × ${box.h.toFixed(1)} mm, ${clip.width} × ${clip.height} px`);
       }
     },
   },
