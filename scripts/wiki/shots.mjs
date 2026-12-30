@@ -729,25 +729,50 @@ const SHOTS = {
       return { x: r.x - 8, y: r.y - 6, width: r.x2 - r.x + 16, height: r.y2 - r.y + 14 };
     },
   },
-  // 7.5 (B58): la finestra Font sui caratteri da ricamo inclusi, con i gruppi e le schede cucite (#728)
-  "07-05-finestra": {
+  // 7.5 (B96.4): un'immagine per font inclusa nella tabella: «ABC abc 123» (Polsino «mr», che cuce «M.R.»),
+  // cucito, vista punti, tutti alla stessa scala (8 px per mm; la pagina li mostra a metà). L'altezza è quella più vicina a 15 mm che il
+  // font permette (la sua misura, da minScale a maxScale), Ateneo Contorno Grande 35 mm; Polsino alla sua misura, 4 e 6 mm.
+  // Un file per font, uguale per le due lingue: images/07-05-font-<nome>.png.
+  "07-05-font": {
+    langs: ["it"],
     async do(p) {
-      await emptyDesign(p);
-      await run(p, `s.setDialog("fonts")`);
-      await wait(p, 1500);
-      await p.locator(".dialog button", { hasText: /^(Caratteri da ricamo|Embroidery fonts)/ }).first().click();
-      await wait(p, 800);
-      const inc = p.locator(".dialog button", { hasText: /^(Inclusi|Included)$/ });
-      if (await inc.count()) await inc.first().click();
-      // le schede si cuciono quando entrano in vista: si aspetta che le anteprime ci siano
-      for (let i = 0; i < 60; i++) {
-        const ok = await p.evaluate(() => [...document.querySelectorAll(".dialog .font-card")].slice(0, 9).every((c) => c.querySelector("canvas, img, svg")));
-        if (ok) break;
-        await wait(p, 500);
-      }
-      await wait(p, 1200);
+      await p.setViewportSize({ width: 3600, height: 1300 });
+      await wait(p, 600);
     },
-    clip: (p) => clipOf(p, [".dialog"], 0),
+    async save(p) {
+      const PX = 8, PAD = 2.5;
+      const fonts = await p.evaluate(async () => (await (await fetch("/nsd-fonts/index.json")).json()).fonts);
+      for (const f of fonts) {
+        const lo = f.size * (f.minScale ?? 1), hi = f.size * (f.maxScale ?? 1);
+        const size = /^Polsino/.test(f.name) ? f.size : Math.round(Math.min(hi, Math.max(lo, 15)) * 100) / 100;
+        const word = /^Polsino/.test(f.name) ? "mr" : "ABC abc 123";
+        // un telaio grande e senza griglia: intorno alla scritta solo il tessuto, senza bordi né linee di mezzo
+        await p.evaluate(async () => {
+          const m = await import("/src/store.ts");
+          m.useStore.getState().setDoc({ ...m.emptyDoc(), hoop: { name: "600 × 400 mm", width: 600, height: 400 } });
+          m.useStore.setState({ showGrid: false });
+        });
+        await p.evaluate(async ([key, word, size]) => {
+          const { createTextAt } = await import("/src/lib/textOps.ts");
+          await createTextAt([160, 60], word, { font: key, size });
+        }, [f.key, word, size]);
+        await wait(p, 1500);
+        await waitPlan(p);
+        await run(p, `s.select([]); s.setTool("select"); s.setViewMode("stitch")`);
+        const box = await p.evaluate(async () => {
+          const { objectBounds, unionBoxes } = await import("/src/lib/geometry.ts");
+          const { useStore } = await import("/src/store.ts");
+          return unionBoxes(useStore.getState().doc.objects.map(objectBounds));
+        });
+        const r = await p.locator(".canvas-wrap").boundingBox();
+        await run(p, `s.setView({ scale: a[0], ox: a[1], oy: a[2] })`, PX, 20 - (box.x - PAD) * PX, 20 - (box.y - PAD) * PX);
+        await wait(p, 900);
+        const clip = { x: r.x + 20, y: r.y + 20, width: Math.ceil((box.w + 2 * PAD) * PX), height: Math.ceil((box.h + 2 * PAD) * PX) };
+        const name = f.name.toLowerCase().replace(/\s+/g, "-");
+        await p.screenshot({ path: join(OUT, `07-05-font-${name}.png`), clip });
+        console.log(`  ${f.name}: ${size} mm, ${box.w.toFixed(1)} × ${box.h.toFixed(1)} mm`);
+      }
+    },
   },
   "readme-01-branching": {
     dir: "readme",

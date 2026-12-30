@@ -2,8 +2,6 @@
 
 The program has 26 included embroidery fonts. They are already in the program: they are not downloaded. You choose them in the **Fonts** window, on the **Embroidery fonts** tab, with **Included** ([7.2](07-02-text-tools.en.md#the-fonts-window)).
 
-![The Fonts window on the included embroidery fonts, with the groups and the cards](images/07-05-finestra.en.png)
-
 Each card shows «Anna» stitched with that font, or the word the font says to write, the name, the description the font gives, the capital height it is made for and how many letters it has. When the program writes two equal sizes (for example «4–4 mm»), the font is made for that height only.
 
 ## The groups
@@ -22,36 +20,36 @@ The row above the cards puts the fonts in groups. A font may be in more than one
 
 ## The 26 fonts
 
-The sizes are the ones the card writes: the capital height the font is made for. The description is given here in English; the card shows the font's Italian text.
+The sizes are the ones the card writes: the capital height the font is made for. The pictures are stitched in the program, in stitch view, all at the same scale: «ABC abc 123» with 15 mm capitals; Ateneo Contorno Grande at 35 mm, its smallest size; the two Polsino «M.R.» at their own size, 4 and 6 mm. The description is given here in English; the card shows the font's Italian text.
 
-| Font | Description | Size | Letters | Made from |
-|---|---|---|---|---|
-| **Aragosta** | Bold, slanted sign-writing script, joined letters. For bars, shops and sweatshirts. | 15 mm | 80 | Lobster |
-| **Ateneo** | Team and college lettering, blocks with cut corners. For sweatshirts and jackets. | 10–40 mm | 86 | Graduate |
-| **Ateneo Contorno** | Only the edge of the college letters, the fabric stays inside. For sweatshirts and jackets. | 15–35 mm | 86 | Graduate |
-| **Ateneo Contorno Filo** | The outline of the college letters in running stitch. For light, quick lettering. | 12–60 mm | 86 | Graduate |
-| **Ateneo Contorno Grande** | The edge of the college letters for large lettering, on the back and the chest. | 35–48 mm | 86 | Graduate |
-| **Base** | Sans-serif block letters, for names, uniforms and everyday lettering. | 11–33 mm | 86 | Roboto Flex |
-| **Base Grassetto** | Sans-serif block letters, bold, for names and stronger lettering. | 9–21 mm | 86 | Roboto Flex |
-| **Base Grassetto Inclinato** | Base Grassetto slanted, for names and strong lettering on the move. | 9–21 mm | 86 | Roboto Flex |
-| **Base Inclinato** | Base slanted, for names, uniforms and lettering on the move. | 11–33 mm | 86 | Roboto Flex |
-| **Base Largo** | Sans-serif block letters, wide, for short words and signs. | 11–25 mm | 86 | Roboto Flex |
-| **Base Largo Grassetto** | Sans-serif block letters, wide and bold, for short, strong words. | 8–19 mm | 86 | Roboto Flex |
-| **Base Stretto** | Sans-serif block letters, narrow, for long names in little space. | 11–36 mm | 86 | Roboto Flex |
-| **Base Stretto Grassetto** | Sans-serif block letters, narrow and bold, for long, strong names. | 10–22 mm | 86 | Roboto Flex |
-| **Filo Cancelleresco** | Pen script in running stitch, a single line. For invitations, dedications and names. | 10–25 mm | 81 | EMS Felix |
-| **Filo Corsivo** | Script in running stitch, a single line, joined letters. For names, dedications and linen. | 10–25 mm | 81 | EMS Allure |
-| **Filo Stampato** | Block letters in running stitch, a single line. For small lettering, labels and addresses. | 6–25 mm | 82 | Relief SingleLine |
-| **Lastra** | Flat, wide, heavy serifs, for signs, plates and uniforms. | 10–30 mm | 86 | Roboto Slab |
-| **Lineare** | Sans-serif block letters, plain and regular, for uniforms, offices and notices. | 14–25 mm | 86 | Arimo |
-| **Mattone** | Flat, sturdy serifs, for signs, workshops and uniforms. | 10–30 mm | 86 | Zilla Slab |
-| **Polsino 4 mm** | Shirt initials, 4 mm, thread 75, needle 60. No trims: cut by hand. | 4–4 mm | 52 | drawn from scratch |
-| **Polsino 6 mm** | Shirt initials, 6 mm, thread 60, needle 60. No trims: cut by hand. | 6–6 mm | 52 | drawn from scratch |
-| **Risacca** | Round, soft script, thick stroke, joined letters. For bars, beaches and sweatshirts. | 15 mm | 80 | Pacifico |
-| **Riviera** | Upright sign-writing script, round, joined letters. For ice-cream shops, hotels and bars. | 15–15 mm | 80 | Grand Hotel |
-| **Telescrivente** | Typewriter letters, with serifs, for labels, name plates and old-style lettering. | 11–17 mm | 86 | Courier Prime |
-| **Terminale** | Computer block letters, all the same width. For codes, initials and numbers. | 12–27 mm | 86 | JetBrains Mono |
-| **Trave** | Black, with flat, thick serifs, for signs, T-shirts and lettering seen from afar. | 10–30 mm | 86 | Arvo |
+| Font | Stitched | Description | Size | Letters | Made from |
+|---|---|---|---|---|---|
+| **Aragosta** | <img src="images/07-05-font-aragosta.png" width="314" alt="Aragosta stitched: «ABC abc 123»"> | Bold, slanted sign-writing script, joined letters. For bars, shops and sweatshirts. | 15 mm | 80 | Lobster |
+| **Ateneo** | <img src="images/07-05-font-ateneo.png" width="354" alt="Ateneo stitched: «ABC abc 123»"> | Team and college lettering, blocks with cut corners. For sweatshirts and jackets. | 10–40 mm | 86 | Graduate |
+| **Ateneo Contorno** | <img src="images/07-05-font-ateneo-contorno.png" width="368" alt="Ateneo Contorno stitched: «ABC abc 123»"> | Only the edge of the college letters, the fabric stays inside. For sweatshirts and jackets. | 15–35 mm | 86 | Graduate |
+| **Ateneo Contorno Filo** | <img src="images/07-05-font-ateneo-contorno-filo.png" width="361" alt="Ateneo Contorno Filo stitched: «ABC abc 123»"> | The outline of the college letters in running stitch. For light, quick lettering. | 12–60 mm | 86 | Graduate |
+| **Ateneo Contorno Grande** | <img src="images/07-05-font-ateneo-contorno-grande.png" width="838" alt="Ateneo Contorno Grande stitched: «ABC abc 123»"> | The edge of the college letters for large lettering, on the back and the chest. | 35–48 mm | 86 | Graduate |
+| **Base** | <img src="images/07-05-font-base.png" width="339" alt="Base stitched: «ABC abc 123»"> | Sans-serif block letters, for names, uniforms and everyday lettering. | 11–33 mm | 86 | Roboto Flex |
+| **Base Grassetto** | <img src="images/07-05-font-base-grassetto.png" width="368" alt="Base Grassetto stitched: «ABC abc 123»"> | Sans-serif block letters, bold, for names and stronger lettering. | 9–21 mm | 86 | Roboto Flex |
+| **Base Grassetto Inclinato** | <img src="images/07-05-font-base-grassetto-inclinato.png" width="363" alt="Base Grassetto Inclinato stitched: «ABC abc 123»"> | Base Grassetto slanted, for names and strong lettering on the move. | 9–21 mm | 86 | Roboto Flex |
+| **Base Inclinato** | <img src="images/07-05-font-base-inclinato.png" width="334" alt="Base Inclinato stitched: «ABC abc 123»"> | Base slanted, for names, uniforms and lettering on the move. | 11–33 mm | 86 | Roboto Flex |
+| **Base Largo** | <img src="images/07-05-font-base-largo.png" width="455" alt="Base Largo stitched: «ABC abc 123»"> | Sans-serif block letters, wide, for short words and signs. | 11–25 mm | 86 | Roboto Flex |
+| **Base Largo Grassetto** | <img src="images/07-05-font-base-largo-grassetto.png" width="484" alt="Base Largo Grassetto stitched: «ABC abc 123»"> | Sans-serif block letters, wide and bold, for short, strong words. | 8–19 mm | 86 | Roboto Flex |
+| **Base Stretto** | <img src="images/07-05-font-base-stretto.png" width="294" alt="Base Stretto stitched: «ABC abc 123»"> | Sans-serif block letters, narrow, for long names in little space. | 11–36 mm | 86 | Roboto Flex |
+| **Base Stretto Grassetto** | <img src="images/07-05-font-base-stretto-grassetto.png" width="323" alt="Base Stretto Grassetto stitched: «ABC abc 123»"> | Sans-serif block letters, narrow and bold, for long, strong names. | 10–22 mm | 86 | Roboto Flex |
+| **Filo Cancelleresco** | <img src="images/07-05-font-filo-cancelleresco.png" width="323" alt="Filo Cancelleresco stitched: «ABC abc 123»"> | Pen script in running stitch, a single line. For invitations, dedications and names. | 10–25 mm | 81 | EMS Felix |
+| **Filo Corsivo** | <img src="images/07-05-font-filo-corsivo.png" width="361" alt="Filo Corsivo stitched: «ABC abc 123»"> | Script in running stitch, a single line, joined letters. For names, dedications and linen. | 10–25 mm | 81 | EMS Allure |
+| **Filo Stampato** | <img src="images/07-05-font-filo-stampato.png" width="382" alt="Filo Stampato stitched: «ABC abc 123»"> | Block letters in running stitch, a single line. For small lettering, labels and addresses. | 6–25 mm | 82 | Relief SingleLine |
+| **Lastra** | <img src="images/07-05-font-lastra.png" width="368" alt="Lastra stitched: «ABC abc 123»"> | Flat, wide, heavy serifs, for signs, plates and uniforms. | 10–30 mm | 86 | Roboto Slab |
+| **Lineare** | <img src="images/07-05-font-lineare.png" width="385" alt="Lineare stitched: «ABC abc 123»"> | Sans-serif block letters, plain and regular, for uniforms, offices and notices. | 14–25 mm | 86 | Arimo |
+| **Mattone** | <img src="images/07-05-font-mattone.png" width="373" alt="Mattone stitched: «ABC abc 123»"> | Flat, sturdy serifs, for signs, workshops and uniforms. | 10–30 mm | 86 | Zilla Slab |
+| **Polsino 4 mm** | <img src="images/07-05-font-polsino-4-mm.png" width="50" alt="Polsino 4 mm stitched: «M.R.»"> | Shirt initials, 4 mm, thread 75, needle 60. No trims: cut by hand. | 4–4 mm | 52 | drawn from scratch |
+| **Polsino 6 mm** | <img src="images/07-05-font-polsino-6-mm.png" width="58" alt="Polsino 6 mm stitched: «M.R.»"> | Shirt initials, 6 mm, thread 60, needle 60. No trims: cut by hand. | 6–6 mm | 52 | drawn from scratch |
+| **Risacca** | <img src="images/07-05-font-risacca.png" width="298" alt="Risacca stitched: «ABC abc 123»"> | Round, soft script, thick stroke, joined letters. For bars, beaches and sweatshirts. | 15 mm | 80 | Pacifico |
+| **Riviera** | <img src="images/07-05-font-riviera.png" width="259" alt="Riviera stitched: «ABC abc 123»"> | Upright sign-writing script, round, joined letters. For ice-cream shops, hotels and bars. | 15–15 mm | 80 | Grand Hotel |
+| **Telescrivente** | <img src="images/07-05-font-telescrivente.png" width="480" alt="Telescrivente stitched: «ABC abc 123»"> | Typewriter letters, with serifs, for labels, name plates and old-style lettering. | 11–17 mm | 86 | Courier Prime |
+| **Terminale** | <img src="images/07-05-font-terminale.png" width="364" alt="Terminale stitched: «ABC abc 123»"> | Computer block letters, all the same width. For codes, initials and numbers. | 12–27 mm | 86 | JetBrains Mono |
+| **Trave** | <img src="images/07-05-font-trave.png" width="371" alt="Trave stitched: «ABC abc 123»"> | Black, with flat, thick serifs, for signs, T-shirts and lettering seen from afar. | 10–30 mm | 86 | Arvo |
 
 In the four Ateneo fonts the lower-case keys give smaller capitals: the card says so with the amber dot and the sentence «Lowercase: small capitals».
 
