@@ -145,6 +145,10 @@ export function MachineSettings() {
           <Num value={m.trimDistance} unit="mm" step={0.5} min={0.5} onChange={(v) => up({ trimDistance: v })} />
           {/* NOVAstitch (rev 1978/1979): the recommended range, yellow outside it */}
           <AdvisedNote advised={advisedOf("trimDistance")} value={m.trimDistance} />
+          {/* NOVAstitch (rev 3058): not one of Optimise's */}
+          <span data-nova="core" className="hint" style={{ display: "block" }}>
+            {coreT("core.machine.trim_not_optimized")}
+          </span>
         </Row>
         {/* NOVAstitch (contract rev 1896, rev 1978/1979): this design's values as the base for new designs */}
         <MachineBaseButtons />
