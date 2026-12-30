@@ -1,4 +1,4 @@
-// NOVAstitch (module m, board B150–B156, B174): a thread of the list's entry «Amann Serafil 200/2» (tests m.serafil.1–5).
+// NOVAstitch (module m, board B150–B156, B174, B177): a thread of the list's entry «Amann Serafil 200/2» (tests m.serafil.1–6).
 // The file keeps its weight number (75) and the entry with the factor it is sewn with (`nova.yarn`, SPEC §6.3,
 // §6.4): 0.467, sewn and chosen by the human decision-maker (7 % denser than No. 75). Without an entry every
 // stitch is as before.
@@ -12,6 +12,9 @@ import { nsdText } from "../format/serialize";
 import { fullPlan } from "../sequence/dst";
 import { setObjectsChoice, setObjectsWeight, usedChoices } from "./threadWeight";
 import { choiceKey, THREAD_CHOICES } from "./yarns";
+import { sheetData } from "../worksheet/sheetData";
+import { layoutSheet } from "../worksheet/layout";
+import { printWeightRows } from "../../lib/printSheet";
 
 const line = (a: Vec2, b: Vec2): SubPath[] => [{ closed: false, nodes: [{ p: a }, { p: b }] }];
 const obj = (id: string, thread: string, y: number): DesignObject => ({
@@ -64,5 +67,16 @@ check(Array.from(plan(bad).coords).join() === Array.from(plan(design()).coords).
 // --- m.serafil.5 two cones: a red No. 75 and a red Serafil are two colour blocks
 const cones: StitchDocument = { ...design(), threads: [th("R", "#cc0000", { weight: 75 }), th("S", "#cc0000", { weight: 75, nova: { yarn: { id: "serafil-200-2", densityScale: 0.467 } } })], objects: [obj("anna", "R", 10), obj("marco", "S", 30)] };
 check(plan(cones).threads.length === 2, `m.serafil.5 red 75 and red Serafil: two colour blocks (${plan(cones).threads.length})`);
+
+// --- m.serafil.6 the work sheet (B177): a red 75 and a red Serafil are two rows the sewer tells apart
+const ws = sheetData(cones, plan(cones), "hotel.dst");
+const texts = layoutSheet(ws, plan(cones)).pages.flat().flatMap((i) => (i.k === "text" ? [i.text] : []));
+check(ws.rows.map((r) => r.yarn ?? r.weight).join() === "75,Amann Serafil 200/2", `m.serafil.6 the sheet's rows: ${ws.rows.map((r) => r.yarn ?? r.weight).join()}`);
+check(texts.includes("Amann Serafil 200/2") && texts.includes("75"), "m.serafil.6 the printed sheet writes the entry's name whole, and 75 for the other");
+check(ws.rows.every((r) => r.needle.size === "60/8"), `m.serafil.6 needle 60 for both (${ws.rows.map((r) => r.needle.size).join()})`);
+const pw = printWeightRows(cones, "");
+check(pw.thread.includes("Amann Serafil 200/2"), `m.serafil.6 the print page names the entry (${pw.thread})`);
+const asBefore = sheetData(design(), plan(design()), "hotel.dst");
+check(asBefore.rows.every((r) => r.yarn === undefined), "m.serafil.6 a thread without an entry: the sheet as before");
 
 done("serafil");

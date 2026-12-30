@@ -94,7 +94,16 @@ const COLS: [string, number, "left" | "right"][] = [
   ["bobbin", 19, "right"],
 ];
 
+/** NOVAstitch (module m, B177): a thread of the list's entries writes the entry's name in place of the weight; its
+ *  column is as wide as the longest name, taken from the thread's column. */
+function colsOf(data: SheetData): [string, number, "left" | "right"][] {
+  const longest = Math.max(0, ...data.rows.map((r) => r.yarn?.length ?? 0));
+  const weight = Math.max(12, Math.ceil(longest * charMm(TABLE_PT) + 3));
+  return COLS.map(([k, w, a]) => [k, k === "weight" ? weight : k === "color" ? w - (weight - 12) : w, a]);
+}
+
 export function layoutSheet(data: SheetData, plan: PlanData | null): SheetLayout {
+  const cols = colsOf(data);
   const lang = getLanguage();
   const pages: Item[][] = [[]];
   let page = pages[0];
@@ -192,7 +201,7 @@ export function layoutSheet(data: SheetData, plan: PlanData | null): SheetLayout
   const tableHeader = () => {
     page.push({ k: "rect", x: MARGIN, y, w: WIDTH, h: HEAD, fill: "#EEEEEE" });
     let x = MARGIN;
-    for (const [key, w, align] of COLS) {
+    for (const [key, w, align] of cols) {
       text(align === "right" ? x + w - 1.5 : x + 1.5, y + 4.4, TABLE_PT, t(`l.col.${key}`), { bold: true, color: RED, align });
       x += w;
     }
@@ -225,14 +234,14 @@ export function layoutSheet(data: SheetData, plan: PlanData | null): SheetLayout
     let x = MARGIN;
     const th = r.thread;
     const label = [th.brand, th.code, th.name].filter(Boolean).join(" ");
-    for (const [key, w, align] of COLS) {
+    for (const [key, w, align] of cols) {
       if (key === "n") cell(x, w, align, String(r.n));
       else if (key === "color") {
         page.push({ k: "rect", x: x + 1.5, y: y + 0.9, w: 3.4, h: 3.4, fill: th.color, stroke: "#000000", lw: 0.3 });
         text(x + 6.5, y + 3.7, TABLE_PT, fit(label || th.color, Math.floor((w - 8) / charMm(TABLE_PT))));
       } else if (key === "stitches") cell(x, w, align, whole(r.stitches, lang));
       else if (key === "trims") cell(x, w, align, whole(r.trims, lang));
-      else if (key === "weight") cell(x, w, align, String(r.weight));
+      else if (key === "weight") cell(x, w, align, r.yarn ?? String(r.weight));
       else if (key === "needle") cell(x, w, align, (r.needleDiffers ? "! " : "") + needleText(r.needle), r.needleDiffers ? { bold: true, color: RED } : {});
       else if (key === "top") cell(x, w, align, metres(r.topM, lang));
       else if (key === "bobbin") cell(x, w, align, metres(r.bobbinM, lang));
@@ -246,7 +255,7 @@ export function layoutSheet(data: SheetData, plan: PlanData | null): SheetLayout
   // totals
   rule(y, "#000000", 0.4);
   let x = MARGIN;
-  for (const [key, w, align] of COLS) {
+  for (const [key, w, align] of cols) {
     const v =
       key === "color" ? t("l.total") : key === "stitches" ? whole(data.totals.stitches, lang) : key === "trims" ? whole(data.totals.trims, lang) : key === "top" ? metres(data.totals.topM, lang) : key === "bobbin" ? metres(data.totals.bobbinM, lang) : "";
     if (v) text(align === "right" ? x + w - 1.5 : x + 1.5, y + 4.4, TABLE_PT, v, { bold: true, align });
