@@ -1,8 +1,8 @@
 // Ink/Stitch embroidery font packing: glyph layers extracted from the
 // Inkscape files of a font (GlyphLayer-<char> groups), editor-only data
-// stripped, coordinates rounded, metrics collected. Shared by the bundling
-// script (scripts/bundle-fonts.mjs, the bundled collection) and the app
-// (importing a font folder). Plain JS so both Node and the browser load it.
+// stripped, coordinates rounded, metrics collected. Used by the app (importing
+// a font folder, the optional downloads) and by Node scripts. Plain JS so both
+// Node and the browser load it.
 
 export const VARIANTS = [
   ["ltr", "→"],

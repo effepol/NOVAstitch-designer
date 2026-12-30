@@ -1,6 +1,6 @@
 // Module q (B128-B133; rev 2756-2762, human decision-maker): the fonts whose letterings start on «Don't optimize».
-// The font says it, the program does not guess it from the letters of a design: a font file with `font.noOptimize`, or, for
-// the fonts that come with the program, the list in bundledNoOptimize.ts. The user
+// The font says it, the program does not guess it from the letters of a design: a font file with `font.noOptimize` (module w,
+// B48: the list of Ink/Stitch fonts that came with the program went with them). The user
 // frees a lettering with a click (module m's state on the object). Such a font also says where to cut after a letter; in
 // any other the lettering and the optimizer decide.
 

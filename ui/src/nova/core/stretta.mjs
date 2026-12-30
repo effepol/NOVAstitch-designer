@@ -42,7 +42,7 @@ try {
       const s = useStore.getState();
       s.setDialog(null);
       s.set({ doc: { ...s.doc, objects: [] } });
-      await createTextAt([s.doc.hoop.width / 2, s.doc.hoop.height / 2], "Tavola", { font: "emb:ags_garamond_latin_grec", size: 20, align: "center" });
+      await createTextAt([s.doc.hoop.width / 2, s.doc.hoop.height / 2], "Tavola", { font: (await import("/src/lib/fonts.ts")).DEFAULT_FONT, size: 20, align: "center" });
     });
     const cases = [["nothing selected", "select", 0], ["the lettering", "select", -1], ...TOOLS.map((t) => [`one piece, ${t}`, t, 1])];
     for (const [name, tool, n] of cases) {

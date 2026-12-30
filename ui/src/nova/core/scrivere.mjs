@@ -16,7 +16,7 @@ const REPO = process.env.NOVA_REPO ? path.resolve(process.env.NOVA_REPO) : path.
 const UI = path.join(REPO, "ui");
 const OUT = process.env.NOVA_Q_DIR ? path.resolve(process.env.NOVA_Q_DIR) : path.join(tmpdir(), "nova-q-scrivere");
 const TIMES = process.argv.includes("--tempi");
-const FONT = process.env.NOVA_FONT_KEY ?? "emb:amitaclo";
+const FONT = process.env.NOVA_FONT_KEY ?? "dc90c4fb-6eaf-4ec6-af77-1c95f31dfea8"; // Base (module w, B48)
 mkdirSync(OUT, { recursive: true });
 const { chromium } = createRequire(path.join(REPO, "package.json"))("playwright");
 

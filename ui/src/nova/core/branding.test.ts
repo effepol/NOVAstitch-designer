@@ -23,8 +23,10 @@ for (const kept of [
   "Ink/Stitch authors", // ported algorithms, thread charts
   "Copyright (c) 2018 Tatarize", // pystitch, crates/formats
   "Copyright 2014 The Nunito Project Authors", "Copyright © 2010 by Dharma Type", "Copyright 2018 The Pacifico Project Authors", // interface fonts
-  "ui/public/embroidery-fonts", "infinipicto", "precious", "nick_ainley", "Seniors Studio", // embroidery fonts
-  "Madeira", "Embroidery Nerds", "CC BY-NC-SA 4.0", "Jobard", "Noris", // colours, optional downloads, research
+  // the embroidery fonts: the program's own (module w, B48: the Ink/Stitch collection and its 8 downloads went), their
+  // licences and the copyright of the fonts they are made from
+  "ui/public/nsd-fonts", "SIL OFL 1.1", "Apache 2.0", "The Roboto Flex Project Authors", "The Roboto Slab Project Authors", "The JetBrains Mono Project Authors",
+  "Madeira", "Embroidery Nerds", "Jobard", "Noris", // colours, optional downloads, research
   "ui/public/licenses/third-party.json",
 ])
   check(notice.includes(kept), `NOTICE keeps: ${kept}`);

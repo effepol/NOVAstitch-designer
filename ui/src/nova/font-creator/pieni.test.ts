@@ -3,21 +3,15 @@
 //   q.184 the same letter with its start moved by hand: the same pieces in the same order, from there
 //   q.185 a true travel run goes as before, also where it leaves the satins for a while
 //   q.187 isFilled: true with a filling, of lines or an area; false with travel runs, satins alone, a line out of them
-//   q.186 a bundled font that came out empty: the stitches of the drawing
+//   q.186 a bundled font that came out empty: the stitches of the drawing (module w, B49: a font of one letter made here)
 
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { check, done } from "../core/testkit";
-import { loadFont } from "../../lib/fonts";
 import { DEFAULT_TEXT, type TextSpec } from "../../lib/text";
 import { layoutText, type LetterPlace } from "../../lib/textLayout";
 import { emptyDoc } from "../../store";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { fillRect, planOf, run, satin, wireAppEngine } from "./fontkit";
 import { isFilled, letteringPass, lettersOf, setManual, travelRuns, withoutTravel } from "./lettering";
-
-const f0 = globalThis.fetch;
-globalThis.fetch = (async (u: string, init?: RequestInit) => (String(u).startsWith("/embroidery-fonts/") ? new Response(readFileSync(path.join(process.cwd(), "public", String(u)))) : f0(u, init))) as typeof fetch;
 
 const ids = (objs: DesignObject[]) => objs.map((o) => o.id).join();
 /** A letter of a bundled font: its objects marked as the layout does. */
@@ -53,12 +47,16 @@ void (async () => {
   check([legs, [...legs, joins], [...legs, line], []].every((x) => !isFilled(x)), "q.187 satins alone, joined by a run, with a line of their own, nothing: not filled");
 
   await wireAppEngine();
-  const font = await loadFont("emb:barstitch_textured");
+  // module w (B48, B49): a font of one filled letter, made here (it was Ink/Stitch's barstitch_textured «B»): a box 20 × 40 mm
+  // with a filling of an area and a border of satins, as a bundled font has its letters
+  const names = new Set(["B"]);
+  const font = { kind: "embroidery", key: "emb:pieno", name: "Pieno", size: 40, minScale: 0.5, maxScale: 2, leading: 48, space: 8, advDefault: 22, adv: {}, kerning: {}, letterCase: "", defaultGlyph: "", direction: "ltr", colors: ["#000000"], names, variant: "ltr", variants: ["ltr"], reversible: true, autoSatin: false, namesOf: () => names,
+    glyph: async (n: string) => (n === "B" ? { name: n, objects: byArea().map((o) => ({ ...o, paths: o.paths.map((sp) => ({ ...sp, nodes: sp.nodes.map((q) => ({ ...q, p: [q.p[0], q.p[1] - 40] as Vec2 })) })) })), colors: [0, 0, 0, 0, 0], width: 20, minX: 0 } : null) };
   const places = new Map<number, LetterPlace>();
-  const s = { ...spec, content: "B", font: "emb:barstitch_textured", size: (font as { size: number }).size, anchor: [60, 60] as Vec2, thread: "filo", borderThread: "filo" } as unknown as TextSpec;
-  const drawn = await layoutText(s, font as Parameters<typeof layoutText>[1], places);
+  const s = { ...spec, content: "B", font: "emb:pieno", size: 40, anchor: [60, 60] as Vec2, thread: "filo", borderThread: "filo" } as unknown as TextSpec;
+  const drawn = await layoutText(s, font as unknown as Parameters<typeof layoutText>[1], places);
   const stitches = (objects: DesignObject[]) => planOf({ ...emptyDoc(), threads: [{ id: "filo", name: "", color: "#000000" }], objects } as unknown as StitchDocument).flags.reduce((n, f) => n + (f & 3 ? 0 : 1), 0);
   const [was, now] = [stitches(drawn), stitches(letteringPass(s, drawn, undefined, undefined, places).objs)];
-  check(was > 500 && Math.abs(now - was) <= was * 0.02, `q.186 barstitch_textured «B»: the filling is sewn (${now} stitches, ${was} drawn)`);
+  check(was > 500 && Math.abs(now - was) <= was * 0.02, `q.186 a filled «B»: the filling is sewn (${now} stitches, ${was} drawn)`);
   done("the filling of a letter is not a travel run");
 })();

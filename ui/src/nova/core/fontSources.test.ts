@@ -5,20 +5,30 @@
 
 import { check, done } from "./testkit";
 import { readFileSync } from "node:fs";
-import * as zlib from "node:zlib";
 import path from "node:path";
-import { fontKind, fontLabel, forgetFont, importedFonts, loadFont, type EmbroideryFont, type InkPack } from "../../lib/fonts";
+import { fontKind, fontLabel, forgetFont, importedFonts, loadFont, packInkFolder, type EmbroideryFont, type InkPack } from "../../lib/fonts";
 import { fontListChanged, fontSources, onFontListChange, registerFontSource, sourceOf, type SourceFont } from "./fontSources";
 
 const src = (...p: string[]) => readFileSync(path.join(process.cwd(), "src", ...p), "utf8");
-// a real packed Ink/Stitch font (as packInkFolder makes it), from a bundled one
-const dir = path.join(process.cwd(), "public", "embroidery-fonts", "auberge_marif");
-// (the project's node typings know only part of zlib)
-const gunzip = (zlib as unknown as { gunzipSync: (b: Uint8Array) => { toString(enc: string): string } }).gunzipSync;
-const gz = (f: string) => JSON.parse(gunzip(readFileSync(path.join(dir, f))).toString("utf8"));
-const packed = (name: string): InkPack => {
-  const font = { ...gz("font.json.gz"), name };
-  return { font, data: Object.fromEntries(font.chunks.map((c: { file: string }) => [c.file, gz(c.file)])) };
+// a packed Ink/Stitch font, as packInkFolder makes it from a folder: two invented letters, two squares, written here
+// (module w, B52: no real font among the tests)
+const SQUARE = (id: string, x: number) =>
+  `<path id="${id}" style="fill:none;stroke:#000000;stroke-width:0.3" d="M ${x} 5 L ${x + 6} 5 L ${x + 6} 11 L ${x} 11 Z" inkstitch:running_stitch_length_mm="2.5" />`;
+const GLYPH = (u: string, c: string) =>
+  `<g inkscape:groupmode="layer" id="GlyphLayer-${u}" inkscape:label="GlyphLayer-${c}" style="display:none"><g id="${u}-e1">${SQUARE(`${u}-1`, 0)}</g></g>`;
+const FAKE_SVG = `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkstitch="http://inkstitch.org/namespace" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="10mm" height="12mm" viewBox="0 0 10 12">
+${GLYPH("u41", "A")}
+${GLYPH("u42", "B")}
+</svg>`;
+const FAKE_JSON = JSON.stringify({ name: "Prova", font_license: "SIL Open Font License 1.1", text_direction: "ltr", default_variant: "ltr", size: 6, min_scale: 1, max_scale: 1, horiz_adv_x_default: 8, horiz_adv_x_space: 4, horiz_adv_x: { A: 8, B: 8 } });
+const fakeFolder = () => [
+  { path: "prova/font.json", text: async () => FAKE_JSON },
+  { path: "prova/ltr.svg", text: async () => FAKE_SVG },
+];
+const packed = async (name: string): Promise<InkPack> => {
+  const { font, data } = await packInkFolder(fakeFolder());
+  return { font: { ...font, name }, data };
 };
 
 (async () => {

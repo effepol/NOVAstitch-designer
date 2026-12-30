@@ -16,10 +16,12 @@ import { DEFAULT_TEXT, generateText, type TextSpec } from "../../lib/text";
 import { emptyDoc } from "../../store";
 import { install } from "./install";
 import { planOf, satin, wireAppEngine } from "./fontkit";
+import { OUR, serveOurFonts } from "./ourFonts"; // module w (B48): our fonts in place of the Ink/Stitch ones
 
 const g = globalThis as unknown as { fetch: (u: string) => Promise<Response> };
 const f0 = g.fetch;
 g.fetch = async (u: string) => (u.startsWith("/embroidery-fonts/") ? new Response(readFileSync(path.join(process.cwd(), "public", u))) : f0(u));
+serveOurFonts(undefined, { list: false });
 
 const threads = [{ id: "t1", name: "x", color: "#000000", brand: "", code: "" }];
 const docOf = (objects: DesignObject[]): StitchDocument => ({ ...emptyDoc(), threads, objects }) as unknown as StitchDocument;
@@ -36,7 +38,7 @@ const TOL = 0.3;
   check(sewThrough === 3 && trimDistance === 10, `k.67 a new design: sewn through up to 3 mm, trimmed beyond 10 mm (${sewThrough}, ${trimDistance})`);
 
   for (const ends of ["font", "near"] as const) {
-    const spec = { ...DEFAULT_TEXT, group: "g", content: "GRAND\nHOTEL\nDE LA\nMILAN", font: "emb:ags_garamond_latin_grec", size: 7.57, lineSpacing: 0.8, letterSpacing: 0, align: "center", anchor: [0, 0], thread: "t1", borderThread: "t1", nova: { ends } } as unknown as TextSpec;
+    const spec = { ...DEFAULT_TEXT, group: "g", content: "GRAND\nHOTEL\nDE LA\nMILAN", font: OUR.base, size: 7.57, lineSpacing: 0.8, letterSpacing: 0, align: "center", anchor: [0, 0], thread: "t1", borderThread: "t1", nova: { ends } } as unknown as TextSpec;
     const objs = await generateText(spec);
     const plan = planOf(docOf(objs));
     const wrong: string[] = [];
