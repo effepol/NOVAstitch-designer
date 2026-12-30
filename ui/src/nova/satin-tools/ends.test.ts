@@ -1,6 +1,7 @@
 // Module m — the group's S and E, and its thread (contract, «Correzioni della build
 // 0.3.0-4», the human decision-maker, 04/12).
-// a. The group's first stitch is on S, its last on E (within 0.05 mm). E in the
+// a. The group's first stitch is on S, its last on E (within 0.05 mm); an S or an E on the middle of a column's testata:
+//    on a corner of that testata (B189.1, the human decision-maker, 30/12). E in the
 //    middle of a piece: the piece is cut there, unseen (not a line of the group);
 //    its part towards the start is sewn up to the cut, running stitches go down
 //    the middle of the rest to its testata, its satin comes back over them and
@@ -27,7 +28,7 @@ import { fullPlan } from "../sequence/dst";
 import { groupThread, splitGroupState } from "./group";
 import { chooseCorner } from "./CornerButtons";
 import { K_CUTS, K_OUT, shape } from "./fixtures";
-import type { Line } from "./split";
+import { cornersOf, type Line } from "./split";
 
 initSync({ module: readFileSync(path.join(process.cwd(), "src", "wasm", "pkg", "filum_wasm_bg.wasm")) });
 const engine = new StitchEngine();
@@ -138,8 +139,12 @@ function oneObject(): string | null {
 function exact(S: Vec2, E: Vec2): string[] {
   const bad: string[] = [];
   const w = sewn(doc());
-  if (len(w.first, S) > 0.05) bad.push(`first stitch ${r(w.first)}, S ${r(S)}`);
-  if (len(w.last, E) > 0.05) bad.push(`last stitch ${r(w.last)}, E ${r(E)}`);
+  // B189.1 (the human decision-maker): an S or an E on the middle of a column's testata is the nearest corner of that
+  // testata (either, at the same distance), where a column's rows end
+  const pieces = doc().objects.filter((o) => o.stitch.type === "satin");
+  const on = (q: Vec2, at: Vec2) => (cornersOf(pieces, q) ?? [q]).some((c) => len(at, c) <= 0.05);
+  if (!on(S, w.first)) bad.push(`first stitch ${r(w.first)}, S ${r(S)}`);
+  if (!on(E, w.last)) bad.push(`last stitch ${r(w.last)}, E ${r(E)}`);
   if (w.breaks) bad.push(`${w.breaks} jumps/trims`);
   const over = overSewn(doc());
   if (over.length) bad.push(`over a sewn satin: ${over.join(", ")}`);

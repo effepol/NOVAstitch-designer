@@ -20,6 +20,7 @@ import { netSide, type NetSide } from "../optimizer/maiPeggio";
 import { planWith, type StradaAEngine } from "../optimizer/stradaAEngine";
 import { drawnLines, machineOf, overMaxOf } from "../optimizer/doc";
 import { groupPlan } from "./group";
+import { cornersOf } from "./split";
 import "./texts";
 
 let on = true;
@@ -138,12 +139,18 @@ export function brotherDoc(doc: StitchDocument, groupId: string, eng: StradaAEng
     objects: underlays.filter((u) => !fixed.includes(u) && partOf.get(u.id) === k),
   }));
   const start = fixed.length ? lastPoint(fixed[fixed.length - 1]) : first.stitch.type !== "satin" ? (first.paths[0].nodes[0].p as Vec2) : undefined;
-  const end = last.stitch.type !== "satin" ? lastPoint(last) : (g.end ?? undefined);
+  // B189.1 (the human decision-maker): an E set on a column's testata is that testata's nearest corner; at the same
+  // distance from both corners, the route ends on the one that suits it (the search's end, not exact), and the needle
+  // must be on one of them
+  const corners = g.end ? cornersOf(pieces, g.end) : null;
+  const either = corners && corners.length === 2 ? corners : null;
+  const endAt = corners && !either ? corners[0] : g.end;
+  const end = either ? g.end! : last.stitch.type !== "satin" ? lastPoint(last) : (endAt ?? undefined);
   const alone: StitchDocument = { ...doc, objects: today };
   // strada A limited to the group (module r's groupRoute, rev 2222–2224): at most 2 visits a column, entry and exit
   // where they suit, over the sewing up to the limit only (rev 3025), a spare trim only between parts apart. Taken at zero, or
   // (rev 2226) not at zero but better than today's in every number; else today's stays
-  const r = groupRoute(alone, pieces.map((o) => o.id), eng, { ...(start ? { start } : {}), ...(end ? { end } : {}), ...search, before: today, fixed, ...(partFixed.length ? { partFixed } : {}), ...(g.end ? { endExact: true } : {}), always: true });
+  const r = groupRoute(alone, pieces.map((o) => o.id), eng, { ...(start ? { start } : {}), ...(end ? { end } : {}), ...search, before: today, fixed, ...(partFixed.length ? { partFixed } : {}), ...(g.end && !either ? { endExact: true } : {}), always: true });
   // NOVAstitch (module m, B27–B29, rev 2437): taken however long it took (beyond 1 s, 8 s on more than 10 columns, it
   // was thrown away: a loaded computer sewed the tribals as today). The limits are the counts: BROTHER_SEARCH, visits, maps
   if (!r) return null;
@@ -165,7 +172,7 @@ export function brotherDoc(doc: StitchDocument, groupId: string, eng: StradaAEng
   });
   // an E the user set stays where it is: the needle's last point on the real plan must be there (within 0.05 mm),
   // else today's stays
-  if (g.end && !endsAt(doc, final, g.end, eng)) return null;
+  if (g.end && !(either ?? [endAt!]).some((e) => endsAt(doc, final, e, eng))) return null;
   const record: SplitGroup = { ...g, pieceIds: final.filter((x) => x.stitch.type === "satin").map((x) => x.id), linkIds: final.filter((x) => x.stitch.type !== "satin").map((x) => x.id) };
   return withGroup(doc, record, final);
 }
