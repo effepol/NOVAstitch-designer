@@ -1918,7 +1918,7 @@
   "filum.menu.fitted_threads": "Adattati {n} fili ai tuoi rocchetti",
   "filum.menu.fitted_without_a_close_spool": " · {n} senza un rocchetto vicino",
   "filum.menu.following_the_design": "Seguendo il disegno",
-  "filum.menu.fonts_and_thread_charts_filum": "Font e cartelle colori che {app} non può includere: accetta la loro licenza e scaricali",
+  "filum.menu.fonts_and_thread_charts_filum": "Cartelle colori che {app} non può includere: accetta la loro licenza e scaricale",
   "filum.menu.freehand": "Mano libera",
   "filum.menu.gradient": "Sfumatura",
   "filum.menu.grid": "Griglia",

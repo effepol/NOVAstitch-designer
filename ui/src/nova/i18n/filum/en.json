@@ -1918,7 +1918,7 @@
   "filum.menu.fitted_threads": "Fitted {n} threads to your spools",
   "filum.menu.fitted_without_a_close_spool": " · {n} without a close spool",
   "filum.menu.following_the_design": "Following the design",
-  "filum.menu.fonts_and_thread_charts_filum": "Fonts and thread charts {app} can't include: accept their licence and download them",
+  "filum.menu.fonts_and_thread_charts_filum": "Thread charts {app} can't include: accept their licence and download them",
   "filum.menu.freehand": "Freehand",
   "filum.menu.gradient": "Gradient",
   "filum.menu.grid": "Grid",
