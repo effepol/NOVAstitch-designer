@@ -1690,8 +1690,8 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       c[f(u)] = f(v);
       for (const [x, to] of [[isle[u], isle[v]], [isle[v], isle[u]]]) (bridges.get(x) ?? bridges.set(x, []).get(x)!).push({ to, w });
     }
-    // its two ends: the two islands farthest apart along those ways, and those nearly as far (the mm in sight are an estimate). Every other way is walked twice, there and back, in
-    // sight; the ways between the two ends once
+    // its two ends: the two islands farthest apart along those ways, and those nearly as far (the mm in sight are an
+    // estimate). Every other way is walked twice, there and back, in sight; the ways between the two ends once
     const farther = (from: number) => {
       const got = new Map([[from, 0]]), queue = [from];
       for (let i = 0; i < queue.length; i++) for (const b of bridges.get(queue[i]) ?? []) if (!got.has(b.to)) { got.set(b.to, got.get(queue[i])! + b.w); queue.push(b.to); }
@@ -3487,9 +3487,9 @@ export function inLine(ways: readonly PartWay[][], near?: Vec2, pinned = false):
 }
 /** An object's fields always in the same order: two designs equal in all but that are written the same. */
 const sameOrder = (_: string, v: unknown) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v);
-/** The parts tried as the first of the chain (nearestChain). */
 /** An island this much (mm) nearer than the farthest is an end of its part too. */
 const END_NEAR = 0.25;
+/** The parts tried as the first of the chain (nearestChain, inLine). */
 const CHAIN_STARTS = 12;
 /** At most this many parts are moved together in the line (inLine). */
 const MOVED_PARTS = 3;
