@@ -85,36 +85,25 @@ The padlock of a row locks the thread: «Lock: fitting keeps this spool». A loc
 
 ## The matching options
 
-The button beside the **Fit threads to** list opens the **Thread matching** box: «How threads are matched to spools». At the bottom of the box there is a preview of the result with the chosen options: average ΔE, worst, how many spools, how many colours merged and how many «poor» (ΔE above 6). The design does not change until you click **Fit all**.
+![The same design in its original colours and fitted to Madeira Rayon spools with Faithful](images/09-02-prima-dopo.en.png)
 
-At the top there are five ready choices:
+The button beside **Fit threads to** opens **Thread matching**. At the bottom is the preview: average ΔE, worst, spools, colours merged and how many «poor» (ΔE above 6). The design does not change until you click **Fit all**.
 
-| Choice | What it does |
-|---|---|
-| **Faithful** | «The closest spool for every colour (CIEDE2000)» |
-| **Keep hue** | «Hue shifts cost most: orange stays orange, it may get lighter or darker instead» |
-| **Vivid** | «Keeps colours saturated: thread on fabric reads duller than a screen» |
-| **Distinct** | «Every colour its own spool, kept apart, light-to-dark order and contrast kept» |
-| **Few spools** | «The best 6 spools for the whole design — fewer colour changes» |
+The ready choices: **Faithful** (the closest spool), **Keep hue**, **Vivid** (saturated colours), **Distinct** (every colour its own spool, light-to-dark order kept) and **Few spools** (the best 6). Changing an option, the ready choice no longer applies:
 
-Below, the options one by one. If you change one, the ready choice no longer applies and your own settings remain.
+| Option | At the start | Values |
+|---|---|---|
+| **Lightness**, **Saturation**, **Hue**: how much they count | 1 | 0.25 to 3 |
+| **Saturation boost** | 0 | 0 to 0.6 |
+| **One spool each** | off | |
+| **Min. distance** between fitted colours | 0 ΔE | 0 to 20 ΔE |
+| **Light order**: shading stays shading | off | |
+| **Neighbour contrast** | off | |
+| **Spool budget** (0 = no limit) | 0 | 0 to 64 |
+| **Prefer owned** / **Prefer brand**: in close calls | off / **Any** | |
+| **Fabric aware**: avoids spools that almost match the fabric | on, 8 ΔE | 2 to 30 ΔE |
 
-| Option | What it does | At the start | Values |
-|---|---|---|---|
-| **Lightness** | «How much lightness differences count» | 1 | 0.25 to 3 |
-| **Saturation** | «How much saturation (chroma) differences count» | 1 | 0.25 to 3 |
-| **Hue** | «How much hue shifts count (orange turning red)» | 1 | 0.25 to 3 |
-| **Saturation boost** | «Match against more saturated colours: thread on fabric reads duller than a screen» | 0 | 0 to 0.6 |
-| **One spool each** | «Different colours get different spools (when there are enough)» | off | |
-| **Min. distance** | «Fitted colours stay at least this far apart» | 0 ΔE | 0 to 20 ΔE |
-| **Light order** | «A lighter colour never gets a darker spool than a darker one (shading stays shading)» | off | |
-| **Neighbour contrast** | «Colours that touch in the design keep about their contrast» | off | |
-| **Spool budget** | «Use at most this many spools for the whole design (0 = no limit) — fewer colour changes» | 0 | 0 to 64 |
-| **Prefer owned** | «With a chart as target: spools in My threads win close calls» | off | |
-| **Prefer brand** | «Spools of this brand win close calls» | **Any** | the brands of your threads |
-| **Fabric aware** | «Avoid spools that almost match the fabric colour (they vanish)»; when on, it shows the minimum distance from the fabric | on, 8 ΔE | 2 to 30 ΔE |
-
-The program remembers the options, and also uses them for **Threads ▸ Fit design to My threads** and **Threads ▸ Match all to …**. The ready choice can also be changed in **Edit ▸ Preferences…**, **Threads** tab, **Matching** section, **Fit threads** row. In the same tab, the **My threads** section says how many spools you have and opens **Thread colours…**.
+The program remembers the options and also uses them for **Threads ▸ Fit design to My threads** and **Threads ▸ Match all to …**; the ready choice is also in **Edit ▸ Preferences…**, **Threads** tab.
 
 ## Going back to the original colours
 

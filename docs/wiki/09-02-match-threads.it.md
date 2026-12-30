@@ -85,36 +85,25 @@ Il lucchetto di una riga blocca il filo: «Blocca: l'adattamento tiene questo ro
 
 ## Le opzioni di abbinamento
 
-Il pulsante accanto all'elenco **Adatta i fili a** apre il riquadro **Abbinamento dei fili**: «Come i colori vengono abbinati ai rocchetti». In fondo al riquadro c'è l'anteprima del risultato con le opzioni scelte: ΔE medio, peggiore, quanti rocchetti, quanti colori uniti e quanti «scarsi» (ΔE oltre 6). Il disegno non cambia finché non clicchi **Adatta tutti**.
+![Lo stesso disegno con i colori originali e abbinato ai rocchetti di Madeira Rayon con Fedele](images/09-02-prima-dopo.it.png)
 
-In alto ci sono cinque scelte pronte:
+Il pulsante accanto a **Adatta i fili a** apre **Abbinamento dei fili**. In fondo c'è l'anteprima: ΔE medio, peggiore, rocchetti, colori uniti e quanti «scarsi» (ΔE oltre 6). Il disegno non cambia finché non clicchi **Adatta tutti**.
 
-| Scelta | Cosa fa |
-|---|---|
-| **Fedele** | «Il rocchetto più vicino per ogni colore (CIEDE2000)» |
-| **Mantieni la tinta** | «Gli spostamenti di tinta pesano di più: l'arancio resta arancio, semmai più chiaro o più scuro» |
-| **Vivace** | «Mantiene i colori saturi: il filo sul tessuto sembra più spento che sullo schermo» |
-| **Distinti** | «Ogni colore il suo rocchetto, ben separati, con l'ordine dal chiaro allo scuro e il contrasto mantenuti» |
-| **Pochi rocchetti** | «I 6 rocchetti migliori per tutto il disegno — meno cambi colore» |
+Le scelte pronte: **Fedele** (il rocchetto più vicino), **Mantieni la tinta**, **Vivace** (colori saturi), **Distinti** (ogni colore il suo rocchetto, l'ordine dal chiaro allo scuro resta) e **Pochi rocchetti** (i 6 migliori). Cambiando un'opzione, la scelta pronta non vale più:
 
-Sotto, le opzioni una per una. Se ne cambi una, la scelta pronta non vale più e restano le tue impostazioni.
+| Opzione | All'inizio | Valori |
+|---|---|---|
+| **Luminosità**, **Saturazione**, **Tinta**: quanto contano | 1 | da 0,25 a 3 |
+| **Spinta di saturazione** | 0 | da 0 a 0,6 |
+| **Un rocchetto ciascuno** | spento | |
+| **Distanza min.** fra i colori abbinati | 0 ΔE | da 0 a 20 ΔE |
+| **Ordine di luminosità**: le sfumature restano sfumature | spento | |
+| **Contrasto tra vicini** | spento | |
+| **Rocchetti al massimo** (0 = nessun limite) | 0 | da 0 a 64 |
+| **Preferisci i tuoi** / **Preferisci la marca**: nei casi dubbi | spento / **Qualsiasi** | |
+| **Attento al tessuto**: evita i rocchetti quasi uguali al tessuto | acceso, 8 ΔE | da 2 a 30 ΔE |
 
-| Opzione | Cosa fa | All'inizio | Valori |
-|---|---|---|---|
-| **Luminosità** | «Quanto contano le differenze di luminosità» | 1 | da 0,25 a 3 |
-| **Saturazione** | «Quanto contano le differenze di saturazione (croma)» | 1 | da 0,25 a 3 |
-| **Tinta** | «Quanto contano gli spostamenti di tinta (l'arancio che diventa rosso)» | 1 | da 0,25 a 3 |
-| **Spinta di saturazione** | «Abbina a colori più saturi: il filo sul tessuto sembra più spento che sullo schermo» | 0 | da 0 a 0,6 |
-| **Un rocchetto ciascuno** | «Colori diversi prendono rocchetti diversi (se ce ne sono abbastanza)» | spento | |
-| **Distanza min.** | «I colori abbinati restano almeno a questa distanza» | 0 ΔE | da 0 a 20 ΔE |
-| **Ordine di luminosità** | «Un colore più chiaro non prende mai un rocchetto più scuro di uno più scuro (le sfumature restano sfumature)» | spento | |
-| **Contrasto tra vicini** | «I colori che si toccano nel disegno mantengono più o meno il loro contrasto» | spento | |
-| **Rocchetti al massimo** | «Usa al massimo questi rocchetti per tutto il disegno (0 = nessun limite) — meno cambi colore» | 0 | da 0 a 64 |
-| **Preferisci i tuoi** | «Con una cartella colori come obiettivo: nei casi dubbi vincono i rocchetti dei miei fili» | spento | |
-| **Preferisci la marca** | «Nei casi dubbi vincono i rocchetti di questa marca» | **Qualsiasi** | le marche dei tuoi fili |
-| **Attento al tessuto** | «Evita i rocchetti quasi uguali al colore del tessuto (spariscono)»; acceso, mostra la distanza minima dal tessuto | acceso, 8 ΔE | da 2 a 30 ΔE |
-
-Il programma ricorda le opzioni, e le usa anche per **Fili ▸ Adatta il disegno ai miei fili** e **Fili ▸ Abbina tutto a …**. La scelta pronta si cambia anche in **Modifica ▸ Preferenze…**, scheda **Fili**, sezione **Abbinamento**, riga **Adatta i fili**. Nella stessa scheda, la sezione **I miei fili** dice quanti rocchetti hai e apre **Colori dei fili…**.
+Il programma ricorda le opzioni e le usa anche per **Fili ▸ Adatta il disegno ai miei fili** e **Fili ▸ Abbina tutto a …**; la scelta pronta è anche in **Modifica ▸ Preferenze…**, scheda **Fili**.
 
 ## Tornare ai colori originali
 

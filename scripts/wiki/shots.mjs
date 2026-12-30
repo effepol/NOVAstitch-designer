@@ -930,6 +930,41 @@ const SHOTS = {
     },
     clip: (p) => clipOf(p, ["[data-wiki-riga]"], 1),
   },
+  // 9.2 (B99): lo stesso logo con i colori originali e con i rocchetti abbinati (cartella a destra, Madeira Rayon, Fedele), affiancati, vista realistica
+  "09-02-prima-dopo": {
+    async do(p, lang) {
+      await demoDesign(p, lang);
+      // colori di partenza fuori cartella, come da un'immagine
+      await run(p, `const c = ["#3b6fc4", "#d9543f", "#c9b13a"]; s.setDoc({ ...s.doc, threads: s.doc.threads.map((th, i) => ({ ...th, color: c[i] })) })`);
+      await wait(p, 600); await waitPlan(p);
+      await run(p, `s.select([])`);
+      await look(p, "realistic");
+      await wait(p, 1500);
+      const clip = await designClip(p, 30);
+      const a = (await p.screenshot({ clip })).toString("base64");
+      await run(p, `s.setDialog("threads")`);
+      await wait(p, 1500);
+      await p.locator(".tm-fitbar select").selectOption("chart:");
+      await wait(p, 400);
+      await p.locator(".tm-fitbar .btn.primary").click();
+      await wait(p, 1500);
+      await run(p, `s.setDialog(null)`);
+      await wait(p, 800); await waitPlan(p); await wait(p, 1200);
+      const b = (await p.screenshot({ clip })).toString("base64");
+      const names = await run(p, `return s.doc.threads.map((t) => (t.brand ? t.brand + " " : "") + (t.code ?? "") )`);
+      await p.evaluate(([a, b, w, h, lang, names]) => {
+        const box = document.createElement("div");
+        box.id = "wiki-pd";
+        Object.assign(box.style, { position: "fixed", left: "0", top: "0", zIndex: 99999, background: "#fff", display: "flex", gap: "24px", padding: "16px", font: "bold 22px/1.3 DejaVu Sans, Arial, sans-serif", color: "#111" });
+        const col = (src, t, sub) => `<div style="display:flex;flex-direction:column;align-items:center;gap:8px"><img src="data:image/png;base64,${src}" style="width:${w}px;height:${h}px"><div>${t}</div><div style="font-weight:normal;font-size:17px">${sub}</div></div>`;
+        box.innerHTML = col(a, lang === "it" ? "I colori originali" : "The original colours", "#3B6FC4 · #D9543F · #C9B13A") +
+          col(b, lang === "it" ? "Abbinati ai rocchetti (Madeira Rayon, Fedele)" : "Fitted to spools (Madeira Rayon, Faithful)", names.join(" · "));
+        document.body.appendChild(box);
+      }, [a, b, clip.width, clip.height, lang, names]);
+      await wait(p, 500);
+    },
+    clip: (p) => clipOf(p, ["#wiki-pd"], 0),
+  },
   // 7.1 (B99): la stessa parola con «Distanza fra le lettere» Del font e Uguale, una sopra l'altra, in vista punti
   "07-01-del-font-uguale": {
     async do(p, lang) {
