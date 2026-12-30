@@ -36,6 +36,7 @@ import { onFontListChange } from "../nova/core/fontSources";
 import { NovaSlot } from "../nova/core/Slot";
 import { LetterGapRow } from "../nova/core/LetterGapRow"; // NOVAstitch
 import { LetteringVariety } from "../nova/varieties/LetteringVariety"; // NOVAstitch
+import { describedAs, describedWith } from "../nova/font-creator/includedText"; // NOVAstitch (module q, data, Architect, rev 3082)
 import { FontPicture } from "../nova/font-creator/FontPicture"; // NOVAstitch (module q, rev 2632)
 import { t as nova } from "../nova/core/i18n"; // NOVAstitch
 import "../nova/font-creator/texts"; // NOVAstitch
@@ -709,7 +710,7 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
       ? all.filter(
           (f) =>
             f.name.toLowerCase().includes(q) ||
-            f.description?.toLowerCase().includes(q) ||
+            describedWith(f, q) || // NOVAstitch (module q, data, Architect, rev 3082): in Italian and in English
             f.keywords?.some((k) => k.toLowerCase().includes(q)) ||
             f.original?.toLowerCase().includes(q),
         )
@@ -883,7 +884,7 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
             title={
               f.download && !f.installed
                 ? t("filum.pannelli.optional_download_license_preferences_downloads", { license: String(f.license) })
-                : [descShown(f.description), f.original && t("filum.pannelli.based_on", { original: f.original }), f.license].filter(Boolean).join("\n") || f.name
+                : [descShown(describedAs(f)), f.original && t("filum.pannelli.based_on", { original: f.original }), f.license].filter(Boolean).join("\n") || f.name
             }
           >
             <div className="font-preview">
@@ -904,7 +905,7 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
             </div>
             <b>{f.name}</b>
             <LowercaseNote note={f.lowercase} />
-            {f.description && f.source !== "system" && <span className="font-desc">{descShown(f.description)}</span>}
+            {f.description && f.source !== "system" && <span className="font-desc">{descShown(describedAs(f))}</span>}
             {f.kind === "embroidery" && !!f.size && (
               <span className="font-meta">
                 {/* NOVAstitch (module q, data, Architect, rev 3003): one size when the two are the same in whole mm */}

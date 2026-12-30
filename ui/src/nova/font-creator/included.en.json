@@ -1,0 +1,107 @@
+{
+  "c287597b-fec4-4124-b798-83ac9e00bbe5": {
+    "name": "Aragosta",
+    "description": "Thick, slanted sign script with joined letters. For diners, shops and hoodies."
+  },
+  "app.novastitch.font.nova-ateneo-contorno-filo": {
+    "name": "Ateneo Contorno Filo",
+    "description": "The outline of college letters in running stitch. For light, quick lettering."
+  },
+  "app.novastitch.font.nova-ateneo-contorno-grande": {
+    "name": "Ateneo Contorno Grande",
+    "description": "The border of college letters for large lettering, on the back and the chest."
+  },
+  "app.novastitch.font.nova-ateneo-contorno": {
+    "name": "Ateneo Contorno",
+    "description": "Only the border of college letters; the fabric shows inside. For hoodies and jackets."
+  },
+  "app.novastitch.font.nova-ateneo": {
+    "name": "Ateneo",
+    "description": "Team and college block letters with cut corners. For hoodies and jackets."
+  },
+  "0af1db8c-7d92-518b-8ce4-e42a1d6df792": {
+    "name": "Base Grassetto Inclinato",
+    "description": "Base Grassetto, slanted, for names and bold lettering on the move."
+  },
+  "76665c9d-acf8-4543-8e1b-5be8b188b628": {
+    "name": "Base Grassetto",
+    "description": "Bold sans serif, for names and lettering that stands out."
+  },
+  "ffa5a6f3-74f8-540f-b4f2-475b440a3581": {
+    "name": "Base Inclinato",
+    "description": "Base, slanted, for names, uniforms and lettering on the move."
+  },
+  "61f5bd1a-771d-4b99-b12c-d61cd53cb0af": {
+    "name": "Base Largo Grassetto",
+    "description": "Wide, bold sans serif, for short words that stand out."
+  },
+  "2d641964-76bd-4e12-8f81-28ab113b216f": {
+    "name": "Base Largo",
+    "description": "Wide sans serif, for short words and signs."
+  },
+  "7bae8c11-2454-4c19-99ee-7d2c4d940a09": {
+    "name": "Base Stretto Grassetto",
+    "description": "Narrow, bold sans serif, for long names that stand out."
+  },
+  "ea1eb257-8e80-4a7c-ab13-f305e826360c": {
+    "name": "Base Stretto",
+    "description": "Narrow sans serif, for long names in little space."
+  },
+  "dc90c4fb-6eaf-4ec6-af77-1c95f31dfea8": {
+    "name": "Base",
+    "description": "Sans serif, for names, uniforms and everyday lettering."
+  },
+  "5180b94b-190a-4449-bfcd-873d16108ff6": {
+    "name": "Filo Cancelleresco",
+    "description": "Pen script in running stitch, a single line. For invitations, dedications and names."
+  },
+  "87efa089-b7c4-4741-8ae9-647c2c571554": {
+    "name": "Filo Corsivo",
+    "description": "Script in running stitch, a single line, joined letters. For names, dedications and linen.",
+    "original": "EMS Allure (from Allura)"
+  },
+  "97ca119a-dd71-468c-965b-6241eab8e2aa": {
+    "name": "Filo Stampato",
+    "description": "Print letters in running stitch, a single line. For small lettering, labels and addresses."
+  },
+  "0d9e960f-44eb-4d99-acaf-3de30c8077d9": {
+    "name": "Lastra",
+    "description": "Flat, wide, heavy slab serifs, for signs, plaques and uniforms."
+  },
+  "9124ad43-e629-4125-a244-0d0427a85cb5": {
+    "name": "Lineare",
+    "description": "Plain, regular sans serif, for uniforms, offices and notices."
+  },
+  "app.novastitch.font.nova-mattone": {
+    "name": "Mattone",
+    "description": "Flat, sturdy slab serifs, for signs, workshops and uniforms."
+  },
+  "app.novastitch.nova-polsino-4": {
+    "name": "Polsino 4 mm",
+    "description": "Shirt initials, 4 mm, No. 75 thread, size 60 needle. No trims: cut by hand."
+  },
+  "app.novastitch.nova-polsino-6": {
+    "name": "Polsino 6 mm",
+    "description": "Shirt initials, 6 mm, No. 60 thread, size 60 needle. No trims: cut by hand."
+  },
+  "27d7b227-ae38-4591-a49e-c2e7d9f9dc5b": {
+    "name": "Risacca",
+    "description": "Soft, rounded script with thick strokes and joined letters. For bars, beaches and hoodies."
+  },
+  "099624f7-f033-421e-a2d4-6a02e4ba4c7a": {
+    "name": "Riviera",
+    "description": "Upright, rounded sign script with joined letters. For ice-cream shops, hotels and bars."
+  },
+  "app.novastitch.font.nova-telescrivente": {
+    "name": "Telescrivente",
+    "description": "Typewriter letters with serifs, for labels, tags and old-time lettering."
+  },
+  "6640d34e-e19d-4472-9739-7c119c489100": {
+    "name": "Terminale",
+    "description": "Computer print, every letter the same width. For codes, initials and numbers."
+  },
+  "app.novastitch.font.nova-trave": {
+    "name": "Trave",
+    "description": "Black slab serif, flat and thick, for signs, T-shirts and lettering seen from afar."
+  }
+}
