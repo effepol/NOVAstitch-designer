@@ -46,7 +46,7 @@ This manual describes version 1.0, in Studio mode.
 - [3.2 Pen and Curvature](03-02-pen.en.md)
 - [3.3 Freehand, rectangle, ellipse](03-03-shapes.en.md)
 - [3.4 Editing nodes and the Cutter](03-04-nodes.en.md)
-- [3.5 Shape builder and Combine shapes](03-05-builder.en.md)
+- [3.5 Combine shapes](03-05-builder.en.md)
 - [3.6 Effects, outlines and offsets](03-06-path.en.md)
 - [3.7 Shapes from the library](03-07-library.en.md)
 - [3.9 Rebuild shapes from stitches](03-09-rebuild.en.md)

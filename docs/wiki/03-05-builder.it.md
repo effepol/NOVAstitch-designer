@@ -1,48 +1,6 @@
-# 3.5 Generatore di forme e Combina forme
+# 3.5 Combina forme
 
-Quando due o più forme si sovrappongono, il programma può combinarle: unirle in una, sottrarre l'una dall'altra, tenere solo la parte comune, dividerle nelle zone di sovrapposizione. Ci sono due modi:
-
-- il **Generatore di forme** (`B`): trascini sulle zone sovrapposte e scegli tu, zona per zona, cosa unire e cosa eliminare;
-- i comandi di **Oggetto ▸ Combina forme**: un'operazione su tutta la selezione in un colpo.
-
-## Il Generatore di forme
-
-### Come si usa
-
-1. Scegli il **Generatore di forme**: tasto `B`, il pulsante nella barra degli strumenti, **Strumenti ▸ Generatore di forme**, oppure **Oggetto ▸ Combina forme ▸ Generatore di forme**.
-2. Clicca un riempimento, poi `Maiusc`+clic sui riempimenti che lo sovrappongono. Sulla tela compaiono le **zone**: ogni parte coperta da una certa combinazione di forme.
-3. Poi:
-   - **unire**: trascina attraverso le zone da unire. Diventano una forma nuova, ritagliata dalle forme di partenza;
-   - **fare di una zona una forma a sé**: clicca la zona;
-   - **eliminare**: `Alt`+trascina attraverso le zone (oppure scegli **Elimina** nella barra contestuale e trascina). Le zone spariscono dalle loro forme; una forma rimasta vuota sparisce.
-
-La forma nuova prende filo e impostazioni di punto della forma che sta sopra nella **prima** zona che hai toccato, e prende il suo posto nell'ordine di cucitura.
-
-Il Generatore lavora solo sui **riempimenti** chiusi e visibili.
-
-### La barra contestuale
-
-La barra mostra «Generatore di forme · N forme» e:
-
-| Comando | Cosa fa |
-|---|---|
-| **Unisci** / **Elimina** | Cosa fa il trascinamento sulle zone: unirle in una forma, oppure eliminarle |
-| Dividi | Ogni zona di sovrapposizione diventa una forma a sé |
-| Unisci (una forma da tutte) | Come **Oggetto ▸ Combina forme ▸ Unisci** |
-| Sottrai | Come il comando del menu |
-| Interseca | Come il comando del menu |
-| Escludi | Come il comando del menu |
-
-### Tasti
-
-| Azione | Come |
-|---|---|
-| Scegliere una forma | Clic sulla forma (fuori dalle zone) |
-| Aggiungere una forma | `Maiusc`+clic |
-| Unire zone | Trascina sulle zone |
-| Una zona diventa una forma a sé | Clic sulla zona |
-| Eliminare zone | `Alt`+trascina |
-| Togliere la selezione | Clic sul vuoto |
+Quando due o più forme si sovrappongono, il programma può combinarle con i comandi di **Oggetto ▸ Combina forme**: unirle in una, sottrarre l'una dall'altra, tenere solo la parte comune, dividerle nelle zone di sovrapposizione. Ogni comando fa un'operazione su tutta la selezione in un colpo.
 
 ## Oggetto ▸ Combina forme
 
@@ -55,7 +13,6 @@ Seleziona due o più forme: **la prima che clicchi comanda (A)**, le altre subis
 | **Interseca** | Ogni B tiene solo la parte coperta da A; A esce |
 | **Escludi** | A e le B diventano una forma sola fatta delle parti coperte una volta sola, al posto della B più in alto nella Sequenza |
 | **Dividi in regioni** | Ogni zona di sovrapposizione diventa un oggetto a sé, con lo stile della forma che sta sopra in quella zona |
-| **Generatore di forme** | Apre lo strumento descritto sopra (`B`) |
 
 Cosa succede:
 
@@ -75,11 +32,8 @@ Nessuno di questi comandi ha un tasto. Tutti si annullano con `Ctrl+Z`.
 2. Premi `V` e selezionali tutti con un riquadro.
 3. **Oggetto ▸ Combina forme ▸ Unisci**: i tre cerchi diventano una nuvola sola, un unico riempimento.
 
-Lo stesso con il Generatore: premi `B`, clicca un cerchio, `Maiusc`+clic sugli altri due, poi trascina attraverso tutte le zone.
-
 ## Errori tipici
 
-- **«Il Generatore non mostra le zone».** Le forme selezionate non sono riempimenti chiusi, o non si sovrappongono, o ne hai selezionata una sola: aggiungi le altre con `Maiusc`+clic.
-- **«Il risultato ha il colore sbagliato».** Il risultato tiene l'aspetto della forma che subisce (B): forse comandava l'altra. Annulla, premi **Scambia** e rifai. Nel Generatore, lo stile viene dalla prima zona toccata: ricomincia il trascinamento dalla zona del colore giusto.
+- **«Il risultato ha il colore sbagliato».** Il risultato tiene l'aspetto della forma che subisce (B): forse comandava l'altra. Annulla, premi **Scambia** e rifai.
 - **«Il risultato è vuoto».** Con **Interseca**, A non tocca nessuna B; con **Sottrai**, A copre tutte le B.
-- **«Il Generatore di forme o Dividi in regioni non funziona su una sfumatura o su un clone».** Sfumature, tartan e fusioni di colore tengono una sola forma per tutti i loro colori; i cloni collegati seguono il loro originale. Togli prima la sfumatura, o scollega il clone (**Modifica ▸ Scollega il clone**).
+- **«Dividi in regioni non funziona su una sfumatura o su un clone».** Sfumature, tartan e fusioni di colore tengono una sola forma per tutti i loro colori; i cloni collegati seguono il loro originale. Togli prima la sfumatura, o scollega il clone (**Modifica ▸ Scollega il clone**).

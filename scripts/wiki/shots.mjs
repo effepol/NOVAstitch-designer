@@ -291,6 +291,23 @@ async function grandHotel(p) {
   await look(p, "stitch");
 }
 
+/** B86: la bandiera nuova (contenuti, w/wiki-1.0/ottimizza-esempi/esempi-installatore/flag.nsd): il file non è
+ *  nel repository; il percorso si dà con FLAG_NSD. Si apre come un file trascinato sulla finestra. */
+async function openFlag(p) {
+  const path = process.env.FLAG_NSD;
+  if (!path || !existsSync(path)) throw new Error(`manca la bandiera .nsd: indica il file con FLAG_NSD=… (${path || "non dato"})`);
+  const b64 = readFileSync(path).toString("base64");
+  await p.evaluate(async (b64) => {
+    const bin = atob(b64), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const { openDroppedFile } = await import("/src/lib/actions.ts");
+    await openDroppedFile(new File([bytes], "flag.nsd"));
+  }, b64);
+  await waitPlan(p);
+  await run(p, `s.select([])`);
+  await zoomHoop(p);
+}
+
 /** Preferenze ▸ Assistito: la scheda c'è solo nell'app desktop (assistente/install.ts, isTauri); qui la si monta
  *  con un lato finto come nei test del modulo p (settings.test.ts): interruttore spento, cartella non ancora fatta,
  *  nessuna chiave salvata. Niente chat (rev 2056). */
@@ -870,6 +887,8 @@ const SHOTS = {
   "readme-09-scritte": {
     dir: "readme",
     async do(p) {
+      const FONT = process.env.READMEFONT === "mattone" ? "app.novastitch.font.nova-mattone" : "0d9e960f-44eb-4d99-acaf-3de30c8077d9";
+      const SPACING = Number(process.env.READMESPACING ?? 1.4);
       await emptyDesign(p);
       await press(p, "t");
       await clickAt(p, 50, 60);
@@ -878,12 +897,13 @@ const SHOTS = {
       await p.keyboard.type("NOVAstitch");
       await p.keyboard.press("Escape");
       await wait(p, 800);
-      await p.evaluate(async () => {
+      await p.evaluate(async ([font, spacing]) => {
         const { useStore } = await import("/src/store.ts");
         const { updateText } = await import("/src/lib/textOps.ts");
         const g = useStore.getState().doc.objects.find((o) => o.text)?.text?.group;
-        if (g) await updateText(g, { arc: 120, size: 11 });
-      });
+        // B89: in curva un font con le grazie, mai un corsivo (Lastra; READMEFONT=mattone per provare Mattone)
+        if (g) await updateText(g, { font, arc: 120, size: 11, letterSpacing: spacing });
+      }, [FONT, SPACING]);
       await waitPlan(p);
       await look(p, "realistic");
       await press(p, "Minus");
@@ -949,13 +969,15 @@ const SHOTS = {
   // 15 La scheda di lavoro PDF del disegno d'esempio: la prima pagina, come immagine (pdftoppm)
   "readme-15-scheda": {
     dir: "readme",
-    async do() {},
+    async do(p) {
+      await openFlag(p);
+    },
     async save(p, path) {
       const b64 = await p.evaluate(async () => {
         const { exportSheet } = await import("/src/nova/worksheet/export.ts");
         const { appIo } = await import("/src/nova/worksheet/export.ts");
         let out = null;
-        await exportSheet({ fileName: "badge.dst" }, { ...appIo, saveAs: async (_n, bytes) => ((out = bytes), "badge.pdf"), toast() {} });
+        await exportSheet({ fileName: "flag.dst" }, { ...appIo, saveAs: async (_n, bytes) => ((out = bytes), "flag.pdf"), toast() {} });
         let bin = "";
         for (const c of out) bin += String.fromCharCode(c);
         return btoa(bin);
@@ -1075,21 +1097,19 @@ const SHOTS = {
   },
   // 2.3 Vista punti a 6× con il percorso dell'ago e i puntini
   "02-03-percorso": {
-    async do(p) {
+    async do(p, lang) {
+      // B86: senza il disegno d'esempio all'avvio la tela era vuota; ora il disegno di prova dei tre oggetti
+      await demoDesign(p, lang);
       await p.evaluate(async () => {
         const m = await import("/src/nova/needle-path/state.ts");
         await m.setNeedlePathSetting("enabled", true);
         await m.setNeedlePathSetting("dots", true);
       });
       await run(p, `s.setViewMode("stitch")`);
-      await p.evaluate(async () => (await import("/src/lib/actions.ts")).fit(6));
+      await p.evaluate(async () => (await import("/src/lib/actions.ts")).fit("design"));
       await wait(p, 500);
     },
-    // la parte centrale della tela: le cime e il sole
-    clip: async (p) => {
-      const b = await p.locator(".canvas-wrap").boundingBox();
-      return { x: Math.round(b.x + b.width / 2 - 500), y: Math.round(b.y + b.height / 2 - 340), width: 1000, height: 560 };
-    },
+    clip: canvasClip,
   },
   // 2.4 Il Righello che misura il sole del disegno d'esempio
   "02-04-righello": {
@@ -1544,6 +1564,31 @@ const SHOTS = {
       await grandHotel(p);
       await optimise(p);
     },
+  },
+  // README 20 (B86): la bandiera ottimizzata, il messaggio prima → dopo e De-ottimizza
+  "readme-20-ottimizzata": {
+    dir: "readme",
+    async do(p) {
+      await openFlag(p);
+      await optimise(p);
+    },
+  },
+  // README 21 (B91): la finestra Varietà su un tatami, con i riquadri delle varietà cucite e il disegno accanto
+  "readme-21-varieta": {
+    dir: "readme",
+    async do(p, lang) {
+      await emptyDesign(p);
+      await tatamiRect(p, lang, 25, 30, 50, 40);
+      await run(p, `s.select([s.doc.objects[0].id])`);
+      await wait(p, 600);
+      await p.evaluate(() => document.querySelector("[data-q-variety]")?.scrollIntoView({ block: "center" }));
+      await p.locator('[data-nova-anchor="n.list"]').click();
+      await wait(p, 800);
+      // la famiglia Geometrie: disegni che si leggono anche piccoli, dal telefono
+      await p.locator("[data-q-shelf]", { hasText: /^(Geometrie|Geometric)/ }).first().click();
+      await wait(p, 1500);
+    },
+    clip: (p) => clipOf(p, ["[data-q-window]"], 0),
   },
   // README 19: Assistito, la scheda delle Preferenze
   "readme-19-assistito": {

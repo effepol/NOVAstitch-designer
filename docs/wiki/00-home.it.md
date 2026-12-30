@@ -46,7 +46,7 @@ Questo manuale descrive la versione 1.0, in modalità Studio.
 - [3.2 Penna e Curvatura](03-02-pen.it.md)
 - [3.3 Mano libera, rettangolo, ellisse](03-03-shapes.it.md)
 - [3.4 Modifica nodi e Taglierina](03-04-nodes.it.md)
-- [3.5 Generatore di forme e Combina forme](03-05-builder.it.md)
+- [3.5 Combina forme](03-05-builder.it.md)
 - [3.6 Effetti, contorni e offset](03-06-path.it.md)
 - [3.7 Forme dalla libreria](03-07-library.it.md)
 - [3.9 Ricostruisci le forme dai punti](03-09-rebuild.it.md)

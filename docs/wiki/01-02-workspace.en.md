@@ -97,7 +97,6 @@ Hovering over a button shows its name and its key. The tools are:
 | Ellipse | `E` | Draw ellipses and circles |
 | Lettering | `T` | Write text to embroider |
 | Gradient | `G` | Colour gradients, density gradients and colour blends |
-| Shape builder | `B` | Merge or delete the overlapping regions of several shapes |
 | Point out | `I` | Mark a point or an area for Assisted. It is only in the program installed on the computer, not in the browser ([13.1](13-01-assisted.en.md#point-out-telling-the-model-there)) |
 
 After the tools there are three buttons: **Import artwork or embroidery file**, **Add a reference image** ([1.4](01-04-files.en.md#pictures-to-trace)) and **Thread colours**.

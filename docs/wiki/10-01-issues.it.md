@@ -75,7 +75,7 @@ Sono note perché una linea sopra un'altra spesso è voluta.
 |---|---|---|
 | **Non è una forma chiusa** (errore) | Un riempimento non ha nessun contorno chiuso | Chiudi il tracciato o usa un punto dritto |
 | **Forma non valida** (errore) | Il contorno non racchiude nessuna area | Ridisegna la forma |
-| **Il bordo si incrocia** (avviso) | Il contorno di un riempimento si incrocia; il segno sta sull'incrocio. Parti della forma possono restare vuote o essere cucite due volte | Sbroglia il contorno, per esempio con il **Generatore di forme** ([3.5](03-05-builder.it.md)) |
+| **Il bordo si incrocia** (avviso) | Il contorno di un riempimento si incrocia; il segno sta sull'incrocio. Parti della forma possono restare vuote o essere cucite due volte | Con **Modifica nodi** (`A`) sposta i punti vicini al segno, finché il bordo non si incrocia più <!-- B88: testo di 0, PR #752 (non ancora unita al 30/12) --> |
 | **Riempimento guidato senza linea guida** (avviso) | Un riempimento **Guidato** non ha la linea guida: le file tornano dritte | Disegna la linea guida ([4.6](04-06-fills.it.md#guidato)) |
 | **Forma troppo piccola per le sue crocette** (avviso) | Un riempimento a punto croce è più piccolo di mezza cella: non ci sta nessuna crocetta | Usa una cella più piccola ([4.10](04-10-cross-tartan.it.md)) |
 | **Il piolo non tocca un binario** (avviso) | Un satin a due binari ha una linea di traverso (un piolo) che non attraversa tutti e due i binari: il programma la ignora | Allunga il piolo attraverso la colonna con **Modifica nodi** ([3.4](03-04-nodes.it.md)) |

@@ -1,48 +1,6 @@
-# 3.5 Shape builder and Combine shapes
+# 3.5 Combine shapes
 
-When two or more shapes overlap, the program can combine them: unite them into one, subtract one from another, keep only the common part, divide them into the overlap regions. There are two ways:
-
-- the **Shape builder** (`B`): you drag across the overlap regions and choose, region by region, what to merge and what to delete;
-- the commands of **Object ▸ Combine shapes**: one operation on the whole selection at once.
-
-## The Shape builder
-
-### How to use it
-
-1. Choose the **Shape builder**: the `B` key, its button in the toolbar, **Tools ▸ Shape builder**, or **Object ▸ Combine shapes ▸ Shape builder**.
-2. Click a fill, then `Shift`+click the fills that overlap it. The canvas shows the **regions**: each part covered by one particular set of shapes.
-3. Then:
-   - **merge**: drag across the regions to merge. They become a new shape, cut out of the original shapes;
-   - **make a region its own shape**: click the region;
-   - **delete**: `Alt`+drag across the regions (or choose **Delete** in the context bar and drag). The regions disappear from their shapes; a shape left empty disappears.
-
-The new shape takes the thread and stitch settings of the shape on top in the **first** region you touched, and takes its place in the sewing order.
-
-The Shape builder works only on closed, visible **fills**.
-
-### The context bar
-
-The bar shows «Shape builder · N shapes» and:
-
-| Command | What it does |
-|---|---|
-| **Merge** / **Delete** | What dragging across regions does: merge them into one shape, or delete them |
-| Divide | Every overlap region becomes its own shape |
-| Unite (one shape from all) | Like **Object ▸ Combine shapes ▸ Unite** |
-| Subtract | Like the menu command |
-| Intersect | Like the menu command |
-| Exclude | Like the menu command |
-
-### Keys
-
-| Action | How |
-|---|---|
-| Choose a shape | Click the shape (outside the regions) |
-| Add a shape | `Shift`+click |
-| Merge regions | Drag across the regions |
-| A region becomes its own shape | Click the region |
-| Delete regions | `Alt`+drag |
-| Clear the selection | Click on empty space |
+When two or more shapes overlap, the program can combine them with the commands of **Object ▸ Combine shapes**: unite them into one, subtract one from another, keep only the common part, divide them into the overlap regions. Each command does one operation on the whole selection at once.
 
 ## Object ▸ Combine shapes
 
@@ -55,7 +13,6 @@ Select two shapes or more: **the first one you click commands (A)**, the others 
 | **Intersect** | Each B keeps only the part covered by A; A goes |
 | **Exclude** | A and the Bs become one shape made of the parts covered only once, in place of the B highest in the Sequence |
 | **Divide into regions** | Every overlap region becomes an object of its own, styled like the shape on top in that region |
-| **Shape builder** | Opens the tool described above (`B`) |
 
 What happens:
 
@@ -75,11 +32,8 @@ None of these commands has a key. All are undone with `Ctrl+Z`.
 2. Press `V` and select them all with a box.
 3. **Object ▸ Combine shapes ▸ Unite**: the three circles become one cloud, a single fill.
 
-The same with the Shape builder: press `B`, click one circle, `Shift`+click the other two, then drag across all the regions.
-
 ## Common mistakes
 
-- **«The Shape builder shows no regions».** The selected shapes are not closed fills, or they do not overlap, or you selected only one: add the others with `Shift`+click.
-- **«The result has the wrong colour».** The result keeps the look of the shape that undergoes (B): perhaps the other one was commanding. Undo, press **Swap** and do it again. In the Shape builder, the style comes from the first region touched: start the drag again from the region of the right colour.
+- **«The result has the wrong colour».** The result keeps the look of the shape that undergoes (B): perhaps the other one was commanding. Undo, press **Swap** and do it again.
 - **«The result is empty».** With **Intersect**, A touches no B; with **Subtract**, A covers all the Bs.
-- **«The Shape builder or Divide into regions does not work on a gradient or a clone».** Gradients, tartans and colour blends keep one shape for all their colours; linked clones follow their original. First remove the gradient, or unlink the clone (**Edit ▸ Unlink clone**).
+- **«Divide into regions does not work on a gradient or a clone».** Gradients, tartans and colour blends keep one shape for all their colours; linked clones follow their original. First remove the gradient, or unlink the clone (**Edit ▸ Unlink clone**).

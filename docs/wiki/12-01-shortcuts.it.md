@@ -52,14 +52,13 @@ I tasti non agiscono sul disegno quando stai scrivendo in un campo (un numero, u
 | `G` | **Sfumatura** |
 | `D` | **Direzioni** ([4.8](04-08-direction.it.md), [5.3](05-03-split-direct.it.md#solo-le-linee-di-direzione-lo-strumento-direzioni)) |
 | `L` | **Angoli**: lo stile di ogni angolo del satin, uno per uno ([5.4](05-04-corners.it.md#lo-strumento-angoli-un-angolo-alla-volta)) |
-| `B` | **Generatore di forme** |
 | `W` | **Satin a due binari** ([5.2](05-02-two-rails.it.md)) |
 | `K` | **Dividi e dirigi** ([5.3](05-03-split-direct.it.md)) |
 | `N` | **Manuale** ([4.3](04-03-manual.it.md)) |
 | `I` | **Indica**: segna un punto o una zona per l'Assistito. C'è solo nel programma installato sul computer ([13.1](13-01-assisted.it.md#indica-dire-lì-al-modello)) |
 | `Esc` | Torna a **Seleziona**; se **Seleziona** è già attivo, toglie la selezione |
 
-Nel menu **Strumenti**, dopo la seconda linea, l'ordine è **Sfumatura**, **Satin a due binari**, **Dividi e dirigi**, **Direzioni**, **Angoli**, **Manuale**, **Generatore di forme**. Nel programma installato sul computer, dopo una linea, c'è **Indica**. In fondo, dopo una linea, **Creatore di font…**, **Frame Creator** ([1.5](01-05-frame-creator.it.md)), **Filati Creator** e **Varietà Creator** ([4.11](04-11-variety-creator.it.md)).
+Nel menu **Strumenti**, dopo la seconda linea, l'ordine è **Sfumatura**, **Satin a due binari**, **Dividi e dirigi**, **Direzioni**, **Angoli**, **Manuale**. Nel programma installato sul computer, dopo una linea, c'è **Indica**. In fondo, dopo una linea, **Creatore di font…**, **Frame Creator** ([1.5](01-05-frame-creator.it.md)), **Filati Creator** e **Varietà Creator** ([4.11](04-11-variety-creator.it.md)).
 
 ## Modifica
 

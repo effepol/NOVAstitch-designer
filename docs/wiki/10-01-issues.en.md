@@ -75,7 +75,7 @@ They are notes because a line on top of another is often meant.
 |---|---|---|
 | **Not a closed shape** (error) | A fill has no closed outline | Close the path or use a running stitch |
 | **Invalid shape** (error) | The outline encloses no area | Redraw the shape |
-| **Border crosses itself** (warning) | The outline of a fill crosses itself; the marker is on the crossing. Parts of the shape may be left out or sewn twice | Untangle the outline, for example with the **Shape builder** ([3.5](03-05-builder.en.md)) |
+| **Border crosses itself** (warning) | The outline of a fill crosses itself; the marker is on the crossing. Parts of the shape may be left out or sewn twice | With **Edit nodes** (`A`), move the points near the mark until the border no longer crosses <!-- B88: 0's text, PR #752 (not merged on 30/12) --> |
 | **Guided fill without a guide line** (warning) | A **Guided** fill has no guide line: the rows fall back to straight ones | Draw the guide line ([4.6](04-06-fills.en.md#guided)) |
 | **Shape too small for its crosses** (warning) | A cross stitch fill is smaller than half a cell: no cross fits | Use a smaller cell ([4.10](04-10-cross-tartan.en.md)) |
 | **Rung misses a rail** (warning) | A two-rail satin has a line across it (a rung) that does not cross both rails: the program ignores it | Lengthen the rung across the column with **Edit nodes** ([3.4](03-04-nodes.en.md)) |

@@ -97,7 +97,6 @@ Passando con il mouse su un pulsante compare il suo nome con il tasto. Gli strum
 | Ellisse | `E` | Disegnare ellissi e cerchi |
 | Scritte | `T` | Scrivere testo da ricamare |
 | Sfumatura | `G` | Sfumature di colore, di densità e fusioni di colori |
-| Generatore di forme | `B` | Unire o togliere le zone sovrapposte di più forme |
 | Indica | `I` | Segnare un punto o una zona per l'Assistito. C'è solo nel programma installato sul computer, non nel browser ([13.1](13-01-assisted.it.md#indica-dire-lì-al-modello)) |
 
 Dopo gli strumenti ci sono tre pulsanti: **Importa grafica o file di ricamo**, **Aggiungi un'immagine di riferimento** ([1.4](01-04-files.it.md#le-immagini-da-ricalcare)) e **Colori dei fili**.

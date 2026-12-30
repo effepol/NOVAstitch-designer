@@ -52,14 +52,13 @@ The keys do not act on the design while you are typing in a field (a number, a n
 | `G` | **Gradient** |
 | `D` | **Directions** ([4.8](04-08-direction.en.md), [5.3](05-03-split-direct.en.md#direction-lines-only-the-directions-tool)) |
 | `L` | **Corners**: the style of each corner of the satin, one by one ([5.4](05-04-corners.en.md#the-corners-tool-one-corner-at-a-time)) |
-| `B` | **Shape builder** |
 | `W` | **Two-rail satin** ([5.2](05-02-two-rails.en.md)) |
 | `K` | **Split and direct** ([5.3](05-03-split-direct.en.md)) |
 | `N` | **Manual** ([4.3](04-03-manual.en.md)) |
 | `I` | **Point out**: marks a point or an area for Assisted. It is only in the program installed on the computer ([13.1](13-01-assisted.en.md#point-out-telling-the-model-there)) |
 | `Esc` | Back to **Select**; if **Select** is already active, clears the selection |
 
-In the **Tools** menu, after the second line, the order is **Gradient**, **Two-rail satin**, **Split and direct**, **Directions**, **Corners**, **Manual**, **Shape builder**. In the program installed on the computer, after a line, there is **Point out**. At the bottom, after a line, **Font Creator…**, **Frame Creator** ([1.5](01-05-frame-creator.en.md)), **Thread Creator** and **Variety Creator** ([4.11](04-11-variety-creator.en.md)).
+In the **Tools** menu, after the second line, the order is **Gradient**, **Two-rail satin**, **Split and direct**, **Directions**, **Corners**, **Manual**. In the program installed on the computer, after a line, there is **Point out**. At the bottom, after a line, **Font Creator…**, **Frame Creator** ([1.5](01-05-frame-creator.en.md)), **Thread Creator** and **Variety Creator** ([4.11](04-11-variety-creator.en.md)).
 
 ## Edit
 
