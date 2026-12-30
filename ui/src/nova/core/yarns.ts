@@ -29,8 +29,8 @@ export interface YarnEntry {
 
 /** The entries, each after the weight it sits beside in the lists. */
 export const YARNS: YarnEntry[] = [
-  // B174 (rev 3042): 7 % denser than No. 75 (0.5 × 0.28 / 0.30), sewn and chosen by the human decision-maker
-  { id: "serafil-200-2", label: "Amann Serafil 200/2", weight: 75, densityScale: 0.467, tex: 10, needle: "55/7–60/8", minText: 2.5 },
+  // B174 (rev 3042): 7 % denser than No. 75 (0.5 × 0.28 / 0.30), sewn and chosen by the human decision-maker; needle 60 (B177)
+  { id: "serafil-200-2", label: "Amann Serafil 200/2", weight: 75, densityScale: 0.467, tex: 10, needle: "60/8", minText: 2.5 },
 ];
 
 /** A choice of the thread lists: a weight number, or a list entry (`yarn`). */
