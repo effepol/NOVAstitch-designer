@@ -89,25 +89,15 @@ With **Repeats** the distance starts from the size of the embroidery plus 5 mm, 
 
 ## The right-hand column
 
-**The figures.** Four boxes: the stitches, the colours with the trims, the size in millimetres, the sewing time at the machine's speed («at … spm»). They are the file's figures: with repeats they count every copy.
+![The right-hand column of the Export window, with its parts numbered](images/11-01-colonna-destra.en.png)
 
-**The checks.** With a machine file the program compares the embroidery with the machine and the hoop. Each check has a green mark (fine), yellow (note) or red (problem). For example:
-
-- «Fits the …», «Fits only turned by 90°», «Outside the …», «Larger than the machine's field»;
-- jumps the machine won't cut, to snip by hand;
-- «Outside the design hoop», when part of the design is outside the hoop in the editor;
-- «Outside the hoop's corners», when the hoop has rounded corners and part is sewn in them ([1.5](01-05-frame-creator.en.md#rounded-corners-in-the-design)): a note, the file is exported all the same;
-- the machine's limits on stitches and colour changes;
-- with SEW, more than 12 colours: «… colours — SEW holds at most 12».
-
-If there is a problem, the button turns red and says **Export anyway**: «The machine will probably reject this file».
-
-**The colour sequence on the machine.** One line for each colour block, in sewing order, with the thread to load. It depends on the format:
-
-- DST and EXP store no colours: «This format stores no colours: the machine stops at every change — load the threads in this order.»;
-- PES (v1) and PEC store colours of Brother's thread table, JEF and SEW those of Janome's: next to your thread is the colour the machine shows, with the difference **ΔE**. The table colour is chosen as the eye sees it (CIEDE2000): a file saved with an earlier version may have a different colour number. With PES, if the nearest colour is more than ΔE 10 away, the program warns: «… colours look different on the machine screen»;
-- if the file stores the exact threads, each line says **exact**;
-- with VP3 and SEW, which have no stops, each stop becomes a colour change to a thread that is almost the same, and the summary says so: «2 stops saved as colour changes». The machine stops at the colour change. The open design does not change.
+1. Stitches, colours and trims, size and time at the machine's speed: the file's figures (with repeats they count every copy).
+2. The checks against the machine and the hoop, green, yellow or red: whether it fits the hoop, the jumps to snip by hand, the parts outside the hoop or its rounded corners ([1.5](01-05-frame-creator.en.md#rounded-corners-in-the-design)), the limits on stitches and colour changes, SEW over 12 colours. With a problem the button turns red, **Export anyway**: «The machine will probably reject this file».
+3. The colour sequence on the machine, with the thread to load for each block:
+   - DST and EXP store no colours: the machine stops at every change;
+   - PES (v1) and PEC use Brother's table, JEF and SEW Janome's: next to the thread is the machine's colour with its ΔE; with PES above ΔE 10 the program warns;
+   - **exact** if the file stores the exact threads;
+   - VP3 and SEW have no stops: each one becomes a colour change to a thread that is almost the same, and the summary says so.
 
 ## Before you sew
 

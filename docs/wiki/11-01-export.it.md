@@ -89,25 +89,15 @@ Con le **Ripetizioni** la distanza parte dalla misura del ricamo più 5 mm, e il
 
 ## La colonna di destra
 
-**I numeri.** Quattro riquadri: i punti, i colori con i rasafili, la misura in millimetri, il tempo di cucitura alla velocità della macchina («a … ppm»). Sono i numeri del file: con le ripetizioni contano tutte le copie.
+![La colonna di destra della finestra Esporta, con le parti numerate](images/11-01-colonna-destra.it.png)
 
-**I controlli.** Con un file per la macchina il programma confronta il ricamo con la macchina e il telaio. Ogni controllo ha un segno verde (va bene), giallo (nota) o rosso (problema). Per esempio:
-
-- «Sta nel …», «Ci sta solo ruotato di 90°», «Fuori dal …», «Più grande del campo della macchina»;
-- i salti che la macchina non taglia, da tagliare a mano;
-- «Fuori dal telaio del disegno», quando nell'editor una parte esce dal telaio;
-- «Fuori dagli angoli del telaio», quando il telaio ha gli angoli stondati e una parte è cucita negli angoli ([1.5](01-05-frame-creator.it.md#gli-angoli-stondati-nel-disegno)): una nota, il file si esporta lo stesso;
-- i limiti dei punti e dei cambi colore della macchina;
-- con il SEW, più di 12 colori: «… colori — il SEW ne contiene al massimo 12».
-
-Se c'è un problema, il pulsante diventa rosso e dice **Esporta comunque**: «Probabilmente la macchina rifiuterà questo file».
-
-**La sequenza dei colori sulla macchina.** Un rigo per ogni blocco di colore, nell'ordine di cucitura, con il filo da caricare. Dipende dal formato:
-
-- DST ed EXP non salvano i colori: «Questo formato non salva i colori: la macchina si ferma a ogni cambio — carica i fili in quest'ordine.»;
-- PES (v1) e PEC salvano i colori della tabella fili Brother, JEF e SEW quelli della tabella Janome: accanto al tuo filo c'è il colore che la macchina mostra, con la differenza **ΔE**. Il colore della tabella è scelto come lo vede l'occhio (CIEDE2000): un file salvato con una versione precedente può avere un numero di colore diverso. Con il PES, se il colore più vicino è oltre ΔE 10, il programma avverte: «… colori appaiono diversi sullo schermo della macchina»;
-- se il file salva i fili esatti, ogni riga dice **esatto**;
-- con il VP3 e il SEW, che non hanno le fermate, ogni fermata diventa un cambio colore verso un filo quasi uguale, e il riepilogo lo dice: «2 fermate salvate come cambio colore». La macchina si ferma al cambio colore. Il disegno aperto non cambia.
+1. Punti, colori e rasafili, misura e tempo alla velocità della macchina: i numeri del file (con le ripetizioni contano tutte le copie).
+2. I controlli con la macchina e il telaio, verdi, gialli o rossi: se sta nel telaio, i salti da tagliare a mano, le parti fuori dal telaio o dai suoi angoli stondati ([1.5](01-05-frame-creator.it.md#gli-angoli-stondati-nel-disegno)), i limiti di punti e cambi colore, il SEW oltre 12 colori. Con un problema il pulsante diventa rosso, **Esporta comunque**: «Probabilmente la macchina rifiuterà questo file».
+3. La sequenza dei colori sulla macchina, col filo da caricare per ogni blocco:
+   - DST ed EXP non salvano i colori: la macchina si ferma a ogni cambio;
+   - PES (v1) e PEC usano la tabella Brother, JEF e SEW quella Janome: accanto al filo c'è il colore della macchina con il suo ΔE; col PES oltre ΔE 10 il programma avverte;
+   - **esatto** se il file salva i fili esatti;
+   - VP3 e SEW non hanno le fermate: ognuna diventa un cambio colore verso un filo quasi uguale, e il riepilogo lo dice.
 
 ## Prima di ricamare
 

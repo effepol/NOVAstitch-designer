@@ -1005,6 +1005,20 @@ const SHOTS = {
     },
     clip: (p) => clipOf(p, ["#wiki-cd"], 0),
   },
+  // 11.1 (B99): la finestra Esporta tagliata sulla colonna di destra (numeri, controlli, sequenza dei colori sulla macchina), con il formato di partenza
+  "11-01-colonna-destra": {
+    async do(p, lang) {
+      await demoDesign(p, lang);
+      await run(p, `s.setDialog("export")`);
+      await wait(p, 3000);
+      await badges(p, [
+        [1, ".xp-main .stats-grid", "l"],
+        [2, ".xp-main .xp-checks", "l"],
+        [3, ".xp-main .exp-colours", "l"],
+      ]);
+    },
+    clip: (p) => clipOf(p, [".xp-main .stats-grid", ".xp-main .xp-checks", ".xp-main .exp-colours"], 56),
+  },
   // 7.1 (B99): la stessa parola con «Distanza fra le lettere» Del font e Uguale, una sopra l'altra, in vista punti
   "07-01-del-font-uguale": {
     async do(p, lang) {
