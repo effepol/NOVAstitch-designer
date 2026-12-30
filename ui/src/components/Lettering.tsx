@@ -445,9 +445,10 @@ export function TextProperties({ group }: { group: string }) {
           <p className={`hint ${outOfRange ? "warn" : ""}`}>
             {fontNote(spec.font) ?? t("filum.pannelli.pre_digitized_ink_stitch_embroidery")}
             {range &&
-              (range[1] > range[0]
-                ? t("filum.pannelli.designed_for_range", { from: range[0].toFixed(0), to: range[1].toFixed(0) }) + (outOfRange ? t("filum.pannelli.outside_this_range_stitches_get") : ".")
-                : t("filum.pannelli.designed_for_v1_mm", { v1: range[0].toFixed(0) }))}
+              // NOVAstitch (module q, data, Architect, rev 3003): one size when the two are the same in whole mm
+              (range[1].toFixed(0) === range[0].toFixed(0)
+                ? t("filum.pannelli.designed_for_v1_mm", { v1: range[0].toFixed(0) }).replace(/\.$/, "")
+                : t("filum.pannelli.designed_for_range", { from: range[0].toFixed(0), to: range[1].toFixed(0) })) + (outOfRange ? t("filum.pannelli.outside_this_range_stitches_get") : ".")}
           </p>
           </>
         )}
@@ -880,9 +881,8 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
             {f.description && f.source !== "system" && <span className="font-desc">{descShown(f.description)}</span>}
             {f.kind === "embroidery" && !!f.size && (
               <span className="font-meta">
-                {f.minScale && f.maxScale && f.maxScale > f.minScale
-                  ? `${(f.size * f.minScale).toFixed(0)}–${(f.size * f.maxScale).toFixed(0)} mm`
-                  : `${f.size.toFixed(0)} mm`}
+                {/* NOVAstitch (module q, data, Architect, rev 3003): one size when the two are the same in whole mm */}
+                {[...new Set([f.minScale, f.maxScale].map((k) => (f.size! * (k || 1)).toFixed(0)))].join("–")} mm
                 {" · "}
                 {f.glyphs}{t("filum.pannelli.glyphs_2")}{f.direction === "rtl" ? t("filum.pannelli.rtl") : ""}
               </span>
