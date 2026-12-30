@@ -2,7 +2,7 @@
 // starts with: «Sew through up to» and «Trim jumps over» (the design's machine), «Margin under fills» and
 // «Pieces over the sewing allowed up to» (the design's nova.optimizer: fillMargin and
 // thresholds.overMax, rev 1989; module r's rows). The user sets them in
-// Preferences ▸ Export ▸ Base values for new designs, or saves the open design's with the Machine section's
+// Preferences ▸ Optimise ▸ Base values for new designs, or saves the open design's with the Machine section's
 // button. A new design takes the factory values, then the machine chosen for new designs, then these (the last
 // wins). Designs already saved keep their own values. Kept in the program's settings (core.machineBase), never
 // in a design. Each value has a recommended range: outside it the value is accepted, with a yellow warning,
@@ -181,7 +181,7 @@ export function MachineBaseButtons() {
   );
 }
 
-/** Preferences ▸ Export ▸ Base values for new designs: the four values and «Restore the NOVAstitch values». */
+/** Preferences ▸ Optimise ▸ Base values for new designs: the four values and «Restore the NOVAstitch values». */
 export function BaseValuesRows() {
   const b = useMachineBase();
   useLanguage();

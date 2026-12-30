@@ -181,7 +181,7 @@ export interface SplitHooks {
   select: (ids: string[]) => void;
   /** The design unchanged since Enter: the group made, with the plan (start, end, T's offered), for the preview. */
   fresh?: (doc: StitchDocument, g: SplitGroup, info: Omit<SplitPlan, "doc">) => void;
-  /** B64: a group made again, after its step (the tool's warning of the links uncovered). */
+  /** B64: after its step, a group made (the grey directions, rev 2028) or made again (the links uncovered too). */
   after?: () => void;
 }
 
@@ -348,8 +348,8 @@ export function startSplit(params: SplitParams, mode: NovaMode, hooks: SplitHook
     if (g && !brother) hooks.fresh?.(after.doc, g, a.info);
     if (added.length && (wasSelected || !after.selection.length)) select(added);
     // a change of a group's lines warns as before (the links uncovered), not as Enter
-    if (edit) hooks.after?.();
-    else for (const w of splitWarnings({ ...a.info, doc: after.doc } as SplitPlan, mode)) toast(w, undefined, "info");
+    if (!edit) for (const w of splitWarnings({ ...a.info, doc: after.doc } as SplitPlan, mode)) toast(w, undefined, "info");
+    hooks.after?.();
   };
   let out: SplitAnswer | Promise<SplitAnswer>;
   try {

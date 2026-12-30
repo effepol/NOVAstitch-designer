@@ -1,6 +1,6 @@
 // The technical report after «Optimise design» (module 0, Architect rev 2018–2019), technical builds only.
 // r's worker always prepares one object (NovaTechReport, names agreed with r); r calls openTechReport in all the
-// cases (applied, left as it is, red). In a technical build (`draft` in build.yml, VITE_NOVA_TECH=1) a
+// cases (applied, left as it is, red). In a technical build (`draft` with `windows_exe_only` in build.yml, VITE_NOVA_TECH=1) a
 // «Technical report» window opens once r's message and «Apply anyway» are done, with «Copy»: the
 // whole text to the clipboard. In a release openTechReport does nothing and the window's code is not in the
 // build (__NOVA_TECH__ is false there, see vite.config.ts).

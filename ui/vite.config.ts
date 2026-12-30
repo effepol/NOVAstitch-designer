@@ -4,7 +4,7 @@ import { execSync } from "node:child_process";
 import pkg from "./package.json";
 
 // NOVAstitch (module 0, Architect rev 2018–2019): the technical report after «Ottimizza disegno» exists only in
-// technical builds (build.yml `draft`: VITE_NOVA_TECH=1); in a release __NOVA_TECH__ is false
+// technical builds (build.yml `draft` with `windows_exe_only`: VITE_NOVA_TECH=1); in a release __NOVA_TECH__ is false
 // and the window's code is left out. The build's version and commit go into the report.
 const commit = (() => {
   if (process.env.GITHUB_SHA) return process.env.GITHUB_SHA.slice(0, 7);

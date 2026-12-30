@@ -11,7 +11,7 @@ import { cubicAt, type Cubic } from "../lib/bezier";
 import { rowDir, type Handle } from "./handles";
 import type { PenHover } from "./penTool";
 import { railMap } from "../lib/nodeOps";
-import { hintLayout } from "../nova/core/canvasHint";
+import { hintLayout, setLabelTop } from "../nova/core/canvasHint";
 
 export interface InteractiveOverlay {
   handles?: Handle[];
@@ -591,8 +591,16 @@ export function paintInteractive(c: Ctx, o: { selected: DesignObject[]; overlay:
     ctx.fillStyle = "#fff";
     for (const l of at.lines) ctx.fillText(l.text, l.x, l.y);
     ctx.restore();
-  }
+    // NOVAstitch (module 0): the label at the bottom pushes the toasts above it (nova/core/canvasHint.ts)
+    publishLabel(ctx.canvas, at.box.y < vh / 2 ? null : at.box.y);
+  } else publishLabel(ctx.canvas, null);
   void objectOutline;
+}
+
+/** The label's box top in the window, for the toasts; only the canvas on the page says it. */
+function publishLabel(canvas: HTMLCanvasElement | OffscreenCanvas, top: number | null) {
+  if (typeof HTMLCanvasElement === "undefined" || !(canvas instanceof HTMLCanvasElement) || !canvas.isConnected) return;
+  setLabelTop(top === null ? null : canvas.getBoundingClientRect().top + top);
 }
 
 function plusMarker(c: Ctx, p: Vec2, k: number) {

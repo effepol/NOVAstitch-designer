@@ -685,6 +685,10 @@ export function objectOutline(o: DesignObject): Path2D | null {
   return c.outline;
 }
 
+/** NOVAstitch (module q, data, Architect, rev 3056): how a column's outline is filled: an open one that goes back over itself is
+ *  covered there, not empty; a ring keeps its hole. */
+export const outlineFill = (o: DesignObject): CanvasFillRule => (o.paths.some((p) => p.closed) ? "evenodd" : "nonzero");
+
 /** Cached bounding box. */
 export function objectBoundsCached(o: DesignObject): Box | null {
   const c = cacheOf(o);

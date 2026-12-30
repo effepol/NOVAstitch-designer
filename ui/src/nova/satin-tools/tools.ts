@@ -44,6 +44,8 @@ export const COLORS = {
   // B126: an offered cut, and the dark edge under it
   offer: "#ffe14d",
   offerEdge: "#2b2200",
+  /** A grey direction line blinking after its warning: white in the bright half, seen on any thread. */
+  greyBlink: "#ffffff",
   start: "#2b9348",
   end: "#6a4c93",
   edge: "#ffffff",
@@ -316,6 +318,7 @@ function commitGroup(): void {
   // B64: the group made again in the worker, as Enter's split (B40); the new lines drawn, the group as it was until the
   // answer. The group changed meanwhile, a worker that fails: the group's own lines come back.
   const id = g.id;
+  const grey = greyDirections(g.source);
   startSplit(
     { id: g.source.id, cuts: of("cut"), directions: of("direction") },
     currentMode(),
@@ -327,7 +330,10 @@ function commitGroup(): void {
       },
       select: (ids) => useStore.getState().select(ids),
       fresh: seedPreview,
-      after: warnUncovered,
+      after: () => {
+        warnUncovered();
+        warnGrey(grey);
+      },
     },
     { group: id },
   );
@@ -392,6 +398,38 @@ function blockedPlan(): SplitPlan | null {
   const plan = g ? groupPlan(doc, g, { cuts: params.cuts, rungs: params.directions, piecesOnly: true }) : planSplit(doc, { id: o.id, ...params, piecesOnly: true });
   planned = { key, doc, plan };
   return plan;
+}
+
+/**
+ * The direction lines that count for nothing (grey: not wholly inside one piece) are said, with
+ * how many, and blink on the canvas for a while (the human decision-maker, rev 2028): a line is never
+ * left out in silence. On «Applica» and on each change of a group: counted on the lines as drawn, said once the worker has made it.
+ */
+const greyDirections = (o: DesignObject): number => lineStatus(o, { cuts: of("cut"), directions: of("direction") }).directions.filter((v) => !v).length;
+
+const BLINK_MS = 2400;
+const BLINK_HALF = 300;
+let blinkUntil = 0;
+const realClock = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
+let clock = realClock;
+/** The tests set the blink's clock (ms); none: the real one. */
+export function setBlinkClock(c?: () => number): void {
+  clock = c ?? realClock;
+}
+/** Whether the grey direction lines are in the bright half of their blink now (it starts bright). */
+export function greyBlinkOn(at: number = clock()): boolean {
+  const since = at - (blinkUntil - BLINK_MS);
+  return since >= 0 && at < blinkUntil && Math.floor(since / BLINK_HALF) % 2 === 0;
+}
+function warnGrey(n: number): void {
+  if (!n) return;
+  useStore.getState().toast(t(n === 1 ? "m.split.greyDirection" : "m.split.greyDirections", { n }), "info");
+  blinkUntil = clock() + BLINK_MS;
+  const tick = () => {
+    redrawCanvas();
+    if (clock() < blinkUntil) (setTimeout(tick, BLINK_HALF) as { unref?: () => void }).unref?.();
+  };
+  tick();
 }
 
 /** After the group is made again: a link left uncovered is said (a grey T may solve it). */
@@ -695,6 +733,8 @@ function splitKey(key: ToolKey): boolean {
   // B39–B40: the plan in the worker, the program not stopped; the shape as it is, its lines frozen, until the answer.
   // A piece that is no column, a shape changed meanwhile, a worker that fails: the lines come back, to try again.
   const drawn = lines;
+  const o = targetObject();
+  const grey = o ? greyDirections(o) : 0;
   resetSplit();
   startSplit(params, currentMode(), {
     back: () => {
@@ -702,6 +742,7 @@ function splitKey(key: ToolKey): boolean {
     },
     select: (ids) => useStore.getState().select(ids),
     fresh: seedPreview,
+    after: () => warnGrey(grey),
   });
   // the frozen lines and «sto dividendo…» drawn at once (nothing in the store changed)
   redrawCanvas();
@@ -878,8 +919,11 @@ function splitPreview(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
   if (chosen) strokeLine(ctx, chosen.line[0], chosen.line[1], COLORS.selected, 7 * px);
   for (const l of all) {
     const made = l !== pending && isGenerated(l.line);
-    const color = !ok(l) ? COLORS.invalid : made ? COLORS.generated : l.kind === "cut" ? COLORS.cut : COLORS.direction;
-    strokeLine(ctx, l.line[0], l.line[1], color, 2.5 * px, l === pending ? [4 * px, 3 * px] : made ? [6 * px, 4 * px] : []);
+    const grey = !ok(l);
+    const color = grey ? COLORS.invalid : made ? COLORS.generated : l.kind === "cut" ? COLORS.cut : COLORS.direction;
+    // a grey direction just said blinks: thicker and white in its bright half
+    const blink = grey && l.kind === "direction" && greyBlinkOn();
+    strokeLine(ctx, l.line[0], l.line[1], blink ? COLORS.greyBlink : color, (blink ? 4.5 : 2.5) * px, l === pending ? [4 * px, 3 * px] : made ? [6 * px, 4 * px] : []);
   }
   ctx.setLineDash([]);
   // a group's start (green circle) and end (purple square), to drag; the T's offered, grey and dashed
