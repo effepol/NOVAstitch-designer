@@ -20,158 +20,51 @@ Questa pagina presenta le parti della finestra e dice a cosa serve ognuna. Gli s
 
 ## 1. La barra dei menu
 
-I menu raccolgono tutti i comandi, ognuno al suo posto secondo ciò su cui agisce:
-
-- **File**: nuovo disegno, aprire, importare, salvare, esportare, stampare.
-- **Modifica**: annullare, copiare e incollare, selezionare, le preferenze, la lingua.
-- **Oggetto**: allineare, ordine di cucitura, ruotare, specchiare, raggruppare, nascondere, bloccare, combinare le forme.
-- **Tracciato**: effetti, contorni, nodi, conversioni.
-- **Punto**: applicazione, knockdown, sfumature, campioni di prova, ottimizzazione.
-- **Fili**: colori dei fili, tavolozze, elenco fili.
-- **Visualizza**: modi di vista, griglia, aggancio e guide ([2.5](02-05-guides.it.md)), zoom, pannelli, tema.
-- **Strumenti**: gli strumenti di disegno, con il loro tasto.
-- **Aiuto**: cerca comandi, scorciatoie da tastiera (anche in PDF), il manuale (PDF), la Wiki di NOVAstitch, il catalogo delle varietà (PDF, [4.7](04-07-varieties.it.md#le-varietà-per-famiglia)), download facoltativi, licenze, informazioni sul programma, le lezioni ([più sotto](#manuale-wiki-e-lezioni)).
-
-Accanto ai menu ci sono tre pulsanti: **Salva** (`Ctrl+S`), **Annulla** (`Ctrl+Z`) e **Ripeti** (`Ctrl+Maiusc+Z` oppure `Ctrl+Y`). In fondo a destra, la lente apre **Cerca comandi** (vedi più sotto).
+Tutti i comandi, per argomento: **File**, **Modifica**, **Oggetto**, **Tracciato**, **Punto**, **Fili**, **Visualizza**, **Strumenti**, **Aiuto** (con il manuale, la wiki, il catalogo delle varietà, [4.7](04-07-varieties.it.md#le-varietà-per-famiglia), e le lezioni, [più sotto](#manuale-wiki-e-lezioni)). Accanto, **Salva** (`Ctrl+S`), **Annulla** (`Ctrl+Z`) e **Ripeti** (`Ctrl+Y`); a destra la lente di **Cerca comandi**.
 
 ## 2. La barra del disegno
 
-Da sinistra a destra:
-
-- **Il nome del disegno**: clicca e scrivi per cambiarlo. È il nome proposto quando salvi ed esporti.
-- **Salvato / Modificato**: dice se ci sono modifiche non ancora salvate in un file.
-- **Tessuto**: il tessuto su cui si ricama. Regola densità e sottopunto (vedi [1.3](01-03-new-design.it.md)).
-- **Telaio**: il telaio del disegno (vedi [1.3](01-03-new-design.it.md)).
-- **Gli aiuti alla vista**: pulsantini con un'icona. Il nome compare passando con il mouse; quando un aiuto è acceso, il suo pulsante ha un altro colore. In ordine:
-  - **Griglia**: la griglia con il passo scritto accanto all'icona (per esempio 10); ogni clic passa al passo successivo ([2.2](02-02-grids.it.md));
-  - **Bersaglio**: assi nel centro del telaio e cerchi ([2.2](02-02-grids.it.md));
-  - **Partenza e arrivo** e **Collegamenti**: mostrano sulla tela dove ogni oggetto comincia e finisce e come si passa da un oggetto al successivo ([8.2](08-02-start-end.it.md));
-  - **Percorso ago**: mostra il percorso dell'ago nella vista punti ([2.3](02-03-viewing.it.md));
-  - **Croce**: la croce del cursore; ogni clic passa alla modalità successiva, e il nome dice quella in uso (**Croce: no**, **Croce: tela**, **Croce: finestra**).
-- **Aggancia a**: dopo una calamita, cinque pulsantini accendono e spengono gli agganci: **Guide**, **Nodi**, **Griglia**, **Bordi e centri degli oggetti**, **Telaio (bordi e centro)**. Sono gli stessi interruttori di **Visualizza ▸ Aggancia a** ([2.5](02-05-guides.it.md#aggancia-a)).
-- **Ottimizza**: rifà il percorso dell'ago di tutto il disegno ([8.7](08-07-optimise-design.it.md)). Su un disegno ottimizzato diventa **De-ottimizza** ([8.9](08-09-after-optimise.it.md)).
-- **Esporta**: apre la finestra di esportazione per la macchina (`Ctrl+E`).
+Il nome del disegno, **Salvato / Modificato**, **Tessuto** e **Telaio** ([1.3](01-03-new-design.it.md)), gli aiuti alla vista (**Griglia**, **Bersaglio**, **Partenza e arrivo**, **Collegamenti**, **Percorso ago**, **Croce**: acceso, il pulsante ha un altro colore; [2.2](02-02-grids.it.md), [2.3](02-03-viewing.it.md), [8.2](08-02-start-end.it.md)), **Aggancia a** ([2.5](02-05-guides.it.md#aggancia-a)), **Ottimizza** ([8.7](08-07-optimise-design.it.md)) ed **Esporta** (`Ctrl+E`).
 
 ## 3. La riga fissa
 
-Sotto la barra del disegno c'è una riga che non cambia mai: i pulsanti stanno sempre allo stesso posto, anche quando non si possono usare (allora sono grigi). Da sinistra a destra:
-
-- **Allinea**: sei pulsanti per i bordi sinistri, il centro in orizzontale, i bordi destri, i bordi superiori, il centro in verticale, i bordi inferiori. Con più oggetti selezionati allineano rispetto alla selezione; con un oggetto solo, rispetto al telaio. Il suggerimento del pulsante lo dice.
-- **Distribuisci** in orizzontale e in verticale, a spazi uguali: con almeno tre oggetti selezionati.
-- **Specchia** in orizzontale e in verticale, e **Centra nel telaio**.
-- **Sposta**: due campi **X** e **Y** in millimetri e un pulsante che sposta la selezione di quella misura (Y verso il basso, come i righelli). Gli oggetti bloccati restano fermi; è un passo di **Annulla**. I due valori restano finché il programma è aperto, così sposti la selezione successiva della stessa misura.
-- **Le operazioni fra forme**: **Unisci**, **Sottrai**, **Interseca**, **Escludi** e **Scambia**, solo con il simbolo; il nome compare passando con il mouse. Quando un'operazione non si può fare, il pulsante è grigio e il suggerimento dice perché. Solo mentre il puntatore è su uno di questi pulsanti la tela scrive quale forma comanda (A) e quale subisce (B) ([3.5](03-05-builder.it.md#oggetto--combina-forme)).
+**Allinea**, **Distribuisci**, **Specchia**, **Centra nel telaio**, **Sposta** di una misura in X e Y (gli oggetti bloccati restano fermi) e le operazioni fra forme ([3.5](03-05-builder.it.md#oggetto--combina-forme)): sempre allo stesso posto, grigi quando non si possono usare.
 
 ![La riga fissa, sotto la barra del disegno](images/01-02-riga-fissa.it.png)
 
 ## 4. La barra contestuale
 
-Cambia secondo quello che stai facendo:
-
-- con uno strumento di disegno attivo mostra le sue opzioni (per esempio la larghezza della colonna satin);
-- con un oggetto selezionato mostra le impostazioni principali del suo punto (tipo di punto, angolo, distanza tra le file, sottopunto…);
-- con più oggetti selezionati mostra quanti sono (i comandi per sistemarli sono nella riga fissa, sopra);
-- senza selezione ricorda: «Seleziona un oggetto per modificarne le impostazioni di punto».
+Le opzioni dello strumento in uso, o le impostazioni principali del punto dell'oggetto selezionato; con più oggetti, quanti sono.
 
 ## 5. La barra degli strumenti
 
-Passando con il mouse su un pulsante compare il suo nome con il tasto. Gli strumenti sono:
+![Gli strumenti della barra, col nome e il tasto](images/01-02-strumenti.it.png)
 
-| Strumento | Tasto | A cosa serve |
-|---|---|---|
-| Seleziona | `V` | Scegliere, spostare, ruotare e ridimensionare gli oggetti |
-| Sposta la vista | `H`, oppure tieni premuto `Spazio` | Spostare la vista della tela |
-| Righello | `M` | Misurare distanze e angoli |
-| Modifica nodi | `A` | Modificare i punti di un tracciato |
-| Taglierina | `C` | Dividere una linea o tagliare un riempimento |
-| Penna | `P` | Disegnare un tracciato punto per punto, con angoli e curve |
-| Curvatura | `U` | Disegnare un tracciato morbido che passa per i punti cliccati |
-| Mano libera | `F` | Disegnare a mano libera |
-| Colonna satin | `S` | Disegnare una colonna satin |
-| Satin a due binari | `W` | Disegnare un satin cliccando i due bordi |
-| Dividi e dirigi | `K` | Dividere una forma piena in colonne satin, ognuna con la sua direzione |
-| Direzioni | `D` | Guidare l'angolo dei punti di un satin, o le linee di direzione di un gruppo «Dividi e dirigi» |
-| Angoli | `L` | Lo stile di ogni angolo vivo di un satin, uno per uno ([5.4](05-04-corners.it.md)) |
-| Manuale | `N` | Mettere i punti uno per uno |
-| Rettangolo | `R` | Disegnare rettangoli |
-| Ellisse | `E` | Disegnare ellissi e cerchi |
-| Scritte | `T` | Scrivere testo da ricamare |
-| Sfumatura | `G` | Sfumature di colore, di densità e fusioni di colori |
-| Indica | `I` | Segnare un punto o una zona per l'Assistito. C'è solo nel programma installato sul computer, non nel browser ([13.1](13-01-assisted.it.md#indica-dire-lì-al-modello)) |
-
-Dopo gli strumenti ci sono tre pulsanti: **Importa grafica o file di ricamo**, **Aggiungi un'immagine di riferimento** ([1.4](01-04-files.it.md#le-immagini-da-ricalcare)) e **Colori dei fili**.
-
-In fondo alla barra, nell'angolo subito sopra la barra in basso, c'è l'icona del **Creatore di font**: apre il Creatore di font, e resta evidenziata finché ci lavori ([7.3](07-03-font-creator.it.md)). Sopra, nel programma installato sul computer, c'è il pulsante **Chat**: apre e chiude la chat dell'Assistito, e resta evidenziato mentre è aperta ([13.1](13-01-assisted.it.md#la-chat-nel-programma)).
-
-Premi `Esc` per tornare allo strumento Seleziona.
+Il nome e il tasto compaiono anche passando con il mouse; `Esc` torna a **Seleziona**. **Indica** (`I`, [13.1](13-01-assisted.it.md#indica-dire-lì-al-modello)) e, sopra il **Creatore di font** ([7.3](07-03-font-creator.it.md)), il pulsante **Chat** ci sono solo nel programma installato sul computer.
 
 ## 6. Il pannello di sinistra
 
-Ha due schede, mostrate come icone (il nome compare passando con il mouse):
-
-- **Sequenza**: l'elenco degli oggetti nell'ordine in cui la macchina li cuce. Per ogni oggetto: numero d'ordine, anteprima, nome, numero di punti, e i pulsanti per nasconderlo, bloccarlo e regolare fermature, rasafilo e stop. Si trascina una riga per cambiare l'ordine di cucitura.
-- **Problemi** (il triangolo di avviso, con il numero dei problemi): l'elenco di ciò che si cucirebbe male. Mentre la scheda è aperta, i segni dei problemi si vedono sulla tela.
-
-Sotto l'elenco c'è la sezione **Immagini**, con le immagini da ricalcare (vedi [1.4](01-04-files.it.md#le-immagini-da-ricalcare)).
+**Sequenza** ([8.1](08-01-sequence.it.md)): gli oggetti nell'ordine in cui la macchina li cuce; **Problemi** ([10.1](10-01-issues.it.md)): quello che si cucirebbe male. Sotto, le **Immagini** da ricalcare ([1.4](01-04-files.it.md#le-immagini-da-ricalcare)).
 
 ## 7. La tela
 
-La tela mostra il telaio (il rettangolo o l'ovale tratteggiato) con il disegno dentro. Ai bordi ci sono i righelli in centimetri; quando la griglia è accesa, le due linee grigie che si incrociano passano per il centro del telaio.
-
-Per muoversi sulla tela:
-
-| Azione | Come |
-|---|---|
-| Ingrandire o rimpicciolire | Rotella del mouse; oppure `+` e `-` |
-| Spostare la vista | Tieni premuto `Spazio` e trascina; oppure trascina con il tasto centrale o destro; oppure lo strumento Sposta la vista (`H`) |
-| Vedere tutto il telaio | `0` |
-| Vedere tutto il disegno | `Maiusc+0` |
+Il telaio con il disegno, e ai bordi i righelli in centimetri. Rotella o `+` e `-` per lo zoom, `Spazio` e trascina per spostare la vista, `0` per tutto il telaio, `Maiusc+0` per tutto il disegno.
 
 ## 8. I modi di visualizzazione
 
-In alto a destra sulla tela, quattro pulsanti cambiano il modo in cui vedi il disegno:
-
-| Pulsante | Tasto | Cosa mostra |
-|---|---|---|
-| Vista vettori | `1` | Le forme e le linee che disegni |
-| Vista punti | `2` | I punti calcolati, come linee |
-| Vista realistica | `3` | I punti come fili veri sul tessuto |
-| Pezzo finito | `4` | Il ricamo come sarà finito: senza i fili dei salti che tagli a mano e senza l'imbastitura. Funziona nella vista punti e nella vista realistica |
-
-Mentre il programma calcola i punti, sulla tela compare la scritta «calcolo dei punti…».
+`1` vettori, `2` punti, `3` realistica, `4` pezzo finito: senza i fili dei salti che tagli a mano e senza l'imbastitura ([2.3](02-03-viewing.it.md)).
 
 ## 9. Il pannello delle proprietà
 
-Ha due schede. Quando selezioni un oggetto si apre da sola la scheda **Selezione**; quando togli la selezione torna **Disegno**.
-
-- **Selezione**: le impostazioni degli oggetti selezionati (tipo di punto, colore, misure…).
-- **Disegno**: le impostazioni di tutto il disegno: Telaio, Tessuto e filo, Elaborazione dei punti, Macchina, Cucitura, Stima dei tempi, Ottimizzatore del percorso, Aspetto del tessuto, Informazioni sul disegno ([1.3](01-03-new-design.it.md#la-scheda-disegno)).
-
-Per trovare un'impostazione:
-
-- il campo **Cerca proprietà** (`Ctrl+F`) filtra le impostazioni mentre scrivi;
-- la colonna a sinistra delle sezioni ha un pulsante per sezione: un clic porta alla sezione;
-- un clic sul titolo di una sezione la apre o la chiude; `Ctrl`+clic apre solo quella e chiude le altre.
+**Selezione**: le impostazioni degli oggetti selezionati; **Disegno**: quelle di tutto il disegno ([1.3](01-03-new-design.it.md#la-scheda-disegno)). **Cerca proprietà** (`Ctrl+F`) filtra le impostazioni mentre scrivi.
 
 ## 10. La barra in basso
 
-Da sinistra a destra:
-
-- **I fili del disegno**, un quadratino per colore nell'ordine di cucitura. Passando sopra compaiono nome, codice colore, punti e metri di filo. Un clic sceglie il colore attivo (con oggetti selezionati, li ricolora); un doppio clic apre **Colori dei fili**. Il **+** aggiunge un filo.
-- **Mostra solo il colore attivo**: attenua gli altri colori.
-- **Colora i punti per**: **Colori dei fili** (i colori veri), **Sequenza dei colori** (una tinta per ogni blocco di colore, per controllare l'ordine e i cambi colore), **Monocromatico** (un solo colore, per valutare copertura e densità).
-- **Colori dei fili…**: apre la finestra dei fili.
-- **Adatta**: mostra tutto il disegno (`Maiusc+0`). Il pulsante accanto mostra tutto il telaio (`0`).
-- **0.5×, 1×, 2×, 4×, 6×**: zoom fissi. 1× è la dimensione reale, se lo schermo è calibrato; «non calibrato» avvisa che non lo è (la calibrazione è spiegata in [2.1](02-01-zoom.it.md#calibrare-lo-schermo)).
-- **I numeri del disegno**: punti in tutto, larghezza × altezza in millimetri, tempo di cucitura stimato (minuti:secondi).
-- **Anima**: l'anteprima della cucitura punto per punto, con la linea del tempo dei blocchi di colore.
-- **Video**: registra un video dell'anteprima.
+I fili del disegno (un clic sceglie il colore attivo, un doppio clic apre **Colori dei fili**), come colorare i punti, lo zoom (1× è la misura vera se lo schermo è calibrato, [2.1](02-01-zoom.it.md#calibrare-lo-schermo)), punti, misure e tempo di cucitura, **Anima** e **Video** ([10.4](10-04-simulation.it.md)).
 
 ## 11. La barra di stato
 
-L'ultima riga in basso ricorda cosa fanno il mouse e i tasti con lo strumento in uso. A destra dice quanti oggetti ha il disegno. Quando provi uno strumento nuovo, guarda qui. Un gruppo **Dividi e dirigi** e una scritta contano un oggetto.
-
-La finestra sta tutta nello schermo da 900 px di larghezza in su. Quando è stretta si stringono prima il nome del disegno e le liste di tessuto e telaio, poi i campi X e Y; i pulsanti restano interi. La scritta d'aiuto in fondo alla tela va a capo fra una voce e l'altra.
+Cosa fanno il mouse e i tasti con lo strumento in uso, e quanti oggetti ha il disegno. La finestra sta tutta nello schermo da 900 px di larghezza in su.
 
 ## Cerca comandi
 
