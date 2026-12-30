@@ -4,7 +4,7 @@
 // it is sewn with (nsd.schema.json, SPEC §6.3, §6.4). The engine reads the factor from the file, not from this
 // list: the same design sews the same everywhere, also if this list changes one day.
 
-import type { StitchDocument, Thread, ThreadWeight, Yarn } from "../../types";
+import type { DesignObject, StitchDocument, Thread, ThreadWeight, Yarn } from "../../types";
 import { THREAD_WEIGHTS, threadWeightInfo } from "../../lib/materials";
 
 /** A thread's weight: its own, else the design's (as `weightOfThread`, which imports this file). */
@@ -92,3 +92,14 @@ export function withChoice(th: Thread, c: ThreadChoice): Thread {
 
 /** What the lists show for a choice: «Filo N. 75», or the entry's name. */
 export const choiceText = (c: ThreadChoice, weightNo: (n: number) => string) => c.label ?? weightNo(c.weight);
+
+/** NOVAstitch (module m, B176–B178): what a font's thread says of the letters written for it (`nova.sewnFor`): its
+ *  weight number, and its list entry when it has a valid one; nothing when the thread has no weight. */
+export function sewnForOf(th: Thread | undefined): NonNullable<NonNullable<DesignObject["nova"]>["sewnFor"]> | undefined {
+  const w = th?.weight;
+  if (typeof w !== "number" || !(w > 0)) return undefined;
+  const y = th?.nova?.yarn;
+  return { weight: w, ...(validYarn(y) ? { yarn: { id: y.id, densityScale: y.densityScale } } : {}) };
+}
+
+const validYarn = (y: Yarn | undefined): y is Yarn => !!y && typeof y.id === "string" && !!y.id && Number.isFinite(y.densityScale) && y.densityScale > 0 && y.densityScale <= 4;

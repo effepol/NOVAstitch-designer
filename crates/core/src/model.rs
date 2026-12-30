@@ -1636,6 +1636,26 @@ pub struct Object {
     #[serde(default, rename = "text", skip_serializing, deserialize_with = "lettering_of")]
     #[cfg_attr(feature = "schema", schemars(skip))]
     pub lettering: Option<Lettering>,
+    /// NOVAstitch (module m, board B176–B178): the thread the object's values were written for
+    /// (`nova.sewnFor`: a lettering's font says it), as density factor. Read only, never written;
+    /// missing or not valid: none, and the object is sewn as before.
+    #[serde(default, rename = "nova", skip_serializing, deserialize_with = "sewn_for_of")]
+    #[cfg_attr(feature = "schema", schemars(skip))]
+    pub sewn_for: Option<f64>,
+}
+
+/// `nova.sewnFor` of an object, as the factor of that thread: its list entry's (`yarn`, as a thread's
+/// `nova.yarn`) when valid, else its weight's (a weight above 0); anything else: none.
+fn sewn_for_of<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<f64>, D::Error> {
+    let v = Option::<serde_json::Value>::deserialize(d)?;
+    let Some(sf) = v.as_ref().and_then(|n| n.get("sewnFor")) else { return Ok(None) };
+    let y = sf.get("yarn");
+    let id = y.and_then(|y| y.get("id")).and_then(|x| x.as_str()).filter(|x| !x.is_empty());
+    let f = y.and_then(|y| y.get("densityScale")).and_then(|x| x.as_f64()).filter(|x| x.is_finite() && *x > 0.0 && *x <= 4.0);
+    if let (Some(_), Some(f)) = (id, f) {
+        return Ok(Some(f));
+    }
+    Ok(sf.get("weight").and_then(|w| w.as_u64()).filter(|w| *w > 0 && *w <= 1000).map(|w| thread_density_scale(w as u32)))
 }
 
 /// NOVAstitch (module 0, contract rev 2553): «Trim over» of a lettering: within it, a way over nothing longer than this
@@ -1935,6 +1955,21 @@ pub fn density_scale_of(thread: Option<&Thread>, weight: u32) -> f64 {
     match thread.and_then(|t| t.yarn.as_ref()) {
         Some(y) => y.density_scale,
         None => thread_density_scale(weight),
+    }
+}
+
+/// NOVAstitch (module m, board B176–B178, decided by the human decision-maker): the factor an object's spacing is
+/// sewn with. Its values written for a thread (`sewn_for`, from its font): the chosen thread's factor over
+/// that thread's, never above 1. A thread heavier than No. 40 (its factor above 1: No. 30, No. 12) keeps its own
+/// factor, as for every object (board B183). Without: the chosen thread's, as before. The density map keeps the thread itself (`density.rs`: the thread's width).
+pub fn sewn_scale_of(doc: &Document, obj: &Object) -> f64 {
+    let thread = doc.thread(&obj.thread);
+    let chosen = density_scale_of(thread, thread.and_then(|t| t.weight).unwrap_or(doc.options.thread_weight));
+    match obj.sewn_for {
+        // B183: a thread heavier than No. 40 (No. 30, No. 12) widens the spacing as for every object
+        Some(_) if chosen > 1.0 => chosen,
+        Some(f) => (chosen / f).min(1.0),
+        None => chosen,
     }
 }
 

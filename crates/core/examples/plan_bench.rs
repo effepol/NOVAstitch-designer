@@ -169,7 +169,7 @@ fn object(id: String, thread: usize, paths: Vec<SubPath>, stitch: StitchParams) 
         start: None,
         end: None,
         lock: None,
-        color_sort_index: None, lettering: None,
+        color_sort_index: None, lettering: None, sewn_for: None,
         link: None,
         span: None, along: None,
         visit_of: None,

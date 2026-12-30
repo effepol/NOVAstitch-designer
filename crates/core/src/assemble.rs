@@ -9,7 +9,7 @@ use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
 
 use crate::geom::{point_in_ring, pt, Point, Rect, Ring};
-use crate::model::{density_scale_of, Basting, Document, Fabric, LockOverride, MachineSettings, Object, ObjectLink, StitchParams, Thread, Ties};
+use crate::model::{Basting, Document, Fabric, LockOverride, MachineSettings, Object, ObjectLink, StitchParams, Thread, Ties};
 use crate::plan::{flags, Connection, ConnectionKind, Stitch, StitchPlan};
 use crate::region::{object_cover, outline, Cover};
 use crate::stitches::applique::is_stop;
@@ -73,8 +73,8 @@ impl Engine {
             o
         });
         let obj = short.as_ref().unwrap_or(obj);
-        let thread = doc.thread(&obj.thread);
-        let (fabric, density) = (doc.fabric, density_scale_of(thread, thread.and_then(|t| t.weight).unwrap_or(doc.options.thread_weight)));
+        // NOVAstitch (module m, B176–B178): the object's own factor (its font's thread)
+        let (fabric, density) = (doc.fabric, crate::model::sewn_scale_of(doc, obj));
         crate::prof!("runs_for (incl. generate)");
         let json = {
             crate::prof!("runs_for: json key");
@@ -569,12 +569,24 @@ fn starts_near(st: &StitchParams) -> bool {
     matches!(st, StitchParams::Running(_) | StitchParams::Satin(_) | StitchParams::Fill(_) | StitchParams::Layered3d(_))
 }
 
+/// NOVAstitch (module m, board B181): the spacing (mm) the object `id` is sewn at, as the stitches use it: a satin's
+/// `spacing`, a fill's `row_spacing`, times the profile it is sewn with (`sewn_profile`: the fabric, the thread, the
+/// thread its values were written for), and the same smallest value (0.1 mm). None: no such object, or another stitch.
+pub fn sewn_spacing_of(doc: &Document, id: &str) -> Option<f64> {
+    let obj = doc.objects.iter().find(|o| o.id == id)?;
+    let d = sewn_profile(doc, obj).density_scale;
+    match &obj.stitch {
+        StitchParams::Satin(p) => Some((p.spacing * d).max(0.1)),
+        StitchParams::Fill(p) => Some((p.row_spacing * d).max(0.1)),
+        _ => None,
+    }
+}
+
 /// NOVAstitch (module 0, contract rev 2326 point c): the fabric profile an object is sewn with (as
 /// `runs_linked`: the fabric, the thread's weight, knockdown).
 fn sewn_profile(doc: &Document, obj: &Object) -> crate::model::FabricProfile {
-    let thread = doc.thread(&obj.thread);
     let mut profile = doc.fabric.profile();
-    profile.density_scale *= density_scale_of(thread, thread.and_then(|t| t.weight).unwrap_or(doc.options.thread_weight));
+    profile.density_scale *= crate::model::sewn_scale_of(doc, obj);
     profile.knockdown = doc.options.knockdown;
     profile
 }
@@ -1398,7 +1410,7 @@ mod tests {
             start: None,
             end: None,
             lock: None,
-            color_sort_index: None, lettering: None,
+            color_sort_index: None, lettering: None, sewn_for: None,
             link: None,
             span: None, along: None,
             visit_of: None,
@@ -1485,6 +1497,70 @@ mod tests {
         for nova in [r#"{"kind":"metallic"}"#, r#"{"yarn":{"id":"x","densityScale":0}}"#, r#"{"yarn":{"id":"x","densityScale":5}}"#, r#"{"yarn":{"densityScale":0.467}}"#, r#"{"yarn":"serafil"}"#] {
             assert_eq!(Engine::new().plan(&yarn_doc(Some(nova))).stitches, before, "{nova}");
         }
+    }
+
+    /// NOVAstitch (module m, B176–B178): the satin of `yarn_doc` written for a thread (`nova.sewnFor`), sewn with
+    /// the thread of weight `w` (and list entry `nova`).
+    fn sewn_for_doc(sewn_for: Option<&str>, w: u32, nova: Option<&str>) -> Document {
+        let mut d = yarn_doc(nova);
+        d.threads[0].weight = Some(w);
+        if let Some(sf) = sewn_for {
+            let mut o: serde_json::Value = serde_json::to_value(&d.objects[0]).unwrap();
+            o["nova"] = serde_json::from_str(&format!(r#"{{"sewnFor":{sf}}}"#)).unwrap();
+            d.objects[0] = serde_json::from_value(o).unwrap();
+        }
+        d
+    }
+
+    #[test]
+    fn values_written_for_a_thread_are_sewn_for_it() {
+        // a font drawn for No. 75 at 0.6: with No. 75 0.6, with Serafil 0.6 × 0.467 / 0.5, with 60 and 40 0.6 (never above 1)
+        let serafil = r#"{"yarn":{"id":"serafil-200-2","densityScale":0.467}}"#;
+        let for75 = Some(r#"{"weight":75}"#);
+        let at = |d: Document| row_spacing(&Engine::new().plan(&d));
+        let (s75, ss, s60, s40) = (at(sewn_for_doc(for75, 75, None)), at(sewn_for_doc(for75, 75, Some(serafil))), at(sewn_for_doc(for75, 60, None)), at(sewn_for_doc(for75, 40, None)));
+        assert!((s75 - 0.60).abs() < 0.012, "No. 75 {s75:.4}");
+        assert!((ss - 0.60 * 0.934).abs() < 0.012, "Serafil {ss:.4}");
+        assert!((s60 - 0.60).abs() < 0.012 && (s40 - 0.60).abs() < 0.012, "No. 60 {s60:.4}, No. 40 {s40:.4}");
+        // B183: a thread heavier than No. 40 widens as today (No. 30 × 1.25, No. 12 × 2), for a font of No. 75 or No. 60
+        let (s30, s12) = (at(sewn_for_doc(for75, 30, None)), at(sewn_for_doc(for75, 12, None)));
+        assert!((s30 - 0.75).abs() < 0.015 && (s12 - 1.2).abs() < 0.024, "No. 30 {s30:.4}, No. 12 {s12:.4}");
+        let for60 = Some(r#"{"weight":60}"#);
+        assert_eq!(Engine::new().plan(&sewn_for_doc(for60, 30, None)).stitches, Engine::new().plan(&sewn_for_doc(None, 30, None)).stitches);
+        assert_eq!(Engine::new().plan(&sewn_for_doc(for60, 12, None)).stitches, Engine::new().plan(&sewn_for_doc(None, 12, None)).stitches);
+        // a font drawn for the Serafil, sewn with the Serafil: as drawn
+        let fors = format!(r#"{{"weight":75,"yarn":{{"id":"serafil-200-2","densityScale":0.467}}}}"#);
+        let sss = at(sewn_for_doc(Some(&fors), 75, Some(serafil)));
+        assert!((sss - 0.60).abs() < 0.012, "Serafil font with Serafil {sss:.4}");
+        // the engine's memory: the same object with and without the field is sewn again
+        let mut e = Engine::new();
+        let a = e.plan(&sewn_for_doc(None, 75, None)).stitches.len();
+        assert_ne!(e.plan(&sewn_for_doc(for75, 75, None)).stitches.len(), a);
+    }
+
+    #[test]
+    fn without_a_valid_sewn_for_every_stitch_is_as_before() {
+        for w in [75, 60, 40] {
+            let before = Engine::new().plan(&sewn_for_doc(None, w, None)).stitches;
+            for sf in [r#"{}"#, r#"{"weight":0}"#, r#"{"weight":"75"}"#, r#"{"yarn":{"id":"x","densityScale":0}}"#, r#""75""#] {
+                assert_eq!(Engine::new().plan(&sewn_for_doc(Some(sf), w, None)).stitches, before, "No. {w} {sf}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_spacing_sewn_is_the_engines() {
+        // the panel's «si cuce a»: the font's 0.6 for No. 75, with No. 75 0.6, with Serafil 0.6 × 0.934; on denim × 1.05
+        let serafil = r#"{"yarn":{"id":"serafil-200-2","densityScale":0.467}}"#;
+        let for75 = Some(r#"{"weight":75}"#);
+        let near = |a: Option<f64>, b: f64| a.is_some_and(|a| (a - b).abs() < 1e-9);
+        assert!(near(sewn_spacing_of(&sewn_for_doc(for75, 75, None), "a"), 0.6));
+        assert!(near(sewn_spacing_of(&sewn_for_doc(for75, 75, Some(serafil)), "a"), 0.6 * 0.467 / 0.5));
+        let mut denim = sewn_for_doc(for75, 75, None);
+        denim.fabric = Fabric::Denim;
+        assert!(near(sewn_spacing_of(&denim, "a"), 0.6 * 1.05));
+        assert!(near(sewn_spacing_of(&sewn_for_doc(None, 75, None), "a"), 0.3) && sewn_spacing_of(&denim, "nessuno").is_none());
+        assert!(near(sewn_spacing_of(&sewn_for_doc(for75, 30, None), "a"), 0.75) && near(sewn_spacing_of(&sewn_for_doc(for75, 12, None), "a"), 1.2));
     }
 
     #[test]
@@ -1712,7 +1788,7 @@ mod trim_tests {
             start: None,
             end: None,
             lock: None,
-            color_sort_index: None, lettering: None,
+            color_sort_index: None, lettering: None, sewn_for: None,
             link: None,
             span: None, along: None,
             visit_of: None,
