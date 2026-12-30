@@ -4,6 +4,7 @@
 // (scripts/gen-licenses.mjs), the included font files (public/nsd-fonts,
 // scripts/include-fonts.mjs) and public/embroidery-fonts when a build has it.
 
+import { includedWords } from "../nova/font-creator/includedText"; // NOVAstitch (module q, data, Architect, rev 3082)
 import { ChevronDown, ChevronRight, ExternalLink, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { embroideryIndex, embroideryLicense, type EmbroideryIndex } from "../lib/fonts";
@@ -59,7 +60,10 @@ const fontItems = (ix: EmbroideryIndex): (Item & { fontId: string; download?: st
 
 /** NOVAstitch (module q, data, Architect, B205): the font files that come with the program. */
 const ownItems = (fonts: IncludedFont[]): (Item & { ownId: string })[] =>
-  fonts.map((f) => ({ ownId: f.key, name: f.name, version: "", license: f.license, author: f.original ? t("filum.pannelli.based_on", { original: f.original }) : "", url: "", note: f.description, files: [] }));
+  fonts.map((f) => {
+    const { description, original } = includedWords(f); // NOVAstitch (module q, data, Architect, rev 3082): in the program's language
+    return { ownId: f.key, name: f.name, version: "", license: f.license, author: original ? t("filum.pannelli.based_on", { original }) : "", url: "", note: description, files: [] };
+  });
 
 function Row({ item, texts, loadText }: { item: Item; texts: Record<string, string>; loadText?: () => Promise<string> }) {
   const [open, setOpen] = useState(false);

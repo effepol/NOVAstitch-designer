@@ -44,6 +44,9 @@ const fonts = json<{ fonts: Row[] }>("nsd-fonts/index.json").fonts;
 const nc = (l: string) => /\bNC\b|non.?commercial|\bND\b|no.?deriv/i.test(l);
 check(fonts.length === 26 && fonts.every((f) => /SIL Open Font License|Apache License/.test(f.license) && !nc(f.license)), `the ${fonts.length} included fonts: open licences only (SIL OFL, Apache)`);
 check(fonts.every((f) => existsSync(path.join(pub, "nsd-fonts", f.file))) && new Set(fonts.map((f) => f.key)).size === fonts.length, "every included font has its file, and an id of its own");
+// NOVAstitch (module q, data, Architect; human decision-maker, rev 3082): and says what it is in English too
+const english = JSON.parse(readFileSync(path.join(pub, "../src/nova/font-creator/included.en.json"), "utf8")) as Record<string, { name: string; description: string }>;
+check(fonts.every((f) => english[f.key]?.name === f.name && english[f.key].description) && Object.keys(english).length === fonts.length, "every included font has its English description");
 check(!existsSync(path.join(pub, "embroidery-fonts")) && !PACK_IDS.some((id) => /font/.test(id)) && !existsSync(path.join(pub, "downloads", "nc-fonts.json")), "no Ink/Stitch font in the app, and none to download");
 
 // --- thread charts: Embroidery Nerds charts are listed, not bundled
