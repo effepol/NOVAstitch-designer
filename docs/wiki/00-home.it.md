@@ -10,7 +10,7 @@ Questo manuale descrive la versione 1.0, in modalità Studio.
 
 - **Ottimizza disegno**: rifà il percorso dell'ago di tutto il disegno come un punciatore esperto: meno rasafili, mai peggio di prima ([8.5](08-05-optimise-in-practice.it.md), [8.6](08-06-before-optimise.it.md), [8.7](08-07-optimise-design.it.md), [8.8](08-08-optimise-settings.it.md), [8.9](08-09-after-optimise.it.md)).
 - **Il percorso migliore nei gruppi «Dividi e dirigi»**: appena fatto il gruppo, il programma cerca da solo un percorso migliore al suo interno ([5.3](05-03-split-direct.it.md#il-percorso-migliore)).
-- **Angoli uno per uno**: ogni angolo vivo di un satin può avere il suo stile ([5.4](05-04-corners.it.md#lo-strumento-angoli-un-angolo-alla-volta)).
+- **Angoli uno per uno**: ogni angolo vivo di un satin può avere il suo stile ([5.4](05-04-corners.it.md#come-si-usa)).
 - **Lucchetto**: un oggetto bloccato non si sposta, non si modifica e **Ottimizza disegno** non lo riordina ([8.4](08-04-organize.it.md#bloccare)).
 - **Linee di direzione agganciate al bordo** entro 2 mm ([4.8](04-08-direction.it.md), [5.3](05-03-split-direct.it.md)).
 - **Assistito**: Claude lavora sul disegno aperto, da Claude for desktop, da Claude Code o dalla chat nel programma ([13.1](13-01-assisted.it.md)).

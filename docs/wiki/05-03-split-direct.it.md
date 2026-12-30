@@ -10,16 +10,38 @@ Serve per le lettere, i loghi e le forme che vanno cucite a colonne satin e non 
 - il pulsante nella barra degli strumenti, dopo **Satin a due binari**. Il suo suggerimento dice: «Dividi e dirigi: trascina col tasto sinistro le linee di taglio (verdi), col destro le linee di direzione (rosse); per spostare una fine: clic sulla linea, poi trascina il pallino; Canc la cancella; Invio applica, Esc annulla (K)»;
 - su un gruppo già fatto: doppio clic su un suo pezzo, oppure **Modifica linee** nel pannello **Dividi e dirigi** (vedi sotto).
 
-## Passo per passo
+## Passo per passo, sulla «k»
 
-1. Con **Seleziona** scegli la forma piena da dividere.
-2. Premi `K`. In basso sulla tela il programma scrive: «Dividi e dirigi · sinistro: taglio, destro: direzione · spostare una fine: clic sulla linea, poi il pallino · Invio applica».
-3. **Trascina col tasto sinistro** attraverso la forma: nasce una linea di taglio, verde. Le sue estremità si attaccano al contorno della forma; un'estremità può anche fermarsi su un altro taglio, a T.
-4. **Trascina col tasto destro** dentro un pezzo: nasce una linea di direzione, rossa. I punti di quel pezzo prendono il suo angolo. Anche le sue estremità si attaccano al contorno, o a un taglio quando lo tocchi (vedi sotto).
-5. Per spostare un'estremità di una linea, prima clicca la linea: la selezioni. Poi trascina il suo pallino col tasto della linea: il sinistro per un taglio, il destro per una linea di direzione. L'estremità scorre lungo il contorno, o lungo il taglio su cui si ferma. Trascinare fa sempre una linea nuova, anche partendo dall'estremità di una linea che non è selezionata.
-6. Premi `Invio`. Accanto alla forma compare «Sto dividendo…» e le linee restano ferme; intanto puoi lavorare sul resto del disegno. Quando il calcolo finisce, la forma è sostituita dalle colonne satin.
+![1 la forma piena, 2 i tagli verdi, 3 le direzioni rosse](images/05-03-serie-a.it.png)
 
-Una linea grigia non conta: è un taglio che non attraversa la forma, o una direzione fuori da un pezzo. Quando applichi, e a ogni modifica del gruppo, il programma dice quante linee di direzione grigie non contano, per esempio «2 linee di direzione grigie non contano: escono dal pezzo.» («1 linea di direzione grigia non conta: esce dal pezzo.» se è una), e quelle linee lampeggiano in bianco sulla tela per un paio di secondi. I messaggi in basso sulla tela stanno sopra la scritta dello strumento.
+**1. La forma piena.** Con **Seleziona** scegli la forma da dividere, qui una «k» disegnata con la **Penna** ([3.2](03-02-pen.it.md)), **Forme chiuse: Riempimento**. Premi `K`: in basso sulla tela il programma scrive «Dividi e dirigi · sinistro: taglio, destro: direzione · spostare una fine: clic sulla linea, poi il pallino · Invio applica».
+
+**2. I tagli, tasto sinistro.** Trascina col tasto sinistro attraverso la forma: nasce una linea di taglio, verde. Qui due: fra l'asta e il braccio, fra il braccio e la gamba. Le estremità si attaccano al contorno; un'estremità può anche fermarsi su un altro taglio, a T.
+
+**3. Le direzioni, tasto destro.** Trascina col tasto destro dentro un pezzo: nasce una linea di direzione, rossa, e i punti di quel pezzo prendono il suo angolo. Una per pezzo.
+
+Per spostare un'estremità di una linea, prima clicca la linea, poi trascina il suo pallino col tasto della linea: il sinistro per un taglio, il destro per una linea di direzione. Trascinare fa sempre una linea nuova, anche partendo dall'estremità di una linea che non è selezionata.
+
+![4 la «k» in vista punti; 5 come si cuce: i pezzi numerati nell'ordine, i passaggi nascosti tratteggiati, l'inizio S e la fine E](images/05-03-serie-b.it.png)
+
+**4. Invio.** Accanto alla forma compare «Sto dividendo…» e le linee restano ferme; intanto puoi lavorare sul resto del disegno. Quando il calcolo finisce, la forma è sostituita dalle colonne satin, qui in vista punti (`2`).
+
+**5. Come si cuce.** Qui l'inizio è stato messo in cima all'asta e la fine in fondo alla gamba ([Modificare il gruppo](#modificare-il-gruppo)).
+
+- **S** è l'inizio, **E** la fine: la cucitura del gruppo comincia e finisce esattamente lì.
+- Prima di tutto il sottopunto di contorno, tutto intorno alla forma, sotto le colonne.
+- **1–5**: i pezzi satin, nell'ordine in cui si cuciono.
+- **Tratteggio arancione**: i passaggi in punto dritto, lungo il centro del pezzo che si cuce dopo e che li copre. La freccia dà il verso.
+
+![6 un pezzo rosso col taglio proposto, giallo tratteggiato, e una linea di direzione grigia; 7 sistemati](images/05-03-serie-c.it.png)
+
+**6. Gli errori.** Qui manca il taglio fra il braccio e la gamba, e c'è una linea di direzione di troppo, che passa sopra il taglio dell'asta.
+
+- Il pezzo **rosso** non è una colonna e non si cuce; finché c'è, `Invio` non fa niente. Il taglio **giallo tratteggiato** è quello che propone il programma: clicca il suo «+». Se il pezzo resta rosso, compare un altro taglio proposto: clicca anche quello. Oppure traccia tu il taglio che manca.
+- La linea **grigia** non conta: non sta tutta dentro un pezzo. Cliccala e premi `Canc`.
+- **7**: sistemati, la linea grigia cancellata e il taglio fra il braccio e la gamba tracciato.
+
+È grigio anche un taglio che non attraversa la forma. Quando applichi, e a ogni modifica del gruppo, il programma dice quante linee di direzione grigie non contano, per esempio «2 linee di direzione grigie non contano: escono dal pezzo.» («1 linea di direzione grigia non conta: esce dal pezzo.» se è una), e quelle linee lampeggiano in bianco sulla tela per un paio di secondi. I messaggi in basso sulla tela stanno sopra la scritta dello strumento.
 
 Se trascini ma le due estremità finiscono quasi nello stesso punto, la linea non si fa. In basso sulla tela compare «Taglio troppo corto: non è fatto» o «Direzione troppo corta: non è fatta», fino al clic successivo.
 
@@ -58,7 +80,7 @@ Nei file fatti con le versioni precedenti una linea di direzione può uscire dal
 
 ### Quando qualcosa non va
 
-- **Un pezzo in rosso.** «Un pezzo non è una colonna (più di due testate, binari che non si guardano, o un buco): è in rosso e non viene cucito. Il taglio giallo tratteggiato lo risolve: clicca il «+» per aggiungerlo.» Se il programma non trova un taglio, lo dice: «… e non trovo un taglio che lo risolva. Controlla le linee di direzione su quel pezzo e quante testate ha: una colonna ne ha due. Poi aggiungi tu un taglio.» Finché c'è un pezzo rosso, `Invio` non fa niente. Prima di colorare un pezzo di rosso il programma prova a salvarlo da solo (vedi [Quando un pezzo diventa rosso](#quando-un-pezzo-diventa-rosso)).
+- **Un pezzo in rosso** ([passo 6](#passo-per-passo-sulla-k)). «Un pezzo non è una colonna (più di due testate, binari che non si guardano, o un buco): è in rosso e non viene cucito. Il taglio giallo tratteggiato lo risolve: clicca il «+» per aggiungerlo.» Se il programma non trova un taglio, lo dice: «… e non trovo un taglio che lo risolva. Controlla le linee di direzione su quel pezzo e quante testate ha: una colonna ne ha due. Poi aggiungi tu un taglio.» Finché c'è un pezzo rosso, `Invio` non fa niente. Prima di colorare un pezzo di rosso il programma prova a salvarlo da solo (vedi [Quando un pezzo diventa rosso](#quando-un-pezzo-diventa-rosso)).
 - **Un pezzo senza linea di direzione.** Il programma lo fa lo stesso e avvisa: «Una o più parti non hanno una linea di direzione: i punti seguono la forma, di traverso alla linea di mezzo. Controlla che vada bene.»
 - **Una forma che non si può dividere.** «Questa forma non si può trasformare in satin.»
 
@@ -90,7 +112,7 @@ Dentro il gruppo gli oggetti sono cuciti uno dopo l'altro senza tagliare il filo
 
 Il gruppo si cuce a rami, partendo dall'inizio. Ogni ramo non ancora cucito si raggiunge con un punto dritto lungo il centro del ramo; poi il satin del ramo si cuce tornando indietro e lo copre. Così un collegamento passa sempre sotto un satin cucito dopo, mai sopra un satin già cucito.
 
-Per esempio una «k» con l'inizio in cima all'asta e la fine in fondo alla gamba: la parte alta dell'asta, fino a dove si attacca il braccio; un punto dritto giù per il centro della parte bassa dell'asta, che poi si cuce risalendo; il pezzo che unisce l'asta al braccio; un punto dritto su per il centro del braccio, che poi si cuce ridiscendendo; infine la gamba, fino alla fine.
+La «k» del passo 5 si cuce così ([vedi sopra](#passo-per-passo-sulla-k)).
 
 Dove un collegamento passerebbe comunque sopra un satin già cucito, il programma divide da solo la colonna in quel punto: non devi fare niente.
 
@@ -161,15 +183,6 @@ Apri **Visualizza ▸ Dividi e dirigi**: il pannello si aggiunge alle schede del
 
 - **Modifica linee**: sceglie lo strumento **Dividi e dirigi** sul gruppo.
 - **Scollega**: toglie le linee; i satin e i collegamenti restano come sono, ma non si rifanno più.
-
-## Esempio: una lettera L
-
-1. Disegna una L piena con la **Penna** ([3.2](03-02-pen.it.md)), **Forme chiuse: Riempimento**.
-2. Selezionala e premi `K`.
-3. Col tasto sinistro trascina un taglio nell'angolo della L, dall'angolo interno a quello esterno.
-4. Col tasto destro trascina una linea di direzione nell'asta, di traverso, e una nella base, di traverso.
-5. Premi `Invio`: la L diventa due colonne satin, con il contorno sotto.
-6. Premi `2` per la vista punti e controlla le colonne.
 
 ## Errori tipici
 

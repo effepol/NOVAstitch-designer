@@ -4,7 +4,12 @@ I **righelli** sono le due strisce graduate sul bordo della tela, in alto e a si
 
 Le guide non si cuciono e non finiscono mai nel file di ricamo. Restano nel file `.nsd` del disegno: quando lo riapri le ritrovi dove le avevi lasciate.
 
-![Una guida orizzontale e una verticale sulla tela, con il cerchio agganciato](images/02-05-guide.it.png)
+![La croce del cursore accesa, due guide tirate dai righelli e la croce rosa dell'aggancio](images/02-05-croci.it.png)
+
+1. **Righello**: segna i centimetri, con lo zero al centro del telaio; c'è sempre, ed è da qui che si tirano fuori le guide.
+2. **Guida**: la linea azzurra tirata fuori da un righello; resta nel disegno finché non la riporti sul righello.
+3. **Croce del cursore**: le due linee che seguono il puntatore, quando la accendi con il pulsante della croce; grigia, rossa con **Seleziona**, verde dove è allineata all'ultimo punto, rosa mentre il puntatore è agganciato.
+4. **Croce rosa dell'aggancio** (ingrandita nel riquadro): compare nel punto agganciato mentre metti un punto, sposti un nodo, trascini una guida o un oggetto, anche con la croce del cursore spenta; sparisce quando l'aggancio finisce.
 
 ## Tirare fuori una guida
 

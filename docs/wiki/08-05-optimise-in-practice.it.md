@@ -12,7 +12,7 @@ Ogni esempio si apre dal menu **File ▸ Apri un esempio…**: si apre come dise
 
 <!-- B81, esempio 4: dieci patch nello stesso telaio (monocolore-10): fra pezzi lontani si taglia, ed è giusto così. Il percorso (B84). -->
 
-<!-- B81, esempio 5: una figura con Dividi e dirigi, una foglia o un'ala disegnata da zero. Il percorso (B84). -->
+<!-- B81, esempio 5: Dividi e dirigi, la «k» di 5.3 (B96.2): prima e dopo, il percorso (B84). Figure e misure in contenuti w/wiki-1.0/ottimizza-esempi/05-dividi-e-dirigi. -->
 
 <!-- B81, esempio 6: un disegno già fatto bene: «Nessun miglioramento trovato», il disegno resta com'è, e non è un errore. -->
 

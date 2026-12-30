@@ -4,7 +4,12 @@ The **rulers** are the two marked strips along the edge of the canvas, at the to
 
 Guides are not sewn and never go into the embroidery file. They stay in the design's `.nsd` file: when you open it again they are where you left them.
 
-![A horizontal and a vertical guide on the canvas, with the circle snapped to them](images/02-05-guide.en.png)
+![The cursor cross on, two guides dragged out of the rulers and the pink snap cross](images/02-05-croci.en.png)
+
+1. **Ruler**: shows centimetres, with zero at the centre of the hoop; it is always there, and you drag guides out of it.
+2. **Guide**: the light blue line dragged out of a ruler; it stays in the design until you drag it back onto the ruler.
+3. **Cursor cross**: the two lines that follow the pointer, when you turn it on with the cross button; grey, red with **Select**, green where it is aligned with the last point, pink while the pointer is snapped.
+4. **Pink snap cross** (enlarged in the box): it appears at the snapped point while you place a point, move a node, drag a guide or an object, even with the cursor cross off; it goes when the snap ends.
 
 ## Dragging out a guide
 

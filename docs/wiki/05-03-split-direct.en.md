@@ -10,16 +10,38 @@ It is for letters, logos and shapes that are to be sewn as satin columns rather 
 - the button in the toolbar, after **Two-rail satin**. Its tooltip says: «Split and direct: drag with the left button for cut lines (green), with the right one for direction lines (red); to move an end: click the line, then drag its dot; Del deletes it; Enter applies, Esc cancels (K)»;
 - on a group already made: double-click one of its pieces, or **Edit lines** in the **Split and direct** panel (see below).
 
-## Step by step
+## Step by step, on the «k»
 
-1. With **Select** choose the filled shape to split.
-2. Press `K`. At the bottom of the canvas the program writes: «Split and direct · left: cut, right: direction · to move an end: click the line, then drag its dot · Enter applies».
-3. **Drag with the left button** across the shape: a cut line is made, green. Its ends attach to the shape's outline; an end can also stop on another cut, as a T.
-4. **Drag with the right button** inside a piece: a direction line is made, red. The stitches of that piece take its angle. Its ends too attach to the outline, or to a cut when they touch one (see below).
-5. To move an end of a line, first click the line: you select it. Then drag its dot with the line's button: the left one for a cut, the right one for a direction line. The end slides along the outline, or along the cut it stops on. Dragging always makes a new line, even from the end of a line that is not selected.
-6. Press `Enter`. «Splitting…» appears beside the shape and the lines stay still; meanwhile you can work on the rest of the design. When the work ends, the shape is replaced by the satin columns.
+![1 the filled shape, 2 the green cuts, 3 the red directions](images/05-03-serie-a.en.png)
 
-A grey line does not count: it is a cut that does not cross the shape, or a direction outside a piece. When you apply, and at each change of the group, the program says how many grey direction lines do not count, for example «2 grey direction lines do not count: they leave their piece.» («1 grey direction line does not count: it leaves its piece.» if there is one), and those lines blink white on the canvas for a couple of seconds. The messages at the bottom of the canvas sit above the tool's label.
+**1. The filled shape.** With **Select** choose the shape to split, here a «k» drawn with the **Pen** ([3.2](03-02-pen.en.md)), **Closed shapes: Fill**. Press `K`: at the bottom of the canvas the program writes «Split and direct · left: cut, right: direction · to move an end: click the line, then drag its dot · Enter applies».
+
+**2. The cuts, left button.** Drag with the left button across the shape: a cut line is made, green. Here two: between the stem and the arm, between the arm and the leg. The ends attach to the outline; an end can also stop on another cut, as a T.
+
+**3. The directions, right button.** Drag with the right button inside a piece: a direction line is made, red, and the stitches of that piece take its angle. One per piece.
+
+To move an end of a line, first click the line, then drag its dot with the line's button: the left one for a cut, the right one for a direction line. Dragging always makes a new line, even from the end of a line that is not selected.
+
+![4 the «k» in stitch view; 5 how it is sewn: the pieces numbered in order, the hidden passages dashed, the start S and the end E](images/05-03-serie-b.en.png)
+
+**4. Enter.** «Splitting…» appears beside the shape and the lines stay still; meanwhile you can work on the rest of the design. When the work ends, the shape is replaced by the satin columns, here in stitch view (`2`).
+
+**5. How it is sewn.** Here the start was put at the top of the stem and the end at the foot of the leg ([Editing the group](#editing-the-group)).
+
+- **S** is the start, **E** the end: the group's sewing starts and ends exactly there.
+- First of all the contour underlay, all round the shape, under the columns.
+- **1–5**: the satin pieces, in the order they are sewn.
+- **Orange dashes**: the running-stitch passages, along the middle of the piece sewn next, which covers them. The arrow gives the direction.
+
+![6 a red piece with the offered cut, dashed yellow, and a grey direction line; 7 fixed](images/05-03-serie-c.en.png)
+
+**6. The mistakes.** Here the cut between the arm and the leg is missing, and there is one direction line too many, crossing the stem's cut.
+
+- The **red** piece is not a column and is not sewn; while it is there, `Enter` does nothing. The **dashed yellow** cut is the one the program offers: click its «+». If the piece stays red, another cut is offered: click that one too. Or draw the missing cut yourself.
+- The **grey** line does not count: it does not lie wholly inside one piece. Click it and press `Del`.
+- **7**: fixed, the grey line deleted and the cut between the arm and the leg drawn.
+
+A cut that does not cross the shape is grey too. When you apply, and at each change of the group, the program says how many grey direction lines do not count, for example «2 grey direction lines do not count: they leave their piece.» («1 grey direction line does not count: it leaves its piece.» if there is one), and those lines blink white on the canvas for a couple of seconds. The messages at the bottom of the canvas sit above the tool's label.
 
 If you drag but the two ends finish at nearly the same point, the line is not made. At the bottom of the canvas «Cut too short: not made» or «Direction too short: not made» appears, until your next click.
 
@@ -58,7 +80,7 @@ In files made with earlier versions a direction line may leave the shape: it sta
 
 ### When something is wrong
 
-- **A piece in red.** «A piece is not a column (more than two ends, rails not facing each other, or a hole): it is red and is not sewn. The dashed yellow cut solves it: click its «+» to add it.» If the program finds no cut, it says so: «… and no cut is found that solves it. Check the direction lines on that piece and how many ends it has: a column has two. Then add a cut yourself.» While there is a red piece, `Enter` does nothing. Before colouring a piece red the program tries to save it by itself (see [When a piece turns red](#when-a-piece-turns-red)).
+- **A piece in red** ([step 6](#step-by-step-on-the-k)). «A piece is not a column (more than two ends, rails not facing each other, or a hole): it is red and is not sewn. The dashed yellow cut solves it: click its «+» to add it.» If the program finds no cut, it says so: «… and no cut is found that solves it. Check the direction lines on that piece and how many ends it has: a column has two. Then add a cut yourself.» While there is a red piece, `Enter` does nothing. Before colouring a piece red the program tries to save it by itself (see [When a piece turns red](#when-a-piece-turns-red)).
 - **A piece without a direction line.** The program makes it all the same and warns: «One or more parts have no direction line: their stitches follow the shape, across its middle line. Check that this is right.»
 - **A shape that cannot be split.** «This shape cannot be turned into satins.»
 
@@ -90,7 +112,7 @@ Inside the group the objects are sewn one after the other without cutting the th
 
 The group is sewn by branches, starting from the start. Each branch not yet sewn is reached with a running stitch along the middle of the branch; then the branch's satin is sewn coming back and covers it. So a link always passes under a satin sewn after it, never over a satin already sewn.
 
-For example a «k» with the start at the top of the stem and the end at the foot of the leg: the upper part of the stem, down to where the arm joins it; a running stitch down the middle of the lower part of the stem, which is then sewn going back up; the piece joining the stem to the arm; a running stitch up the middle of the arm, which is then sewn coming back down; last the leg, to the end.
+The «k» of step 5 is sewn this way ([see above](#step-by-step-on-the-k)).
 
 Where a link would still pass over a satin already sewn, the program parts the column there by itself: you have nothing to do.
 
@@ -161,15 +183,6 @@ Open **View ▸ Split and direct**: the panel is added to the tabs of the left p
 
 - **Edit lines**: picks the **Split and direct** tool on the group.
 - **Unlink**: drops the lines; the satins and links stay as they are, but are no longer made again.
-
-## Example: a letter L
-
-1. Draw a filled L with the **Pen** ([3.2](03-02-pen.en.md)), **Closed shapes: Fill**.
-2. Select it and press `K`.
-3. With the left button drag a cut in the corner of the L, from the inner corner to the outer one.
-4. With the right button drag a direction line across the upright, and one across the base.
-5. Press `Enter`: the L becomes two satin columns, with the contour underneath.
-6. Press `2` for the stitch view and check the columns.
 
 ## Common mistakes
 

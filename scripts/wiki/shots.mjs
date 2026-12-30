@@ -249,6 +249,48 @@ async function splitK(p) {
   ]);
 }
 
+// ---------------------------------------------------------------- 5.3 (B96.2): la serie sulla «k»
+
+/** La tela intorno alla «k» (32–77 × 15–85 mm), con un margine. */
+async function kClip(p, m = 7) {
+  const [x0, y0] = await px(p, 32 - m, 15 - m);
+  const [x1, y1] = await px(p, 77 + m, 85 + m);
+  return { x: Math.round(x0), y: Math.round(y0), width: Math.round(x1 - x0), height: Math.round(y1 - y0) };
+}
+/** I due tagli della «k» (K_CUTS), col tasto sinistro. */
+async function kCuts(p) {
+  await dragAt(p, kp([2, 5]), kp([2, 7.5]));
+  await dragAt(p, kp([4, 7]), kp([6, 9]));
+}
+/** Le tre linee di direzione, una per pezzo, col tasto destro. */
+async function kDirections(p) {
+  await dragAt(p, kp([-0.3, 10]), kp([2.3, 10]), "right");
+  await dragAt(p, kp([3.1, 8.15]), kp([3.9, 7.35]), "right");
+  await dragAt(p, kp([5.6, 3.7]), kp([7.4, 4.3]), "right");
+}
+/** La «k» fatta con lo strumento, come la fa chi la disegna: tagli, direzioni, Invio; poi l'inizio e la fine. */
+async function kMade(p) {
+  await letterK(p);
+  await zoomK(p);
+  await press(p, "k");
+  await kCuts(p);
+  await kDirections(p);
+  await press(p, "Enter");
+  await waitPlan(p);
+  await wait(p, 4000);
+  // l'inizio in cima all'asta e la fine in fondo alla gamba, come li mette chi li trascina (m.split.setEnds, il comando
+  // del trascinamento): il gruppo si rifà, poi il programma cerca il percorso migliore
+  await p.evaluate(async ([a, b]) => {
+    const { runCommand } = await import("/src/nova/core/commands.ts");
+    const m = await import("/src/store.ts");
+    runCommand("m.split.setEnds", { group: m.useStore.getState().doc.nova.splitGroups[0].id, start: a, end: b });
+  }, [kp([1, 14]), kp([7.75, 0])]);
+  await waitPlan(p);
+  await wait(p, 5000);
+}
+/** La «k» grande sulla tela. */
+const zoomK = (p) => run(p, `const r = document.querySelector(".canvas-wrap canvas:last-of-type").getBoundingClientRect(); const sc = (r.height - 80) / 84; useStore.setState({ view: { ...s.view, scale: sc, ox: r.width / 2 - 54.5 * sc, oy: 40 - 8 * sc } })`).then(() => wait(p, 300));
+
 // ---------------------------------------------------------------- la 1.0 (build 0.7.0-ottimizza.3): niente disegno d'esempio
 
 /** Un disegno di prova al posto di quello d'esempio (tolto con la rev 2051): un riquadro e un tondo
@@ -360,8 +402,6 @@ const circleAt = (p, lang, x, y, r, color) => p.evaluate(async ([lang, x, y, r, 
   const ring = Array.from({ length: 48 }, (_, i) => [x + r * Math.cos((i * Math.PI) / 24), y + r * Math.sin((i * Math.PI) / 24)]);
   m.useStore.getState().addObjects([{ ...shape("c" + x, [ring]), name: lang === "it" ? "Cerchio" : "Circle", thread: th }]);
 }, [lang, x, y, r, color]);
-/** La W in satin delle prove degli angoli: tre angoli vivi. */
-const W_ANGOLI = [[10, 25], [28, 75], [46, 25], [64, 75], [82, 25]];
 /** Una colonna satin di una linea sola per i punti `pts`, larga `w` mm, selezionata, a tutta tela. */
 async function satinW(p, lang, pts, w) {
   await p.evaluate(async ([lang, pts, w]) => {
@@ -380,18 +420,6 @@ async function satinW(p, lang, pts, w) {
   await run(p, `s.setTool("select"); s.select([s.doc.objects[0].id])`);
   await wait(p, 400);
 }
-/** Clic sul segnalino `i` dello strumento Angoli (cornerMarks, mm). */
-async function clickMark(p, i, button = "left") {
-  const at = await p.evaluate(async (i) => {
-    const { cornerMarks } = await import("/src/nova/satin-tools/cornerTool.ts");
-    const m = await import("/src/store.ts");
-    const s = m.useStore.getState();
-    return cornerMarks(s.doc, s.selection)[i].at;
-  }, i);
-  await clickAt(p, at[0], at[1], { button });
-  await waitPlan(p);
-}
-
 /** Un SVG semplice disegnato in un programma di grafica (niente parametri di ricamo): sole, foglia, stelo. */
 const FLOWER_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="80mm" height="80mm" viewBox="0 0 80 80">
   <circle id="sole" cx="58" cy="20" r="10" fill="#f2b400"/>
@@ -1395,43 +1423,174 @@ const SHOTS = {
     },
     clip: (p) => clipOf(p, [".side-panel.inspector"], 0),
   },
-  // 5.4 un angolo alla volta: Direzioni (D) su una colonna a zig-zag, il punto dell'angolo scelto, stile mitrale
-  // 5.4 Lo strumento «Angoli» (tasto L, rev 2267/2270): i passi
-  "05-04-strumento": {
-    async do(p, lang) {
-      await satinW(p, lang, W_ANGOLI, 6);
-      await press(p, "l");
+  // 5.4 (B96.3) i quattro stili affiancati: la stessa punta di una V in satin, ingrandita, in vista punti;
+  // sotto ognuno il nome del pulsante (lo stile scelto con il suo pulsante nella riga Direzione)
+  "05-04-stili": {
+    async do() {},
+    async save(p, path) {
+      const lang = path.endsWith(".it.png") ? "it" : "en";
+      const names = { normal: L(lang, "Normale", "Normal"), mitred: L(lang, "Mitrale", "Mitred"), capped: L(lang, "A cappuccio", "Capped"), overlap: L(lang, "Sovrapposto", "Overlap") };
+      const shots = [];
+      for (const style of ["normal", "mitred", "capped", "overlap"]) {
+        await satinW(p, lang, [[32, 30], [50, 75], [68, 30]], 6);
+        await p.locator(`[data-nova-anchor="m.corners.${style}"]`).click();
+        await waitPlan(p);
+        await wait(p, 3000);
+        await waitPlan(p);
+        await run(p, `s.select([]); s.setTool("select"); s.setViewMode("stitch")`);
+        await run(p, `useStore.setState({ view: { ...s.view, scale: 16 } })`);
+        await wait(p, 300);
+        const [tx, ty] = await px(p, 50, 75);
+        await run(p, `useStore.setState({ view: { ...s.view, ox: s.view.ox + a[0][0], oy: s.view.oy + a[0][1] } })`, [960 - tx, 600 - ty]);
+        await wait(p, 900);
+        const [cx, cy] = await px(p, 50, 75);
+        shots.push((await p.screenshot({ clip: { x: cx - 200, y: cy - 210, width: 400, height: 380 } })).toString("base64"));
+      }
+      const cells = ["normal", "mitred", "capped", "overlap"].map((k, i) => `<div><img src="data:image/png;base64,${shots[i]}"><b>${names[k]}</b></div>`).join("");
+      await p.goto("about:blank");
+      await p.setContent(`<html><body style="margin:0;background:#fff"><div id="f" style="display:inline-flex;gap:16px;padding:12px;font:bold 30px Courier, monospace;color:#CC1219">${cells.replaceAll("<div>", '<div style="display:flex;flex-direction:column;align-items:center;gap:8px">').replaceAll("<img ", '<img style="width:400px;height:380px;border:1px solid #bbb" ')}</div></body></html>`);
+      await wait(p, 300);
+      await p.locator("#f").screenshot({ path });
+    },
+  },
+  // 5.3 (B96.2) la serie sulla «k»: la forma piena scelta
+  "05-03-1-forma": {
+    async do(p) {
+      await letterK(p);
+      await zoomK(p);
+    },
+    clip: kClip,
+  },
+  // i tagli verdi, tasto sinistro
+  "05-03-2-tagli": {
+    async do(p) {
+      await letterK(p);
+      await zoomK(p);
+      await press(p, "k");
+      await kCuts(p);
       await wait(p, 400);
     },
-    clip: canvasClip,
+    clip: kClip,
   },
-  "05-04-clic": {
-    async do(p, lang) {
-      await satinW(p, lang, W_ANGOLI, 6);
-      await press(p, "l");
-      await clickMark(p, 0);
-      await wait(p, 600);
+  // le direzioni rosse, tasto destro
+  "05-03-3-direzioni": {
+    async do(p) {
+      await letterK(p);
+      await zoomK(p);
+      await press(p, "k");
+      await kCuts(p);
+      await kDirections(p);
+      await wait(p, 400);
     },
-    clip: canvasClip,
+    clip: kClip,
   },
-  "05-04-saltato": {
-    async do(p, lang) {
-      // una W stretta, satin largo 10 mm: sul primo angolo Mitrale non è possibile (prova del 22/12)
-      await satinW(p, lang, [[10, 20], [22, 80], [34, 20], [46, 80]], 10);
-      await press(p, "l");
-      await clickMark(p, 0);
-      await wait(p, 600);
+  // il risultato in vista punti
+  "05-03-4-punti": {
+    async do(p) {
+      await kMade(p);
+      await run(p, `s.select([]); s.setTool("select"); s.setViewMode("stitch")`);
+      await wait(p, 800);
     },
-    clip: canvasClip,
+    clip: kClip,
   },
-  "05-04-modificabile": {
-    async do(p, lang) {
-      await satinW(p, lang, W_ANGOLI, 6);
-      await press(p, "l");
-      await clickMark(p, 1, "right");
-      await wait(p, 600);
+  // come si cuce: i pezzi satin numerati nell'ordine, i passaggi nascosti tratteggiati, inizio e fine; dal piano del programma
+  "05-03-5-cucitura": {
+    async do(p) {
+      await kMade(p);
+      await run(p, `s.select([]); s.setTool("select"); s.setViewMode("stitch")`);
+      await wait(p, 800);
+      const parts = await run(p, `
+        const pl = s.plan, objs = s.doc.objects, out = [];
+        for (let i = 0; i < pl.flags.length; i++) {
+          const o = pl.objects[i];
+          if (o >= objs.length || pl.flags[i]) continue;
+          const last = out[out.length - 1];
+          const q = [pl.coords[2 * i], pl.coords[2 * i + 1]];
+          if (last && last.o === o) last.pts.push(q);
+          else out.push({ o, type: objs[o].stitch.type, under: /sottopunto|underlay/i.test(objs[o].name), pts: [q] });
+        }
+        return out.map((x) => ({ ...x, pts: x.pts.map((q) => [s.view.ox + q[0] * s.view.scale, s.view.oy + q[1] * s.view.scale]) }));`);
+      if (process.env.WIKI_DEBUG) console.log(await run(p, `const g = s.doc.nova.splitGroups[0]; const pl = s.plan, n = pl.coords.length / 2; return JSON.stringify({ start: g.start, end: g.end, first: [pl.coords[0], pl.coords[1]], last: [pl.coords[2 * n - 2], pl.coords[2 * n - 1]], names: s.doc.objects.map((o) => o.name), stats: pl.stats.stitches + " " + pl.stats.trims + " " + pl.stats.jumps })`));
+      const r = await canvasRect(p);
+      await p.evaluate(([parts, left, top]) => {
+        const box = document.querySelector(".canvas-wrap canvas:last-of-type").getBoundingClientRect();
+        const ns = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(ns, "svg");
+        svg.setAttribute("data-wiki-badge", "");
+        Object.assign(svg.style, { position: "fixed", left: `${left}px`, top: `${top}px`, width: `${box.width}px`, height: `${box.height}px`, zIndex: 99990, pointerEvents: "none" });
+        svg.innerHTML = `<defs><marker id="wa" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d35400"/></marker></defs><rect width="100%" height="100%" fill="rgba(255,255,255,0.55)"/>`;
+        const add = (tag, at) => { const e = document.createElementNS(ns, tag); for (const [k, v] of Object.entries(at)) e.setAttribute(k, v); svg.appendChild(e); return e; };
+        let n = 0;
+        const all = parts.flatMap((x) => x.pts);
+        for (const x of parts) {
+          const d = x.pts.map((q, i) => `${i ? "L" : "M"}${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(" ");
+          if (x.type === "running") {
+            if (x.under) add("path", { d, fill: "none", stroke: "#7a7a7a", "stroke-width": 2, "stroke-dasharray": "2 4" });
+            else {
+              // i passaggi più corti di 40 px (5 mm circa) non si disegnano: sono attacchi ai capi, non strade
+              const seg = x.pts.slice(1).map((q, i) => Math.hypot(q[0] - x.pts[i][0], q[1] - x.pts[i][1]));
+              const L = seg.reduce((a, b) => a + b, 0);
+              if (L < 40) continue;
+              add("path", { d, fill: "none", stroke: "#d35400", "stroke-width": 4, "stroke-dasharray": "10 6" });
+              // una freccia a un terzo della strada (a metà c'è il numero del pezzo)
+              let acc = 0, k = 0;
+              while (k < seg.length - 1 && acc + seg[k] < L * 0.35) acc += seg[k++];
+              const [a, b] = [x.pts[k], x.pts[k + 1]];
+              add("path", { d: `M${a[0]},${a[1]} L${(a[0] + b[0]) / 2},${(a[1] + b[1]) / 2}`, stroke: "#d35400", "stroke-width": 4, "marker-end": "url(#wa)" });
+            }
+          }
+        }
+        for (const x of parts) {
+          if (x.type !== "satin") continue;
+          n++;
+          const c = x.pts.reduce((s, q) => [s[0] + q[0] / x.pts.length, s[1] + q[1] / x.pts.length], [0, 0]);
+          add("circle", { cx: c[0], cy: c[1], r: 17, fill: "#CC1219", stroke: "#fff", "stroke-width": 3 });
+          const t = add("text", { x: c[0], y: c[1] + 8, "text-anchor": "middle", "font-family": "Courier, monospace", "font-weight": "bold", "font-size": 22, fill: "#fff" });
+          t.textContent = String(n);
+        }
+        const [s0, e0] = [all[0], all[all.length - 1]];
+        add("circle", { cx: s0[0], cy: s0[1], r: 13, fill: "#1b8a2e", stroke: "#fff", "stroke-width": 3 });
+        add("rect", { x: e0[0] - 12, y: e0[1] - 12, width: 24, height: 24, fill: "#7b3fa0", stroke: "#fff", "stroke-width": 3 });
+        for (const [q, txt, col, dx] of [[s0, "S", "#1b8a2e", 20], [e0, "E", "#7b3fa0", 20]]) {
+          const t = add("text", { x: q[0] + dx, y: q[1] + 8, "font-family": "Courier, monospace", "font-weight": "bold", "font-size": 26, fill: col, stroke: "#fff", "stroke-width": 1 });
+          t.textContent = txt;
+        }
+        document.body.appendChild(svg);
+      }, [parts, r.left, r.top]);
+      await wait(p, 300);
     },
-    clip: canvasClip,
+    clip: kClip,
+  },
+  // gli errori: senza il taglio fra braccio e gamba un pezzo è rosso (col taglio proposto, giallo tratteggiato);
+  // una linea di direzione che passa sopra un taglio è grigia
+  "05-03-6-errori": {
+    async do(p) {
+      await letterK(p);
+      await zoomK(p);
+      await press(p, "k");
+      await dragAt(p, kp([2, 5]), kp([2, 7.5]));
+      await kDirections(p);
+      await dragAt(p, kp([0, 6.6]), kp([3, 6]), "right");
+      await wait(p, 1200);
+    },
+    clip: kClip,
+  },
+  // sistemati: la linea grigia cancellata (clic, Canc) e il taglio fra braccio e gamba tracciato
+  "05-03-7-sistemato": {
+    async do(p) {
+      await letterK(p);
+      await zoomK(p);
+      await press(p, "k");
+      await dragAt(p, kp([2, 5]), kp([2, 7.5]));
+      await kDirections(p);
+      await dragAt(p, kp([0, 6.6]), kp([3, 6]), "right");
+      await wait(p, 600);
+      await clickAt(p, 39.5, 53.5);
+      await press(p, "Delete");
+      await dragAt(p, kp([4, 7]), kp([6, 9]));
+      await wait(p, 1200);
+    },
+    clip: kClip,
   },
   // 2.5 Righelli e guide (rev 2333, 2336): i passi
   "02-05-trascina": {
@@ -1448,16 +1607,6 @@ const SHOTS = {
       await wait(p, 300);
       await badges(p, [[1, [cx - 120, r.top + 52]], [2, [cx - 220, cy - 34]]]);
       // il tasto resta premuto: la guida è ancora in mano, con la croce rosa sul centro del telaio
-    },
-    clip: canvasClip,
-  },
-  "02-05-guide": {
-    async do(p, lang) {
-      await emptyDesign(p);
-      await guides(p, [["y", 50], ["x", 50]]);
-      await circleAt(p, lang, 50, 50, 14, "#c8102e");
-      await zoomHoop(p);
-      await run(p, `s.select([s.doc.objects[0].id])`);
     },
     clip: canvasClip,
   },
@@ -1491,6 +1640,55 @@ const SHOTS = {
       await zoomHoop(p);
     },
     clip: canvasClip,
+  },
+  // 2.2 e 2.5 (B96.1): la croce del cursore accesa, le guide tirate dai righelli e la croce rosa dell'aggancio,
+  // in una schermata sola coi pallini numerati. La penna ha messo un punto sull'incrocio di due guide; il puntatore
+  // si aggancia all'incrocio di altre due: la croce del cursore è rosa, e nel punto agganciato c'è la croce rosa
+  // (più spessa), ingrandita nel riquadro.
+  "02-05-croci": {
+    async do(p) {
+      await emptyDesign(p);
+      await guides(p, [["y", 30], ["x", 20], ["y", 12], ["x", 45]]);
+      await p.locator('[data-nova-anchor="c.cursorMode"]').click();
+      await wait(p, 200);
+      // il telaio grande: 1 mm = 8 px, l'angolo in alto a sinistra del telaio vicino ai righelli
+      await run(p, `useStore.setState({ view: { ...s.view, scale: 8, ox: 60, oy: 40 } })`);
+      await wait(p, 300);
+      await press(p, "p");
+      await clickAt(p, 20, 30);
+      const [x, y] = await px(p, 45.4, 12.3);
+      await p.mouse.move(x - 60, y + 50);
+      await p.mouse.move(x, y, { steps: 8 });
+      await wait(p, 400);
+      const r = await canvasRect(p);
+      const [gx] = await px(p, 20, 0);
+      const [, gy] = await px(p, 0, 30);
+      const [sx, sy] = await px(p, 45, 12);
+      // il punto agganciato ingrandito 5 volte, in un riquadro sulla tela: la croce rosa è piccola
+      const zoom = await p.screenshot({ clip: { x: sx - 24, y: sy - 24, width: 48, height: 48 } });
+      await p.evaluate(([src, x, y, sx, sy]) => {
+        const img = document.createElement("img");
+        img.src = src;
+        img.setAttribute("data-wiki-badge", "");
+        Object.assign(img.style, { position: "fixed", left: `${x}px`, top: `${y}px`, width: "240px", height: "240px", imageRendering: "pixelated", border: "3px solid #CC1219", zIndex: 99998, pointerEvents: "none" });
+        document.body.appendChild(img);
+        const ring = document.createElement("div");
+        ring.setAttribute("data-wiki-badge", "");
+        Object.assign(ring.style, { position: "fixed", left: `${sx - 18}px`, top: `${sy - 18}px`, width: "30px", height: "30px", borderRadius: "18px", border: "3px solid #CC1219", zIndex: 99998, pointerEvents: "none" });
+        document.body.appendChild(ring);
+      }, ["data:image/png;base64," + zoom.toString("base64"), r.left + 620, r.top + 300, sx, sy]);
+      await wait(p, 300);
+      await badges(p, [
+        [1, [gx + 40, r.top + 40]],
+        [2, [gx - 30, gy + 110]],
+        [3, [sx + 150, sy - 28]],
+        [4, [r.left + 620, r.top + 300]],
+      ]);
+    },
+    clip: async (p) => {
+      const r = await canvasRect(p);
+      return { x: r.left, y: r.top, width: 900, height: 560 };
+    },
   },
   // 1.2 La riga fissa (rev 2338): due oggetti selezionati, il puntatore su «Sottrai»
   "01-02-riga-fissa": {
@@ -1845,6 +2043,23 @@ const SHOTS = {
     clip: dialogClip,
   },
 };
+
+// 5.3 (B96.2): le sette foto della «k» in tre strisce (1–3, 4–5, 6–7), col numero del passo sopra ognuna. Le foto
+// sole si fanno prima (node scripts/wiki/shots.mjs 05-03-) e, fatte le strisce, si tolgono.
+for (const [k, parts] of [["a", ["1-forma", "2-tagli", "3-direzioni"]], ["b", ["4-punti", "5-cucitura"]], ["c", ["6-errori", "7-sistemato"]]]) {
+  SHOTS[`05-03-serie-${k}`] = {
+    async do() {},
+    async save(p, path) {
+      const lang = path.endsWith(".it.png") ? "it" : "en";
+      const cells = parts.map((n) => `<div style="display:flex;flex-direction:column;align-items:center;gap:6px"><b>${n.split("-")[0]}</b><img style="border:1px solid #bbb" src="data:image/png;base64,${readFileSync(join(OUT, `05-03-${n}.${lang}.png`)).toString("base64")}"></div>`).join("");
+      await p.goto("about:blank");
+      await p.setContent(`<html><body style="margin:0;background:#fff"><div id="f" style="display:inline-flex;gap:20px;padding:10px;font:bold 40px Courier, monospace;color:#CC1219">${cells}</div></body></html>`);
+      await wait(p, 300);
+      await p.locator("#f").screenshot({ path });
+      if (lang === "en") for (const n of parts) for (const l of ["it", "en"]) rmSync(join(OUT, `05-03-${n}.${l}.png`), { force: true });
+    },
+  };
+}
 
 // ---------------------------------------------------------------- giro
 

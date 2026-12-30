@@ -12,7 +12,7 @@ Each example opens from the menu **File ▸ Open an example…**: it opens as a 
 
 <!-- B81, example 4: ten patches in the same hoop (monocolore-10): between pieces far apart the thread is trimmed, and rightly so. The route (B84). -->
 
-<!-- B81, example 5: a figure with Split and direct, a leaf or a wing drawn from scratch. The route (B84). -->
+<!-- B81, example 5: Split and direct, the «k» of 5.3 (B96.2): before and after, the route (B84). Figures and measures in contenuti w/wiki-1.0/ottimizza-esempi/05-dividi-e-dirigi. -->
 
 <!-- B81, example 6: a design already well made: «No improvement found», the design stays as it is, and it is not an error. -->
 

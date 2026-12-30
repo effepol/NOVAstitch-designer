@@ -10,7 +10,7 @@ This manual describes version 1.0, in Studio mode.
 
 - **Optimise design**: works out the needle path of the whole design again as an expert digitiser would: fewer trims, never worse than before ([8.5](08-05-optimise-in-practice.en.md), [8.6](08-06-before-optimise.en.md), [8.7](08-07-optimise-design.en.md), [8.8](08-08-optimise-settings.en.md), [8.9](08-09-after-optimise.en.md)).
 - **The best route in «Split and direct» groups**: as soon as the group is made, the program looks for a better route inside it by itself ([5.3](05-03-split-direct.en.md#the-best-route)).
-- **Corners one by one**: each sharp corner of a satin can have its own style ([5.4](05-04-corners.en.md#the-corners-tool-one-corner-at-a-time)).
+- **Corners one by one**: each sharp corner of a satin can have its own style ([5.4](05-04-corners.en.md#how-to-use-them)).
 - **Lock**: a locked object is not moved, not changed and not reordered by **Optimise design** ([8.4](08-04-organize.en.md#locking)).
 - **Direction lines snap to the edge** within 2 mm ([4.8](04-08-direction.en.md), [5.3](05-03-split-direct.en.md)).
 - **Assisted**: Claude works on the open design, from Claude for desktop, Claude Code or the chat in the program ([13.1](13-01-assisted.en.md)).

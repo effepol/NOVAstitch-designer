@@ -6,6 +6,13 @@ I pulsanti sono nella barra del disegno, in alto: sono pulsantini con un'icona, 
 
 ![La tela con la griglia da 5 mm, il bersaglio e la croce del cursore](images/02-02-aiuti.it.png)
 
+![La croce del cursore accesa, due guide tirate dai righelli e la croce rosa dell'aggancio](images/02-05-croci.it.png)
+
+1. **Righello**: segna i centimetri, con lo zero al centro del telaio; c'è sempre, ed è da qui che si tirano fuori le guide ([2.5](02-05-guides.it.md)).
+2. **Guida**: la linea azzurra tirata fuori da un righello; resta nel disegno finché non la riporti sul righello.
+3. **Croce del cursore**: le due linee che seguono il puntatore, quando la accendi con il pulsante della croce; grigia, rossa con **Seleziona**, verde dove è allineata all'ultimo punto, rosa mentre il puntatore è agganciato.
+4. **Croce rosa dell'aggancio** (ingrandita nel riquadro): compare nel punto agganciato mentre metti un punto, sposti un nodo, trascini una guida o un oggetto, anche con la croce del cursore spenta; sparisce quando l'aggancio finisce.
+
 ## La griglia
 
 La griglia è una rete di linee sottili, ogni tanti millimetri, che passa per il centro del telaio. Insieme alla griglia la tela mostra le due linee del centro del telaio.

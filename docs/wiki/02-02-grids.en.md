@@ -6,6 +6,13 @@ The buttons are in the design bar, at the top: small buttons with an icon, whose
 
 ![The canvas with the 5 mm grid, the target and the cursor cross](images/02-02-aiuti.en.png)
 
+![The cursor cross on, two guides dragged out of the rulers and the pink snap cross](images/02-05-croci.en.png)
+
+1. **Ruler**: shows centimetres, with zero at the centre of the hoop; it is always there, and you drag guides out of it ([2.5](02-05-guides.en.md)).
+2. **Guide**: the light blue line dragged out of a ruler; it stays in the design until you drag it back onto the ruler.
+3. **Cursor cross**: the two lines that follow the pointer, when you turn it on with the cross button; grey, red with **Select**, green where it is aligned with the last point, pink while the pointer is snapped.
+4. **Pink snap cross** (enlarged in the box): it appears at the snapped point while you place a point, move a node, drag a guide or an object, even with the cursor cross off; it goes when the snap ends.
+
 ## The grid
 
 The grid is a net of thin lines, every so many millimetres, through the hoop's centre. Together with the grid the canvas shows the hoop's two centre lines.

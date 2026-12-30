@@ -51,7 +51,7 @@ The keys do not act on the design while you are typing in a field (a number, a n
 | `T` | **Lettering** |
 | `G` | **Gradient** |
 | `D` | **Directions** ([4.8](04-08-direction.en.md), [5.3](05-03-split-direct.en.md#direction-lines-only-the-directions-tool)) |
-| `L` | **Corners**: the style of each corner of the satin, one by one ([5.4](05-04-corners.en.md#the-corners-tool-one-corner-at-a-time)) |
+| `L` | **Corners**: the style of each corner of the satin, one by one ([5.4](05-04-corners.en.md#how-to-use-them)) |
 | `W` | **Two-rail satin** ([5.2](05-02-two-rails.en.md)) |
 | `K` | **Split and direct** ([5.3](05-03-split-direct.en.md)) |
 | `N` | **Manual** ([4.3](04-03-manual.en.md)) |
