@@ -3,6 +3,7 @@
 // panel, the cleanup action and the export checks use them.
 
 import { t } from "../nova/i18n/filum";
+import { t as coreT } from "../nova/core/i18n"; // NOVAstitch (rev 3071): the crossing border's advice is ours, to the nodes (no Shape Builder)
 import type { DesignObject, StitchDocument, SubPath, Vec2 } from "../types";
 import { flattenSubPath } from "./bezier";
 import { satinRailIndices } from "./geometry";
@@ -77,7 +78,7 @@ export function shapeProblems(o: DesignObject): ShapeProblem[] {
     for (const sp of closed) {
       const x = selfCrossing(sp);
       if (x) {
-        out.push({ level: "warning", title: t("filum.messaggi.border_crosses_itself"), detail: t("filum.messaggi.parts_of_the_shape_may"), at: x });
+        out.push({ level: "warning", title: t("filum.messaggi.border_crosses_itself"), detail: coreT("core.check.crossing"), at: x });
         break;
       }
     }

@@ -22,7 +22,8 @@ import type { SheetData } from "./sheetData";
 const PT = 72 / 25.4;
 // fingerprints of the two PDFs made by main before pictures (03/12); change them only when the sheet or the shortcuts change on purpose
 const SHEET_BEFORE = "f48aaa767c8d17934b193518c9655bc2f145f778d37e86ce9ddb4ae65339c017";
-const KEYS_BEFORE = "11fa80658ef5d5f195afab7bbfcdc162dec2545ca495ec7ba7ecb1b8463eb417";
+// rev 3071: the Shape Builder's row (B) is gone; with that row back the fingerprint is the old one (11fa8065…)
+const KEYS_BEFORE = "13b84984ba4bebcf0304e9e6431da55a2a0b571ccca410fe4fd249a3c352308c";
 
 // ---- test pictures: a 3 × 2 PNG made here, a 4 × 3 JPEG and a WebP made with Pillow
 const crcTable = Array.from({ length: 256 }, (_, n) => {

@@ -332,7 +332,8 @@ async function tour(browser, url, locale, shots) {
   }
 
   // strumenti
-  const tools = ["select", "node", "pan", "ruler", "pen", "curve", "freehand", "satin", "rect", "ellipse", "text", "cut", "gradient", "builder", "guides"];
+  // NOVAstitch (rev 3071): no «builder», removed from the program
+  const tools = ["select", "node", "pan", "ruler", "pen", "curve", "freehand", "satin", "rect", "ellipse", "text", "cut", "gradient", "guides"];
   for (const t of tools) {
     await store((s, t) => s.setTool(t), t);
     await settle();
