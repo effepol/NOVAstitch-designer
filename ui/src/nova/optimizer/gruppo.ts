@@ -45,7 +45,7 @@ export interface GroupRouteParams {
   /** Over the sewing allowed up to this per piece (mm); absent: the design's thresholds.overMax. */
   overMax?: number;
   /** Strada P (rev 2222): over the sewing allowed only along the satin under it (absent: ALONG, ±20°, 5 mm a passage);
-   *  null: no over at all, as pezziInteri. */
+   *  null: no allowance, every piece over the sewing counts (the divided groups, rev 3025; `across`: the ones over the limit). */
   along?: AlongRule | null;
   /** The columns' real cover (the trifilo of the engine's top stitches) in the model, as optimizeDesignA's realCover. */
   realCover?: boolean;
@@ -166,7 +166,7 @@ export const zeroAlong = (n: GroupMeasure, spare = 0, acrossMax = 0, jumps = 0):
 export const longAcross = (n: GroupMeasure, max = ACROSS_MAX): number => n.across.reduce((x, l) => x + (l > max ? l : 0), 0);
 /** The net's numbers for never-worse with P: the over along taken out of the over and of the sight (planMeasure counts
  *  the over in sight too); the rest as overOk, no piece beyond the limit. */
-export const judged = (n: GroupMeasure): NetSide => ({ ...n, sight: Math.max(0, n.sight - n.overAlong), pieces: 0, piecesLen: 0, overOk: n.other });
+export const judged = (n: GroupMeasure, rule: AlongRule | null = ALONG): NetSide => (rule ? { ...n, sight: Math.max(0, n.sight - n.overAlong), pieces: 0, piecesLen: 0, overOk: n.other } : n);
 
 /** Rev 2227: a group's objects (`fixed` first) on the real plan, as groupRoute measures them (its `before` and `measure`):
  *  for the caller that has today's route measured once, to give it as `beforeMeasure`. */
@@ -178,7 +178,7 @@ function measured(doc: StitchDocument, objs: DesignObject[], eng: StradaAEngine,
   const rule = p.along === undefined ? ALONG : p.along;
   const limits = { overMax: p.overMax ?? overMaxOf(doc), sewThrough: limitOf(doc), bySeg: true, drawn: drawnLines(doc) };
   const plan = planWith(eng, { ...doc, objects: objs }), m = measurePlan(objs, plan, limits), n = netSide(m);
-  const measure: GroupMeasure = { ...n, ...(m.longStretches.length ? { tooLong: Math.max(...m.longStretches.map((s) => s.length)) } : {}), ...(rule ? overAlong(objs, plan, m, n, rule) : { overAlong: 0, overAlongPieces: 0, other: n.piecesLen + n.overOk + (n.pieces ? 1 : 0), across: [] }) };
+  const measure: GroupMeasure = { ...n, ...(m.longStretches.length ? { tooLong: Math.max(...m.longStretches.map((s) => s.length)) } : {}), ...(rule ? overAlong(objs, plan, m, n, rule) : { overAlong: 0, overAlongPieces: 0, other: n.piecesLen + n.overOk, across: m.pieces.filter((x) => x.length > Math.max(limits.overMax, x.max ?? 0) + 1e-9).map((x) => x.length).sort((x, y) => y - x) }) };
   return { plan, m, measure };
 }
 
@@ -260,18 +260,18 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
       const b = beforeOf();
       // no stretch over the limit first, then the trims (LEGGIMI, rev 2898)
       if (b.tooLong && !measure.tooLong) return true;
-      return measure.trims - spare.length <= b.trims && measure.jumps <= b.jumps && neverWorse(judged(b), { ...judged(measure), trims: measure.trims - spare.length }).why !== "worse";
+      return measure.trims - spare.length <= b.trims && measure.jumps <= b.jumps && neverWorse(judged(b, rule), { ...judged(measure, rule), trims: measure.trims - spare.length }).why !== "worse";
     };
     const nj = jumped.n;
     const ruled = !extra && spare.length === trims.length;
-    const admitted = ruled && zeroAlong(measure, spare.length, ACROSS_MAX, nj) && notWorse();
+    const admitted = ruled && zeroAlong(measure, spare.length, rule ? ACROSS_MAX : 0, nj) && notWorse();
     const zero = ruled && zeroAlong(measure, spare.length, 0, nj) && notWorse();
     // rev 2226, the order of preference: hidden, over along, a short passage across the sewing, only last a spare trim
     // (the bare thread in sight before all of them): a spare trim never instead of a short passage across
     // rev 2227: a passage across longer than ACROSS_MAX next to the bare thread, before the spare trims
     const bare = Math.max(0, measure.sight - measure.overAlong - measure.other);
     // rev 2233: a jump between parts apart, as a spare trim, after the bare thread; any other jump before it
-    const key = [extra, measure.trims - spare.length, Math.max(0, measure.jumps - nj), Math.round(bare * 10), Math.round(longAcross(measure) * 10), spare.length + nj, Math.round(measure.other * 10), zero ? 0 : 1];
+    const key = [extra, measure.trims - spare.length, Math.max(0, measure.jumps - nj), Math.round(bare * 10), Math.round(longAcross(measure, rule ? ACROSS_MAX : 0) * 10), spare.length + nj, Math.round(measure.other * 10), zero ? 0 : 1];
     const i = best ? key.findIndex((v, k) => v !== best!.key[k]) : -1;
     if (!best || (i >= 0 && key[i] < best.key[i])) best = { objects, measure, zero, admitted, key, spare, jumps: nj };
     if (zero && !spare.length) break;
