@@ -230,5 +230,7 @@
   "core.trimover.auto_tip": "Come il disegno: «Cucitura dritta fino a», nella scheda Disegno, sezione «Cucitura».",
   "core.trimover.own": "Scelto",
   "core.trimover.rests": "Ora non vale: Ottimizza ha usato le regole del disegno. Torna a valere se modifichi la scritta: poi conviene ottimizzare di nuovo.",
-  "core.check.crossing": "Parti della forma possono restare vuote o essere cucite due volte. Con «Modifica nodi» (A) sposta i punti vicini al segno, finché il bordo non si incrocia più."
+  "core.check.crossing": "Parti della forma possono restare vuote o essere cucite due volte. Con «Modifica nodi» (A) sposta i punti vicini al segno, finché il bordo non si incrocia più.",
+  "core.divide.keptOne": "Una forma è rimasta com'era: non dà nessun pezzo. Il suo bordo si incrocia e le parti si annullano, oppure è tutta coperta da un'altra.",
+  "core.divide.kept": "{n} forme sono rimaste com'erano: non danno nessun pezzo. Il loro bordo si incrocia e le parti si annullano, oppure sono tutte coperte da un'altra."
 }

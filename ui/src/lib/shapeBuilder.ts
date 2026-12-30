@@ -2,6 +2,7 @@
 // merging and deleting of regions lives in the canvas).
 
 import { t } from "../nova/i18n/filum";
+import { t as coreT } from "../nova/core/i18n";
 import { engine } from "../engine/client";
 import { useStore } from "../store";
 import type { DesignObject } from "../types";
@@ -47,7 +48,13 @@ export async function divideSelection() {
     if (style) byOwner.set(owner, keepEnds(style, list));
   }
   const made = [...byOwner.values()].flat();
-  s.commit((d) => ({ ...d, objects: d.objects.flatMap((o) => (ids.includes(o.id) ? byOwner.get(o.id) ?? [] : [o])) }));
-  s.select(made.map((o) => o.id));
-  s.toast(t("filum.messaggi.divided_into_length_shapes", { length: made.length }), "success");
+  // NOVAstitch (rev 3080): a shape that gives no piece (it encloses no area, or it is all under another) stays as it was,
+  // and it is said; before, it vanished with a message of success
+  const kept = ids.filter((id) => !byOwner.has(id));
+  if (made.length) {
+    s.commit((d) => ({ ...d, objects: d.objects.flatMap((o) => byOwner.get(o.id) ?? [o]) }));
+    s.select([...made.map((o) => o.id), ...kept]);
+    s.toast(t("filum.messaggi.divided_into_length_shapes", { length: made.length }), "success");
+  }
+  if (kept.length) s.toast(kept.length === 1 ? coreT("core.divide.keptOne") : coreT("core.divide.kept", { n: kept.length }));
 }
