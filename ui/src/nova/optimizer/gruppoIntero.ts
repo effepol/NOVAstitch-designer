@@ -166,12 +166,14 @@ function wholeOf(doc: StitchDocument, g: SplitGroup, id: string, held: boolean, 
   return { id, held, own, way, gaps, more: () => { (budget = PAIRS), (again = true); } };
 }
 
-/** `doc` with every whole group of one thread as one fill in the place of its first object; no group: `doc` itself. */
+/** `doc` with every whole group of one thread, no other colour between its pieces, as one fill in the place of its first object; no group: `doc` itself. */
 export function groupsAsOne(doc: StitchDocument, eng: StradaAEngine): { doc: StitchDocument; wholes?: Wholes } {
   const records = doc.nova?.splitGroups ?? [], by = new Map<string, WholeGroup>(), fills = new Map<string, DesignObject>();
   for (const g of records) {
     const own = doc.objects.filter((o) => o.group === g.id);
     if (!own.length || splitGroupState(doc, g).state !== "ok" || own.some((o) => o.visible === false || o.thread !== own[0].thread) || !fillRings(g.source.paths).length) continue;
+    // another colour sewn between its pieces: each stays in its block (board B82), as columns
+    if (doc.objects.slice(doc.objects.indexOf(own[0]), doc.objects.indexOf(own[own.length - 1])).some((o) => o.visible !== false && o.thread !== own[0].thread)) continue;
     const held = own.some(heldByOptimize), order = own.map(ruleOf).find((x) => x);
     const id = `${g.id}-whole`, last = own[own.length - 1];
     by.set(id, wholeOf(doc, g, id, held, eng));
