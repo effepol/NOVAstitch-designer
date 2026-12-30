@@ -14,6 +14,7 @@
 //   them, and the two measures. visitObjects makes the objects again from visits and links.
 
 import { FLAG, type DesignObject, type StitchDocument, type Vec2 } from "../../types";
+import { withoutEmptyPassages } from "./passaggiVuoti";
 import { optimizeDesignA, routeTrims, CANDIDATES_BASE, ROUNDS_BASE, TRIES_BASE } from "./stradaA";
 import { measurePlan } from "./planMeasure";
 import { netSide, neverWorse, type NetSide } from "./maiPeggio";
@@ -266,8 +267,11 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
   }
   // rev 2226: the answer even when not at zero, with its measures (m takes it when better than today)
   if (!best) return null;
-  const { visits, links } = readVisits(best.objects);
-  const out = { visits, links, objects: best.objects, measure: best.measure, zero: best.zero, spareTrims: best.spare, partJumps: best.jumps, ms: Date.now() - t0 };
+  // board B189: no passage of 0.00 mm, where taking it out moves no point
+  const planOf = (objs: DesignObject[]) => planWith(eng, { ...doc, objects: [...fixed, ...objs] });
+  const objects = withoutEmptyPassages(best.objects, planOf(best.objects), planOf, fixed.length).objects;
+  const { visits, links } = readVisits(objects);
+  const out = { visits, links, objects, measure: best.measure, zero: best.zero, spareTrims: best.spare, partJumps: best.jumps, ms: Date.now() - t0 };
   return Object.defineProperty(out, "before", { get: beforeOf, enumerable: true }) as GroupRouteResult;
 }
 
