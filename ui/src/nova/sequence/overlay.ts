@@ -37,8 +37,10 @@ export function startEndMarks(doc: StitchDocument, plan: Pick<PlanData, "coords"
       if (!at.length) return;
       const first = plan ? at.map((k) => stitchEnds(plan as PlanData, k)).find(Boolean) : null;
       const last = plan ? [...at].reverse().map((k) => stitchEnds(plan as PlanData, k)).find(Boolean) : null;
-      const s = b.g.start ?? first?.[0];
-      const e = b.g.end ?? last?.[1];
+      // NOVAstitch (module m, B189.2, the human decision-maker): on the needle's first and last point, also when set
+      // (an S or an E on the middle of a testata is sewn from its corner, B189.1); the set point until the plan is there
+      const s = first?.[0] ?? b.g.start;
+      const e = last?.[1] ?? b.g.end;
       if (s) out.push({ objId: b.ids[0], n: i + 1, kind: "start", p: s, auto: !b.g.start });
       if (e) out.push({ objId: b.ids[0], n: i + 1, kind: "end", p: e, auto: !b.g.end });
       return;
