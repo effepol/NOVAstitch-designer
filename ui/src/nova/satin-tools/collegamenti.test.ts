@@ -23,13 +23,16 @@ const len = (o: DesignObject) => {
   return l;
 };
 
-// the contour underlay first, then the links in the order they are sewn (mm, as main gave them)
+// the contour underlay first, then the links in the order they are sewn (mm, as main gave them). B167 (rev 2893–2896): the
+// runs that left the shape for more than «Cucitura dritta fino a» are cut by split.ts's net and start where they come back
+// in: «sua» #7 52.78 → 45.9, #10 53.83 → 47.37, #16 21.96 → 17.769; «sinistra» #7 52.78 → 45.9, #15 34.22 → 27.546;
+// «destra» #3 52.81 → 46.251, #7 53.83 → 47.37, #13 21.96 → 17.769
 /** The contour underlay with the holes (rev 2187, #409): the same on the three groups (same shape). */
 const UNDERLAY = 678.933;
 const BEFORE: Record<keyof Omit<typeof T, "paths">, number[]> = {
-  sua: [601.44, 4.49, 31.3, 6.42, 3.83, 31.43, 49.08, 52.78, 2.33, 70.42, 53.83, 9.12, 24.58, 22.63, 15.87, 5.57, 21.96],
-  sinistra: [601.44, 4.49, 31.3, 6.42, 3.83, 31.43, 49.08, 52.78, 2.33, 39.79, 30.21, 21.65, 16.25, 4.89, 49.34, 34.22, 6.65, 20.83, 3.92],
-  destra: [601.44, 4.49, 62.53, 52.81, 2.34, 54.82, 77.14, 53.83, 9.55, 24.8, 22.4, 16.03, 5.56, 21.96],
+  sua: [601.44, 4.49, 31.3, 6.42, 3.83, 31.43, 49.08, 45.9, 2.33, 70.42, 47.37, 9.12, 24.58, 22.63, 15.87, 5.57, 17.769],
+  sinistra: [601.44, 4.49, 31.3, 6.42, 3.83, 31.43, 49.08, 45.9, 2.33, 39.79, 30.21, 21.65, 16.25, 4.89, 49.34, 27.546, 6.65, 20.83, 3.92],
+  destra: [601.44, 4.49, 62.53, 46.251, 2.34, 54.82, 77.14, 47.37, 9.55, 24.8, 22.4, 16.03, 5.56, 17.769],
 };
 
 for (const name of ["sua", "sinistra", "destra"] as const) {

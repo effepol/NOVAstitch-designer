@@ -85,7 +85,7 @@ function withSource(doc: StitchDocument, g: SplitGroup): StitchDocument | null {
  */
 export const isOldGroup = (g: SplitGroup): boolean => g.overlap === undefined;
 
-type Over = { cuts?: Line[]; rungs?: Line[]; laps?: Line[]; start?: Vec2 | null; end?: Vec2 | null; overlap?: number; offers?: boolean; piecesOnly?: boolean; keepJumps?: boolean };
+type Over = { cuts?: Line[]; rungs?: Line[]; laps?: Line[]; start?: Vec2 | null; end?: Vec2 | null; overlap?: number; offers?: boolean; piecesOnly?: boolean; keepJumps?: boolean; net?: boolean };
 
 /** The underlay settings changed by hand on the group's pieces (their nova.edited). */
 function handUnderlayOf(doc: StitchDocument, g: SplitGroup): { handUnderlay?: string[] } {
@@ -112,6 +112,7 @@ export function groupPlan(doc: StitchDocument, g: SplitGroup, over: Over = {}): 
     ...(over.offers === false ? { offers: false } : {}),
     ...(over.piecesOnly ? { piecesOnly: true } : {}),
     ...(over.keepJumps !== undefined ? { keepJumps: over.keepJumps } : {}),
+    ...(over.net === false ? { net: false } : {}),
     // kept as it was
     ...(underlayOf(g) ? { underlay: underlayOf(g) } : {}),
     // the underlay chosen by hand on the pieces wins (rev 1914)
