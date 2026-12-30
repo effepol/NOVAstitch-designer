@@ -1019,6 +1019,48 @@ const SHOTS = {
     },
     clip: (p) => clipOf(p, [".xp-main .stats-grid", ".xp-main .xp-checks", ".xp-main .exp-colours"], 56),
   },
+  // 3.6 (B99): la stessa stella con ognuno dei nove effetti, alle opzioni di partenza (DEFAULT_EFFECTS), col nome sotto; vista realistica
+  "03-06-effetti": {
+    async do(p, lang) {
+      const cells = await p.evaluate(async (lang) => {
+        const m = await import("/src/store.ts");
+        const { shape } = await import("/src/nova/satin-tools/fixtures.ts");
+        const { applyEffect, DEFAULT_EFFECTS } = await import("/src/lib/shapeOps.ts");
+        const { EFFECTS } = await import("/src/components/ShapeEffects.tsx");
+        const S = () => m.useStore.getState();
+        S().setDoc(m.emptyDoc());
+        const th = S().ensureThread("#1f4fa0", lang === "it" ? "Blu" : "Blue");
+        const star = (cx, cy) => Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? 3.5 : 8; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; });
+        const list = [{ id: null, label: lang === "it" ? "Di partenza" : "Starting shape" }, ...EFFECTS];
+        const objs = [], cells = [];
+        list.forEach((e, i) => {
+          const cx = 10 + (i % 5) * 20, cy = 20 + Math.floor(i / 5) * 26;
+          const o = { ...shape("e" + i, [star(cx, cy)]), name: e.label, thread: th };
+          const box = { x: cx - 8, y: cy - 8, w: 16, h: 15 };
+          if (e.id) o.paths = applyEffect(o.paths, e.id, DEFAULT_EFFECTS[e.id], box);
+          objs.push(o); cells.push({ cx, cy: cy + 9.5, label: e.label });
+        });
+        S().addObjects(objs);
+        return cells;
+      }, lang);
+      await wait(p, 800); await waitPlan(p);
+      await look(p, "realistic");
+      await wait(p, 2500);
+      const c = await designClip(p, 24, { bottom: 50 });
+      const pos = await Promise.all(cells.map((q) => px(p, q.cx, q.cy)));
+      const img = (await p.screenshot({ clip: c })).toString("base64");
+      await p.evaluate(([img, c, cells, pos]) => {
+        const box = document.createElement("div");
+        box.id = "wiki-fx";
+        Object.assign(box.style, { position: "fixed", left: "0", top: "0", zIndex: 99999, background: "#fff", width: `${c.width}px`, height: `${c.height}px` });
+        box.innerHTML = `<img src="data:image/png;base64,${img}" style="display:block;width:${c.width}px;height:${c.height}px">` +
+          cells.map((q, i) => `<span style="position:absolute;left:${pos[i][0] - c.x - 125}px;top:${pos[i][1] - c.y}px;width:250px;text-align:center;font:bold 19px/1.2 DejaVu Sans, Arial, sans-serif;color:#111">${q.label}</span>`).join("");
+        document.body.appendChild(box);
+      }, [img, c, cells, pos]);
+      await wait(p, 400);
+    },
+    clip: (p) => clipOf(p, ["#wiki-fx"], 0),
+  },
   // 7.1 (B99): la stessa parola con «Distanza fra le lettere» Del font e Uguale, una sopra l'altra, in vista punti
   "07-01-del-font-uguale": {
     async do(p, lang) {
