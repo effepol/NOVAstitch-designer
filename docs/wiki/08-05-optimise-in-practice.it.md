@@ -59,7 +59,7 @@ Due parole in **Trave** e una linea a colonna satin in mezzo, un filo solo. **Ra
 
 Resta solo il rasafilo finale. Dal puntino della «i» il filo entra nella linea senza tagliare, e la linea è cucita in due riprese: un tratto prima di «AUTO», il resto dopo la U.
 
-![La strada dell'ago in AUTO trasporti, in tre pannelli](images/08-05-auto-trasporti-percorso.it.png)
+![La strada dell'ago in AUTO trasporti, in cinque pannelli](images/08-05-auto-trasporti-percorso.it.png)
 
 ## Ottimizza e i cappelli
 

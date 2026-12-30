@@ -59,7 +59,7 @@ Two words in **Trave** and a satin-column line between them, one thread. **Trims
 
 Only the final trim remains. From the dot of the «i» the thread goes into the line without a trim, and the line is sewn in two parts: a stretch before «AUTO», the rest after the U.
 
-![The route of the needle in AUTO trasporti, in three panels](images/08-05-auto-trasporti-percorso.en.png)
+![The route of the needle in AUTO trasporti, in five panels](images/08-05-auto-trasporti-percorso.en.png)
 
 ## Optimise and caps
 
