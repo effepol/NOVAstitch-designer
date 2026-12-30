@@ -1,6 +1,6 @@
-# 8.7 After Optimise: Sequence, De-optimise, fabric
+# 8.9 After Optimise: Sequence, De-optimise, fabric
 
-An optimised design is sewn as it is. This page explains what changes in the program after **Optimise design** ([8.5](08-05-optimise-design.en.md)) and how to go back.
+An optimised design is sewn as it is. This page explains what changes in the program after **Optimise design** ([8.7](08-07-optimise-design.en.md)) and how to go back.
 
 ## The Sequence after Optimise
 
@@ -24,7 +24,7 @@ The design does not change: only what the Sequence shows.
 
 What **Optimise design** did stays as it is. If you try to move, change or delete an optimised piece, or to change its order (dragging a row, with **Object ▸ Stitch order** or **Group**), the program does not do it and opens the **Design optimised** window: «It is locked. To move it, change it, delete it or change the order, De-optimise first. You can still select, look, show and hide, save, export, undo and add new objects.» The buttons are **De-optimise** and **Close**.
 
-Neither the fabric, nor the rows of the **Stitch-out** section (for example **Sew through up to**, trims, locks), nor the design's options (thread weight, basting, knockdown) can be changed. The name, the hoop, the guides, the pictures, the speed and the times, the origin and the rows of the **Path optimiser**, which count at the next Optimise ([8.6](08-06-optimise-settings.en.md#on-an-optimised-design)), can.
+Neither the fabric, nor the rows of the **Stitch-out** section (for example **Sew through up to**, trims, locks), nor the design's options (thread weight, basting, knockdown) can be changed. The name, the hoop, the guides, the pictures, the speed and the times, the origin and the rows of the **Path optimiser**, which count at the next Optimise ([8.8](08-08-optimise-settings.en.md#on-an-optimised-design)), can.
 
 An object added after the optimisation can be moved, but not between two objects whose order Optimise chose.
 

@@ -4,7 +4,7 @@ The **Sequence** panel is the list of the objects of the design **in the order t
 
 It is for seeing and changing the sewing order, and for setting lock stitches and connections without opening the **Properties** panel.
 
-You decide the order of the colours here, before **Optimise design**: you choose the order of the colours; Optimise finds the route ([8.5](08-05-optimise-design.en.md#before-you-optimise-the-order-of-the-threads)).
+You decide the order of the colours here, before **Optimise design**: you choose the order of the colours; Optimise finds the route ([8.6](08-06-before-optimise.en.md#1-decide-first-what-goes-underneath-and-what-goes-on-top)).
 
 ## Opening the panel
 
@@ -65,7 +65,7 @@ Dragging a group's row moves the whole group. For the other ways to change the o
 
 ## After Optimise
 
-On an optimised design ([8.5](08-05-optimise-design.en.md)) there is one row for each object, even when Optimise sews it in several stretches: the mark on the row says «Split by Optimise into 3 stretches», and a click selects all the pieces. Optimise's order cannot be dragged: the program opens the **Design optimised** window («It is locked. To move it, change it, delete it or change the order, De-optimise first…»), with **De-optimise** and **Close**. All in [8.7](08-07-after-optimise.en.md).
+On an optimised design ([8.7](08-07-optimise-design.en.md)) there is one row for each object, even when Optimise sews it in several stretches: the mark on the row says «Split by Optimise into 3 stretches», and a click selects all the pieces. Optimise's order cannot be dragged: the program opens the **Design optimised** window («It is locked. To move it, change it, delete it or change the order, De-optimise first…»), with **De-optimise** and **Close**. All in [8.9](08-09-after-optimise.en.md).
 
 ## Groups
 
@@ -106,4 +106,4 @@ It is one step of `Ctrl+Z`. A split lettering stays split: even if you change th
 - **«The numbers skip».** There is a lettering: one row, but one place for each of its objects.
 - **«I click the lock stitches and nothing changes».** Lock stitches are made only if they are on for the whole design: **Design** panel, **Stitch-out** section, **Tie-in / tie-off**.
 - **«A row has a faded name».** The object is hidden: click its eye.
-- **«I cannot drag a row».** The design is optimised, or the object is locked: **De-optimise** ([8.7](08-07-after-optimise.en.md)) or unlock it.
+- **«I cannot drag a row».** The design is optimised, or the object is locked: **De-optimise** ([8.9](08-09-after-optimise.en.md)) or unlock it.

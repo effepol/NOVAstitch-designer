@@ -48,7 +48,7 @@ A locked object:
 - is selected only from the **Sequence**, where its row shows the lock;
 - is not moved, not changed, and **Delete** does not remove it: if it is selected together with others, only the others change;
 - is not dragged in the **Sequence**: the other objects move around it;
-- is not reordered by **Optimise design**, which does not change its start and end either ([8.5](08-05-optimise-design.en.md)).
+- is not reordered by **Optimise design**, which does not change its start and end either ([8.7](08-07-optimise-design.en.md)).
 
 - In the **Sequence**: click the row's lock, or right-click the lock and choose **Locked**.
 - **Object ▸ Lock** (`Ctrl+2`): locks the selection.
@@ -84,7 +84,7 @@ A lettering made with a font marked «Don't optimise» is born **Don't optimise*
 
 ### The optimised design
 
-After **Optimise design** the whole design is held as it is. A change to the optimised objects, to their order or to the design settings that change the stitches (fabric, machine, options) is not made, and the notice «Design optimised» appears, with **De-optimise** and **Close**. You can always select, look, show and hide, save, export, undo and add new objects; a copy is born free. To change the rest, **De-optimise** ([8.7](08-07-after-optimise.en.md)).
+After **Optimise design** the whole design is held as it is. A change to the optimised objects, to their order or to the design settings that change the stitches (fabric, machine, options) is not made, and the notice «Design optimised» appears, with **De-optimise** and **Close**. You can always select, look, show and hide, save, export, undo and add new objects; a copy is born free. To change the rest, **De-optimise** ([8.9](08-09-after-optimise.en.md)).
 
 ## Selecting by colour
 

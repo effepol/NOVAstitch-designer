@@ -49,7 +49,7 @@ From left to right:
   - **Needle path**: shows the needle's path in the stitch view ([2.3](02-03-viewing.en.md));
   - **Cross**: the cursor cross; each click moves to the next mode, and the name says which is in use (**Cross: off**, **Cross: canvas**, **Cross: window**).
 - **Snap to**: after a magnet, five small buttons turn the snaps on and off: **Guides**, **Nodes**, **Grid**, **Object edges and centres**, **Hoop (edges and centre)**. They are the same switches as **View ▸ Snap to** ([2.5](02-05-guides.en.md#snap-to)).
-- **Optimise**: works out the needle path of the whole design again ([8.5](08-05-optimise-design.en.md)). On an optimised design it becomes **De-optimise** ([8.7](08-07-after-optimise.en.md)).
+- **Optimise**: works out the needle path of the whole design again ([8.7](08-07-optimise-design.en.md)). On an optimised design it becomes **De-optimise** ([8.9](08-09-after-optimise.en.md)).
 - **Export**: opens the export window for the machine (`Ctrl+E`).
 
 ## 3. The fixed row

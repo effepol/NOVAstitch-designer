@@ -53,7 +53,7 @@ Below, a line says which models the chosen machine stands for. Each design keeps
 
 The **Optimise** tab, just after **Export**, has two sections:
 
-- **Base values for new designs**: the values **Optimise design** starts with in every new design. Each design keeps its own, which you change in the **Design** tab, **Machine** section: here you only choose what a new design starts with ([8.6](08-06-optimise-settings.en.md#base-value-and-design-value)). **Restore the NOVAstitch values** puts back the program's own; open and saved designs do not change.
+- **Base values for new designs**: the values **Optimise design** starts with in every new design. Each design keeps its own, which you change in the **Design** tab, **Machine** section: here you only choose what a new design starts with ([8.8](08-08-optimise-settings.en.md#base-value-and-design-value)). **Restore the NOVAstitch values** puts back the program's own; open and saved designs do not change.
 - **Optimise design**: the **Sound at the end of optimisation** switch, the sound of the logo when **Optimise design** has made the design better. No sound when it finds no improvement.
 
 ## Threads

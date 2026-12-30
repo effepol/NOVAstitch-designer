@@ -1,6 +1,6 @@
-# 8.6 I parametri di Ottimizza disegno
+# 8.8 I parametri di Ottimizza disegno
 
-**Ottimizza disegno** sceglie l'ordine dei pezzi e come la macchina passa dall'uno all'altro: con una cucitura dritta, con un passaggio nascosto o con un rasafilo. Come ragiona è spiegato nella [8.5](08-05-optimise-design.it.md). Qui ci sono le righe che lo guidano. I valori di NOVAstitch sono prudenti: preferiscono un rasafilo in più a un filo che si vede.
+**Ottimizza disegno** sceglie l'ordine dei pezzi e come la macchina passa dall'uno all'altro: con una cucitura dritta, con un passaggio nascosto o con un rasafilo. Come ragiona è spiegato nella [8.7](08-07-optimise-design.it.md). Qui ci sono le righe che lo guidano. I valori di NOVAstitch sono prudenti: preferiscono un rasafilo in più a un filo che si vede.
 
 ## Dove sono
 
@@ -46,13 +46,13 @@ Quale versione è meglio dipende dal disegno e dal tessuto: i numeri dicono che 
 
 ## Su un disegno ottimizzato
 
-Un disegno ottimizzato è bloccato ([8.7](08-07-after-optimise.it.md)). Le righe della sezione **Cucitura**, il tessuto e le opzioni del disegno non si cambiano: prima **De-ottimizza**. Le righe dell'**Ottimizzatore del percorso** si possono cambiare, ma contano solo alla prossima **Ottimizza disegno**, che parte dopo **De-ottimizza**.
+Un disegno ottimizzato è bloccato ([8.9](08-09-after-optimise.it.md)). Le righe della sezione **Cucitura**, il tessuto e le opzioni del disegno non si cambiano: prima **De-ottimizza**. Le righe dell'**Ottimizzatore del percorso** si possono cambiare, ma contano solo alla prossima **Ottimizza disegno**, che parte dopo **De-ottimizza**.
 
 ## Cucitura dritta fino a
 
 Al passaggio del mouse: «Un collegamento più corto si cuce sempre; più lungo, fino al rasafilo, solo se lo copre ciò che si cuce dopo». Valore di NOVAstitch: 3 mm, consigliato 2–4 mm.
 
-In **Ottimizza disegno** è il limite di ogni tratto di filo in vista: fino a questa lunghezza si cuce, oltre il filo si taglia ([8.5](08-05-optimise-design.it.md#i-passaggi-nascosti)). Il tratto si misura da un bordo all'altro, sui punti veri e non sulle linee di centro delle forme.
+In **Ottimizza disegno** è il limite di ogni tratto di filo in vista: fino a questa lunghezza si cuce, oltre il filo si taglia ([8.7](08-07-optimise-design.it.md#i-passaggi-nascosti)). Il tratto si misura da un bordo all'altro, sui punti veri e non sulle linee di centro delle forme.
 
 - Più alto: meno rasafili, ma tratti dritti più lunghi in vista.
 - Più basso: più rasafili e una cucitura più lenta, tratti in vista più corti.
@@ -110,14 +110,14 @@ Il programma può far passare un collegamento a punto dritto sotto un riempiment
 
 ### Pezzi sopra il cucito ammessi fino a
 
-Un passaggio che corre sopra colonne già cucite si conta pezzo per pezzo: ogni pezzo di fila sopra il cucito deve stare entro questa lunghezza. Le fermature non contano ([8.5](08-05-optimise-design.it.md#sopra-il-cucito-ammesso-e-non-ammesso)).
+Un passaggio che corre sopra colonne già cucite si conta pezzo per pezzo: ogni pezzo di fila sopra il cucito deve stare entro questa lunghezza. Le fermature non contano ([8.7](08-07-optimise-design.it.md#sopra-il-cucito-ammesso-e-non-ammesso)).
 
 - Più alto: più collegamenti ammessi, ma un filo sopra il satin si vede.
 - Più basso: collegamenti più puliti, qualche rasafilo in più.
 
 ### Distanza fra i punti di sosta
 
-Ottimizza può cucire una colonna in più parti ([8.5](08-05-optimise-design.it.md#colonne-cucite-in-più-parti)). Questa riga dice ogni quanti millimetri, lungo la colonna, può fermarsi. Il programma consiglia: «La base è 1 mm. Su forme grandi e lunghe prova circa 3 mm: di solito meno filo in vista e meno tempo. Nelle scritte cambia poco.»
+Ottimizza può cucire una colonna in più parti ([8.7](08-07-optimise-design.it.md#colonne-cucite-in-più-parti)). Questa riga dice ogni quanti millimetri, lungo la colonna, può fermarsi. Il programma consiglia: «La base è 1 mm. Su forme grandi e lunghe prova circa 3 mm: di solito meno filo in vista e meno tempo. Nelle scritte cambia poco.»
 
 ## Fuori dall'intervallo consigliato
 
@@ -144,7 +144,7 @@ Il sottopunto di contorno e la sovrapposizione non sono fra questi parametri: di
 
 1. Nella scheda **Disegno**, sezione **Ottimizzatore del percorso**, porta **Distanza fra i punti di sosta** a 3 mm: vale solo per questo disegno.
 2. Clicca **Ottimizza** nella barra del disegno e conferma.
-3. Leggi il messaggio prima → dopo ([8.5](08-05-optimise-design.it.md#il-messaggio-prima--dopo)). Se il valore ti va bene anche per altri disegni, salvalo con **Salva come…**.
+3. Leggi il messaggio prima → dopo ([8.7](08-07-optimise-design.it.md#il-messaggio-prima--dopo)). Se il valore ti va bene anche per altri disegni, salvalo con **Salva come…**.
 
 ## Errori tipici
 

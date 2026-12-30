@@ -34,7 +34,7 @@ The specification, schema and examples are at [github.com/effepol/nsd-format](ht
 | `machine` | The machine values the engine uses: stitch limits, trim distance, locks, speed, cutter |
 | `options` | Engine options for the whole design |
 | `name`, `references` | The title and the reference pictures |
-| `nova` | The format version and the program that wrote the file. In an optimised design, also the design before and the fabric it was optimised for (`nova.optimizations`): **De-optimise** and the **Fabric changed** notice use them ([8.7](08-07-after-optimise.en.md)). The guides dragged out of the rulers (`nova.guides`, [2.5](02-05-guides.en.md)): they are the program's data, never in the embroidery file |
+| `nova` | The format version and the program that wrote the file. In an optimised design, also the design before and the fabric it was optimised for (`nova.optimizations`): **De-optimise** and the **Fabric changed** notice use them ([8.9](08-09-after-optimise.en.md)). The guides dragged out of the rulers (`nova.guides`, [2.5](02-05-guides.en.md)): they are the program's data, never in the embroidery file |
 
 ### Satin corners
 

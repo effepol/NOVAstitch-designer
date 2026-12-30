@@ -49,7 +49,7 @@ Da sinistra a destra:
   - **Percorso ago**: mostra il percorso dell'ago nella vista punti ([2.3](02-03-viewing.it.md));
   - **Croce**: la croce del cursore; ogni clic passa alla modalità successiva, e il nome dice quella in uso (**Croce: no**, **Croce: tela**, **Croce: finestra**).
 - **Aggancia a**: dopo una calamita, cinque pulsantini accendono e spengono gli agganci: **Guide**, **Nodi**, **Griglia**, **Bordi e centri degli oggetti**, **Telaio (bordi e centro)**. Sono gli stessi interruttori di **Visualizza ▸ Aggancia a** ([2.5](02-05-guides.it.md#aggancia-a)).
-- **Ottimizza**: rifà il percorso dell'ago di tutto il disegno ([8.5](08-05-optimise-design.it.md)). Su un disegno ottimizzato diventa **De-ottimizza** ([8.7](08-07-after-optimise.it.md)).
+- **Ottimizza**: rifà il percorso dell'ago di tutto il disegno ([8.7](08-07-optimise-design.it.md)). Su un disegno ottimizzato diventa **De-ottimizza** ([8.9](08-09-after-optimise.it.md)).
 - **Esporta**: apre la finestra di esportazione per la macchina (`Ctrl+E`).
 
 ## 3. La riga fissa

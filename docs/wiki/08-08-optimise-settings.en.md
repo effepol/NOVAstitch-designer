@@ -1,6 +1,6 @@
-# 8.6 The settings of Optimise design
+# 8.8 The settings of Optimise design
 
-**Optimise design** chooses the order of the pieces and how the machine gets from one to the next: with a straight stitch, with a hidden passage or with a trim. How it thinks is explained in [8.5](08-05-optimise-design.en.md). Here are the rows that guide it. NOVAstitch's values are cautious: they prefer one trim too many to a thread that shows.
+**Optimise design** chooses the order of the pieces and how the machine gets from one to the next: with a straight stitch, with a hidden passage or with a trim. How it thinks is explained in [8.7](08-07-optimise-design.en.md). Here are the rows that guide it. NOVAstitch's values are cautious: they prefer one trim too many to a thread that shows.
 
 ## Where they are
 
@@ -46,13 +46,13 @@ Which version is better depends on the design and the fabric: the numbers say wh
 
 ## On an optimised design
 
-An optimised design is locked ([8.7](08-07-after-optimise.en.md)). The rows of the **Stitch-out** section, the fabric and the design's options cannot be changed: **De-optimise** first. The rows of the **Path optimiser** can be changed, but they count only at the next **Optimise design**, which starts after **De-optimise**.
+An optimised design is locked ([8.9](08-09-after-optimise.en.md)). The rows of the **Stitch-out** section, the fabric and the design's options cannot be changed: **De-optimise** first. The rows of the **Path optimiser** can be changed, but they count only at the next **Optimise design**, which starts after **De-optimise**.
 
 ## Sew through up to
 
 On hover: «A shorter connection is always sewn through; a longer one, up to the trim distance, only when what is sewn later covers it». NOVAstitch value: 3 mm, recommended 2–4 mm.
 
-In **Optimise design** it is the limit of every stretch of thread in sight: up to this length it is sewn, beyond it the thread is cut ([8.5](08-05-optimise-design.en.md#hidden-passages)). The stretch is measured from one border to the other, on the real stitches and not on the centre lines of the shapes.
+In **Optimise design** it is the limit of every stretch of thread in sight: up to this length it is sewn, beyond it the thread is cut ([8.7](08-07-optimise-design.en.md#hidden-passages)). The stretch is measured from one border to the other, on the real stitches and not on the centre lines of the shapes.
 
 - Higher: fewer trims, but longer straight stretches in sight.
 - Lower: more trims and slower sewing, shorter stretches in sight.
@@ -110,14 +110,14 @@ The program can run a straight-stitch connection under a fill that is sewn later
 
 ### Pieces over the sewing allowed up to
 
-A passage that runs over columns already sewn is counted piece by piece: each piece in one go over the sewing must stay within this length. Locks do not count ([8.5](08-05-optimise-design.en.md#over-the-sewing-allowed-and-not-allowed)).
+A passage that runs over columns already sewn is counted piece by piece: each piece in one go over the sewing must stay within this length. Locks do not count ([8.7](08-07-optimise-design.en.md#over-the-sewing-allowed-and-not-allowed)).
 
 - Higher: more connections allowed, but a thread over a satin shows.
 - Lower: cleaner connections, a few more trims.
 
 ### Distance between stops
 
-Optimise may sew a column in parts ([8.5](08-05-optimise-design.en.md#columns-sewn-in-parts)). This row says every how many millimetres, along the column, it may stop. The program advises: «The base is 1 mm. For large, long shapes try about 3 mm: usually less thread in sight and less time. In letterings little changes.»
+Optimise may sew a column in parts ([8.7](08-07-optimise-design.en.md#columns-sewn-in-parts)). This row says every how many millimetres, along the column, it may stop. The program advises: «The base is 1 mm. For large, long shapes try about 3 mm: usually less thread in sight and less time. In letterings little changes.»
 
 ## Outside the recommended range
 
@@ -144,7 +144,7 @@ The contour underlay and the overlap are not among these settings: they depend o
 
 1. In the **Design** tab, **Path optimiser** section, set **Distance between stops** to 3 mm: it applies to this design only.
 2. Click **Optimise** in the design bar and confirm.
-3. Read the before → after message ([8.5](08-05-optimise-design.en.md#the-before--after-message)). If the value suits other designs too, save it with **Save as…**.
+3. Read the before → after message ([8.7](08-07-optimise-design.en.md#the-before--after-message)). If the value suits other designs too, save it with **Save as…**.
 
 ## Common mistakes
 

@@ -1,8 +1,8 @@
-# 8.5 How Optimise design thinks
+# 8.7 How Optimise design thinks
 
-**Optimise design** works out the needle path of the whole design again, the way an expert digitiser would. It does not change the shapes or the stitches, and it does not change the order of the colours: you choose that in the **Sequence** ([Before you optimise: the order of the threads](#before-you-optimise-the-order-of-the-threads)). Within that order it changes the order of the pieces, where each piece starts and ends, and how the machine gets from one piece to the next.
+**Optimise design** works out the needle path of the whole design again, the way an expert digitiser would. It does not change the shapes or the stitches, and it does not change the order of the colours: you choose that in the **Sequence** ([8.6](08-06-before-optimise.en.md#1-decide-first-what-goes-underneath-and-what-goes-on-top)). Within that order it changes the order of the pieces, where each piece starts and ends, and how the machine gets from one piece to the next.
 
-Use it once, on the finished design. Before it starts, the program asks you to confirm: «Optimise reorders and changes the whole design. You can go back with De-optimise or Undo.» On a design already optimised it does not start: «The design is already optimised: De-optimise it first.» The settings that guide it are in [8.6](08-06-optimise-settings.en.md); what happens afterwards (Sequence, **De-optimise**, fabric changed) is in [8.7](08-07-after-optimise.en.md).
+Use it once, on the finished design. Before it starts, the program asks you to confirm: «Optimise reorders and changes the whole design. You can go back with De-optimise or Undo.» On a design already optimised it does not start: «The design is already optimised: De-optimise it first.» The settings that guide it are in [8.8](08-08-optimise-settings.en.md); what happens afterwards (Sequence, **De-optimise**, fabric changed) is in [8.9](08-09-after-optimise.en.md). Real examples are in [8.5](08-05-optimise-in-practice.en.md), and the rules for preparing the design in [8.6](08-06-before-optimise.en.md).
 
 ## The digitiser's criterion
 
@@ -29,21 +29,6 @@ The program asks you to confirm, with a note: «The calculation can take a long 
 Click **Optimise** to start, **Cancel** to leave it.
 
 ![The confirmation before Optimise design](images/08-05-conferma.en.png)
-
-## Before you optimise: the order of the threads
-
-You decide the order of the threads, in the **Sequence** ([8.1](08-01-sequence.en.md)). **Optimise design** works within that order: it does not decide which colour goes on top and which underneath. You choose the order of the colours; Optimise finds the route.
-
-1. **The colour you sew first is underneath.** Optimise keeps the colours in the order of the Sequence; it changes the order of the pieces of one colour, not the order of the colours.
-2. **Plan it before you optimise:** what goes on top, what goes underneath, what must cover the passages. A hidden passage goes under a piece sewn later ([Hidden passages](#hidden-passages)), never under one already sewn.
-3. **An example: two blue columns at the sides of a red fill.** The red is 30 mm wide; on the stitches there are 31.8 mm between the two columns, and each column is 0.9 mm from the red.
-   - **Blue before red** (Sequence: Blue, Blue, Red): the blue passes under the red, which is not sewn yet, and joins the other column; the red covers it. **1 trim**; the two short bits of 0.9 mm between column and red stay in sight (the program counts 1.2 mm).
-   - **Red before blue** (Sequence: Red, Blue, Blue): the red is already sewn, and the blue cannot pass under it. The 31.8 mm between the columns are more than **Sew through up to** (3 mm), and the thread is trimmed: **2 trims**, one more.
-4. **If the result is not the one you want:** **De-optimise** ([8.7](08-07-after-optimise.en.md#de-optimise)), change the order in the Sequence and optimise again.
-
-![Blue first: one trim. Red first: two trims](images/08-05-ordine-dei-fili.en.png)
-
-One case to know: a **hidden** object (eye off) is not sewn and does not separate the colours. Two objects of the same colour with only a hidden object between them are, for Optimise, one piece of a single colour, and it may sew them in any order; the hidden object goes back after the one that came before it in the design.
 
 ## What stays as it is and what changes
 
@@ -77,7 +62,7 @@ To get from one piece to the next without a trim, the thread runs in straight st
 - The stretch is measured from one border to the other: the part that runs over a piece already sewn, or under one sewn later, is not on the fabric. Two passages in a row with nothing sewn between them are one stretch. Thread that runs exactly along a line of the same thread is not in sight.
 - Where a stretch in sight would stay within **Sew through up to**, Optimise sews it and does not add a trim.
 - Under a **fill**, the passage keeps **Margin under fills** away from the edge.
-- Along a **running or triple stitch line** sewn later, the passage may be longer than **Sew through up to**: the line covers it. Two options decide this for lines of the same colour and of other colours ([8.6](08-06-optimise-settings.en.md)).
+- Along a **running or triple stitch line** sewn later, the passage may be longer than **Sew through up to**: the line covers it. Two options decide this for lines of the same colour and of other colours ([8.8](08-08-optimise-settings.en.md)).
 
 ## Sparse satin along the columns
 
@@ -154,8 +139,8 @@ The calculation can take a while, even a few minutes on a large design. Meanwhil
 ## Going back
 
 - `Ctrl+Z` undoes **Optimise design**.
-- **De-optimise** brings the design back to how it was before **Optimise design** ([8.7](08-07-after-optimise.en.md)).
-- An optimised design is locked: it is not moved, changed or reordered ([8.7](08-07-after-optimise.en.md#an-optimised-design-is-locked)).
+- **De-optimise** brings the design back to how it was before **Optimise design** ([8.9](08-09-after-optimise.en.md)).
+- An optimised design is locked: it is not moved, changed or reordered ([8.9](08-09-after-optimise.en.md#an-optimised-design-is-locked)).
 - To change an optimised design: **De-optimise**, make your changes, then **Optimise design** again.
 
 ## Common mistakes

@@ -47,6 +47,10 @@ A `.nsd` file can hold presets instead of a design: frames, varieties, thread ch
 
 A `.nsd` file can also hold a font for lettering, exported from the Font Creator. If you open it with **File ▸ Open…**, double-click it or drop it on the window, the **Font to install** window opens ([7.3](07-03-font-creator.en.md#installing-a-nsd-font)). The open design does not change.
 
+### The examples
+
+**File ▸ Open an example…** opens one of the example designs of **Optimise design** ([8.5](08-05-optimise-in-practice.en.md)). The example opens as a new design: to repeat the test, open it, press **Optimise** and compare.
+
 ### A file made by a newer version
 
 If the `.nsd` was written by a newer version of NOVAstitch Designer, the program opens it **read-only** and says so with a warning. **Save** asks for a new name (it offers «name (copy)») and never writes over the original file.

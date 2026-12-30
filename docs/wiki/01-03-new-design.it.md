@@ -141,9 +141,9 @@ Nel pannello delle proprietà, la scheda **Disegno** ha le impostazioni di tutto
 | **Tessuto e filo** | [sopra](#il-tessuto) e [Il titolo del filo](#il-titolo-del-filo) |
 | **Elaborazione dei punti** | **Imbastitura** e **Knockdown**, in [6.4](06-04-knockdown.it.md#tutto-il-disegno) |
 | **Macchina** | [11.1](11-01-export.it.md#la-macchina) |
-| **Cucitura** | [8.6](08-06-optimise-settings.it.md) e [8.2](08-02-start-end.it.md) |
+| **Cucitura** | [8.8](08-08-optimise-settings.it.md) e [8.2](08-02-start-end.it.md) |
 | **Stima dei tempi** | qui sotto |
-| **Ottimizzatore del percorso** | [8.6](08-06-optimise-settings.it.md) |
+| **Ottimizzatore del percorso** | [8.8](08-08-optimise-settings.it.md) |
 | **Aspetto del tessuto** | qui sotto |
 | **Informazioni sul disegno** | qui sotto |
 
@@ -195,6 +195,8 @@ Con fino a 40 oggetti, **Ogni oggetto (…)** mostra gli stessi numeri per ogni 
 3. Se il tuo telaio per cappellini non è in elenco: **Nuovo telaio**, nome «Cappellino 130×60», larghezza 130, altezza 60, forma **Rettangolare**, tipo **Per cappelli**, **Salva**.
 4. Leggi il riquadro sotto il tessuto: ti dice stabilizzatore, topping e ago da preparare.
 5. Comincia a disegnare: gli oggetti nascono con i valori del cappellino.
+
+L'ordine di cucitura di un cappello si fa a mano nella **Sequenza**: **Ottimizza disegno** non ne tiene conto ([Ottimizza e i cappelli](08-05-optimise-in-practice.it.md#ottimizza-e-i-cappelli)).
 
 ## Errori tipici
 

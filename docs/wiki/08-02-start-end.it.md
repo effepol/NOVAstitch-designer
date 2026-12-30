@@ -61,7 +61,7 @@ Se la linea o la colonna ripassa sopra sé stessa, un segnalino a meno di 1 mm d
 
 Sugli altri tipi di punto S ed E dicono da dove l'oggetto comincia e dove finisce, ma non sempre il primo e l'ultimo punto cadono proprio lì.
 
-Vale anche per S ed E scritti nel file da **Ottimizza** ([8.5](08-05-optimise-design.it.md)): il programma li tratta allo stesso modo.
+Vale anche per S ed E scritti nel file da **Ottimizza** ([8.7](08-07-optimise-design.it.md)): il programma li tratta allo stesso modo.
 
 ![S ed E esatti su una colonna satin: primo punto in S, ultimo in E](images/08-02-esatti.it.png)
 
@@ -103,7 +103,7 @@ Con **Automatico** il programma guarda lo spazio tra la fine dell'oggetto e l'in
 - se è più lungo di **Salto min.** dell'oggetto, taglia il filo. **Salto min.** è all'inizio uguale a **Rasafilo sui salti oltre**, nel pannello **Disegno**, sezione **Cucitura**: 10 mm;
 - se è più corto, cuce di seguito. Ma se il tratto è più lungo di **Cucitura dritta fino a** (3 mm, nella stessa sezione) e resterebbe scoperto, perché niente cucito dopo ci passa sopra, taglia lo stesso. Questo controllo non si fa se hai cambiato a mano il **Salto min.** dell'oggetto.
 
-**Rasafilo sui salti oltre** vale per i disegni non ottimizzati, e sotto la riga il programma lo scrive: «Vale per i disegni non ottimizzati: «Ottimizza disegno» taglia sempre oltre «Cucitura dritta fino a»». In un disegno passato da **Ottimizza disegno** il filo si taglia sempre oltre **Cucitura dritta fino a**, anche se dopo qualcosa ci passerebbe sopra ([8.5](08-05-optimise-design.it.md#i-passaggi-nascosti)).
+**Rasafilo sui salti oltre** vale per i disegni non ottimizzati, e sotto la riga il programma lo scrive: «Vale per i disegni non ottimizzati: «Ottimizza disegno» taglia sempre oltre «Cucitura dritta fino a»». In un disegno passato da **Ottimizza disegno** il filo si taglia sempre oltre **Cucitura dritta fino a**, anche se dopo qualcosa ci passerebbe sopra ([8.7](08-07-optimise-design.it.md#i-passaggi-nascosti)).
 
 Se nella sezione **Cucitura** metti **Salti senza rasafilo fino a** sopra 0, un collegamento tra due oggetti che verrebbe tagliato diventa un salto senza taglio, fino a quella misura.
 

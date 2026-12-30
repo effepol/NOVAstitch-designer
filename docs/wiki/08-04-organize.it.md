@@ -48,7 +48,7 @@ Un oggetto bloccato:
 - si seleziona solo dalla **Sequenza**, dove la sua riga mostra il lucchetto;
 - non si sposta, non si modifica e **Elimina** non lo toglie: se è nella selezione insieme ad altri, cambiano solo gli altri;
 - nella **Sequenza** non si trascina: gli altri oggetti si spostano intorno a lui;
-- **Ottimizza disegno** non lo riordina e non ne cambia partenza e arrivo ([8.5](08-05-optimise-design.it.md)).
+- **Ottimizza disegno** non lo riordina e non ne cambia partenza e arrivo ([8.7](08-07-optimise-design.it.md)).
 
 - Nella **Sequenza**: clic sul lucchetto della riga, oppure tasto destro sul lucchetto e **Bloccato**.
 - **Oggetto ▸ Blocca** (`Ctrl+2`): blocca la selezione.
@@ -84,7 +84,7 @@ Una scritta fatta con un font segnato «Non ottimizzare» nasce **Non ottimizzar
 
 ### Il disegno ottimizzato
 
-Dopo **Ottimizza disegno** tutto il disegno è tenuto com'è. Un cambio agli oggetti ottimizzati, al loro ordine o alle impostazioni del disegno che cambiano i punti (tessuto, macchina, opzioni) non si fa, e compare l'avviso «Disegno ottimizzato», con **De-ottimizza** e **Chiudi**. Puoi sempre selezionare, guardare, mostrare e nascondere, salvare, esportare, annullare e aggiungere oggetti nuovi; una copia nasce libera. Per cambiare il resto, **De-ottimizza** ([8.7](08-07-after-optimise.it.md)).
+Dopo **Ottimizza disegno** tutto il disegno è tenuto com'è. Un cambio agli oggetti ottimizzati, al loro ordine o alle impostazioni del disegno che cambiano i punti (tessuto, macchina, opzioni) non si fa, e compare l'avviso «Disegno ottimizzato», con **De-ottimizza** e **Chiudi**. Puoi sempre selezionare, guardare, mostrare e nascondere, salvare, esportare, annullare e aggiungere oggetti nuovi; una copia nasce libera. Per cambiare il resto, **De-ottimizza** ([8.9](08-09-after-optimise.it.md)).
 
 ## Selezionare per colore
 

@@ -23,15 +23,15 @@ There are three ways:
 
 The selected objects keep their order among themselves. The items are grey when nothing is selected. Every command is undone with `Ctrl+Z`.
 
-The program does not change the order if the command would move a locked object ([8.4](08-04-organize.en.md#locking)): it says so in a message («Locked: it is not moved, not changed and Optimise does not reorder it…»). On an optimised design it does not change it if the command moves an object whose order Optimise chose, or puts an object between two of them: it opens the **Design optimised** window: «It is locked. To move it, change it, delete it or change the order, De-optimise first…» ([8.7](08-07-after-optimise.en.md#an-optimised-design-is-locked)).
+The program does not change the order if the command would move a locked object ([8.4](08-04-organize.en.md#locking)): it says so in a message («Locked: it is not moved, not changed and Optimise does not reorder it…»). On an optimised design it does not change it if the command moves an object whose order Optimise chose, or puts an object between two of them: it opens the **Design optimised** window: «It is locked. To move it, change it, delete it or change the order, De-optimise first…» ([8.9](08-09-after-optimise.en.md#an-optimised-design-is-locked)).
 
 ## Optimising the order
 
 **Optimise** works out the needle path of the whole design again, as an expert digitiser would: the order of the pieces, where they start and end, how the machine gets from one to the next. It starts from the **Optimise** button in the design bar and from **Stitch ▸ Optimise**, always with a confirmation.
 
-Use it once, on the finished design. How it thinks is in [8.5](08-05-optimise-design.en.md), its settings in [8.6](08-06-optimise-settings.en.md).
+Use it once, on the finished design. How it thinks is in [8.7](08-07-optimise-design.en.md), its settings in [8.8](08-08-optimise-settings.en.md).
 
-After **Optimise** the order can no longer be changed by hand: to change it, **De-optimise** first ([8.7](08-07-after-optimise.en.md)).
+After **Optimise** the order can no longer be changed by hand: to change it, **De-optimise** first ([8.9](08-09-after-optimise.en.md)).
 
 ## Seeing the order
 
@@ -55,10 +55,10 @@ After **Optimise** the order can no longer be changed by hand: to change it, **D
 3. In the **Sequence** drag the objects of the same colour next to each other, where the overlaps allow it.
 4. The black border must be sewn last: select it and press `Ctrl+Shift+]`.
 5. Press `2` and turn on **Needle path** to check.
-6. When the design is finished click **Optimise** and confirm: the program works out the path of the whole design again ([8.5](08-05-optimise-design.en.md)).
+6. When the design is finished click **Optimise** and confirm: the program works out the path of the whole design again ([8.7](08-07-optimise-design.en.md)).
 
 ## Common mistakes
 
-- **«I can no longer change the order».** The design is optimised: **De-optimise** first ([8.7](08-07-after-optimise.en.md)).
+- **«I can no longer change the order».** The design is optimised: **De-optimise** first ([8.9](08-09-after-optimise.en.md)).
 - **«I pressed Sew later and the object moved one place only».** **Sew later** moves it one place; to send it to the end use **Sew last (to front)**.
 - **«The outline disappeared under the fill».** It is sewn before the fill: move it after.

@@ -55,7 +55,7 @@ Sotto, una riga dice a quali modelli corrisponde la macchina scelta. Ogni disegn
 
 La scheda **Ottimizza**, subito dopo **Esportazione**, ha due sezioni:
 
-- **Valori di base per i disegni nuovi**: i valori con cui parte **Ottimizza disegno** in ogni disegno nuovo. Ogni disegno tiene i suoi, che si cambiano nella scheda **Disegno**, sezione **Macchina**: qui si sceglie solo con quali parte un disegno nuovo ([8.6](08-06-optimise-settings.it.md#valore-di-base-e-valore-del-disegno)). **Ripristina i valori di NOVAstitch** rimette quelli del programma; i disegni aperti e salvati non cambiano.
+- **Valori di base per i disegni nuovi**: i valori con cui parte **Ottimizza disegno** in ogni disegno nuovo. Ogni disegno tiene i suoi, che si cambiano nella scheda **Disegno**, sezione **Macchina**: qui si sceglie solo con quali parte un disegno nuovo ([8.8](08-08-optimise-settings.it.md#valore-di-base-e-valore-del-disegno)). **Ripristina i valori di NOVAstitch** rimette quelli del programma; i disegni aperti e salvati non cambiano.
 - **Ottimizza disegno**: l'interruttore **Suono a fine ottimizzazione**, il suono del logo quando **Ottimizza disegno** ha migliorato il disegno. Se non trova miglioramenti, nessun suono.
 
 ## Fili

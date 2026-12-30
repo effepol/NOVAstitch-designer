@@ -61,7 +61,7 @@ If the line or the column passes over itself again, a marker within 1 mm of an e
 
 On the other stitch types S and E say where the object begins and ends, but the first and last stitch do not always fall exactly there.
 
-This also holds for S and E written into the file by **Optimise** ([8.5](08-05-optimise-design.en.md)): the program treats them the same way.
+This also holds for S and E written into the file by **Optimise** ([8.7](08-07-optimise-design.en.md)): the program treats them the same way.
 
 ![S and E exact on a satin column: first stitch at S, last at E](images/08-02-esatti.en.png)
 
@@ -103,7 +103,7 @@ With **Automatic** the program looks at the gap between the end of the object an
 - if it is longer than the object's **Min. jump**, it cuts the thread. **Min. jump** starts equal to **Trim jumps over**, in the **Design** panel, **Stitch-out** section: 10 mm;
 - if it is shorter, it sews on through. But if the stretch is longer than **Sew through up to** (3 mm, in the same section) and would stay uncovered, because nothing sewn later goes over it, it cuts all the same. This check is not made if you changed the object's **Min. jump** by hand.
 
-**Trim jumps over** is for designs that are not optimised, and under the row the program says so: «For designs not optimised: «Optimise design» always trims beyond «Sew through up to»». In a design through **Optimise design**, the thread is always cut beyond **Sew through up to**, even if something sewn later would cover it ([8.5](08-05-optimise-design.en.md#hidden-passages)).
+**Trim jumps over** is for designs that are not optimised, and under the row the program says so: «For designs not optimised: «Optimise design» always trims beyond «Sew through up to»». In a design through **Optimise design**, the thread is always cut beyond **Sew through up to**, even if something sewn later would cover it ([8.7](08-07-optimise-design.en.md#hidden-passages)).
 
 If in the **Stitch-out** section you set **Jumps without trim up to** above 0, a connection between two objects that would be trimmed becomes a jump without a cut, up to that length.
 

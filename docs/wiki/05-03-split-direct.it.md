@@ -98,7 +98,7 @@ La cucitura del gruppo comincia esattamente sull'inizio e finisce esattamente su
 
 ### Il percorso migliore
 
-L'ordine a rami è il punto di partenza. Ogni volta che il gruppo si fa o si rifà (con `Invio`, spostando una linea, l'inizio o la fine, cambiando il **Sormonto** o gli angoli), il programma mostra subito il gruppo con l'ordine a rami. Poi, senza fermare il lavoro, cerca dentro il gruppo un percorso migliore, con le stesse regole di **Ottimizza disegno** ([8.5](08-05-optimise-design.it.md)):
+L'ordine a rami è il punto di partenza. Ogni volta che il gruppo si fa o si rifà (con `Invio`, spostando una linea, l'inizio o la fine, cambiando il **Sormonto** o gli angoli), il programma mostra subito il gruppo con l'ordine a rami. Poi, senza fermare il lavoro, cerca dentro il gruppo un percorso migliore, con le stesse regole di **Ottimizza disegno** ([8.7](08-07-optimise-design.it.md)):
 
 - una colonna si può cucire in due tratti al massimo, entrando e uscendo anche a metà;
 - un tratto di filo in vista si cuce solo fino a **Cucitura dritta fino a**; oltre, il filo si taglia, anche nell'ordine a rami;

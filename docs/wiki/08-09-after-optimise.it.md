@@ -1,6 +1,6 @@
-# 8.7 Dopo Ottimizza: Sequenza, De-ottimizza, tessuto
+# 8.9 Dopo Ottimizza: Sequenza, De-ottimizza, tessuto
 
-Un disegno ottimizzato si cuce così com'è. Questa pagina spiega cosa cambia nel programma dopo **Ottimizza disegno** ([8.5](08-05-optimise-design.it.md)) e come si torna indietro.
+Un disegno ottimizzato si cuce così com'è. Questa pagina spiega cosa cambia nel programma dopo **Ottimizza disegno** ([8.7](08-07-optimise-design.it.md)) e come si torna indietro.
 
 ## La Sequenza dopo Ottimizza
 
@@ -24,7 +24,7 @@ Il disegno non cambia: cambia solo quello che mostra la Sequenza.
 
 Quello che ha fatto **Ottimizza disegno** resta com'è. Se provi a spostare, cambiare o cancellare un pezzo ottimizzato, o a cambiarne l'ordine (trascinando una riga, con **Oggetto ▸ Ordine di cucitura** o **Raggruppa**), il programma non lo fa e apre la finestra **Disegno ottimizzato**: «È bloccato. Per spostarlo, cambiarlo, cancellarlo o cambiare l'ordine, De-ottimizza prima. Puoi sempre selezionare, guardare, mostrare e nascondere, salvare, esportare, annullare e aggiungere oggetti nuovi.» I pulsanti sono **De-ottimizza** e **Chiudi**.
 
-Non si cambiano nemmeno il tessuto, le righe della sezione **Cucitura** (per esempio **Cucitura dritta fino a**, i rasafili, le fermature) e le opzioni del disegno (titolo del filo, imbastitura, knockdown). Si cambiano il nome, il telaio, le guide, le immagini, la velocità e i tempi, l'origine e le righe dell'**Ottimizzatore del percorso**, che contano alla prossima Ottimizza ([8.6](08-06-optimise-settings.it.md#su-un-disegno-ottimizzato)).
+Non si cambiano nemmeno il tessuto, le righe della sezione **Cucitura** (per esempio **Cucitura dritta fino a**, i rasafili, le fermature) e le opzioni del disegno (titolo del filo, imbastitura, knockdown). Si cambiano il nome, il telaio, le guide, le immagini, la velocità e i tempi, l'origine e le righe dell'**Ottimizzatore del percorso**, che contano alla prossima Ottimizza ([8.8](08-08-optimise-settings.it.md#su-un-disegno-ottimizzato)).
 
 Un oggetto aggiunto dopo l'ottimizzazione si può spostare, ma non fra due oggetti di cui Ottimizza ha scelto l'ordine.
 

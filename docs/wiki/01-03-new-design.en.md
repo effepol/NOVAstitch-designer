@@ -141,9 +141,9 @@ In the properties panel, the **Design** tab has the settings of the whole design
 | **Fabric & thread** | [above](#the-fabric) and [The thread weight](#the-thread-weight) |
 | **Stitch processing** | **Basting** and **Knockdown**, in [6.4](06-04-knockdown.en.md#whole-design) |
 | **Machine** | [11.1](11-01-export.en.md#the-machine) |
-| **Stitch-out** | [8.6](08-06-optimise-settings.en.md) and [8.2](08-02-start-end.en.md) |
+| **Stitch-out** | [8.8](08-08-optimise-settings.en.md) and [8.2](08-02-start-end.en.md) |
 | **Time estimates** | below |
-| **Path optimiser** | [8.6](08-06-optimise-settings.en.md) |
+| **Path optimiser** | [8.8](08-08-optimise-settings.en.md) |
 | **Fabric look** | below |
 | **Design info** | below |
 
@@ -195,6 +195,8 @@ With up to 40 objects, **Each object (…)** shows the same numbers for every ob
 3. If your cap frame is not in the list: **New hoop**, name «Cap 130×60», width 130, height 60, shape **Rectangle**, kind **Cap frame**, **Save**.
 4. Read the box under the fabric: it tells you the backing, topping and needle to prepare.
 5. Start drawing: the objects are born with the cap's values.
+
+The sewing order of a cap is done by hand in the **Sequence**: **Optimise design** does not take it into account ([Optimise and caps](08-05-optimise-in-practice.en.md#optimise-and-caps)).
 
 ## Common mistakes
 

@@ -34,7 +34,7 @@ Specifica, schema ed esempi sono su [github.com/effepol/nsd-format](https://gith
 | `machine` | I valori della macchina che il motore usa: limiti dei punti, distanza del rasafilo, fermature, velocità, tagliafilo |
 | `options` | Le opzioni del motore per tutto il disegno |
 | `name`, `references` | Il titolo e le immagini di riferimento |
-| `nova` | La versione del formato e il programma che ha scritto il file. In un disegno ottimizzato, anche il disegno di prima e il tessuto con cui è stato ottimizzato (`nova.optimizations`): servono a **De-ottimizza** e all'avviso **Tessuto cambiato** ([8.7](08-07-after-optimise.it.md)). Le guide tirate fuori dai righelli (`nova.guides`, [2.5](02-05-guides.it.md)): sono dati del programma, mai nel file di ricamo |
+| `nova` | La versione del formato e il programma che ha scritto il file. In un disegno ottimizzato, anche il disegno di prima e il tessuto con cui è stato ottimizzato (`nova.optimizations`): servono a **De-ottimizza** e all'avviso **Tessuto cambiato** ([8.9](08-09-after-optimise.it.md)). Le guide tirate fuori dai righelli (`nova.guides`, [2.5](02-05-guides.it.md)): sono dati del programma, mai nel file di ricamo |
 
 ### Gli angoli del satin
 

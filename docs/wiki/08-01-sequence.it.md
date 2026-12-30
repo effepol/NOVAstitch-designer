@@ -4,7 +4,7 @@ Il pannello **Sequenza** è l'elenco degli oggetti del disegno **nell'ordine in 
 
 Serve per vedere e cambiare l'ordine di cucitura, e per regolare fermature e collegamenti senza aprire il pannello **Proprietà**.
 
-L'ordine dei colori lo decidi qui, prima di **Ottimizza disegno**: tu scegli l'ordine dei colori, Ottimizza trova la strada ([8.5](08-05-optimise-design.it.md#prima-di-ottimizza-lordine-dei-fili)).
+L'ordine dei colori lo decidi qui, prima di **Ottimizza disegno**: tu scegli l'ordine dei colori, Ottimizza trova la strada ([8.6](08-06-before-optimise.it.md#1-decidi-prima-chi-sta-sotto-e-chi-sta-sopra)).
 
 ## Aprire il pannello
 
@@ -65,7 +65,7 @@ Trascinando la riga di un gruppo si sposta tutto il gruppo. Per gli altri modi d
 
 ## Dopo Ottimizza
 
-Su un disegno ottimizzato ([8.5](08-05-optimise-design.it.md)) c'è una riga per ogni oggetto, anche se Ottimizza lo cuce in più tratti: il segno sulla riga dice «Diviso da Ottimizza in 3 tratti», e un clic seleziona tutti i pezzi. L'ordine di Ottimizza non si trascina: il programma apre la finestra **Disegno ottimizzato** («È bloccato. Per spostarlo, cambiarlo, cancellarlo o cambiare l'ordine, De-ottimizza prima…»), con **De-ottimizza** e **Chiudi**. Tutto in [8.7](08-07-after-optimise.it.md).
+Su un disegno ottimizzato ([8.7](08-07-optimise-design.it.md)) c'è una riga per ogni oggetto, anche se Ottimizza lo cuce in più tratti: il segno sulla riga dice «Diviso da Ottimizza in 3 tratti», e un clic seleziona tutti i pezzi. L'ordine di Ottimizza non si trascina: il programma apre la finestra **Disegno ottimizzato** («È bloccato. Per spostarlo, cambiarlo, cancellarlo o cambiare l'ordine, De-ottimizza prima…»), con **De-ottimizza** e **Chiudi**. Tutto in [8.9](08-09-after-optimise.it.md).
 
 ## I gruppi
 
@@ -106,4 +106,4 @@ Una scritta è una riga sola. Con un carattere da ricamo la si può spezzare in 
 - **«I numeri saltano».** C'è una scritta: una riga sola, ma un posto per ogni suo oggetto.
 - **«Clicco le fermature e non cambia niente».** Le fermature si fanno solo se sono accese per tutto il disegno: pannello **Disegno**, sezione **Cucitura**, **Fermatura iniziale / finale**.
 - **«Una riga ha il nome sbiadito».** L'oggetto è nascosto: clicca il suo occhio.
-- **«Non riesco a trascinare una riga».** Il disegno è ottimizzato, oppure l'oggetto è bloccato: **De-ottimizza** ([8.7](08-07-after-optimise.it.md)) o sbloccalo.
+- **«Non riesco a trascinare una riga».** Il disegno è ottimizzato, oppure l'oggetto è bloccato: **De-ottimizza** ([8.9](08-09-after-optimise.it.md)) o sbloccalo.
