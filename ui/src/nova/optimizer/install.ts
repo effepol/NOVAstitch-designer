@@ -116,6 +116,8 @@ export function registerOptimizerCommands(): () => void {
     registerCommand<OptimizeParams>({
       id: "r.optimize.design",
       label: { it: "Ottimizza disegno", en: "Optimise design" },
+      // the program's own change, not a manual edit (0, board B297); so is «De-ottimizza» below
+      system: true,
       prepare: async (doc, _p, ctx?: CommandContext): Promise<OptimizePrepared> => {
         if (optimizing) return refuse(ctx, "running", t("r.deoptimize.why.running"));
         if (designOptimized(doc)) return refuse(ctx, "optimized", t("r.optimize.already"));
@@ -140,6 +142,7 @@ export function registerOptimizerCommands(): () => void {
     registerCommand<Record<string, never>>({
       id: "r.deoptimize.design",
       label: { it: "De-ottimizza", en: "De-optimise" },
+      system: true,
       prepare: async (doc, _p, ctx?: CommandContext): Promise<DeoptimizePrepared> => {
         const can = canDeoptimize(doc, optimizing);
         if (!can.ok) return refuse(ctx, can.why === "running" ? "running" : "not_optimized", t(`r.deoptimize.why.${can.why}`));
