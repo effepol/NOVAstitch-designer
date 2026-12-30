@@ -22,7 +22,7 @@ const check = (ok, msg) => {
 const TEXT = { it: "3 linee di direzione grigie non contano: escono dal pezzo", en: "3 grey direction lines do not count: they leave the piece" };
 
 const { createServer } = await import(pathToFileURL(path.join(UI, "node_modules/vite/dist/node/index.js")).href);
-const server = await createServer({ root: UI, configFile: path.join(UI, "vite.config.ts"), server: { port: 0, hmr: false }, logLevel: "error", clearScreen: false });
+const server = await createServer({ root: UI, configFile: path.join(UI, "vite.config.ts"), server: { port: 0, strictPort: false, hmr: false }, logLevel: "error", clearScreen: false });
 await server.listen();
 const browser = await chromium.launch();
 try {
