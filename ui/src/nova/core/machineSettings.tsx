@@ -115,7 +115,7 @@ export function NovaMachineSettings() {
   useMachineSettingsChanged();
   if (!machineSettings().length) return null;
   return (
-    <div data-nova="core" style={{ display: "contents" }}>
+    <div data-nova="core" data-sections style={{ display: "contents" }}>
       <Section title={t("core.machine.optimizer")} defaultOpen={false}>
         {/* NOVAstitch (module q, data, Architect, rev 2782) */}
         <NovaSlot name="optimizer" props={{}} />
