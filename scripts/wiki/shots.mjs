@@ -898,6 +898,38 @@ const SHOTS = {
     },
     clip: (p) => clipOf(p, [".dialog"], 56),
   },
+  // 9.1 (B99): la finestra Colori dei fili con le parti numerate, e una riga dell'elenco ingrandita
+  "09-01-finestra-fili": {
+    async do(p, lang) {
+      await demoDesign(p, lang);
+      await run(p, `s.setDialog("threads")`);
+      await wait(p, 2500);
+      await badges(p, [
+        [1, ".tm-top", "l"],
+        [2, ".fit-strip, .seq-strip", "l"],
+        [3, ".tm-fitbar", "l"],
+        [4, ".tm-list", "tl", -26, 30],
+        [5, ".tm-chart", "tr", 40, 0],
+        [6, ".dialog-foot", "l"],
+      ]);
+    },
+    clip: (p) => clipOf(p, [".dialog"], 56),
+  },
+  "09-01-riga": {
+    async do(p, lang) {
+      await demoDesign(p, lang);
+      await run(p, `s.setDialog("threads")`);
+      await wait(p, 2500);
+      await p.evaluate(() => {
+        const r = document.querySelector(".tm-list .tm-row");
+        for (let e = r.parentElement; e && e !== document.body; e = e.parentElement) e.style.overflow = "visible";
+        Object.assign(r.style, { transform: "scale(1.6)", transformOrigin: "top left", position: "relative", zIndex: 9999, background: "var(--bg)" });
+        r.setAttribute("data-wiki-riga", "");
+      });
+      await wait(p, 500);
+    },
+    clip: (p) => clipOf(p, ["[data-wiki-riga]"], 1),
+  },
   // 7.1 (B99): la stessa parola con «Distanza fra le lettere» Del font e Uguale, una sopra l'altra, in vista punti
   "07-01-del-font-uguale": {
     async do(p, lang) {

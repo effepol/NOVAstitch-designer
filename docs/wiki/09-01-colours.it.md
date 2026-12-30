@@ -41,23 +41,11 @@ Il **+** della barra in basso apre lo stesso riquadro: il filo nuovo si aggiunge
 
 Una **cartella colori** è l'elenco dei fili di un produttore, con nome, codice e colore. Il programma ne contiene molte; all'inizio è scelta **Madeira Rayon**.
 
-In alto nella cartella c'è il pulsante con il nome della cartella. Un clic apre l'elenco:
+- Il pulsante col nome della cartella apre l'elenco delle cartelle: la ricerca per marca, linea e collezione, **I miei fili** ([9.2](09-02-match-threads.it.md)), le **Recenti**, le **Installate** (anche quelle del **Filati Creator**) e le altre per marca. **Installa tavolozza (.gpl)…** ne aggiunge una; **Crea o modifica una tabella…** apre il **Filati Creator**; le cartelle da scaricare sono nelle **Preferenze**, scheda **Download**.
+- **Nome, codice o #esadecimale** cerca nella cartella; **Più vicini** mostra gli otto colori più vicini, ognuno col suo ΔE; sotto, la griglia di tutti i colori.
+- Il cestino accanto a una tabella del **Filati Creator** chiede prima: «Eliminare “…”? I disegni che lo usano non cambiano.»
 
-- il campo «Cerca tra … cartelle colori — marca, linea, collezione»;
-- in cima **I miei fili** ([9.2](09-02-match-threads.it.md)) e le cartelle **Recenti**, poi le **Installate**, poi le altre, divise per marca;
-- una sigla accanto a ogni cartella dice da dove viene: «IS Ink/Stitch · EN Embroidery Nerds · MD cartella Madeira»;
-- **Installa tavolozza (.gpl)…** aggiunge una cartella da un file `.gpl`; resta disponibile anche per i disegni successivi. Il cestino accanto a una cartella installata la toglie;
-- le tabelle che fai tu con il **Filati Creator** stanno anch'esse fra le **Installate**. Il cestino accanto a una di queste chiede prima: «Eliminare “…”? I disegni che lo usano non cambiano.»;
-- **Crea o modifica una tabella…** apre il **Filati Creator**. Non c'è quando la cartella si apre dentro una finestra;
-- se ci sono altre cartelle da scaricare, una riga in fondo lo dice («… cartelle colori in più da Embroidery Nerds: scaricale nelle Preferenze…») e apre le **Preferenze**, scheda **Download**. La stessa scheda si apre con **Aiuto ▸ Download facoltativi…**.
-
-Sotto il nome della cartella:
-
-- il campo **Nome, codice o #esadecimale** cerca nella cartella. Con un codice esadecimale mostra i colori più vicini a quello;
-- la riga **Più vicini**: gli otto colori della cartella più vicini al colore di partenza, ognuno con la sua differenza ΔE (più piccola, più simile);
-- la griglia di tutti i colori. Passando sopra un colore, sotto compaiono nome, marca, codice e codice esadecimale.
-
-La differenza tra due colori si misura in **ΔE** (CIEDE2000). Il programma la descrive così: sotto 1 «identico», sotto 3 «molto vicino», sotto 6 «vicino», sotto 12 «simile», oltre «diverso».
+La differenza fra due colori è il **ΔE** (CIEDE2000): sotto 1 «identico», sotto 3 «molto vicino», sotto 6 «vicino», sotto 12 «simile», oltre «diverso».
 
 ## Il Filati Creator
 
@@ -81,33 +69,20 @@ Mentre la finestra è aperta, il disegno dietro si aggiorna subito. **Fatto** o 
 
 ### Le parti della finestra
 
-- **In alto**: quanti fili, quanti blocchi di colore, quanti cambi colore e quanti metri di filo superiore. Il pulsante **Ordina per ordine di cucitura** («Elenca i fili nell'ordine in cui vengono cuciti»).
-- **La striscia della sequenza**: un blocco per ogni cambio colore, largo quanto i suoi punti, con il numero del blocco. Un clic su un blocco sceglie il suo filo.
-- **La riga Adatta i fili a**: è spiegata in [9.2](09-02-match-threads.it.md).
-- **A sinistra**, l'elenco dei fili del disegno.
-- **A destra**, due schede: **Cartelle colori** e **I miei fili** ([9.2](09-02-match-threads.it.md)).
-- **In fondo**: **Unisci i simili**, **Togli i non usati**, l'importazione e l'esportazione delle tavolozze `.gpl`.
+![La finestra Colori dei fili, con le parti numerate](images/09-01-finestra-fili.it.png)
+
+1. Fili, blocchi di colore, cambi colore e metri di filo superiore; **Ordina per ordine di cucitura**.
+2. La striscia della sequenza: un blocco per cambio colore, largo quanto i suoi punti; un clic sceglie il filo.
+3. **Adatta i fili a** ([9.2](09-02-match-threads.it.md)).
+4. I fili del disegno.
+5. **Cartelle colori** e **I miei fili** ([9.2](09-02-match-threads.it.md)).
+6. **Unisci i simili**, **Togli i non usati**, importare ed esportare le tavolozze `.gpl`.
 
 ### Una riga dell'elenco
 
-Un clic su una riga sceglie il filo. Da sinistra:
+![Una riga dell'elenco dei fili, ingrandita](images/09-01-riga.it.png)
 
-| Parte | Cosa mostra o fa |
-|---|---|
-| **Quadratino** | Il colore, con i numeri dei blocchi in cui il filo è cucito. Un clic apre il selettore dei colori: «Modifica il colore» |
-| **Nome** | Il nome del filo; si scrive direttamente |
-| **Codice esadecimale** | Il colore come `#RRGGBB`; scrivilo e premi `Invio` |
-| **Marca** e **Codice** | La marca e il codice del rocchetto |
-| **Titolo** | L'elenco con il numero del titolo del filo ([9.3](09-03-thread-weight.it.md)) |
-| **Tipo** | **Standard** o **Metallico**. «Filo metallico: la scheda di lavoro scrive «ago apposito» e «siliconare il filo»» |
-| **Uso** | Punti e metri, e quanti oggetti lo usano; oppure «non usato» |
-| **Cartella** | Il colore più vicino nella cartella a destra. «cartella ✓» vuol dire che il filo è già quel colore; altrimenti c'è il codice con il suo ΔE, e un clic lo prende: «Aggancia a …» |
-| **Lucchetto** | «Blocca: l'adattamento tiene questo rocchetto» ([9.2](09-02-match-threads.it.md)) |
-| **Mirino** | **Seleziona i suoi oggetti** |
-| **Frecce** | **Sposta su** e **Sposta giù** nell'elenco |
-| **Duplica** | Fa una copia del filo, subito sotto |
-| **Unisci…** | «Unisci a un altro filo: i suoi oggetti prendono quel filo». Il filo sparisce |
-| **Cestino** | **Elimina**. Solo per i fili non usati: per un filo in uso, «In uso: uniscilo invece a un altro filo» |
+Da sinistra: il colore con i numeri dei suoi blocchi (un clic apre «Modifica il colore»), nome, codice esadecimale, marca e codice, titolo ([9.3](09-03-thread-weight.it.md)), **Tipo** (**Standard** o **Metallico**: la scheda di lavoro scrive «ago apposito» e «siliconare il filo»), punti, metri e oggetti, il colore più vicino della cartella con il suo ΔE (un clic lo prende; «cartella ✓» se è già quello), il lucchetto che tiene il rocchetto nell'adattamento, **Seleziona i suoi oggetti**, **Sposta su** e **Sposta giù**, **Duplica**, **Unisci…** e **Elimina**, solo per un filo non usato.
 
 L'ordine dell'elenco è l'ordine dei fili, non l'ordine di cucitura: quello si cambia nella **Sequenza** ([8.1](08-01-sequence.it.md)).
 

@@ -41,23 +41,11 @@ The **+** of the bottom bar opens the same box: the new thread is added to the d
 
 A **thread chart** is a manufacturer's list of threads, with name, code and colour. The program contains many; at the start **Madeira Rayon** is chosen.
 
-At the top of the chart there is the button with the chart's name. A click opens the list:
+- The button with the chart's name opens the list of charts: the search by brand, line and collection, **My threads** ([9.2](09-02-match-threads.en.md)), the **Recent** ones, the **Installed** ones (those of the **Thread Creator** too) and the others by brand. **Install palette (.gpl)…** adds one; **Create or edit a chart…** opens the **Thread Creator**; the charts to download are in **Preferences**, **Downloads** tab.
+- **Name, code or #hex** searches the chart; **Nearest** shows the eight nearest colours, each with its ΔE; below, the grid of all the colours.
+- The bin beside a **Thread Creator** chart asks first: «Delete “…”? The designs that use it do not change.»
 
-- the field «Search … charts — brand, line, collection»;
-- at the top **My threads** ([9.2](09-02-match-threads.en.md)) and the **Recent** charts, then the **Installed** ones, then the others, grouped by brand;
-- a tag beside each chart says where it comes from: «IS Ink/Stitch · EN Embroidery Nerds · MD Madeira card»;
-- **Install palette (.gpl)…** adds a chart from a `.gpl` file; it stays available for later designs too. The bin beside an installed chart removes it;
-- the charts you make yourself with the **Thread Creator** are among the **Installed** ones too. The bin beside one of these asks first: «Delete “…”? The designs that use it do not change.»;
-- **Create or edit a chart…** opens the **Thread Creator**. It is not there when the chart opens inside a window;
-- if there are more charts to download, a line at the bottom says so («… more charts from Embroidery Nerds: download in Preferences…») and opens **Preferences**, **Downloads** tab. The same tab opens with **Help ▸ Optional downloads…**.
-
-Below the chart's name:
-
-- the **Name, code or #hex** field searches the chart. With a hex code it shows the colours nearest to it;
-- the **Nearest** row: the eight chart colours nearest to the starting colour, each with its ΔE difference (smaller is more alike);
-- the grid of all the colours. Hovering a colour shows name, brand, code and hex code underneath.
-
-The difference between two colours is measured in **ΔE** (CIEDE2000). The program describes it like this: below 1 «identical», below 3 «very close», below 6 «close», below 12 «similar», above «different».
+The difference between two colours is the **ΔE** (CIEDE2000): below 1 «identical», below 3 «very close», below 6 «close», below 12 «similar», above «different».
 
 ## The Thread Creator
 
@@ -81,33 +69,20 @@ While the window is open, the design behind it updates at once. **Done** or `Esc
 
 ### The parts of the window
 
-- **At the top**: how many threads, how many colour blocks, how many colour changes and how many metres of top thread. The **Sort by sew order** button («List threads in the order they are sewn»).
-- **The sequence strip**: one block per colour change, as wide as its stitches, with the block's number. A click on a block chooses its thread.
-- **The Fit threads to row**: it is explained in [9.2](09-02-match-threads.en.md).
-- **On the left**, the list of the design's threads.
-- **On the right**, two tabs: **Thread charts** and **My threads** ([9.2](09-02-match-threads.en.md)).
-- **At the bottom**: **Merge similar**, **Remove unused**, importing and exporting `.gpl` palettes.
+![The Thread colours window, with its parts numbered](images/09-01-finestra-fili.en.png)
+
+1. Threads, colour blocks, colour changes and metres of top thread; **Sort by sew order**.
+2. The sequence strip: one block per colour change, as wide as its stitches; a click chooses the thread.
+3. **Fit threads to** ([9.2](09-02-match-threads.en.md)).
+4. The design's threads.
+5. **Thread charts** and **My threads** ([9.2](09-02-match-threads.en.md)).
+6. **Merge similar**, **Remove unused**, importing and exporting `.gpl` palettes.
 
 ### A row of the list
 
-A click on a row chooses the thread. From the left:
+![A row of the thread list, enlarged](images/09-01-riga.en.png)
 
-| Part | What it shows or does |
-|---|---|
-| **Swatch** | The colour, with the numbers of the blocks the thread is sewn in. A click opens the colour picker: «Edit colour» |
-| **Name** | The thread's name; type it directly |
-| **Hex code** | The colour as `#RRGGBB`; type it and press `Enter` |
-| **Brand** and **Code** | The spool's brand and code |
-| **Weight** | The list with the thread's weight number ([9.3](09-03-thread-weight.en.md)) |
-| **Type** | **Standard** or **Metallic**. «Metallic thread: the work sheet says «special needle» and «silicone the thread»» |
-| **Use** | Stitches and metres, and how many objects use it; or «unused» |
-| **Chart** | The nearest colour in the chart on the right. «chart ✓» means the thread already is that colour; otherwise there is the code with its ΔE, and a click takes it: «Snap to …» |
-| **Padlock** | «Lock: fitting keeps this spool» ([9.2](09-02-match-threads.en.md)) |
-| **Crosshair** | **Select its objects** |
-| **Arrows** | **Move up** and **Move down** in the list |
-| **Duplicate** | Makes a copy of the thread, just below |
-| **Merge…** | «Merge into another thread: its objects take that thread». The thread disappears |
-| **Bin** | **Delete**. Only for unused threads: for a thread in use, «In use: merge it into another thread instead» |
+From the left: the colour with the numbers of its blocks (a click opens «Edit colour»), name, hex code, brand and code, weight ([9.3](09-03-thread-weight.en.md)), **Type** (**Standard** or **Metallic**: the work sheet says «special needle» and «silicone the thread»), stitches, metres and objects, the nearest chart colour with its ΔE (a click takes it; «chart ✓» if it already is), the padlock that keeps the spool when fitting, **Select its objects**, **Move up** and **Move down**, **Duplicate**, **Merge…** and **Delete**, only for an unused thread.
 
 The order of the list is the order of the threads, not the sewing order: that is changed in the **Sequence** ([8.1](08-01-sequence.en.md)).
 
