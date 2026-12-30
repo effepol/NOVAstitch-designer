@@ -1944,11 +1944,11 @@ function columnOf(g: Region, cutLines: Line[], directions: Line[], reach: (x: Ve
 }
 
 /**
- * A cut that would make a blocked piece columns: from a counter the shortest
- * way to the outline; else the shortest chord inside the piece that leaves at
- * least a fifth of it on each side (with more than two ends, ends on both sides).
+ * The cuts that could make a blocked piece columns, the shortest first (at most `max`): from a counter the ways to
+ * the outline; else the chords inside the piece that leave at least a fifth of it on each side (with more than two
+ * ends, ends on both sides). B189.4: planOnce offers the first after which the piece is no longer blocked.
  */
-function proposedCut(g: Region, runs: Run[]): Line | null {
+function proposedCuts(g: Region, runs: Run[], max: number): Line[] {
   const outer = pts(g.outer);
   const nearestOn = (r: Vec2[], q: Vec2): Vec2 => {
     let best: Vec2 = r[0];
@@ -1965,27 +1965,25 @@ function proposedCut(g: Region, runs: Run[]): Line | null {
   };
   const inside = (p: Vec2, q: Vec2) => [0.25, 0.5, 0.75].every((t) => insideRegion(g, add(p, mul(sub(q, p), t))));
   if (g.holes.length) {
-    let best: Line | null = null;
-    let bd = Infinity;
+    const ways: [number, Line][] = [];
     for (const v of pts(g.holes[0])) {
       const p = nearestOn(outer, v);
       const d = len(sub(p, v));
-      if (d > 1e-6 && d < bd && inside(p, v)) (bd = d), (best = [p, v]);
+      if (d > 1e-6 && inside(p, v)) ways.push([d, [p, v]]);
     }
-    return best ? [tidyPoint(best[0]), tidyPoint(best[1])] : null;
+    return ways.sort((x, y) => x[0] - y[0]).slice(0, max).map(([, l]) => [tidyPoint(l[0]), tidyPoint(l[1])] as Line);
   }
   const o = new Outline(outer);
   const ends = runs.filter((r) => r.kind === "end").map((r) => (((r.s + r.e) / 2) % o.L + o.L) % o.L);
   const total = Math.abs(signedArea(outer));
   const N = 72;
-  let best: Line | null = null;
-  let bd = Infinity;
+  const chords: [number, Line][] = [];
   for (let i = 0; i < N; i++)
     for (let j = i + 1; j < N; j++) {
       const [di, dj] = [(o.L * i) / N, (o.L * j) / N];
       const [p, q] = [o.at(di), o.at(dj)];
       const d = len(sub(q, p));
-      if (d >= bd || d < 1e-3 || !inside(p, q)) continue;
+      if (d < 1e-3 || !inside(p, q)) continue;
       const side = o.arc(di, dj);
       const share = Math.abs(signedArea(side)) / Math.max(total, 1e-12);
       if (share < 0.2 || share > 0.8) continue;
@@ -1993,11 +1991,15 @@ function proposedCut(g: Region, runs: Run[]): Line | null {
         const here = ends.filter((x) => x > di && x < dj).length;
         if (!here || here === ends.length) continue;
       }
-      bd = d;
-      best = [p, q];
+      chords.push([d, [p, q]]);
     }
-  return best ? [tidyPoint(best[0]), tidyPoint(best[1])] : null;
+  return chords.sort((x, y) => x[0] - y[0]).slice(0, max).map(([, l]) => [tidyPoint(l[0]), tidyPoint(l[1])] as Line);
 }
+
+/** B189.4: the cuts tried for a blocked piece, at most (each a making of the pieces alone, milliseconds). */
+const CUT_TRIES = 20;
+/** Inside the trial of a proposed cut: no proposals are tried again. */
+let tryingCut = false;
 
 const path = (p: Vec2[]): SubPath => ({ closed: false, nodes: p.map((q) => ({ p: q })) });
 
@@ -2600,6 +2602,7 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
   };
   const autoDir: number[] = [];
   const blocked: { outline: Vec2[]; cut: Line | null }[] = [];
+  const candidates: Line[][] = [];
   const base = { ...defaultStitch("satin"), ...objectDefaults(doc).satin, ...params.stitch, type: "satin", reverse: false, multi: false, guides: undefined, reverseRails: "none" } as StitchParams & SatinParams;
   const group = parts.length > 1 ? uid("g") : undefined;
   const hand = (params.handUnderlay ?? []).filter((k) => UNDERLAY_PARAMS.includes(k));
@@ -2612,7 +2615,9 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
     const onLap = (m: Vec2) => ext.lines.some((l) => onSegment(m, l));
     const col = columnOf(ext.region, [...cuts, ...ext.lines], ls, (x, y, kind) => (onLap(midOf(x, y)) ? 0 : reachOf(k, x, y, kind)));
     if ("blocked" in col) {
-      blocked.push({ outline: pts(g.outer), cut: proposedCut(g, runsOf[k]) });
+      const cands = proposedCuts(g, runsOf[k], tryingCut ? 1 : CUT_TRIES);
+      blocked.push({ outline: pts(g.outer), cut: cands[0] ?? null });
+      candidates.push(cands);
       return;
     }
     const rails = col.rails;
@@ -2631,6 +2636,24 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
       ...(hand.length ? { nova: { edited: [...hand] } } : {}),
     });
   });
+  // NOVAstitch (module m, B189.4, the human decision-maker): the cut offered for a blocked piece is the shortest after which
+  // that piece is no longer blocked (the pieces made with it: fewer red ones), else the shortest as before; one click
+  if (!tryingCut)
+    blocked.forEach((b, k) => {
+      for (const c of candidates[k]) {
+        tryingCut = true;
+        let p: SplitPlan | null = null;
+        try {
+          p = planOnce(doc, { ...raw, cuts: [...(raw.cuts ?? []), c], piecesOnly: true }, tees);
+        } finally {
+          tryingCut = false;
+        }
+        if (p && p.blocked.length < blocked.length) {
+          b.cut = c;
+          return;
+        }
+      }
+    });
   if (blocked.length) return { doc, parts: made.length, auto: autoDir, blocked, overlap, made: [], proposals: [], uncovered: 0, cuts: params.cuts ?? [] };
   if (!made.length) return null;
   if (params.piecesOnly) return { doc, parts: made.length, auto: autoDir, blocked, overlap, made: made.map((m) => m.id), proposals: [], uncovered: 0, cuts: params.cuts ?? [] };
