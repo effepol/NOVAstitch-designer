@@ -1,11 +1,14 @@
 // The trims a lettering puts by itself are marked, those of the person never are (rev 2648, 3102); the mark is in the file.
-import { done, same } from "./testkit";
+import { check, done } from "./testkit";
 import type { DesignObject } from "../../types";
 import { carryOver } from "../../lib/textSettle";
+import { readProject } from "../format/read";
 import { nsdBytes } from "../format/serialize";
 import { emptyDoc, useStore } from "../../store";
 import { setLink, setTrimAfter } from "../sequence/commands";
 import { isLetteringTrim, letteringTrims } from "./letteringTrims";
+
+const same = (what: string, got: unknown, want: unknown) => check(got === want, `${what} (${String(got)})`);
 
 const piece = (id: string, letter: number, trimAfter: boolean, x: number): DesignObject =>
   ({ id, name: id, thread: "t", visible: true, locked: false, trimAfter, stopAfter: false, paths: [{ closed: false, nodes: [{ p: [x, 0] }, { p: [x, 10] }] }], stitch: { type: "running", length: 2.5 }, text: { group: "g", letter, content: "ii" } }) as unknown as DesignObject;
@@ -21,8 +24,8 @@ same("asked for in «Trims»", marks(letteringTrims(asked, { ...spec, trims: "le
 same("asked for in «Between letters»", marks(letteringTrims(asked, { ...spec, nova: { link: "trim" } })), "scritta persona scritta -");
 
 const doc = { ...emptyDoc(), objects: made };
-const read = JSON.parse(new TextDecoder().decode(nsdBytes(doc)));
-same("in the file", marks(read.objects), "scritta - scritta -");
+const read = readProject("Scritta.nsd", nsdBytes(doc)).doc;
+same("saved and opened again", marks(read.objects), "scritta - scritta -");
 
 const off = setTrimAfter(doc, { id: "a", value: false });
 same("taken off and put back by hand: the person's", marks(setTrimAfter(off, { id: "a", value: true }).objects), "persona - scritta -");
