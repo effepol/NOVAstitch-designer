@@ -8,9 +8,9 @@ Real designs, before and after **Optimise design**: the trims marked on the desi
 
 «GRAND HOTEL DE LA LUNEL» on four lines, in **Mattone**, letters 7.6 mm high, one thread. **Trims from 17 to 1**: before, almost every letter ends with a trim; after, the only trim is the final one, at the end of the E of LUNEL.
 
-![GRAND HOTEL before and after Optimise: 17 trims and 2.2 mm of thread in sight before, 1 trim and 26.0 mm after](images/08-05-grand-hotel-coppia.en.png)
+![GRAND HOTEL before and after Optimise: 17 trims and 2.2 mm of thread in sight before, 1 trim and 14.8 mm after](images/08-05-grand-hotel-coppia.en.png)
 
-The price is the thread in sight, from 2.2 to 26.0 mm, in short pieces between the letters. The stitches go down from 3579 to 3419.
+The price is the thread in sight, from 2.2 to 14.8 mm, in short pieces between the letters. The stitches go down from 3579 to 3522.
 
 ![The route of the needle in GRAND HOTEL, six panels in the order it sews](images/08-05-grand-hotel-percorso.en.png)
 
@@ -53,11 +53,11 @@ The «k» of [5.3](05-03-split-direct.en.md), 70 mm high, split with **Split and
 
 ## AUTO trasporti
 
-Two words in **Trave** and a satin-column line between them, one thread. **Trims from 15 to 2**: the letters are sewn on, passing inside the columns and under the line. The thread in sight goes from 0.0 to 18.4 mm, in short pieces between the letters.
+Two words in **Trave** and a satin-column line between them, one thread. **Trims from 15 to 1**: the letters are sewn on, passing inside the columns and inside the line. The thread in sight goes from 0.0 to 18.2 mm, in short pieces between the letters.
 
-![AUTO trasporti before and after Optimise: 15 trims before, 2 after](images/08-05-auto-trasporti-coppia.en.png)
+![AUTO trasporti before and after Optimise: 15 trims before, 1 after](images/08-05-auto-trasporti-coppia.en.png)
 
-Two trims remain: the final one and one between the dot of the «i» and the line. The dot is 1 mm from the line, but the thread leaves from the bottom of the dot and the line starts from one end: the jump is 4.47 mm, beyond the 3 mm of **Sew through up to**.
+Only the final trim remains. From the dot of the «i» the thread goes into the line without a trim, and the line is sewn in two parts: a stretch before «AUTO», the rest after the U.
 
 ![The route of the needle in AUTO trasporti, in three panels](images/08-05-auto-trasporti-percorso.en.png)
 

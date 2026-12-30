@@ -8,9 +8,9 @@ Disegni veri, prima e dopo **Ottimizza disegno**: i rasafili segnati sul disegno
 
 «GRAND HOTEL DE LA LUNEL» su quattro righe, in **Mattone**, lettere di 7,6 mm, un filo solo. **Rasafili da 17 a 1**: prima quasi ogni lettera finisce con un taglio; dopo, l'unico rasafilo è quello finale, alla fine della E di LUNEL.
 
-![GRAND HOTEL prima e dopo Ottimizza: 17 rasafili e 2,2 mm di filo in vista prima, 1 rasafilo e 26,0 mm dopo](images/08-05-grand-hotel-coppia.it.png)
+![GRAND HOTEL prima e dopo Ottimizza: 17 rasafili e 2,2 mm di filo in vista prima, 1 rasafilo e 14,8 mm dopo](images/08-05-grand-hotel-coppia.it.png)
 
-Il prezzo è il filo in vista, da 2,2 a 26,0 mm, in tratti corti fra le lettere. I punti scendono da 3579 a 3419.
+Il prezzo è il filo in vista, da 2,2 a 14,8 mm, in tratti corti fra le lettere. I punti scendono da 3579 a 3522.
 
 ![La strada dell'ago in GRAND HOTEL, sei pannelli nell'ordine in cui cuce](images/08-05-grand-hotel-percorso.it.png)
 
@@ -53,11 +53,11 @@ La «k» di [5.3](05-03-split-direct.it.md), alta 70 mm, divisa con **Dividi e d
 
 ## AUTO trasporti
 
-Due parole in **Trave** e una linea a colonna satin in mezzo, un filo solo. **Rasafili da 15 a 2**: le lettere sono cucite di seguito, passando dentro le colonne e sotto la linea. Il filo in vista va da 0,0 a 18,4 mm, in tratti corti fra le lettere.
+Due parole in **Trave** e una linea a colonna satin in mezzo, un filo solo. **Rasafili da 15 a 1**: le lettere sono cucite di seguito, passando dentro le colonne e dentro la linea. Il filo in vista va da 0,0 a 18,2 mm, in tratti corti fra le lettere.
 
-![AUTO trasporti prima e dopo Ottimizza: 15 rasafili prima, 2 dopo](images/08-05-auto-trasporti-coppia.it.png)
+![AUTO trasporti prima e dopo Ottimizza: 15 rasafili prima, 1 dopo](images/08-05-auto-trasporti-coppia.it.png)
 
-Restano due rasafili: quello finale e uno fra il puntino della «i» e la linea. Il puntino sta a 1 mm dalla linea, ma il filo esce dal fondo del puntino e la linea comincia da un capo: il salto è di 4,47 mm, oltre i 3 mm di **Cucitura dritta fino a**.
+Resta solo il rasafilo finale. Dal puntino della «i» il filo entra nella linea senza tagliare, e la linea è cucita in due riprese: un tratto prima di «AUTO», il resto dopo la U.
 
 ![La strada dell'ago in AUTO trasporti, in tre pannelli](images/08-05-auto-trasporti-percorso.it.png)
 

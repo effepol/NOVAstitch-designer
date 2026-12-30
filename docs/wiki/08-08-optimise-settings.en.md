@@ -22,7 +22,7 @@ The same design, optimised twice with one value changed. In the figures: in blue
 | Value | The two versions | Trims | Thread in sight | Why |
 |---|---|---|---|---|
 | [Sew through up to](#sew-through-up-to) | 3 mm / 4 mm | 4 / 1 | 0.0 / 10.5 mm | there are 3.5 mm between the columns: more than 3, it trims; less than 4, it sews straight |
-| [Distance between stops](#distance-between-stops) | 1 mm / 5 mm | 1 / 1 | 7.1 / 7.6 mm | 196 places to stop against 60; with 5 mm Optimise takes about half the time |
+| [Distance between stops](#distance-between-stops) | 1 mm / 5 mm | 1 / 1 | 5.3 / 5.4 mm | 196 places to stop against 60; with 5 mm Optimise takes a little over half the time |
 | [Pieces over the sewing allowed up to](#pieces-over-the-sewing-allowed-up-to) | 0.5 mm / 1.5 mm | 2 / 1 | 0.0 / 1.3 mm | the thread would cross 1.3 mm over the blue column already sewn: more than 0.5, it trims; less than 1.5, it crosses |
 | [Margin under fills](#margin-under-fills) | 0 mm / 1.5 mm | 1 / 1 | 0.8 / 0.8 mm | the passage runs 0.5 mm inside the edge of the fill, or 1.5 mm, better covered |
 | [Hidden passages along lines](#hidden-passages-along-lines), with [Also along lines of other colours](#also-along-lines-of-other-colours) | off / on | 2 / 1 | 0.0 / 1.6 mm | 7.0 mm between the columns: off, it trims; on, the thread runs hidden for 17.9 mm under the green outline, sewn later |
