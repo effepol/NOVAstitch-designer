@@ -2326,6 +2326,8 @@ input[type="checkbox"] {
 }
 .dialog-foot {
   display: flex;
+  /* NOVAstitch (module q, data, Architect, rev 3003): on a phone the buttons go on to a second line, each one whole */
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--sp-2);
   padding: var(--sp-3) var(--sp-4-5);
@@ -2841,6 +2843,12 @@ kbd {
   align-items: center;
   gap: var(--sp-2-5);
   flex-wrap: wrap;
+}
+/* NOVAstitch (module q, data, Architect, rev 3003): on a phone the names of the tabs, whole */
+@media (max-width: 480px) {
+  .font-tabs .seg button {
+    padding: 0 var(--sp-1);
+  }
 }
 .font-grid {
   display: grid;
