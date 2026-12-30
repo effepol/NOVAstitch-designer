@@ -372,7 +372,7 @@ function glyphShape(word: string[], starting: number, ending: number, previousIs
  *  ends high is «x.alto» where the font has it; a ligature or a shaped letter keeps its place («ri» is «ri.alto» or «ri»).
  *  Rev 2635: the last of two or more letters in a row is «x.fine» (font.final) where the font has it: «Anna»,
  *  «Anna,»; not before a digit («Anna2») and only in the last word of a line (`last`): its tail would run over what follows. */
-function wordGlyphs(font: EmbroideryFont, names: Set<string>, text: string, last = true): (string | null)[] {
+function wordGlyphs(font: EmbroideryFont, names: Set<string>, text: string, last = true, missing?: string[]): (string | null)[] {
   let word = text;
   if (font.letterCase === "upper") word = word.toUpperCase();
   else if (font.letterCase === "lower") word = word.toLowerCase();
@@ -426,11 +426,39 @@ function wordGlyphs(font: EmbroideryFont, names: Set<string>, text: string, last
       afterHigh = !!found && high.after.has(w.slice(k, i + n).join("").normalize("NFC"));
     }
     if (final && found && names.has(found + final) && lettersTo(i + n) > 1) found += final;
+    // NOVAstitch (module w, B69): a character it has no letter for, as it was written
+    if (!found && missing) missing.push(cps(text).length === w.length ? cps(text)[i] : w[i]);
     if (!found && font.defaultGlyph === " ") out.push(null);
     else out.push(found ?? (names.has(font.defaultGlyph) ? font.defaultGlyph : null));
     i += n;
   }
   return out;
+}
+
+/**
+ * NOVAstitch (module w, B69): the characters of the text its font has no letter for, each once, in the order written. Space
+ * and new line do not count; a character the font writes with another it has (its capital, for a font of capitals) is not
+ * missing. Nothing here changes what is sewn: the lettering is laid out as before.
+ */
+export function missingChars(spec: Pick<TextSpec, "content" | "variant" | "backAndForth">, font: LoadedFont): string[] {
+  const out: string[] = [];
+  if (font.kind === "outline") {
+    for (const c of cps(spec.content)) if (!/\s/u.test(c) && !isMark(c) && font.font.charToGlyphIndex(c) === 0) out.push(c);
+  } else {
+    const rtl = font.direction === "rtl";
+    const variant = textVariant(spec, font);
+    const bf = !!spec.backAndForth && font.reversible;
+    spec.content.split("\n").forEach((row, li) => {
+      const names = font.namesOf(lineVariant(variant, bf, li));
+      for (const word of row.trim().split(" ")) {
+        if (!word) continue;
+        const missing: string[] = [];
+        wordGlyphs(font, names, rtl ? cps(word).reverse().join("") : word, true, missing);
+        out.push(...missing);
+      }
+    });
+  }
+  return [...new Set(out.filter((c) => !/\s/u.test(c)))];
 }
 
 /** The variant a lettering's glyphs are stitched in: its choice if the font has it, else the font's default. */

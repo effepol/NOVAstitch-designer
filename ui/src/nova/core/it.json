@@ -106,6 +106,7 @@
   "core.saveNew.filter": "Progetto NOVAstitch",
   "core.text.font_not_found": "Il font «{font}» non c'è o non si apre",
   "core.text.no_letters": "Il font «{font}» non ha le lettere di questo testo",
+  "core.text.missing_chars": "Attenzione: carattere non presente in questo font: {chars}",
   "core.text.not_found": "Nel disegno non c'è la scritta «{id}»",
   "core.text.changed": "La scritta è cambiata mentre si preparavano le lettere: niente è stato fatto",
   "core.action.changed_meanwhile": "Il disegno è cambiato durante il calcolo: non ho applicato niente. Riprova.",

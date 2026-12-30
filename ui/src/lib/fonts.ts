@@ -537,6 +537,11 @@ export function lowercaseNote(v: unknown): LowercaseNote | undefined {
   const said = n && typeof n === "object" ? Object.entries(n).flatMap(([l, x]) => (typeof x === "string" && x.trim() ? [[l, x.trim()]] : [])) : [];
   return said.length ? Object.fromEntries(said) : undefined;
 }
+/** NOVAstitch (module w, B69): the text the font says its picture writes (`sample` in its HIGH_KEY extension), as typed. */
+export function sampleOfFont(v: unknown): string | undefined {
+  const s = v && typeof v === "object" ? (v as { sample?: unknown }).sample : undefined;
+  return typeof s === "string" && s.trim() ? s.trim() : undefined;
+}
 /** The end of the names of the letters drawn to end a word («a.fine», after a high end «a.alto.fine»; module q, rev 2635), said beside. */
 export function finalLetters(v: unknown): string | undefined {
   const s = v && typeof v === "object" ? (v as { finalSuffix?: unknown }).finalSuffix : undefined;
@@ -558,6 +563,8 @@ export interface EmbroideryFont {
   letterCase: string;
   /** NOVAstitch (module q, data, Architect, B166): see lowercaseNote. */
   lowercase?: LowercaseNote;
+  /** NOVAstitch (module w, B69): what its picture in the font window writes, as typed; see sampleOfFont. */
+  sample?: string;
   defaultGlyph: string;
   direction: "ltr" | "rtl";
   /** Thread colours used by the font, in order of first use. */

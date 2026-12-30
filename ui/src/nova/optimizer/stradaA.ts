@@ -2569,6 +2569,8 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
         back.push(itemOf(e, y, x));
         x = y;
       }
+      // every edge is walked, or it is no walk of this graph: pieces would be left out
+      if (back.length < used.length) return null;
       const route = back.reverse();
       fillLast(route);
       dropSpurs(route);
@@ -2585,7 +2587,10 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
    *  most EXCHANGE walks judged (a number, never a time); the rounds' own draws stay as they were. */
   const exchange = (used0: Edge[], best0: Walk, late0: ReadonlySet<string>, itemOf: (e: Edge, from: number, to: number) => Item, worse: (a: Walk, b: Walk) => boolean): Walk => {
     const drawn = rs;
-    let best = best0, used = used0, judged = 0;
+    // a walk with a line its pieces wait for (sewnBefore) is no longer the one its graph gave: moves taken out and put in, other
+    // ends. Its own edges are the graph then: on the old one a walk from these ends stops half way, pieces left out
+    const graphOf = (w: Walk, g: Edge[]): Edge[] => (waits.size ? w.route.map((e) => e.e) : g);
+    let best = best0, used = graphOf(best0, used0), judged = 0;
     // the bans of the rounds before do not hold here: the judge says whether a move lies over in this order
     const free = new Set([...late0].filter((k) => !k.startsWith("l:") && !late0.has(`l:${k}`)));
     const E: Edge[] = [...segs, ...priced(free)];
@@ -2695,7 +2700,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
               c = q % 2 ? W2.ordered(bound()) : W2.euler(s0, true, bound());
             }
             if (c && worse(best, c)) {
-              best = c; used = q === 0 ? used.flatMap((e, i) => (i === at ? w : [e])) : graph!;
+              best = c; used = graphOf(c, q === 0 ? used.flatMap((e, i) => (i === at ? w : [e])) : graph!);
               timing.exchanged = (timing.exchanged ?? 0) + 1;
               if (!best.long.size) break search;
               continue search;
