@@ -111,7 +111,7 @@ export function editedSince(doc: StitchDocument): boolean {
   if (ids.length !== x.objectIds.length || ids.some((id, i) => id !== x.objectIds[i])) return true;
   const was = new Map((x.before?.objects ?? []).map((o) => [o.id, new Set(o.nova?.edited ?? [])]));
   return doc.objects.some((o) => {
-    const origin = visitOf(o) ?? o.id.replace(/-rp\d+$/, "");
+    const origin = visitOf(o) ?? o.id.replace(/-r[pz]\d+$/, "");
     const before = was.get(origin) ?? new Set<string>();
     return (o.nova?.edited ?? []).some((n) => !before.has(n));
   });

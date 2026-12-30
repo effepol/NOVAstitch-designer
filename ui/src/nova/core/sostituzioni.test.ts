@@ -6,6 +6,7 @@
 // s.8 canRun (rev 2043): a replacement that cannot run on this design says so before the confirmation;
 // s.5 a replacement that throws: nothing applied, an error message;
 // s.6 one per action; removed: Filum's again;
+// s.9 applied as the program's own change, not a manual edit (board B297): nothing recorded in nova.edited;
 // s.7 a long computation: a message after BUSY_AFTER ms; asked again meanwhile: ignored.
 
 import { check, done } from "./testkit";
@@ -106,6 +107,16 @@ void (async () => {
   check(refused, "s.6 one replacement per action: a second one is refused");
   offErr();
   check(!actionReplacement("optimizeOrder") && (await replaceAction("optimizeOrder")) === false, "s.6 removed: Filum's action again");
+
+  // s.9 (board B297): the ties «Optimise design» changes are not the user's
+  reset();
+  const offTies = registerActionReplacement({ id: "r.ties", module: "r", action: "optimizeOrder", run: (d) => ({ ...d, objects: d.objects.map((o) => ({ ...o, ties: "none" }) as DesignObject) }) });
+  await replaceAction("optimizeOrder");
+  offTies();
+  const marks = () => useStore.getState().doc.objects.flatMap((o) => o.nova?.edited ?? []).join();
+  check(useStore.getState().doc.objects.every((o) => o.ties === "none") && marks() === "", `s.9 the ties changed by the replacement: not a manual edit (${marks()})`);
+  useStore.getState().commit((d) => ({ ...d, objects: d.objects.map((o) => (o.id === "a" ? ({ ...o, ties: "both" } as DesignObject) : o)) }));
+  check(marks() === "ties", `s.9 changed by hand after: recorded (${marks()})`);
 
   // s.7
   reset();

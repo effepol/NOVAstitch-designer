@@ -58,6 +58,15 @@ check(cols.objects.map((o) => o.id).sort().join() === "A,B,C" && cols.objects.ev
 const edited: StitchDocument = { ...out, objects: out.objects.map((o, i) => (i === 0 ? { ...o, nova: { ...o.nova, edited: ["stitch.density"] } } : o)) };
 const moved: StitchDocument = { ...out, objects: [...out.objects].reverse() };
 check(!editedSince(out) && editedSince(edited) && editedSince(moved), `d.5 editedSince: ${editedSince(out)} ${editedSince(edited)} ${editedSince(moved)}`);
+// a piece with a manual edit made before: its passage and its sparse copy bear the same mark, and are not edits made since
+{
+  const hand = (o: StitchDocument["objects"][number]) => ({ ...o, nova: { ...o.nova, edited: ["forceLock"] } }) as StitchDocument["objects"][number];
+  const x = recordA(out)!, a = out.objects.find((o) => o.id === "A" || o.id.startsWith("A-v"))!;
+  const objects = [...out.objects.map((o) => (o === a ? hand(o) : o)), ...["A-rp7", "A-rz8"].map((id) => hand({ ...a, id, visitOf: undefined } as typeof a))];
+  const before = { objects: x.before!.objects.map((o) => (o.id === "A" ? hand(o) : o)) };
+  const marked = { ...out, objects, nova: { ...out.nova, optimizations: [{ ...x, before, objectIds: objects.map((o) => o.id) }] } } as StitchDocument;
+  check(!editedSince(marked), "d.5 the marks a passage and a sparse copy have from their piece are no edit since");
+}
 
 const lettered: StitchDocument = { ...out, objects: out.objects.map((o) => ({ ...o, text: { group: "g" } as never })) };
 check(!ownsLettering({ group: "g" } as never, lettered), "d.6 strada A's entry owns no lettering");
