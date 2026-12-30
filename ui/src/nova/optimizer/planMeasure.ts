@@ -62,10 +62,7 @@ export interface PlanMeasure {
    * allowed up to 1 mm): length tried every 0.01 mm; a piece goes on into the next stretch when the two follow each
    * other (the same needle point, no command between). The bench's metro.mjs 3c3ad03.
    */
-  pieces: { length: number; parts: [Vec2, Vec2][]; partSegs?: number[]; from?: number; to?: number; max?: number }[]; // from, to: the plan's points it goes between; max: the longest allowed for it (rev 2368: a join of two visits has its own)
-  /** Rev 2224 (the fratello's «sopra nel verso», b's quota by stretch): each stretch's over (5 points), by `segments`
-   *  index; with limits.bySeg only (and pieces[].partSegs, each part's stretch), the measure as before otherwise. */
-  overOn?: number[];
+  pieces: { length: number; parts: [Vec2, Vec2][]; partSegs?: number[]; from?: number; to?: number; max?: number }[]; // partSegs: each part's stretch in `segments`, with limits.bySeg; from, to: the plan's points it goes between; max: the longest allowed for it (rev 2368: a join of two visits has its own)
   /**
    * The over (tried at 5 points, as `over`) split by the pieces (rev 1928, b's metro 3613a46): a stretch over the
    * sewing is not allowed when it lies in a piece longer than OVER_PIECE (the design's thresholds.overMax); allowed otherwise.
@@ -716,7 +713,6 @@ export function measurePlan(
   closeWay();
   closePiece();
   closeFill();
-  if (limits.bySeg) out.overOn = onL;
   out.segments.forEach((sg, k) => {
     if (!sg.over) return;
     if (notAllowed.has(k)) out.overNotAllowed += onL[k];

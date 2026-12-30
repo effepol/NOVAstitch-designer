@@ -40,7 +40,6 @@ import { repairWalk } from "./riordino";
 import { NET_KEYS, NET_TOL, netSide, neverWorse, type NetSide } from "./maiPeggio";
 import { ends } from "./engineLoop";
 import { towardKept } from "./uscitaFerma";
-import { overAlong } from "./nelVerso";
 import { isOver, limitOf, SEW_STRAIGHT, stretchCounter } from "../core/trattoScoperto";
 import { heldByOptimize } from "../core/noOptimize"; // module m, B96: locked or «Non ottimizzare»
 
@@ -139,7 +138,7 @@ export interface StradaAParams {
    */
   whole?: boolean;
   /**
-   * Contract rev 2221–2222 (m's «fratello minore», strada P): the map reduced. A column has nodes only where it may be
+   * Contract rev 2221–2222 (m's «fratello minore»): the map reduced. A column has nodes only where it may be
    * cut: its ends, the T junctions, the joints, the contacts (where two columns' rails come within «Cucitura dritta»,
    * rev 2046), the start and the end; not every STEP. Absent or false: as «Ottimizza disegno».
    */
@@ -150,12 +149,6 @@ export interface StradaAParams {
    * Absent: no limit, as «Ottimizza disegno».
    */
   passes?: number;
-  /**
-   * Contract rev 2222 (the human decision-maker, strada P, m's «fratello minore» only): a run over a column of ours already sewn
-   * is allowed when it goes along the column's stitches (the rung between its rails there, within ±angle°) and is at
-   * most `length` mm; the candidates on the real plan judged the same way (nelVerso.ts). Absent: as «Ottimizza disegno».
-   */
-  along?: { angle: number; length: number };
   /**
    * Contract rev 2224 (the human decision-maker, the spare trim, m's «fratello minore» only): the part of the group each column
    * is in (columns whose outlines touch, gruppo.ts groupParts). Between two parts a move is a spare trim, at any
@@ -420,13 +413,6 @@ function colDir(c: Sat, q: Vec2): Vec2 | null {
       if (d < bd) { bd = d; const l = Math.sqrt(l2); best = [dx / l, dy / l]; }
     }
   return best;
-}
-/** Rev 2222 (strada P): the column's rung at q, the line between the nearest points of its two rails (unit), null when
- *  they meet. */
-function rungAt(c: Sat, q: Vec2): Vec2 | null {
-  const near = (r: Vec2[]) => { let bd = Infinity, best: Vec2 = r[0]; for (let k = 1; k < r.length; k++) { const p = proj(q, [r[k - 1], r[k]]), d = d2(p, q); if (d < bd) (bd = d), (best = p); } return best; };
-  const a = near(c.x), b = near(c.y), l = d2(a, b);
-  return l < 1e-6 ? null : [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
 }
 /** Rev 2090: an open line's points this near its ends (mm, along it) are not «over another object» (prova 1a). */
 const LINE_END = 0.5;
@@ -1098,30 +1084,19 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     return w ? [...new Set([...jointNear(q, i), ...jointNear(w.m, i)])] : jointNear(q, i);
   };
   /** For each sample along a→b, the column pieces that would cover it (null if one is not covered). */
-  // rev 2222 (strada P): the parts of a move (covers' points) that go along the rung of a column they lie on, by piece
-  const alongPart = new WeakMap<number[], Set<number>>();
-  const alongCos = p.along ? Math.cos((p.along.angle * Math.PI) / 180) : 1;
-  const alongHere = (s: Sat, a: Vec2, b: Vec2, q: Vec2) => {
-    const l = d2(a, b), r = l > 1e-6 ? rungAt(s, q) : null;
-    return !!r && Math.abs(((b[0] - a[0]) * r[0] + (b[1] - a[1]) * r[1]) / l) >= alongCos - 1e-9;
-  };
   const covers = (a: Vec2, b: Vec2): number[][] | null => {
     const out: number[][] = [];
     for (let t = 0.1; t < 0.95; t += 0.2) {
       const q: Vec2 = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
       const c: number[] = [];
-      let al: Set<number> | null = null;
       for (const i of satAt(q)) {
         const s = sat[i];
         if (!(q[0] >= s.bb[0] && q[0] <= s.bb[2] && q[1] >= s.bb[1] && q[1] <= s.bb[3] && (s.rings ? deepIn(q, s.rings, FILL_MARGIN) : s.tri ? s.tri(q) : inside(q, s.poly)))) continue;
         const k = s.rings ? s.segs[0] : rowPiece(q, i);
         c.push(k);
-        // rev 2222 (strada P): the move goes along this column's rung here
-        if (p.along && !s.rings && alongHere(s, a, b, q)) (al ??= new Set()).add(k);
       }
       if (later.length && laterAt(q)) c.push(ALWAYS);
       if (!c.length) return null;
-      if (al) alongPart.set(c, al);
       out.push(c);
     }
     return out;
@@ -1853,8 +1828,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
     const under = new Set<string>(), long = new Set<string>(), lostEntry = new Set<string>(), sparse = new Set<string>();
     // rev 2202 (the human decision-maker): a way along the thread's own line is in the line's holes (Object.along), sewn before the
     // line or after it: never under
-    // rev 2222 (strada P): a part over a piece sewn before is not under when the move goes along that piece's rung there
-    const partOk = (c: number[], t: number) => c.some((sid) => (sewnAt.get(sid) ?? -1) > t) || (!!p.along && c.some((sid) => alongPart.get(c)?.has(sid) && (sewnAt.get(sid) ?? -1) <= t));
+    const partOk = (c: number[], t: number) => c.some((sid) => (sewnAt.get(sid) ?? -1) > t);
     route.forEach((e, t) => { if (e.kind !== "satin" && e.cov && !(e.e as Conn).on && !e.cov.every((c) => partOk(c, t))) under.add(e.key!); });
     // over columns already sewn, piece by piece (the human decision-maker, after rev 1927): every continuous piece within OVER,
     // closed at the first point not over a sewn column; a piece longer than that makes every move in it late. The
@@ -1921,21 +1895,6 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       // rev 2117, 2120: at least a row along the column (the head is the engine's: the sparse satin stays inside it, rev 2120)
       return along >= SPARSE_MIN - 1e-9 && along >= SPARSE_ROW - 1e-9 && along >= ALONG_PART * L - 1e-9;
     };
-    // rev 2222 (strada P): the run along the column's rungs (every half mm, within ±angle°) and within `length`
-    const alongRung = (b: typeof buf, i: number, j: number, L: number) => {
-      if (L > p.along!.length + 1e-9) return false;
-      const c = sat[b[i].col], cos = Math.cos((p.along!.angle * Math.PI) / 180);
-      for (let q = i; q < j; q++) {
-        const x = b[q], a = pointAt(x.l, x.s0), z = pointAt(x.l, x.s0 + x.len), l = d2(a, z);
-        if (l < 1e-6) continue;
-        const u: Vec2 = [(z[0] - a[0]) / l, (z[1] - a[1]) / l], n = Math.max(1, Math.ceil(l / 0.5));
-        for (let k = 0; k < n; k++) {
-          const t = (k + 0.5) / n, r = rungAt(c, [a[0] + (z[0] - a[0]) * t, a[1] + (z[1] - a[1]) * t]);
-          if (!r || Math.abs(u[0] * r[0] + u[1] * r[1]) < cos - 1e-9) return false;
-        }
-      }
-      return true;
-    };
     const close = () => {
       if (!buf.length) return;
       let straight = 0, keys = new Set<string>();
@@ -1974,8 +1933,7 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
           }
           const eZ = buf[j - 1].e!;
           if (d2(sw.last, rz) > 1e-9) { straight += d2(sw.last, rz); keys.add(eZ.key!); }
-        } else if (p.along && buf[i].col >= 0 && alongRung(buf, i, j, L)) flush();
-        else for (let q = i; q < j; q++) { if (!straight) from0 = buf[q].s0; straight += buf[q].len; end = buf[q].s0 + buf[q].len; if (buf[q].e?.key) keys.add(buf[q].e!.key!); else { mixed = true; if (buf[q].e) passes.add(`${PASS}${buf[q].e!.sid}`); } }
+        } else for (let q = i; q < j; q++) { if (!straight) from0 = buf[q].s0; straight += buf[q].len; end = buf[q].s0 + buf[q].len; if (buf[q].e?.key) keys.add(buf[q].e!.key!); else { mixed = true; if (buf[q].e) passes.add(`${PASS}${buf[q].e!.sid}`); } }
         i = j;
       }
       flush();
@@ -3752,15 +3710,14 @@ function designOnce(
     // limit and their length, fill pieces beyond «Cucitura dritta fino a» and their length, trims, jumps, in sight,
     // sparse, over the sewing allowed (before: no lengths of the pieces, no jumps, no sparse, and all over the sewing).
     // All equal: the candidate first by the route's model stays (rev 2119)
-    // rev 2222 (strada P): the over along the satin under it taken out (nelVerso.ts), the rest as over allowed
     const score = (d: StitchDocument) => {
       planned++;
-      const pl = timed("plan", () => opts.planOf!(d)), m = timed("measure", () => measurePlan(d.objects, pl, { overMax: OV, sewThrough: opts.sewThrough, bySeg: !!opts.along, drawn: drawnLines(doc) }));
-      if (!opts.along && !opts.parts) return candidateScore(m);
-      const n = withCuts(m), o = opts.along ? overAlong(d.objects, pl, m, n, opts.along) : { overAlong: 0, other: n.overOk };
+      const pl = timed("plan", () => opts.planOf!(d)), m = timed("measure", () => measurePlan(d.objects, pl, { overMax: OV, sewThrough: opts.sewThrough, drawn: drawnLines(doc) }));
+      if (!opts.parts) return candidateScore(m);
+      const n = withCuts(m);
       // rev 2224: the spare trims (between parts of the group) not counted
       const spare = opts.parts ? routeTrims(d.objects).filter((t) => opts.parts!.has(t.from) && opts.parts!.has(t.to) && opts.parts!.get(t.from) !== opts.parts!.get(t.to)).length : 0;
-      return NET_KEYS.map(({ key }) => (opts.along && (key === "pieces" || key === "piecesLen") ? 0 : key === "overOk" ? o.other : key === "sight" ? Math.max(0, n.sight - o.overAlong) : key === "trims" ? n.trims - spare : n[key] ?? 0));
+      return NET_KEYS.map(({ key }) => (key === "trims" ? n.trims - spare : n[key] ?? 0));
     };
     const less = candidateLess;
     // up to 0.9 of «check»: the rest is the net's plans before and after (stradaAAnswer), which ends it
@@ -3823,7 +3780,7 @@ function designOnce(
     }
     // board B278 (human decision-maker, rev 2969): a way with a piece over the sewing is cut there alone, in those last steps. The
     // ways that would then have fewer trims than the one chosen are taken to the end too, the most promising first
-    if (opts.endOf && !opts.along) for (const q of parts) {
+    if (opts.endOf) for (const q of parts) {
       const at = (key: string) => NET_KEYS.findIndex((k) => k.key === key), [P, T, V] = [at("pieces"), at("trims"), at("sight")];
       const mended = (s: number[]) => s[P] + s[T], own = q.seen?.find((x) => x.i === q.pick);
       if (!own) continue;

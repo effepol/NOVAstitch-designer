@@ -48,10 +48,9 @@ const lastPoint = (o: DesignObject): Vec2 | undefined => {
 };
 
 /**
- * Rev 2226 (the human decision-maker): the numbers a route is weighed by: thread in sight (the over along the satin out of it),
- * over the sewing not along, trims, jumps.
+ * Rev 2226 (the human decision-maker): the numbers a route is weighed by: thread in sight, over the sewing, trims, jumps.
  */
-export const brotherNumbers = (n: GroupMeasure): number[] => [Math.max(0, n.sight - n.overAlong), n.other, n.trims, n.jumps];
+export const brotherNumbers = (n: GroupMeasure): number[] => [n.sight, n.other, n.trims, n.jumps];
 
 /** Rev 2226: `now` better than `was` in every number: none worse (beyond ZERO_TOL), at least one better. */
 export function betterEverywhere(was: GroupMeasure, now: GroupMeasure): boolean {
@@ -142,9 +141,9 @@ export function brotherDoc(doc: StitchDocument, groupId: string, eng: StradaAEng
   const end = last.stitch.type !== "satin" ? lastPoint(last) : (g.end ?? undefined);
   const alone: StitchDocument = { ...doc, objects: today };
   // strada A limited to the group (module r's groupRoute, rev 2222–2224): at most 2 visits a column, entry and exit
-  // where they suit, over the sewing up to the limit only (`along: null`, rev 3025), a spare trim only between parts apart. Taken at zero, or
+  // where they suit, over the sewing up to the limit only (rev 3025), a spare trim only between parts apart. Taken at zero, or
   // (rev 2226) not at zero but better than today's in every number; else today's stays
-  const r = groupRoute(alone, pieces.map((o) => o.id), eng, { ...(start ? { start } : {}), ...(end ? { end } : {}), ...search, along: null, before: today, fixed, ...(partFixed.length ? { partFixed } : {}), ...(g.end ? { endExact: true } : {}), always: true });
+  const r = groupRoute(alone, pieces.map((o) => o.id), eng, { ...(start ? { start } : {}), ...(end ? { end } : {}), ...search, before: today, fixed, ...(partFixed.length ? { partFixed } : {}), ...(g.end ? { endExact: true } : {}), always: true });
   // NOVAstitch (module m, B27–B29, rev 2437): taken however long it took (beyond 1 s, 8 s on more than 10 columns, it
   // was thrown away: a loaded computer sewed the tribals as today). The limits are the counts: BROTHER_SEARCH, visits, maps
   if (!r) return null;
