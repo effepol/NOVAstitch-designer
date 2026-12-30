@@ -32,10 +32,12 @@ import { rails } from "../../optimizer/postman";
 import { planWith } from "../../optimizer/stradaAEngine";
 import { satin, wireAppEngine } from "../fontkit";
 import { DIVIDE_LIVE, divideLetter, prepareLetter, type DivideColumn, type DividedRoute } from "./divide";
+import { OUR, serveOurFonts } from "../ourFonts"; // module w (B48): our fonts in place of the Ink/Stitch ones
 
 const g = globalThis as unknown as { fetch: (u: string) => Promise<Response> };
 const f0 = g.fetch;
 g.fetch = async (u: string) => (u.startsWith("/embroidery-fonts/") ? new Response(readFileSync(path.join(process.cwd(), "public", u))) : f0(u));
+serveOurFonts();
 
 const same = (what: string, got: unknown, want: unknown) => {
   const [a, b] = [JSON.stringify(got), JSON.stringify(want)];
@@ -242,7 +244,7 @@ function hidden(cols: DivideColumn[], r: DividedRoute, under: string, over: stri
 
   // u.89
   await wireAppEngine();
-  const eng = optimizerEngine(), font = (await loadFont("emb:ags_garamond_latin_grec")) as EmbroideryFont;
+  const eng = optimizerEngine(), font = (await loadFont(OUR.base)) as EmbroideryFont;
   const even = (p: Vec2[], n: number): Vec2[] => {
     const l = [0];
     for (let i = 1; i < p.length; i++) l.push(l[i - 1] + dist(p[i - 1], p[i]));

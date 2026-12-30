@@ -24,10 +24,12 @@ import { applyRecipe } from "./apply";
 import { joinedSides, letterRecipes } from "./recipes";
 import { stepsOf, todaysRecipe } from "./today";
 import type { FontLetter } from "./types";
+import { OUR, serveOurFonts } from "../ourFonts"; // module w (B48): our fonts in place of the Ink/Stitch ones
 
 const g = globalThis as unknown as { fetch: (u: string) => Promise<Response> };
 const f0 = g.fetch;
 g.fetch = async (u: string) => (u.startsWith("/embroidery-fonts/") ? new Response(readFileSync(path.join(process.cwd(), "public", u))) : f0(u));
+serveOurFonts();
 const same = (what: string, got: unknown, want: unknown) => {
   const [a, b] = [JSON.stringify(got), JSON.stringify(want)];
   check(a === b, a === b ? what : `${what}: ${a?.slice(0, 300)} instead of ${b?.slice(0, 300)}`);
@@ -41,8 +43,8 @@ const same = (what: string, got: unknown, want: unknown) => {
     return groupMeasure({ ...emptyDoc(), threads: [{ id: o[0].thread, name: "", color: "#000000", brand: "", code: "" }], objects: o } as StitchDocument, o, eng);
   };
 
-  // q.110: letters of AGS Garamond that have no recipe without defects
-  const font = (await loadFont("emb:ags_garamond_latin_grec")) as EmbroideryFont;
+  // q.110: letters of Lastra (module w, B48; they were AGS Garamond's) that have no recipe without defects
+  const font = (await loadFont(OUR.lastra)) as EmbroideryFont;
   const letter = async (c: string): Promise<FontLetter> => {
     const drawn = (await font.glyph(c, font.variant))!.objects.map((o, i) => ({ ...o, id: `o${i}`, thread: "t1" }));
     return { name: c, advance: font.adv[c], drawn, objects: withoutTravel(drawn) };
@@ -82,8 +84,9 @@ const same = (what: string, got: unknown, want: unknown) => {
   // any size, and with less in sight; the program's sides may take a corner of the column, the others stay
   const Z = [{ ...satin("top", 1, -14, 11, -14, 1.6), start: [1, -14] } as DesignObject, satin("slope", 10.5, -14, 1.4, -1, 1.6), { ...satin("low", 1, -1, 11, -1, 1.6), end: [11, -1] } as DesignObject];
   // a letter of the program's fonts that hides its thread only from a corner
-  const allegria = (await loadFont("emb:allegria55")) as EmbroideryFont;
-  const X = (await allegria.glyph("X", allegria.variant))!.objects.map((o, n) => ({ ...o, id: `o${n}`, thread: "t1" }));
+  // (module w, B48: Lineare's «X»; it was Allegria's)
+  const lineare = (await loadFont(OUR.lineare)) as EmbroideryFont;
+  const X = (await lineare.glyph("X", lineare.variant))!.objects.map((o, n) => ({ ...o, id: `o${n}`, thread: "t1" }));
   let corner = 0;
   for (const [c, drawn] of [["Z", Z], ["X", X]] as const) {
     const l: FontLetter = { name: c, advance: 12, drawn, objects: withoutTravel(drawn) };

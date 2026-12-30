@@ -16,10 +16,12 @@ import { wireAppEngine } from "./fontkit";
 import { laidLettering } from "./letteringFixture";
 import { letteringPass, lettersOf } from "./lettering";
 import { protectGlyph } from "./protect";
+import { OUR, serveOurFonts } from "./ourFonts"; // module w (B48): our fonts in place of the Ink/Stitch ones
 
 const g = globalThis as unknown as { fetch: (u: string) => Promise<Response> };
 const f0 = g.fetch;
 g.fetch = async (u: string) => (u.startsWith("/embroidery-fonts/") ? new Response(readFileSync(path.join(process.cwd(), "public", u))) : f0(u));
+serveOurFonts(undefined, { list: false });
 
 (async () => {
   // each letter as the font saved it: the protections, the forced lock on its last object
@@ -34,7 +36,7 @@ g.fetch = async (u: string) => (u.startsWith("/embroidery-fonts/") ? new Respons
   install();
   await wireAppEngine();
   for (const ends of ["font", "near"] as const) {
-    const spec = { ...DEFAULT_TEXT, group: "g", content: "GRAND\nHOTEL\nDE LA\nMILAN", font: "emb:ags_garamond_latin_grec", size: 7.57, lineSpacing: 0.8, letterSpacing: 0, align: "center", anchor: [0, 0], thread: "t1", borderThread: "t1", nova: { ends } } as unknown as TextSpec;
+    const spec = { ...DEFAULT_TEXT, group: "g", content: "GRAND\nHOTEL\nDE LA\nMILAN", font: OUR.base, size: 7.57, lineSpacing: 0.8, letterSpacing: 0, align: "center", anchor: [0, 0], thread: "t1", borderThread: "t1", nova: { ends } } as unknown as TextSpec;
     const objs = await generateText(spec);
     check(objs.length > 0 && objs.every((o) => !o.forceLock), `k.69 «${ends}»: no forced lock on the Garamond lettering (${objs.filter((o) => o.forceLock).length} objects with one)`);
   }

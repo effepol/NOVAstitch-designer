@@ -17,11 +17,13 @@ import { columnsOf } from "./columns";
 import { joiner, type JoinAsk } from "./joinRun";
 import { piecesOf } from "./hand";
 import { fontJoins, joinsKey, JOINS_VERSION, packJoins, readJoins, tableOf, writeJoins, type FontJoins, type JoinTable } from "./joins";
+import { OUR, serveOurFonts } from "../ourFonts"; // module w (B48): our fonts in place of the Ink/Stitch ones
 
 /** Fonts of the program: their letters all in satin columns, and all their names together (version 2). */
+// module w (B48): two of the program's own fonts (they were geneva_simple and ags_garamond_latin_grec)
 const NAMES: [string, number, string][] = [
-  ["geneva_simple", 118, "9da3fcb449a9368c"],
-  ["ags_garamond_latin_grec", 247, "316185d22cc477cc"],
+  [OUR.base, 86, "7f13f70496a41475"],
+  [OUR.lastra, 86, "3d79af11630dd302"],
 ];
 
 const same = (what: string, got: unknown, want: unknown) => {
@@ -74,15 +76,16 @@ void (async () => {
   const g = globalThis as unknown as { fetch: typeof fetch };
   const real = g.fetch;
   g.fetch = (async (u: string) => (String(u).startsWith("/embroidery-fonts/") ? new Response(readFileSync(path.join(process.cwd(), "public", u))) : real(u))) as typeof fetch;
+  serveOurFonts();
   for (const [name, count, want] of NAMES) {
-    const font = (await loadFont(`emb:${name}`)) as EmbroideryFont;
+    const font = (await loadFont(name)) as EmbroideryFont;
     const keys: string[] = [];
     for (const ch of [...font.names].sort()) {
       const objects = piecesOf((await font.glyph(ch))?.objects ?? []);
       const c = columnsOf(objects.map((o, i) => ({ ...o, id: `o${i}`, thread: "t" })), 12);
       if (c) keys.push(`${ch} ${joinsKey(c)}`);
     }
-    same(`q.249 ${name}: its letters are known`, [keys.length, createHash("sha256").update(keys.join("\n")).digest("hex").slice(0, 16)], [count, want]);
+    same(`q.249 ${font.name}: its letters are known`, [keys.length, createHash("sha256").update(keys.join("\n")).digest("hex").slice(0, 16)], [count, want]);
   }
   done("joins");
 })();

@@ -18,6 +18,7 @@ import { optimizerEngine } from "../optimizer/optimizerEngine";
 import { stradaAAnswer } from "../optimizer/stradaAEngine";
 import { deoptimizeDesign } from "../optimizer/deoptimize";
 import { atRest, withOwnTrim, withTrimOver } from "./trimOver";
+import { OUR, serveOurFonts } from "../font-creator/ourFonts"; // module w (B48): our fonts in place of the Ink/Stitch ones
 
 declare const process: { cwd(): string };
 const pub = existsSync("public") ? "public" : `${process.cwd()}/ui/public`;
@@ -25,6 +26,7 @@ globalThis.fetch = (async (u: unknown) => {
   const f = `${pub}/${String(u).replace(/^.*?(embroidery-fonts|fonts)\//, "$1/").split("?")[0]}`;
   return existsSync(f) ? new Response(readFileSync(f)) : new Response("", { status: 404 });
 }) as typeof fetch;
+serveOurFonts();
 
 const THREAD = { id: "t", name: "", color: "#000000", brand: "", code: "" };
 const docOf = (objects: DesignObject[]): StitchDocument => ({ ...emptyDoc(), threads: [THREAD], objects }) as StitchDocument;
@@ -43,11 +45,11 @@ const gapOf = (l: Link) => Math.hypot(l.end[0] - l.start[0], l.end[1] - l.start[
 void (async () => {
   await wireAppEngine();
   const eng = optimizerEngine();
-  for (const [id, word] of [["ags_garamond_latin_grec", "Tavola"], ["apex_simple_AGS", "James"], ["amitaclo", "Rosa"]] as const) {
-    const auto = await generateText(await specOf(`emb:${id}`, word));
+  for (const [id, word] of [[OUR.base, "Tavola"], [OUR.lastra, "James"], [OUR.risacca, "Rosa"]] as const) {
+    const auto = await generateText(await specOf(id, word));
     const trims: number[] = [];
     for (const over of [1, 3, 8, 50]) {
-      const objs = await generateText(await specOf(`emb:${id}`, word, over));
+      const objs = await generateText(await specOf(id, word, over));
       check(drawn(objs) === drawn(auto) && objs.every((o) => o.minJump === undefined && o.text?.nova?.trimOver === over), `ro.1 «${word}» at ${over}: the letters of «Automatico»`);
       const p = plan(docOf(objs)), links = p.links ?? [];
       const long = links.filter((l) => l.kind === "sew" && l.visible && gapOf(l) > over + 1e-6), short = links.filter((l) => l.kind === "trim" && gapOf(l) <= over);
@@ -56,7 +58,7 @@ void (async () => {
     }
     check(trims.every((n, i) => !i || n <= trims[i - 1]) && trims[0] > trims[3], `ro.2 «${word}»: trims at 1, 3, 8, 50 mm: ${trims.join(" ")}`);
     const free = auto.map((o) => { const { minJump: _m, ...rest } = o; void _m; return rest as DesignObject; });
-    check(sewn(docOf(free)) === sewn(docOf(await generateText(await specOf(`emb:${id}`, word, 3)))), `ro.3 «${word}»: 3 mm chosen is the design's rule`);
+    check(sewn(docOf(free)) === sewn(docOf(await generateText(await specOf(id, word, 3)))), `ro.3 «${word}»: 3 mm chosen is the design's rule`);
   }
 
   {
@@ -72,7 +74,7 @@ void (async () => {
   // --- ro.4, ro.5
   const P = { rounds: 60, tries: 100 };
   for (const over of [1, 12]) {
-    const with_ = docOf(await generateText(await specOf("emb:ags_garamond_latin_grec", "Ta", over)));
+    const with_ = docOf(await generateText(await specOf(OUR.base, "Ta", over)));
     const without = { ...with_, objects: with_.objects.map((o) => ({ ...o, text: { ...o.text!, nova: withTrimOver(o.text!.nova, undefined) } })) } as StitchDocument;
     const a = stradaAAnswer(eng, { doc: with_, params: P }), b = stradaAAnswer(eng, { doc: without, params: P });
     const best = b.report.verdict.keep === "after" ? b.doc : without;

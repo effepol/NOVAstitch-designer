@@ -6,7 +6,6 @@
   "scripts": {
     "setup": "npm --prefix ui install && npm run wasm",
     "wasm": "node ui/scripts/build-wasm.mjs",
-    "fonts": "node ui/scripts/bundle-fonts.mjs",
     "licenses": "node ui/scripts/gen-licenses.mjs",
     "desktop:dev": "npm run wasm && tauri dev",
     "desktop:build": "npm run wasm && tauri build",
