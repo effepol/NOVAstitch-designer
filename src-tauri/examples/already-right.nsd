@@ -1,351 +1,173 @@
 {
   "version": 1,
-  "name": "Placeholder: Already right",
+  "name": "Already right",
   "threads": [
     {
-      "id": "t1",
-      "name": "Red",
-      "color": "#cc2222",
+      "id": "k1",
+      "name": "Rosso",
+      "color": "#c62828",
       "brand": "",
       "code": ""
     }
   ],
   "objects": [
     {
-      "id": "o0",
-      "name": "Shape 1",
-      "thread": "t1",
+      "id": "l1",
+      "name": "Line 1",
+      "thread": "k1",
       "visible": true,
       "locked": false,
-      "paths": [
-        {
-          "closed": true,
-          "nodes": [
-            {
-              "p": [
-                20,
-                40
-              ]
-            },
-            {
-              "p": [
-                24,
-                40
-              ]
-            },
-            {
-              "p": [
-                24,
-                60
-              ]
-            },
-            {
-              "p": [
-                20,
-                60
-              ]
-            }
-          ]
-        }
-      ],
-      "stitch": {
-        "type": "fill",
-        "method": "tatami",
-        "angle": 0,
-        "rowSpacing": 0.4,
-        "maxStitchLength": 3.5,
-        "underlay": true
-      },
       "trimAfter": false,
-      "stopAfter": false
-    },
-    {
-      "id": "o1",
-      "name": "Shape 2",
-      "thread": "t1",
-      "visible": true,
-      "locked": false,
+      "stopAfter": false,
       "paths": [
         {
-          "closed": true,
+          "closed": false,
           "nodes": [
             {
               "p": [
-                28,
-                40
-              ]
-            },
-            {
-              "p": [
-                32,
-                40
-              ]
-            },
-            {
-              "p": [
-                32,
-                60
-              ]
-            },
-            {
-              "p": [
-                28,
-                60
-              ]
-            }
-          ]
-        }
-      ],
-      "stitch": {
-        "type": "fill",
-        "method": "tatami",
-        "angle": 0,
-        "rowSpacing": 0.4,
-        "maxStitchLength": 3.5,
-        "underlay": true
-      },
-      "trimAfter": false,
-      "stopAfter": false
-    },
-    {
-      "id": "o2",
-      "name": "Shape 3",
-      "thread": "t1",
-      "visible": true,
-      "locked": false,
-      "paths": [
-        {
-          "closed": true,
-          "nodes": [
-            {
-              "p": [
-                36,
-                40
+                0,
+                0
               ]
             },
             {
               "p": [
                 40,
-                40
+                0
               ]
             },
             {
               "p": [
                 40,
-                60
-              ]
-            },
-            {
-              "p": [
-                36,
-                60
+                8
               ]
             }
           ]
         }
       ],
       "stitch": {
-        "type": "fill",
-        "method": "tatami",
-        "angle": 0,
-        "rowSpacing": 0.4,
-        "maxStitchLength": 3.5,
-        "underlay": true
-      },
-      "trimAfter": false,
-      "stopAfter": false
+        "type": "running",
+        "length": 2.5,
+        "tolerance": 0.2,
+        "repeats": 1,
+        "beanRepeats": 0
+      }
     },
     {
-      "id": "o3",
-      "name": "Shape 4",
-      "thread": "t1",
+      "id": "l2",
+      "name": "Line 2",
+      "thread": "k1",
       "visible": true,
       "locked": false,
+      "trimAfter": false,
+      "stopAfter": false,
       "paths": [
         {
-          "closed": true,
+          "closed": false,
           "nodes": [
             {
               "p": [
-                44,
-                40
+                40,
+                8
               ]
             },
             {
               "p": [
-                48,
-                40
+                0,
+                8
               ]
             },
             {
               "p": [
-                48,
-                60
-              ]
-            },
-            {
-              "p": [
-                44,
-                60
+                0,
+                16
               ]
             }
           ]
         }
       ],
       "stitch": {
-        "type": "fill",
-        "method": "tatami",
-        "angle": 0,
-        "rowSpacing": 0.4,
-        "maxStitchLength": 3.5,
-        "underlay": true
-      },
-      "trimAfter": false,
-      "stopAfter": false
+        "type": "running",
+        "length": 2.5,
+        "tolerance": 0.2,
+        "repeats": 1,
+        "beanRepeats": 0
+      }
     },
     {
-      "id": "o4",
-      "name": "Shape 5",
-      "thread": "t1",
+      "id": "l3",
+      "name": "Line 3",
+      "thread": "k1",
       "visible": true,
       "locked": false,
+      "trimAfter": false,
+      "stopAfter": false,
       "paths": [
         {
-          "closed": true,
+          "closed": false,
           "nodes": [
             {
               "p": [
-                52,
-                40
+                0,
+                16
               ]
             },
             {
               "p": [
-                56,
-                40
+                40,
+                16
               ]
             },
             {
               "p": [
-                56,
-                60
-              ]
-            },
-            {
-              "p": [
-                52,
-                60
+                40,
+                24
               ]
             }
           ]
         }
       ],
       "stitch": {
-        "type": "fill",
-        "method": "tatami",
-        "angle": 0,
-        "rowSpacing": 0.4,
-        "maxStitchLength": 3.5,
-        "underlay": true
-      },
-      "trimAfter": false,
-      "stopAfter": false
+        "type": "running",
+        "length": 2.5,
+        "tolerance": 0.2,
+        "repeats": 1,
+        "beanRepeats": 0
+      }
     },
     {
-      "id": "o5",
-      "name": "Shape 6",
-      "thread": "t1",
+      "id": "l4",
+      "name": "Line 4",
+      "thread": "k1",
       "visible": true,
       "locked": false,
+      "trimAfter": false,
+      "stopAfter": false,
       "paths": [
         {
-          "closed": true,
+          "closed": false,
           "nodes": [
             {
               "p": [
-                60,
-                40
+                40,
+                24
               ]
             },
             {
               "p": [
-                64,
-                40
-              ]
-            },
-            {
-              "p": [
-                64,
-                60
-              ]
-            },
-            {
-              "p": [
-                60,
-                60
+                0,
+                24
               ]
             }
           ]
         }
       ],
       "stitch": {
-        "type": "fill",
-        "method": "tatami",
-        "angle": 0,
-        "rowSpacing": 0.4,
-        "maxStitchLength": 3.5,
-        "underlay": true
-      },
-      "trimAfter": false,
-      "stopAfter": false
-    },
-    {
-      "id": "o6",
-      "name": "Shape 7",
-      "thread": "t1",
-      "visible": true,
-      "locked": false,
-      "paths": [
-        {
-          "closed": true,
-          "nodes": [
-            {
-              "p": [
-                68,
-                40
-              ]
-            },
-            {
-              "p": [
-                72,
-                40
-              ]
-            },
-            {
-              "p": [
-                72,
-                60
-              ]
-            },
-            {
-              "p": [
-                68,
-                60
-              ]
-            }
-          ]
-        }
-      ],
-      "stitch": {
-        "type": "fill",
-        "method": "tatami",
-        "angle": 0,
-        "rowSpacing": 0.4,
-        "maxStitchLength": 3.5,
-        "underlay": true
-      },
-      "trimAfter": false,
-      "stopAfter": false
+        "type": "running",
+        "length": 2.5,
+        "tolerance": 0.2,
+        "repeats": 1,
+        "beanRepeats": 0
+      }
     }
   ],
   "hoop": {
