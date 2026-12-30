@@ -131,6 +131,8 @@ The contour underlay and the overlap are not among these settings: they depend o
 
 ## Example: a large, long shape
 
+![The optimised design, the panel row and the message](images/08-08-esempio-forma-lunga.en.png)
+
 1. In the **Design** tab, **Path optimiser** section, set **Distance between stops** to 3 mm: it applies to this design only.
 2. Click **Optimise** in the design bar and confirm.
 3. Read the before → after message ([8.7](08-07-optimise-design.en.md#the-before--after-message)). If the value suits other designs too, save it with **Save as…**.

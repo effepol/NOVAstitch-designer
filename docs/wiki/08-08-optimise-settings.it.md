@@ -131,6 +131,8 @@ Il sottopunto di contorno e la sovrapposizione non sono fra questi parametri: di
 
 ## Esempio: una forma grande e lunga
 
+![Il disegno ottimizzato, la riga del pannello e il messaggio](images/08-08-esempio-forma-lunga.it.png)
+
 1. Nella scheda **Disegno**, sezione **Ottimizzatore del percorso**, porta **Distanza fra i punti di sosta** a 3 mm: vale solo per questo disegno.
 2. Clicca **Ottimizza** nella barra del disegno e conferma.
 3. Leggi il messaggio prima → dopo ([8.7](08-07-optimise-design.it.md#il-messaggio-prima--dopo)). Se il valore ti va bene anche per altri disegni, salvalo con **Salva come…**.

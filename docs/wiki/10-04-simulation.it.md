@@ -98,6 +98,8 @@ Se il sistema non sa registrare video, il programma dice «La registrazione vide
 
 ## Esempio: controllare l'ordine dei colori
 
+![Anima al secondo blocco, con la colonna dei blocchi](images/10-04-esempio-ordine-colori.it.png)
+
 1. Apri un disegno con almeno tre colori.
 2. Clicca **Anima** e scegli la velocità **Auto**.
 3. Guarda la colonna di sinistra: ogni riga è un blocco di colore. Se lo stesso filo compare in due righe, quel colore si cuce in due volte.

@@ -57,6 +57,8 @@ A file optimised with a version that did not record the fabric gives no notice.
 
 ## Example: changing an optimised design
 
+![Before and after De-optimise, a change and Optimise](images/08-09-esempio-cambiare.en.png)
+
 1. Click **De-optimise** in the design bar and confirm.
 2. Make your changes: move, add, change the stitches.
 3. Click **Optimise** and confirm: the program optimises the whole design again.

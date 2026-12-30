@@ -98,6 +98,8 @@ If the system cannot record video, the program says «Video recording is not sup
 
 ## Example: checking the colour order
 
+![Animate at the second block, with the block column](images/10-04-esempio-ordine-colori.en.png)
+
 1. Open a design with at least three colours.
 2. Click **Animate** and choose the **Auto** speed.
 3. Look at the left column: each row is a colour block. If the same thread appears in two rows, that colour is sewn in two goes.

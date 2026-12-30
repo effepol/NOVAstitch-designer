@@ -57,6 +57,8 @@ Un file ottimizzato con una versione che non ricordava il tessuto non dà l'avvi
 
 ## Esempio: cambiare un disegno ottimizzato
 
+![Prima e dopo De-ottimizza, una modifica e Ottimizza](images/08-09-esempio-cambiare.it.png)
+
 1. Clicca **De-ottimizza** nella barra del disegno e conferma.
 2. Fai le modifiche: sposta, aggiungi, cambia i punti.
 3. Clicca **Ottimizza** e conferma: il programma ottimizza di nuovo tutto il disegno.

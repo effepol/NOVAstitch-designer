@@ -190,6 +190,8 @@ Con fino a 40 oggetti, **Ogni oggetto (…)** mostra gli stessi numeri per ogni 
 
 ## Esempio: un logo su un cappellino
 
+![Il telaio 130×60 e il riquadro del tessuto Cappellino](images/01-03-esempio-cappellino.it.png)
+
 1. `Ctrl+N` per un disegno nuovo.
 2. Nell'elenco del tessuto scegli **Cappellino / Rigido**.
 3. Se il tuo telaio per cappellini non è in elenco: **Nuovo telaio**, nome «Cappellino 130×60», larghezza 130, altezza 60, forma **Rettangolare**, tipo **Per cappelli**, **Salva**.

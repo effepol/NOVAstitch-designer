@@ -190,6 +190,8 @@ With up to 40 objects, **Each object (…)** shows the same numbers for every ob
 
 ## Example: a logo on a cap
 
+![The 130×60 hoop and the Cap fabric box](images/01-03-esempio-cappellino.en.png)
+
 1. `Ctrl+N` for a new design.
 2. In the fabric list choose **Cap / Structured**.
 3. If your cap frame is not in the list: **New hoop**, name «Cap 130×60», width 130, height 60, shape **Rectangle**, kind **Cap frame**, **Save**.
