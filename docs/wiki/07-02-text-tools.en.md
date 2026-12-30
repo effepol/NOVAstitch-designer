@@ -45,7 +45,7 @@ It opens with the font button. At the top there are three tabs and the **Search 
 
 | Tab | What it holds |
 |---|---|
-| **Embroidery fonts** (with the number of fonts) | «The Ink/Stitch community collection, bundled for offline use: every letter is hand-digitized with satin columns and underlay.» Each font has its own licence. Below the search, the most common keywords work as filters: click one to see only those fonts |
+| **Embroidery fonts** (with the number of fonts) | «Embroidery fonts included in the program. Each has its own licence (Help > Licences).» There are 26 included ones, listed in [7.5](07-05-included-fonts.en.md). Below the search, the most common keywords of the fonts shown work as filters: click one to see only those fonts |
 | **Outline fonts** | «Regular fonts, stitched as fill, satin edge, fill + edge or outline.» Included: Nunito, Bebas Neue, Pacifico, plus the ones you import |
 | **System fonts** | The fonts installed on the computer. If the program cannot list them it says so: «This browser can't list system fonts — import a TTF/OTF file instead.» |
 
@@ -55,11 +55,11 @@ On embroidery fonts, under the sentence, a row puts the fonts in groups: **All**
 
 A font whose lower-case keys give something else (a second shape, the letter with a dot) says so with an amber dot and the font's own sentence, here and where you write.
 
-Each font is a card with a preview and the name. A font that carries no preview picture shows «Anna» really stitched with that font, in its colours: the program makes it the first time the card comes into view, then keeps it. For embroidery fonts the card also says which height the font is made for and how many letters it has (for example «18–37 mm · … glyphs»), and warns if it has a «Non-commercial licence». The lettering's font is highlighted.
+Each font is a card with a preview and the name. A font that carries no preview picture shows a word really stitched with that font, in its colours: the word the font says to write, if it says one, otherwise «Anna». The program makes it the first time the card comes into view, then keeps it. For embroidery fonts the card also says which height the font is made for and how many letters it has (for example «11–33 mm · 86 glyphs»; a font made for a single height gives one), and warns if it has a «Non-commercial licence». The lettering's font is highlighted.
 
 **Click a font** to give it to the selected lettering. Going from one embroidery font to another, the program keeps the proportion to the font's size, within the range the new font is made for.
 
-Fonts marked **Optional download** are not included because of their licence. Clicking one closes the window and opens **Preferences**, on the **Downloads** page, where you accept the licence and download it. The same page opens with **Help ▸ Optional downloads…**.
+If the lettering's text has a character the font does not have, a notice appears and goes away by itself: «Warning: character not in this font: …», with the missing characters, once each. It happens when you write a new lettering, when you change the text and when you give a lettering already made another font, for every font. Spaces and line breaks do not count; a character the font writes with another one it has is not missing. The notice stops nothing and does not change the stitches: the missing character is not sewn. Typing one letter at a time, the notice appears once, and comes back only for a new character.
 
 ### Importing a font
 
@@ -139,7 +139,7 @@ The **Convert to shapes** button, at the bottom of the **Properties** panel: «T
 - **«I can't see the Text on path button».** It appears only with a lettering **and** a line selected together: add the line with `Shift`+click.
 - **«The line has disappeared».** It has become the lettering's guide and is not stitched. With **Off the path** the lettering goes back to straight, but the line does not: use `Ctrl+Z`.
 - **«The letters are below the line, upside down».** **Side** is **Below**: choose **Above**.
-- **«I click a font and Preferences opens».** The font is an **Optional download**: download it on the **Downloads** page.
+- **«A letter is missing and a notice appears».** The font does not have that character: change font, or write the character another way. With Polsino, use the lower-case key for the letter with the dot ([7.5](07-05-included-fonts.en.md#polsino)).
 - **«I can't see the Font section».** It is there only for embroidery fonts.
 - **«After Convert to shapes I can no longer change the text».** That is intended: use `Ctrl+Z`, or make the lettering again.
 - **«I removed a font and the letterings can no longer be edited».** The letterings that used it can no longer be edited as text.

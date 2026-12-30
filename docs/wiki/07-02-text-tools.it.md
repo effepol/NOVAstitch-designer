@@ -45,7 +45,7 @@ Si apre con il pulsante del font. In alto ci sono tre schede e la casella **Cerc
 
 | Scheda | Cosa contiene |
 |---|---|
-| **Caratteri da ricamo** (con il numero dei font) | «La raccolta della comunità Ink/Stitch, inclusa per l'uso senza rete: ogni lettera è digitalizzata a mano con colonne satin e sottopunto.» Ogni font ha la sua licenza. Sotto la ricerca, le parole chiave più comuni fanno da filtri: clicca una per vedere solo quei font |
+| **Caratteri da ricamo** (con il numero dei font) | «Font da ricamo inclusi nel programma. Ognuno ha la sua licenza (Aiuto > Licenze).» Quelli inclusi sono 26, elencati in [7.5](07-05-included-fonts.it.md). Sotto la ricerca, le parole chiave più comuni dei font mostrati fanno da filtri: clicca una per vedere solo quei font |
 | **Font vettoriali** | «Font normali, ricamati come riempimento, bordo satin, riempimento + bordo o contorno.» Inclusi: Nunito, Bebas Neue, Pacifico, più quelli che importi |
 | **Font di sistema** | I font installati sul computer. Se il programma non li può elencare lo dice: «Questo browser non può elencare i font di sistema — importa invece un file TTF/OTF.» |
 
@@ -55,11 +55,11 @@ Sui caratteri da ricamo, sotto la frase, una riga mette i font in gruppi: **Tutt
 
 Un font i cui tasti minuscoli danno un'altra cosa (una seconda forma, la lettera col punto) lo dice con un puntino ambra e la frase scritta dal font, qui e dove scrivi.
 
-Ogni font è una scheda con l'anteprima e il nome. Un font che non porta un'immagine di anteprima mostra «Anna» cucita davvero con quel font, nei suoi colori: il programma la fa la prima volta che la scheda entra in vista e poi la tiene. Per i caratteri da ricamo la scheda dice anche per quale altezza è fatto e quante lettere ha (per esempio «18–37 mm · … glifi»), e avvisa se ha una «Licenza non commerciale». Il font della scritta è evidenziato.
+Ogni font è una scheda con l'anteprima e il nome. Un font che non porta un'immagine di anteprima mostra una parola cucita davvero con quel font, nei suoi colori: la parola che il font dice di scrivere, se ne dice una, altrimenti «Anna». Il programma la fa la prima volta che la scheda entra in vista e poi la tiene. Per i caratteri da ricamo la scheda dice anche per quale altezza è fatto e quante lettere ha (per esempio «11–33 mm · 86 glifi»; un font fatto per una sola altezza ne dice una), e avvisa se ha una «Licenza non commerciale». Il font della scritta è evidenziato.
 
 **Clicca un font** per darlo alla scritta selezionata. Passando da un carattere da ricamo a un altro, il programma tiene la proporzione con la grandezza del font, dentro l'intervallo per cui è fatto il nuovo font.
 
-I font segnati **Download facoltativo** non sono inclusi per via della licenza. Cliccandone uno la finestra si chiude e si aprono le **Preferenze**, alla pagina **Download**, dove accetti la licenza e lo scarichi. La stessa pagina si apre con **Aiuto ▸ Download facoltativi…**.
+Se il testo della scritta ha un carattere che il font non ha, compare un avviso che sparisce da solo: «Attenzione: carattere non presente in questo font: …», con i caratteri che mancano, una volta ciascuno. Succede quando scrivi una scritta nuova, quando cambi il testo e quando dai un altro font a una scritta già fatta, per ogni font. Lo spazio e l'a capo non contano; un carattere che il font scrive con un altro che ha non manca. L'avviso non ferma niente e non cambia i punti: il carattere che manca non si cuce. Scrivendo una lettera alla volta l'avviso compare una volta sola, e torna solo per un carattere nuovo.
 
 ### Importare un font
 
@@ -139,7 +139,7 @@ Il pulsante **Converti in forme**, in fondo al pannello **Proprietà**: «Trasfo
 - **«Non vedo il pulsante Testo su tracciato».** Compare solo con una scritta **e** una linea selezionate insieme: aggiungi la linea con `Maiusc`+clic.
 - **«La linea è sparita».** È diventata la guida della scritta e non si cuce. Con **Fuori dal tracciato** la scritta torna dritta, ma la linea no: usa `Ctrl+Z`.
 - **«Le lettere stanno sotto la linea, capovolte».** Il **Lato** è **Sotto**: scegli **Sopra**.
-- **«Clicco un font e si aprono le Preferenze».** Il font è un **Download facoltativo**: scaricalo nella pagina **Download**.
+- **«Manca una lettera e compare un avviso».** Il font non ha quel carattere: cambia font, o scrivi il carattere in un altro modo. Con Polsino, per la lettera col punto usa il tasto minuscolo ([7.5](07-05-included-fonts.it.md#polsino)).
 - **«Non vedo la sezione Font».** C'è solo per i caratteri da ricamo.
 - **«Dopo Converti in forme non posso più cambiare il testo».** È voluto: usa `Ctrl+Z`, o rifai la scritta.
 - **«Ho tolto un font e le scritte non si modificano più».** Le scritte che lo usavano non si possono più modificare come testo.

@@ -69,11 +69,11 @@ Se hai cambiato a mano le opzioni di abbinamento nella finestra **Colori dei fil
 
 ## Download
 
-Qui si scaricano i font e le cartelle colori che il programma non può includere per via della licenza ([7.2](07-02-text-tools.it.md#la-finestra-font), [9.1](09-01-colours.it.md#le-cartelle-colori)).
+Qui si scaricano le cartelle colori che il programma non può includere per via della licenza ([9.1](09-01-colours.it.md#le-cartelle-colori)). I font da ricamo non si scaricano: quelli inclusi sono già nel programma ([7.5](07-05-included-fonts.it.md)).
 
-Ogni pacchetto (per esempio **Cartelle colori Embroidery Nerds** e **Caratteri da ricamo non commerciali**) mostra la licenza, quanti elementi contiene, da dove arriva e se è **Installato** o **Non installato**. Il pulsante **Accetta e scarica** lo scarica dopo che hai letto la licenza; **Togli** lo toglie dal computer. Se c'è una versione nuova compare «Aggiornamento disponibile». Per scaricare serve la connessione a internet.
+Oggi c'è un pacchetto, **Cartelle colori Embroidery Nerds**. Mostra la licenza, quanti elementi contiene, da dove arriva e se è **Installato** o **Non installato**. Il pulsante **Accetta e scarica** lo scarica dopo che hai letto la licenza; **Togli** lo toglie dal computer. Se c'è una versione nuova compare «Aggiornamento disponibile». Per scaricare serve la connessione a internet.
 
-In fondo, **Incluso in NOVAstitch Designer** elenca ciò che è già nel programma: font da ricamo, font di contorno, cartelle colori e modelli di IA, con le loro licenze.
+In fondo, **Incluso in NOVAstitch Designer** elenca ciò che è già nel programma: i caratteri da ricamo (con il loro numero), i 3 font vettoriali e le cartelle colori, con le loro licenze.
 
 ## File e dati
 

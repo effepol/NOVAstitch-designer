@@ -712,6 +712,26 @@ const SHOTS = {
       return { x: r.x - 8, y: r.y - 6, width: r.x2 - r.x + 16, height: r.y2 - r.y + 14 };
     },
   },
+  // 7.5 (B58): la finestra Font sui caratteri da ricamo inclusi, con i gruppi e le schede cucite (#728)
+  "07-05-finestra": {
+    async do(p) {
+      await emptyDesign(p);
+      await run(p, `s.setDialog("fonts")`);
+      await wait(p, 1500);
+      await p.locator(".dialog button", { hasText: /^(Caratteri da ricamo|Embroidery fonts)/ }).first().click();
+      await wait(p, 800);
+      const inc = p.locator(".dialog button", { hasText: /^(Inclusi|Included)$/ });
+      if (await inc.count()) await inc.first().click();
+      // le schede si cuciono quando entrano in vista: si aspetta che le anteprime ci siano
+      for (let i = 0; i < 60; i++) {
+        const ok = await p.evaluate(() => [...document.querySelectorAll(".dialog .font-card")].slice(0, 9).every((c) => c.querySelector("canvas, img, svg")));
+        if (ok) break;
+        await wait(p, 500);
+      }
+      await wait(p, 1200);
+    },
+    clip: (p) => clipOf(p, [".dialog"], 0),
+  },
   "readme-01-branching": {
     dir: "readme",
     langs: ["it"],

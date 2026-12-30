@@ -67,11 +67,11 @@ If you changed the matching options by hand in the **Thread colours** window, th
 
 ## Downloads
 
-Here you download the fonts and thread charts the program may not include because of their licence ([7.2](07-02-text-tools.en.md#the-fonts-window), [9.1](09-01-colours.en.md#thread-charts)).
+Here you download the thread charts the program may not include because of their licence ([9.1](09-01-colours.en.md#thread-charts)). Embroidery fonts are not downloaded: the included ones are already in the program ([7.5](07-05-included-fonts.en.md)).
 
-Each pack (for example **Embroidery Nerds thread charts** and **Non-commercial embroidery fonts**) shows its licence, how many items it holds, where it comes from and whether it is **Installed** or **Not installed**. The **Accept & download** button (**Agree & download** for a pack with no licence stated) downloads it after you have read the licence; **Remove** takes it off the computer. If there is a new version, «Update available» appears. Downloading needs an internet connection.
+Today there is one pack, **Embroidery Nerds thread charts**. It shows its licence, how many items it holds, where it comes from and whether it is **Installed** or **Not installed**. The **Accept & download** button (**Agree & download** for a pack with no licence stated) downloads it after you have read the licence; **Remove** takes it off the computer. If there is a new version, «Update available» appears. Downloading needs an internet connection.
 
-At the bottom, **Included with NOVAstitch Designer** lists what is already in the program: embroidery fonts, outline fonts, thread charts and AI models, with their licences.
+At the bottom, **Included with NOVAstitch Designer** lists what is already in the program: the embroidery fonts (with their number), the 3 outline fonts and the thread charts, with their licences.
 
 ## Files & data
 
