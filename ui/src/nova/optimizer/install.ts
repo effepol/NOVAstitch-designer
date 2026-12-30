@@ -15,7 +15,7 @@ import { tellNoImprovement } from "../core/anyway";
 import { registerMachineSetting } from "../core/machineSettings";
 import { registerTextPass } from "../core/textPasses";
 import { registerLetteringOwner } from "../font-creator/lettering";
-import { OVER_MAX, PRESET, PROGRAM_SEARCH } from "./params";
+import { OVER_MAX, PRESET, PROGRAM_SEARCH, VISIT_STEP, VISIT_STEP_MAX } from "./params";
 import {
   afterEdit,
   letteringPass,
@@ -241,6 +241,21 @@ export function registerOptimizerSettings(): () => void {
       max: 5,
       digits: 1,
       advised: [0.5, 1.5],
+    }),
+    registerMachineSetting({
+      id: "r.visitStep",
+      module: "r",
+      order: 37,
+      key: "visitStep",
+      label: "r.set.visitStep",
+      title: "r.set.visitStep.title",
+      kind: "number",
+      default: VISIT_STEP,
+      unit: t("r.unit.mm"),
+      step: 0.5,
+      min: VISIT_STEP,
+      max: VISIT_STEP_MAX,
+      digits: 1,
     }),
     // rev 2208: «Inizio e fine messi a mano» (manualSE), «Dopo una modifica» (afterEdit) and «Ordine dei colori»
     // (colorOrder) are no longer in the panel: «Ottimizza disegno» (strada A) does not read them. Their keys stay in

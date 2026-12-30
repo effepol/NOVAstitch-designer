@@ -4,6 +4,11 @@
 //   passage from its near side leaves less than 3, with no trim;
 // - en.2 a column 4 mm away: no passage is short enough, one trim is put, and nothing else is;
 // - en.3 the same objects without letters come out as they are.
+// Board B278 (human decision-maker, rev 2969): a piece over the sewing longer than the design allows is cut there alone.
+// - en.4 a column left at its far side, the next one near: the thread crosses it, 3 mm: one trim there, the third stays joined;
+// - en.5 the next begins on the column: the cut's tie would fall there, nothing is cut (rev 2980);
+// - en.6 the join of two visits of the same column, up to 3 mm, is allowed (rev 2368): not cut;
+// - en.7 in a divided group the limit is the same: cut (rev 3025).
 
 import { check, done } from "../core/testkit";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
@@ -11,7 +16,8 @@ import { emptyDoc } from "../../store";
 import { defaultStitch } from "../../lib/geometry";
 import { planOf } from "../font-creator/fontkit";
 import { enteredNear, type EntryTools } from "./entrate";
-import { cutStretches, type Sewn } from "./tratti";
+import { cutPieces, cutStretches, type Sewn } from "./tratti";
+import { netSide } from "./maiPeggio";
 import { measurePlan } from "./planMeasure";
 
 const K = { id: "k", name: "Nero", color: "#000000", brand: "", code: "" };
@@ -33,4 +39,25 @@ check(tried.m.longestSight > 3 && cut.m.longestSight <= 3 && cut.m.trims === far
   `en.2 too far: one trim, both pieces locked at both ends (${said(far)} -> ${said(cut)})`);
 const plain = sew(doc(4, false));
 check(enteredNear(plain, tools) === plain, "en.3 without letters nothing changes");
+const over = (x: Sewn) => x.m.pieces.filter((p) => p.length > 1).length;
+const three = (last: Partial<DesignObject>): StitchDocument => ({ ...emptyDoc(), threads: [K], objects: [{ ...column("a", 0, 0, 6, 0), end: [0, 6] as Vec2 }, { ...column("b", 3.5, 0, 6, 1), start: [3.5, 6] as Vec2, end: [6.5, 0] as Vec2, ...last }, { ...column("c", 7, 0, 6, 2), start: [7, 0] as Vec2, end: [10, 6] as Vec2 }] });
+const across = sew(three({})), mended = cutPieces(across, 1, sew);
+check(over(across) === 1 && over(mended) === 0 && mended.m.trims === across.m.trims + 1 && mended.doc.objects.map((o) => (o.trimAfter ? 1 : 0)).join("") === "100",
+  `en.4 the piece over the sewing is cut there alone (${over(across)} -> ${over(mended)}, trims ${across.m.trims} -> ${mended.m.trims})`);
+const run = { stitch: defaultStitch("running"), paths: [{ closed: false, nodes: [{ p: [2.2, 5.5] as Vec2 }, { p: [7, 5.5] as Vec2 }] }], start: undefined, end: undefined };
+const onIt = sew(three(run)), kept = cutPieces(onIt, 1, sew);
+check(over(onIt) > 0 && kept === onIt, `en.5 the next begins on the column: not cut (${over(onIt)} over the sewing)`);
+// (0's reading of the change) the pieces the human decision-maker allows are not cut
+const joined = three({}), visits: StitchDocument = { ...joined, objects: joined.objects.map((o, i) => (i < 2 ? { ...o, visitOf: "ab" } : o)) as DesignObject[] };
+const longest = (x: Sewn) => Math.max(0, ...x.m.pieces.map((p) => p.length));
+/** The first column `w` mm wide and the second beside it: the thread between them is one stitch. */
+const nearer = (d: StitchDocument, w: number): StitchDocument => ({ ...d, objects: d.objects.map((o, i) => (i === 2 ? o : { ...o, ...(i ? { start: [w + 0.1, 6] as Vec2 } : {}), paths: (i ? [w + 0.1, 6.5] : [0, w]).map((v) => ({ closed: false, nodes: [{ p: [v, 0] as Vec2 }, { p: [v, 6] as Vec2 }] })) })) as DesignObject[] });
+const own = sew(nearer(visits, 2.4)), other = sew(nearer(joined, 2.4));
+check(longest(own) > 1 && longest(own) <= 3 && cutPieces(own, 1, sew) === own && cutPieces(other, 1, sew).m.trims === other.m.trims + 1,
+  `en.6 the join of two visits of a column, ${longest(own).toFixed(2)} mm: not cut (rev 2368); between two columns: cut`);
+check(netSide(own.m).pieces === 0 && netSide(other.m).pieces === 1, "en.6 nor does it count against a way in the choice (rev 2992); between two columns it does");
+const group = (d: StitchDocument): StitchDocument => ({ ...d, nova: { schemaVersion: 1, splitGroups: [{ id: "G", pieceIds: ["a", "b"], linkIds: [], source: d.objects[0] }] } as unknown as StitchDocument["nova"] });
+const inside = sew(group(nearer(joined, 2))), apart = sew(nearer(joined, 2));
+check(longest(inside) > 1 && longest(inside) <= 2.5 && cutPieces(inside, 1, sew).m.trims === inside.m.trims + 1 && cutPieces(apart, 1, sew).m.trims === apart.m.trims + 1,
+  `en.7 in a divided group, ${longest(inside).toFixed(2)} mm: cut, as the same columns with no group (rev 3025)`);
 done("entrate");

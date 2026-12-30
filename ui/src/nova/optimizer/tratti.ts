@@ -66,6 +66,43 @@ export function cutStretches(start: Sewn, drawn: readonly Stretch[], sew: (doc: 
   return now;
 }
 
+/**
+ * Board B278 (human decision-maker, rev 2969): where the best way has a piece over the sewing longer than the design allows
+ * (thresholds.overMax), it is cut there alone and the rest stays. Not where the cut's tie falls on a column already sewn
+ * (rev 2980), nor where it puts a stretch over the limit: such a piece stays, and the net compares it as always. A piece the
+ * human decision-maker allows is not cut: the join of two visits of a column (rev 2368, the piece's own `max`).
+ */
+export function cutPieces(start: Sewn, overMax: number, sew: (doc: StitchDocument) => Sewn): Sewn {
+  const long = (x: Sewn) => x.m.pieces.filter((p) => p.length > Math.max(overMax, p.max ?? 0) + 1e-9);
+  const been = new Set<string>();
+  let now = start;
+  for (;;) {
+    const objs = now.doc.objects, left = long(now);
+    let next: Sewn | null = null;
+    for (const p of left) {
+      if (p.from === undefined || p.to === undefined) continue;
+      let from = now.plan.objects[p.from], to = now.plan.objects[p.to];
+      // a long way to the next piece is sewn in more stitches, the first of them the object's it leaves
+      if (from === to && now.plan.objects[p.to + 1] !== to && to < objs.length - 1) to++;
+      while (from > 0 && isPassage(objs[from])) from--;
+      while (to < objs.length - 1 && isPassage(objs[to])) to++;
+      const way = `${objs[from].id} ${objs[to].id}`;
+      if (from === to || been.has(way)) continue;
+      been.add(way);
+      for (let a = from, b = from + 1; b <= to; b++) {
+        if (isPassage(objs[b])) continue;
+        const one = sew({ ...now.doc, objects: [...objs.slice(0, a), ...cutBetween(objs[a], objs[b]), ...objs.slice(b + 1)] });
+        a = b;
+        if (long(one).length >= left.length || one.m.tiesOver > now.m.tiesOver + SAME || one.m.longStretches.length > now.m.longStretches.length) continue;
+        if (!next || one.m.trims < next.m.trims || (one.m.trims === next.m.trims && one.m.sight < next.m.sight)) next = one;
+      }
+      if (next) break;
+    }
+    if (!next) return now;
+    now = next;
+  }
+}
+
 /** Two pieces with a trim in between, tied off on both sides of it (no `ties` is both ends already, board B177). A locked piece stays as it is. */
 function cutBetween(a: DesignObject, b: DesignObject): DesignObject[] {
   const { link: _, ...free } = a;

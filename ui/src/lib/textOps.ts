@@ -21,6 +21,7 @@ import { blankDraft, currentDrafts, onDrafts, readWriting, writeWriting, draftOf
 import { modulesReady } from "../nova/core/modules";
 import { setFinisher } from "../nova/core/pendingWork";
 import { finishMeetings, meeting, meetLater, setWriter } from "../nova/core/meeting"; // NOVAstitch (module q, data, Architect, B124)
+import { warnMissing } from "../nova/core/missingChars"; // NOVAstitch (module w, B69)
 
 const LAST_KEY = "filum.textDefaults";
 
@@ -74,6 +75,17 @@ async function withPalette(spec: TextSpec): Promise<TextSpec> {
   return { ...spec, palette };
 }
 
+/** NOVAstitch (module w, B48, B49): the font last used, if the program still has it; otherwise the starting font (Base). */
+async function rememberedFont(key: string | undefined): Promise<string> {
+  if (!key || key === DEFAULT_FONT) return DEFAULT_FONT;
+  try {
+    await loadFont(key);
+    return key;
+  } catch {
+    return DEFAULT_FONT;
+  }
+}
+
 /** New lettering at `p` with the last used settings (and `patch`); returns its group. */
 export async function createTextAt(p: Vec2, content = t("filum.pannelli.text"), patch: Partial<TextSpec> = {}): Promise<string> {
   const s = useStore.getState();
@@ -84,7 +96,7 @@ export async function createTextAt(p: Vec2, content = t("filum.pannelli.text"), 
     ...DEFAULT_TEXT,
     ...d,
     letterSpacing: 0,
-    font: d.font ?? DEFAULT_FONT,
+    font: patch.font ?? (await rememberedFont(d.font)),
     content,
     group: uid("txt"),
     anchor: p,
@@ -124,13 +136,16 @@ function quickText(spec: TextSpec, before?: readonly DesignObject[]): Promise<De
 async function makeText(spec: TextSpec, content: string): Promise<void> {
   const started = epoch;
   let objs = await quickText(await withPalette(spec));
+  let used = spec; // NOVAstitch (module w, B69)
   if (!objs.length && spec.font !== DEFAULT_FONT) {
     // the remembered font has no glyphs for this text (e.g. a Hebrew-only font)
     useStore.getState().toast(t("filum.messaggi.v1_has_no_letters_for", { v1: fontLabel(spec.font), content, v3: fontLabel(DEFAULT_FONT) }));
-    objs = await quickText(await withPalette({ ...spec, font: DEFAULT_FONT, palette: undefined }));
+    objs = await quickText(await withPalette((used = { ...spec, font: DEFAULT_FONT, palette: undefined })));
   }
   if (started !== epoch) return;
   useStore.getState().addObjects(objs);
+  // NOVAstitch (module w, B69): the characters its font has no letter for, said once
+  if (objs.length) void warnMissing(used);
   meetLater(spec.group, objs);
   useStore.getState().select(objs.map((o) => o.id));
 }
@@ -469,6 +484,8 @@ async function layoutEdit(group: string, edit: Edit, again: boolean, jumped: () 
   if (wasSelected) useStore.getState().select(next.map((o) => o.id));
   meetLater(group, objs);
   remember(spec);
+  // NOVAstitch (module w, B69): another text or font: the characters it has no letter for, said once
+  if (spec.content !== cur.content || spec.font !== cur.font) void warnMissing(spec);
   return true;
 }
 
@@ -481,7 +498,7 @@ export async function createLettering(content: string, anchor: Vec2, size: numbe
   const spec: TextSpec = {
     ...DEFAULT_TEXT,
     ...d,
-    font: font ?? d.font ?? DEFAULT_FONT,
+    font: font ?? (await rememberedFont(d.font)),
     content,
     size: Math.max(3, Math.round(size * 10) / 10),
     align: "center",

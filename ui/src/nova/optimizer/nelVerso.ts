@@ -1,4 +1,4 @@
-// Module r, «fratello minore» only (contract rev 2222, strada P): over the sewing allowed only along the stitches of the
+// Module r, the letters' recipes only (recipes.ts, cut.ts; the divided groups no more, rev 3025): over the sewing allowed only along the stitches of the
 // satin under it, within ±angle° (20), up to `length` mm (5) a passage. «Ottimizza disegno» does not use this.
 // The judge reads it as m's tests and b's metro (key «sopra nel verso», agreed rev 2222):
 // - the passages: measurePlan's pieces over the sewing, split where the run turns back (more than 90° from the part before);
@@ -17,6 +17,8 @@ import type { NetSide } from "./maiPeggio";
 export interface AlongRule { angle: number; length: number }
 /** Rev 2222 (the human decision-maker): ±20°, 5 mm a passage. */
 export const ALONG: AlongRule = { angle: 20, length: 5 };
+/** Rev 2227 (the human decision-maker): a passage over the sewing across, at most this long (mm); longer, another way. */
+export const ACROSS_MAX = 2.5;
 const REACH = 0.3, EDGE = 0.2, STEP = 0.01, CELL = 1;
 
 /** The cover stitches of the satins in a plan: [x0, y0, x1, y1, object]. */

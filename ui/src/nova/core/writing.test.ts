@@ -23,10 +23,12 @@ import { finishFirst, mustWait, stuck, unfinished } from "./pendingWork";
 import { lettersNotJoined, registerTextPass } from "./textPasses";
 import { wireAppEngine } from "../font-creator/fontkit";
 import type { PlanData } from "../../types";
+import { OUR, serveOurFonts } from "../font-creator/ourFonts"; // module w (B48): our fonts in place of the Ink/Stitch ones
 
 const g = globalThis as unknown as { fetch: (u: string) => Promise<Response> };
 const f0 = g.fetch;
 g.fetch = async (u: string) => (String(u).startsWith("/") ? new Response(readFileSync(path.join(process.cwd(), "public", u))) : f0(u));
+serveOurFonts();
 const same = (what: string, got: unknown, want: unknown) => {
   const [a, b] = [JSON.stringify(got), JSON.stringify(want)];
   check(a === b, a === b ? what : `${what}: ${a?.slice(0, 300)} instead of ${b?.slice(0, 300)}`);
@@ -41,7 +43,7 @@ const S = () => useStore.getState();
   await wireAppEngine();
   installTextCommands();
   registerTextPass({ id: "q.test", module: "q", pass: async (spec, objs) => { if (!lettersNotJoined.has(spec)) return objs; laid.push(spec.content); if (hold) await hold; return objs; } });
-  const group = await createTextAt([10, 40], "A", { font: "emb:amitaclo", size: 12 });
+  const group = await createTextAt([10, 40], "A", { font: OUR.base, size: 12 });
   const text = () => textSpec(group)?.content;
   laid = [];
 
@@ -115,7 +117,7 @@ const S = () => useStore.getState();
   const plainOf = () => JSON.stringify(S().doc.objects.map((o) => ({ ...o, id: 0, text: { ...o.text, group: 0 } })));
   const made = async (keys: string[], ms: number) => {
     S().commit((d) => ({ ...d, objects: [] }));
-    const g2 = await createTextAt([10, 40], "A", { font: "emb:amitaclo", size: 12 });
+    const g2 = await createTextAt([10, 40], "A", { font: OUR.base, size: 12 });
     for (const content of keys) {
       void updateText(g2, { content }, true);
       if (ms) await wait(ms);

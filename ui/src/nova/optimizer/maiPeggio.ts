@@ -66,7 +66,8 @@ const PIECE = 1.0;
 /** The net's numbers of a measure; the pieces judged with the limit the measure was made with (the design's, rev 1987). */
 export function netSide(m: PlanMeasure): NetSide {
   const max = m.overMax ?? PIECE;
-  const long = m.pieces.filter((p) => p.length > max + 1e-9);
+  // a piece allowed longer has its own limit (rev 2368: the join of two visits of a column)
+  const long = m.pieces.filter((p) => p.length > Math.max(max, p.max ?? 0) + 1e-9);
   const fillMax = m.fillMax ?? Infinity;
   const longFill = (m.fillPieces ?? []).filter((p) => isOver(p.length, fillMax));
   return {

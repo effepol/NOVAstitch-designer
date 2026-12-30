@@ -13,6 +13,8 @@
   "r.set.fillMargin.title": "A passage under a fill sewn later keeps, where it can, at least this far from its border",
   "r.set.overMax": "Pieces over the sewing allowed up to",
   "r.set.overMax.title": "A line of straight stitch may run over stitching already sewn for at most this length in one go",
+  "r.set.visitStep": "Distance between stops",
+  "r.set.visitStep.title": "Every how many millimetres, along a column, Optimise may stop, go and sew something else and come back. The base is 1 mm. For large, long shapes try about 3 mm: usually less thread in sight and less time. In letterings little changes.",
   "r.unit.mm": "mm",
   "r.net.applied": "Optimise design: {changes}.",
   "r.net.kept.worse": "Optimise design: left as it is, because {what} would get worse. Optimised: {changes}.",

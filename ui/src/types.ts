@@ -668,6 +668,8 @@ export interface NovaOptimizer {
   manualSE?: string;
   afterEdit?: string;
   colorOrder?: string;
+  /** NOVAstitch (module r, rev 3025, 3028): «Distance between stops» (mm, 1 to 5). Absent: 1. */
+  visitStep?: number;
   /** NOVAstitch (module 0, rev 2078): «Optimise running and triple stitch too». Absent: true (running and triple
    *  stitch lines enter the route); false: they stay as they are. Module r reads it. */
   optimizeRuns?: boolean;

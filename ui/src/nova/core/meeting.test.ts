@@ -22,16 +22,18 @@ import { joinHere, joinRunner } from "../font-creator/recipe/joinRun";
 import { withJoins } from "../font-creator/recipe/joinsKit";
 import { loadFont, type EmbroideryFont } from "../../lib/fonts";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
+import { OUR, serveOurFonts } from "../font-creator/ourFonts"; // module w (B48): our fonts in place of the Ink/Stitch ones
 
 const g = globalThis as unknown as { fetch: (u: string) => Promise<Response> };
 const f0 = g.fetch;
 g.fetch = async (u: string) => (String(u).startsWith("/") ? new Response(readFileSync(path.join(process.cwd(), "public", u))) : f0(u));
+serveOurFonts();
 const same = (what: string, got: unknown, want: unknown) => {
   const [a, b] = [JSON.stringify(got), JSON.stringify(want)];
   check(a === b, a === b ? what : `${what}: ${a?.slice(0, 300)} instead of ${b?.slice(0, 300)}`);
 };
 const S = () => useStore.getState();
-const FONT = "emb:geneva_simple";
+const FONT = OUR.base;
 const of = (d: StitchDocument, group: string) => d.objects.filter((o) => o.text?.group === group);
 /** What is sewn: ids apart, to a thousandth of a millimetre. */
 const sewn = (objs: DesignObject[]) => JSON.stringify(objs.map(({ id: _i, visitOf: _v, text: _t, name: _n, ...o }) => (void _i, void _v, void _t, void _n, o)), (_k, v) => (typeof v === "number" ? Math.round(v * 1e3) / 1e3 + 0 : v));

@@ -106,6 +106,7 @@
   "core.saveNew.filter": "NOVAstitch project",
   "core.text.font_not_found": "The font “{font}” is not there or does not open",
   "core.text.no_letters": "The font “{font}” has no letters for this text",
+  "core.text.missing_chars": "Warning: character not in this font: {chars}",
   "core.text.not_found": "There is no lettering “{id}” in the design",
   "core.text.changed": "The lettering changed while its letters were made: nothing was done",
   "core.action.changed_meanwhile": "The design changed during the computation: nothing applied. Try again.",

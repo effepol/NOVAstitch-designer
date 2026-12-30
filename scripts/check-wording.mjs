@@ -27,7 +27,7 @@ const AVOID = new Set([
 const ALLOWED_IN = { "4ac931dbb3199380913dfe56": ["assets/logo/", "assets/icons/", "docs/wiki/Building-from-Source.md"] };
 
 // upstream data (font and chart metadata, licence texts) is checked by its own tests
-const SKIP = [/^ui\/public\/(embroidery-fonts|palettes|downloads|licenses)\//, /(^|\/)(Cargo|package-lock)\.(lock|json)$/, /\.(png|webp|jpe?g|gif|ico|icns|gz|blend|wasm|ttf|otf|onnx|pdf)$/i];
+const SKIP = [/^ui\/public\/(nsd-fonts|palettes|downloads|licenses)\//, /(^|\/)(Cargo|package-lock)\.(lock|json)$/, /\.(png|webp|jpe?g|gif|ico|icns|gz|blend|wasm|ttf|otf|onnx|pdf)$/i];
 
 const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard"], { encoding: "utf8" })
   .split("\n")
