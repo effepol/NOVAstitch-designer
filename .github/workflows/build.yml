@@ -145,7 +145,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # NOVAstitch (module 0, Architect rev 2018–2019): a technical build (draft) has the «Technical report»
           # window after «Ottimizza disegno»; a release has not (ui/vite.config.ts, __NOVA_TECH__)
-          VITE_NOVA_TECH: ${{ inputs.draft && '1' || '' }}
+          VITE_NOVA_TECH: ''
         with:
           tauriScript: npx tauri
           args: ${{ matrix.args }}
