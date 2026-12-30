@@ -211,7 +211,7 @@ export interface StradaAParams {
   before?: { rings: Vec2[][]; fill: boolean; sight?: boolean }[];
   /** Rev 3094: given, before any walk, the parts no way joins but a trim (each part's ids); true: nothing is searched. Every way the search could take counts: in sight up to TRIM, hidden under what is sewn later
    *  (another colour too), along a line, through a contact. */
-  apart?: (parts: string[][]) => boolean;
+  apart?: (parts: ApartPart[]) => boolean;
   /** Rev 3094: where the thread comes from, cut (where the part sewn before this one ends), and where it goes to, cut (where
    *  the part after may be entered). The two trims are the route's first and last move, at the price of any trim (rev 2443: their real
    *  length, the way of the pieces chosen with it), and are left out of what is given back. */
@@ -1649,16 +1649,6 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       c.w = w;
     }
   }
-  if (p.apart) {
-    const c = nodes.map((_, i) => i), f = (x: number): number => (c[x] === x ? x : (c[x] = f(c[x])));
-    const first = new Map<string, number>(), out = new Map<number, Set<string>>();
-    for (const g of segs) { c[f(g.u)] = f(g.v); if (!first.has(g.col)) first.set(g.col, g.u); c[f(g.u)] = f(first.get(g.col)!); }
-    for (const [k, g] of wayOf) c[f(k)] = f(g.u);
-    for (const b of baseConns) if (!b.trim) c[f(b.u)] = f(b.v);
-    for (const [u, v] of clothWays) c[f(u)] = f(v);
-    for (const [id, n] of first) (out.get(f(n)) ?? out.set(f(n), new Set()).get(f(n))!).add(id);
-    if (p.apart([...out.values()].map((x) => [...x]))) return null;
-  }
   // a number per move (after the pieces' sid), for the judge's caches (module s)
   baseConns.forEach((c, i) => (c.id = i));
   const orderHubs = new Set(hubs.map((f) => f.h));
@@ -1684,6 +1674,35 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
   for (const c of baseConns) if (!c.trim && !c.cov && c.w > 1e-6) {
     const w = [leaving(c.u, c.pl), leaving(c.v, [...c.pl].reverse())].flatMap((l) => (l ? [openMm(l)] : []));
     c.vis = Math.min(openMm(c.pl), ...w);
+  }
+  if (p.apart) {
+    const c = nodes.map((_, i) => i), f = (x: number): number => (c[x] === x ? x : (c[x] = f(c[x])));
+    const first = new Map<string, number>();
+    for (const g of segs) { c[f(g.u)] = f(g.v); if (!first.has(g.col)) first.set(g.col, g.u); c[f(g.u)] = f(first.get(g.col)!); }
+    for (const [k, g] of wayOf) c[f(k)] = f(g.u);
+    // the islands: what is joined with no thread in sight; then the ways in sight between them, the shortest first
+    const seen = (b: (typeof baseConns)[number]) => (b.cov ? 0 : b.vis ?? b.w);
+    for (const b of baseConns) if (!b.trim && seen(b) < 0.05) c[f(b.u)] = f(b.v);
+    const isle = nodes.map((_, i) => f(i)), idsOf = (at: (n: number) => number) => { const out = new Map<number, string[]>(); for (const [id, n] of first) (out.get(at(n)) ?? out.set(at(n), []).get(at(n))!).push(id); return out; };
+    const isles = idsOf((n) => isle[n]), bridges = new Map<number, { to: number; w: number }[]>();
+    const ways = [...baseConns.flatMap((b) => (b.trim ? [] : [{ u: b.u, v: b.v, w: seen(b) }])), ...clothWays.map(([u, v]) => ({ u, v, w: d2(nodes[u].p, nodes[v].p) }))].sort((a, b) => a.w - b.w);
+    for (const { u, v, w } of ways) if (f(u) !== f(v)) {
+      c[f(u)] = f(v);
+      for (const [x, to] of [[isle[u], isle[v]], [isle[v], isle[u]]]) (bridges.get(x) ?? bridges.set(x, []).get(x)!).push({ to, w });
+    }
+    // its two ends: the two islands farthest apart along those ways, and those nearly as far (the mm in sight are an estimate). Every other way is walked twice, there and back, in
+    // sight; the ways between the two ends once
+    const farther = (from: number) => {
+      const got = new Map([[from, 0]]), queue = [from];
+      for (let i = 0; i < queue.length; i++) for (const b of bridges.get(queue[i]) ?? []) if (!got.has(b.to)) { got.set(b.to, got.get(queue[i])! + b.w); queue.push(b.to); }
+      const own = [...got].filter(([x]) => isles.has(x)), most = Math.max(...own.map(([, d]) => d));
+      return { at: own.find(([, d]) => d > most - 1e-6)![0], ids: own.filter(([, d]) => d > Math.max(most / 2, most - END_NEAR)).flatMap(([x]) => isles.get(x)!) };
+    };
+    const got = [...idsOf(f)].map(([, ids]) => {
+      const a = farther(isle[first.get(ids[0])!]).at, b = farther(a), back = farther(b.at);
+      return { ids, ends: a === b.at ? null : ([back.ids, b.ids] as [string[], string[]]) };
+    });
+    if (p.apart(got)) return null;
   }
   /** The mm in sight the judge found on a move's real line, when more than its price said (the next round's price). */
   const SEEN = new Map<string, number>();
@@ -3344,13 +3363,16 @@ export function optimizeDesignA(
   }
 }
 
+/** Rev 3094: a part of a thread no way joins to the rest: its objects, and the two groups of them a route of it begins and
+ *  ends in, when some of its pieces are joined only by thread in sight (from any others, more of it is walked twice). */
+export type ApartPart = { ids: string[]; ends: [string[], string[]] | null };
 /** Rev 3094: the parts of a thread no way joins, in the order with the shortest trims between them (rev 2443), from the one
  *  nearest `start` when the route has a place to begin; the first drawn when all is even. Of each, the
  *  nearest point of the part before it, and where the one after may be entered. */
-export function nearestChain(parts: DesignObject[][], start?: Vec2): { part: DesignObject[]; from?: Vec2; to?: Vec2[][]; gap?: number }[] {
+export function nearestChain(parts: DesignObject[][], start?: Vec2, ends?: readonly ApartPart["ends"][], near?: Vec2): { part: DesignObject[]; from?: Vec2; to?: Vec2[][]; gap?: number }[] {
   // where the thread may enter a part and leave it: a column's two heads (a closed one anywhere), a line's ends, a fill's
   // outline; a layered 3D piece is entered in the middle of a head and left from anywhere on it
-  const doors = parts.map((part) => {
+  const doorsOf = (part: readonly DesignObject[]) => {
     const into: Vec2[][] = [], out: Vec2[][] = [];
     for (const o of part) {
       const three = isPiece3d(o), r = o.stitch.type === "satin" || three ? rails(o) : null, heads = r && [0, 1].map((k) => r.map((l) => l[k ? l.length - 1 : 0]));
@@ -3359,13 +3381,24 @@ export function nearestChain(parts: DesignObject[][], start?: Vec2): { part: Des
       append(into, three && heads ? heads.map((h): Vec2[] => [[(h[0][0] + h[1][0]) / 2, (h[0][1] + h[1][1]) / 2]]) : lines);
     }
     return { into, out };
+  };
+  // a part is gone through in two ways, one the other turned (node 2i and 2i + 1): a column or a line alone comes in at one
+  // end and goes out at the other; a part with ways in sight, at its two ends (ApartPart); another may do both anywhere
+  // (its two are the same)
+  const single: boolean[] = [];
+  const doors = parts.flatMap((part, i) => {
+    const all = doorsOf(part), two = ends?.[i]?.map((ids) => doorsOf(part.filter((o) => ids.includes(o.id))));
+    const alone = part.length === 1 && all.into.length === 2 && all.out.length === 2 && all.out.every((l) => l.length < 3);
+    single.push(!!two || alone);
+    if (two) return [{ into: two[0].into, out: two[1].out }, { into: two[1].into, out: two[0].out }];
+    return alone ? [0, 1].map((w) => ({ into: [all.into[w]], out: [all.out[1 - w]] })) : [all, all];
   });
   const boxOf = (l: Vec2[]) => { const b = [Infinity, Infinity, -Infinity, -Infinity]; for (const q of l) { b[0] = Math.min(b[0], q[0]); b[1] = Math.min(b[1], q[1]); b[2] = Math.max(b[2], q[0]); b[3] = Math.max(b[3], q[1]); } return b; };
   const boxed = doors.map((x) => ({ into: x.into.map((l) => ({ l, bb: boxOf(l) })), out: x.out.map((l) => ({ l, bb: boxOf(l) })) }));
-  const known = new Map<number, { d: number; at: Vec2 }>(), n = parts.length;
-  /** From part i to part j: the shortest trim, and where it leaves i. */
-  const gap = (i: number, j: number) => {
-    const was = known.get(i * n + j);
+  const known = new Map<number, { d: number; at: Vec2 }>(), n = parts.length, same = (x: number) => (single[x >> 1] ? x : x & ~1);
+  /** From one part to another, each in its way: the shortest trim, and where it leaves the first. */
+  const gap = (x0: number, y0: number) => {
+    const i = same(x0), j = same(y0), was = known.get(i * 2 * n + j);
     if (was) return was;
     let best = { d: Infinity, at: [0, 0] as Vec2 };
     for (const x of boxed[i].out) for (const y of boxed[j].into) {
@@ -3373,36 +3406,42 @@ export function nearestChain(parts: DesignObject[][], start?: Vec2): { part: Des
       for (const q of x.l) { const d = d2(q, proj(q, y.l)); if (d < best.d) best = { d, at: q }; }
       for (const q of y.l) { const z = proj(q, x.l), d = d2(q, z); if (d < best.d) best = { d, at: z }; }
     }
-    known.set(i * n + j, best);
+    known.set(i * 2 * n + j, best);
     return best;
   };
-  const D = (i: number, j: number) => gap(i, j).d, all = parts.map((_, i) => i);
-  const far = (i: number) => Math.min(...doors[i].into.map((l) => plDist([start!], l)));
-  const firsts = start ? [all.reduce((b, i) => (far(i) < far(b) ? i : b), 0)] : all.slice(0, CHAIN_STARTS);
+  const D = (x: number, y: number) => gap(x, y).d, all = parts.flatMap((_, i) => (single[i] ? [2 * i, 2 * i + 1] : [2 * i]));
+  const from = (at: Vec2, x: number) => Math.min(...boxed[x].into.map(({ l }) => plDist([at], l))), far = (x: number) => from(start!, x);
+  // (the thread before ends at `near`: the way there is made with the thread cut too)
+  const come = (x: number) => (near ? from(near, x) : 0);
+  const firsts = start ? [all.reduce((b, x) => (far(x) < far(b) ? x : b), 0)] : all.filter((x) => x >> 1 < CHAIN_STARTS);
   let best: number[] = [], bestL = Infinity;
   for (const f of firsts) {
-    const way = [f], left = new Set(all.filter((i) => i !== f));
-    while (left.size) { const at = way[way.length - 1]; let b = -1; for (const i of left) if (b < 0 || D(at, i) < D(at, b)) b = i; way.push(b); left.delete(b); }
+    const way = [f], left = new Set(all.filter((x) => x >> 1 !== f >> 1));
+    while (left.size) { const at = way[way.length - 1]; let b = -1; for (const x of left) if (b < 0 || D(at, x) < D(at, b)) b = x; way.push(b); left.delete(b); left.delete(b ^ 1); }
     // a stretch turned round where that is shorter, until none is
     for (let again = true; again; ) {
       again = false;
       // the way so far, as it goes and turned round
       const go = [0], back = [0];
-      for (let i = 1; i < n; i++) { go.push(go[i - 1] + D(way[i - 1], way[i])); back.push(back[i - 1] + D(way[i], way[i - 1])); }
-      turn: for (let i = start ? 1 : 0; i < n; i++) for (let j = i + 1; j < n; j++) {
-        const now = (i ? D(way[i - 1], way[i]) : 0) + go[j] - go[i] + (j + 1 < n ? D(way[j], way[j + 1]) : 0);
-        const turned = (i ? D(way[i - 1], way[j]) : 0) + back[j] - back[i] + (j + 1 < n ? D(way[i], way[j + 1]) : 0);
-        if (turned < now - 1e-6) { way.splice(i, j - i + 1, ...way.slice(i, j + 1).reverse()); again = true; break turn; }
+      for (let i = 1; i < n; i++) { go.push(go[i - 1] + D(way[i - 1], way[i])); back.push(back[i - 1] + D(way[i] ^ 1, way[i - 1] ^ 1)); }
+      turn: for (let i = start ? 1 : 0; i < n; i++) for (let j = i; j < n; j++) {
+        const now = (i ? D(way[i - 1], way[i]) : come(way[i])) + go[j] - go[i] + (j + 1 < n ? D(way[j], way[j + 1]) : 0);
+        const turned = (i ? D(way[i - 1], way[j] ^ 1) : come(way[j] ^ 1)) + back[j] - back[i] + (j + 1 < n ? D(way[i] ^ 1, way[j + 1]) : 0);
+        if (turned < now - 1e-6) { way.splice(i, j - i + 1, ...way.slice(i, j + 1).reverse().map((x) => x ^ 1)); again = true; break turn; }
       }
     }
-    const L = way.reduce((s, x, i) => (i ? s + D(way[i - 1], x) : 0), 0);
+    const L = way.reduce((s, x, i) => (i ? s + D(way[i - 1], x) : s), come(way[0]));
     if (L < bestL - 1e-6) (best = way), (bestL = L);
   }
-  return best.map((x, k) => ({ part: parts[x], ...(k ? { from: gap(best[k - 1], x).at } : {}), ...(k + 1 < n ? { to: doors[best[k + 1]].into, gap: D(x, best[k + 1]) } : {}) }));
+  return best.map((x, k) => ({ part: parts[x >> 1], ...(k ? { from: gap(best[k - 1], x).at } : {}), ...(k + 1 < n ? { to: boxed[best[k + 1]].into.map((y) => y.l), gap: D(x, best[k + 1]) } : {}) }));
 }
 /** An object's fields always in the same order: two designs equal in all but that are written the same. */
 const sameOrder = (_: string, v: unknown) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v);
 /** The parts tried as the first of the chain (nearestChain). */
+/** An island this much (mm) nearer than the farthest is an end of its part too. */
+const END_NEAR = 1;
+/** The part before may end this far (mm) from where the next one was searched from. */
+const CAME = 1;
 const CHAIN_STARTS = 12;
 
 /** Rev 2224: a trim of a route's objects but the last: the column before and after it, where the thread is cut and
@@ -3626,7 +3665,7 @@ function designOnce(
       }
     : undefined;
   // per thread: the objects that stay, and the route's candidates (made into visits and passages when asked)
-  const parts: { fixed: DesignObject[]; r: StradaAResult | null; satins: DesignObject[]; fills: DesignObject[]; lines: DesignObject[]; th: string; block: number; made: Map<number, DesignObject[]>; pick: number; sibling?: number; cut?: number; again0?: boolean; to?: Vec2[][]; first?: number; seen?: { i: number; s: number[] }[]; exact?: () => StradaAResult | null; again?: () => StradaAResult | null; cloth?: () => StradaAResult | null }[] = [];
+  const parts: { fixed: DesignObject[]; r: StradaAResult | null; satins: DesignObject[]; fills: DesignObject[]; lines: DesignObject[]; th: string; block: number; made: Map<number, DesignObject[]>; pick: number; sibling?: number; cut?: number; again0?: boolean; to?: Vec2[][]; from?: Vec2; cameFrom?: (at: Vec2) => StradaAResult | null; first?: number; seen?: { i: number; s: number[] }[]; exact?: () => StradaAResult | null; again?: () => StradaAResult | null; cloth?: () => StradaAResult | null }[] = [];
   // the lines of a held lettering with a filled letter: covers only. As ways, every pair of nodes near a row was a way of
   // its own along metres of to and fro (400 nodes on a line of 12 m: Optimize did not end)
   const held = doc.objects.filter((o) => heldByOptimize(o) && o.text?.group !== undefined), rows = held.length ? filledLetterings({ ...doc, objects: held }) : new Set<string>();
@@ -3841,7 +3880,7 @@ function designOnce(
       // rev 3094 (the human decision-maker): the parts no way joins but a trim are searched one by one, in the
       // order with the shortest trims (nearestChain): together the search has to try them all in every order, and ends hours
       // later where each alone takes seconds
-      let own: string[][] = [];
+      let own: ApartPart[] = [];
       const sibling = k * 1000 + ti, routeAll = (more: Partial<StradaAParams>) => stradaA(sSat, { ...opts, alongLines: ALONG, alongOtherLines: ALONG_OTHER, joints, start: st, end: k === segs.length - 1 ? opts.end : undefined, centres, fills: sFill, lines: sLine.map(asLine), pieceSame, drawn, ...(routed0.size ? { sewnAfter } : {}), roundsDone, later: [...after, ...later], before, ...(cover ? { cover } : {}), runLength: passageLength(doc.objects), ...(visitStarts ? { visitStarts, sparseEnds } : {}), ...(objectEnds ? { objectEnds } : {}), ...(fillTail ? { fillTail } : {}), candidates: opts.planOf ? (opts.candidates ?? CANDIDATES_BASE) : 1, ...more });
       const needle0 = needle, splits = sg.route.length > 1 && !opts.start && !opts.end && !opts.parts && !opts.whole;
       /** What a search is given: the same again, the same answer (opts.made). */
@@ -3855,7 +3894,8 @@ function designOnce(
       const together = !splits ? null : known !== undefined ? known : routeAll({ apart: (x) => { own = x; return x.length > 1; } });
       if (own.length > 1) needle = needle0;
       else if (splits) made?.set(key0, together);
-      const chain = own.length > 1 ? nearestChain(own.map((x) => { const ids = new Set(x); return sg.route.filter((o) => ids.has(o.id)); }), st) : null;
+      const endBefore = own.length > 1 && !sg.fixed.length && parts.length ? endOfPart(parts[parts.length - 1], 0) : undefined;
+      const chain = own.length > 1 ? nearestChain(own.map((x) => { const ids = new Set(x.ids); return sg.route.filter((o) => ids.has(o.id)); }), st, own.map((x) => x.ends), endBefore) : null;
       const sets = chain ? chain.map((x) => new Set(x.part.map((o) => o.id))) : [null];
       sets.forEach((set, n) => {
       if (set) { [sSat, sFill, sLine] = [mine.sSat, mine.sFill, mine.sLine].map((l) => l.filter((o) => set.has(o.id))); }
@@ -3868,7 +3908,7 @@ function designOnce(
         if (!q?.r) return undefined;
         return endOfPart(q, 0) ?? q.r.route.E;
       })();
-      const cuts = chain ? { ...(n ? { from: ended ?? chain[n].from } : {}), to: chain[n].to } : {};
+      const cuts: { from?: Vec2; to?: Vec2[][] } = chain ? { ...(n ? { from: ended ?? chain[n].from } : endBefore ? { from: endBefore } : {}), to: chain[n].to } : {};
       const route = (more: Partial<StradaAParams>) => {
         [sSat, sFill, sLine, st] = [sat0, fill0, line0, st0];
         const progress = (f: number) => roundsDone((n + f) / sets.length);
@@ -3884,7 +3924,7 @@ function designOnce(
       const r = sSat.length || sFill.length || sLine.length ? (together ?? route({})) : null, from = needle;
       // the same search with the joints as the engine sews them (needles): only where the real plan shows it is needed
       const exact = r && needles ? () => ((needle = from), route({ needles, roundsDone: undefined })) : undefined;
-      parts.push({ ...(set ? { sibling, cut: chain![n].gap, again0: n > 0, to: chain![n].to } : {}), fixed: fixedHere, r, satins: sSat, fills: sFill, lines: sLine, th, block: ti, made: new Map(), pick: 0, ...(exact ? { exact } : {}), ...(r ? { again: () => ((needle = from), route({ roundsDone: undefined })), cloth: () => ((needle = from), route({ cloth: true, roundsDone: undefined })) } : {}) });
+      parts.push({ ...(set ? { sibling, cut: chain![n].gap, again0: n > 0, to: chain![n].to, from: cuts.from, cameFrom: (at: Vec2) => { cuts.from = at; needle = from; return route({ roundsDone: undefined }); } } : {}), fixed: fixedHere, r, satins: sSat, fills: sFill, lines: sLine, th, block: ti, made: new Map(), pick: 0, ...(exact ? { exact } : {}), ...(r ? { again: () => ((needle = from), route({ roundsDone: undefined })), cloth: () => ((needle = from), route({ cloth: true, roundsDone: undefined })) } : {}) });
       });
     });
   }
@@ -3952,7 +3992,12 @@ function designOnce(
         // (a part searched by itself: the trims to it and from it are not in its own plan; their length is the last to count)
         if (q?.sibling !== undefined && pl.flags.length) {
           const own = ends(pl), at = objectsOf(q, q.pick), where = (o: DesignObject | undefined) => d.objects.findIndex((x) => x.id === o?.id), k0 = where(at[0]), k1 = where(at[at.length - 1]), a = own.first.get(k0), b = own.last.get(k1);
-          n[NET_KEYS.findIndex((k) => k.key === "cutTravel")] += (from && a ? d2(from, a) : 0) + (q.to && b ? Math.min(...q.to.map((l) => d2(b, proj(b, l)))) : 0);
+          // the parts beside it are not in this plan: its trims from what is sewn before them and to what comes after are none
+          // of the design's
+          const cutHere = (i: number, j: number) => d.objects[i].thread !== d.objects[j].thread || !!d.objects[i].trimAfter;
+          const i0 = Math.max(-1, ...[...own.last.keys()].filter((i) => i < k0)), i1 = Math.min(Infinity, ...[...own.first.keys()].filter((i) => i > k1));
+          const none = (q.again0 && a && i0 >= 0 && cutHere(i0, k0) ? d2(own.last.get(i0)!, a) : 0) + (q.to && b && i1 < Infinity && cutHere(k1, i1) ? d2(b, own.first.get(i1)!) : 0);
+          n[NET_KEYS.findIndex((k) => k.key === "cutTravel")] += -none + (from && a ? d2(from, a) : 0) + (q.to && b ? Math.min(...q.to.map((l) => d2(b, proj(b, l)))) : 0);
         }
         return n;
       }
@@ -3974,9 +4019,14 @@ function designOnce(
     let checked = 0;
     send("check", 0);
     for (const q of parts) {
+      const came = q.again0 ? endOfPart(parts[parts.indexOf(q) - 1], parts[parts.indexOf(q) - 1].pick) : undefined;
+      // rev 3094: the part before, as chosen now, ends elsewhere than where this one was searched from: searched from there
+      if (q.r && came && q.from && d2(came, q.from) > CAME) {
+        const got = q.cameFrom!(came);
+        if (got) (q.r = got), (q.from = came), q.made.clear();
+      }
       if (!q.r || (q.r.candidates.length < 2 && !cutsLess(q, 0) && !grouped(q))) continue;
       let bestS = null as number[] | null, bestI = 0;
-      const came = q.again0 ? endOfPart(parts[parts.indexOf(q) - 1], parts[parts.indexOf(q) - 1].pick) : undefined;
       const thread = { index: q.block + 1, of: blocks.length };
       send("check", (0.9 * checked) / toCheck, thread, true);
       // rev 2221 (passes): a candidate with a column visited more often than allowed only when every one has
