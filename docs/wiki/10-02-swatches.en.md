@@ -17,28 +17,17 @@ The window works on one object: with several objects selected it uses the first 
 
 ### Step by step
 
-1. Select the object to test and open **Stitch ▸ Test swatches…**.
-2. In **Setting** choose what changes from one copy to the next.
-3. In **From · step** write the value of the first copy and how much it grows at each copy.
-4. In **Grid** choose how many columns and how many rows, and the gap between the copies.
-5. Below, «Values: » shows the values the copies will have (the first eight).
-6. Click **Make N swatches**.
+1. In **Setting** choose what changes from one copy to the next.
+2. In **From · step** write the value of the first copy and how much it grows at each copy; in **Grid** the columns, rows (3 × 2 at the start) and gap.
+3. Click **Make N swatches**.
 
-The copies **take the place of the object**: the first sits where the object was, the others go to the right and then down. In the sewing order they sit where the object was. The name of each copy is the object's name followed by the setting and its value, so on the fabric you know which is which. The copies stay selected and the program says how many swatches it made and from which value to which.
-
-It is all one `Ctrl+Z` step.
+**The copies take the place of the object** (one `Ctrl+Z` step): the first sits where the object was, the others to the right and then down. The name of each copy gives the setting and its value.
 
 ![Five copies of a satin column made with Test swatches, from 0.30 to 0.70 mm of Spacing (density), realistic view](images/10-02-campione-densita.en.png)
 
 Once the swatch is sewn, you pick the best copy by eye: its name says the value.
 
 ### The options
-
-| Option | What it does | At the start | Values |
-|---|---|---|---|
-| **Setting** | The setting that changes from one copy to the next (see the table below) | the first in the list | |
-| **From · step** | The first field is the value of the first copy, the second how much it changes at each copy | the object's current value; the setting's step | |
-| **Grid** | Columns × rows, and the gap between the copies | 3 × 2, 5 mm | columns and rows 1 to 10; gap 0 to 50 mm |
 
 The settings you can test:
 
@@ -66,12 +55,7 @@ The calibration is saved **on this device**, one per fabric: it is not in the de
 
 ### Opening the window
 
-- **Stitch ▸ Calibrate fabric…**;
-- the button with the ruler next to **Fabric**, in the **Design** tab, **Fabric & thread** section ([1.3](01-03-new-design.en.md#calibrating-the-fabric)). The button is lit if the fabric is already calibrated.
-
-The window is called **Calibrate a fabric**. At the top is the list of fabrics, with the design's fabric already chosen; a ✓ marks the fabrics already calibrated. Beside it, the state: «Calibrated» with the date, or «Standard numbers».
-
-The window has three steps, **Sew the swatch**, **Measure it**, **Save**. You move from one to the next with the buttons at the bottom or by clicking the name of the step.
+From **Stitch ▸ Calibrate fabric…**, or with the ruler button next to **Fabric** in the **Design** tab ([1.3](01-03-new-design.en.md#calibrating-the-fabric)), lit if the fabric is already calibrated. At the top is the fabric, with the state «Calibrated» or «Standard numbers»; there are three steps: **Sew the swatch**, **Measure it**, **Save**.
 
 ### The swatch
 
@@ -101,12 +85,7 @@ One disc and one bar, measured in both directions, are enough; with all four pie
 
 ### The result
 
-- **Satin columns**: **Pull compensation**, how much narrower than 4 mm the bars came out; **Ends pulled in**, half of how much longer than 30 mm they came out.
-- **Fills**: **Pull compensation** each side, half of how much the discs pulled in along the rows plus half of how much they grew across them; **Shape**, half of how much they grew across them (the shape is stitched that much smaller on each side).
-
-The values are rounded to 0.05 mm, beside the ones before («before», or «standard»). A card with no measurements says «Not measured: these keep their current numbers.» The notes under the cards say for example that satins need no compensation on that fabric, or that the fabric gives more in one direction.
-
-A measurement more than 1.5 mm and more than 15 % away from the drawn size is almost always a typo: a note says «Check …» and **Save for** stays off.
+The program works out, rounded to 0.05 mm, the **Pull compensation** of satins (how much narrower than 4 mm the bars came out) and of fills, the **Ends pulled in** and the **Shape**, beside the values before. A measurement more than 1.5 mm and more than 15 % away from the drawn size is almost always a typo: a note says «Check …» and **Save for** stays off.
 
 If the window's fabric is the design's, **Also update the … objects in this design (undo with Ctrl+Z)** gives the new values to the satins and fills already there as well.
 
@@ -152,10 +131,6 @@ Locked objects and lettering are never removed; hidden ones are. The clean-up is
 
 ## Common mistakes
 
-- **«Test swatches is greyed out».** Nothing is selected.
 - **«After the swatches the original object is gone».** The copies take its place: the first copy sits where the object was, with the first value. To get it back, `Ctrl+Z`.
 - **«Width is not in the list».** The column has two rails: the rails make the width.
-- **«Save for is greyed out».** A disc or a bar measured in both directions is missing, or a measurement is too far from the drawn size: see the note «Check …».
-- **«I calibrated but the objects in the design did not change».** The calibration applies to new objects. For those already there, turn on **Also update the … objects in this design** before saving.
 - **«On another computer the calibration is not there».** It is saved on the device, not in the design: do it there too.
-- **«The clean-up did not remove a small lettering».** Lettering and locked objects are never removed.

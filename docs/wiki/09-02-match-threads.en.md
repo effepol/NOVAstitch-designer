@@ -14,24 +14,11 @@ It is in the **Thread colours** window (**Threads ▸ Thread colours…**), on t
 
 ### Step by step: entering your spools
 
-1. Open **Threads ▸ Thread colours…** and click the **My threads** tab.
-2. Click **Add from charts**.
-3. Choose your brand's chart and click the colours you own: «Click the colours you own — they get a check mark; click again to take them out. Search by code or name.»
-4. Repeat with the other charts, if you have threads of several brands.
-5. Click **My collection** to see the list.
-
-In the **Thread charts** tab the colours that are in your threads have a check mark.
+In the **My threads** tab click **Add from charts**, choose your brand's chart and click the colours you own: they get a check mark, another click takes it off. **My collection** shows the list.
 
 ### Other ways to fill the collection
 
-At the top of the tab there are four buttons:
-
-| Button | What it does |
-|---|---|
-| **Add the design's threads to My threads** | Puts the open design's threads into the collection. Those already there are skipped |
-| **Import spools from a .gpl palette** | Adds the spools of a `.gpl` file |
-| **Export My threads as a .gpl palette** | Saves the collection to a `.gpl` file, for example to take it to another computer |
-| **Remove every spool from My threads** | Empties the collection, after a confirmation question |
+At the top of the tab four buttons add the open design's threads, import or export a `.gpl` palette (to take the collection to another computer) and empty the collection, after a confirmation question.
 
 ### The collection
 
@@ -64,20 +51,11 @@ The whole fit is a single `Ctrl+Z` step.
 
 ### The report
 
-After fitting, the window shows:
-
-- a box with how many threads were fitted and the average ΔE;
-- **Merged colours:** the different colours (ΔE 3 and up) that ended up on the same spool, «— use “Distinct” or lock one to keep them apart»;
-- **No close spool (ΔE > 6):** the threads whose best spool is far off;
-- on the right of the row, **ΔE avg … · worst …**: «Colour difference between the original colours and the spools (CIEDE2000)».
-
-The sequence strip shows two rows: **Sewn**, the spool of each block, and **Needs**, the original colours that spool sews.
-
-In the list, each fitted thread shows the original colour, the arrow and the ΔE. If several threads have the same spool, a mark with the number says so: «… more threads on this spool — sewn as one colour».
+After fitting, the window says how many threads were fitted, the average and worst ΔE, the **Merged colours** (different colours that ended up on the same spool: use **Distinct** or lock one) and the threads with **no close spool** (ΔE over 6). In the sequence strip, **Sewn** is the spool of each block and **Needs** the original colours it sews.
 
 ### Choosing a different spool for a thread
 
-Click a thread in the list. Above the list a strip appears: on the left the colour wanted, with its name, then the five best spools for that thread, with the code, the ΔE and, if there is one, the shift in hue (in degrees) and in saturation (in percent). A click on a spool gives it to the thread.
+Click a thread in the list: above it the five best spools for that thread appear, with their ΔE. A click on a spool gives it to the thread.
 
 ### Locking a thread
 
@@ -117,13 +95,7 @@ Every new fit always starts from the original colours, not from the result of th
 
 DST and EXP files do not store colours ([1.4](01-04-files.en.md#embroidery-files-dst-pes)). They often come with a thread list: a TXT, COL, EDR or INF file. The program applies it to the design.
 
-1. Choose **Threads ▸ Thread list ▸ Apply (TXT, COL, EDR, INF)…**, or open the list file directly ([1.4](01-04-files.en.md#opening)).
-2. The **Apply thread list** window opens: «Colour block 1 gets the first thread of the list, block 2 the second, and so on».
-3. Check the rows: on the left the design's block with its colour, on the right the thread of the list. «keeps its colour» means the list has no thread for that block.
-4. If the list only has catalogue numbers, without colours, choose the chart in **Match numbers in**.
-5. Click **Apply**.
-
-If the list is shorter or longer than the colour blocks, the program warns: «The list is shorter: …» or «The list is longer: … — is it the list of this design?». **Other file…** chooses another list.
+**Threads ▸ Thread list ▸ Apply (TXT, COL, EDR, INF)…**, or the list file opened directly ([1.4](01-04-files.en.md#opening)), opens **Apply thread list**: colour block 1 gets the first thread of the list, block 2 the second, and so on. If the list only has catalogue numbers, choose the chart in **Match numbers in**, then **Apply**. If the list is shorter or longer than the blocks, the program warns.
 
 To save the design's thread list there is **Threads ▸ Thread list ▸ Export (TXT)…**.
 
@@ -140,10 +112,6 @@ To save the design's thread list there is **Threads ▸ Thread list ▸ Export (
 
 ## Common mistakes
 
-- **«Fit design to My threads does nothing».** The collection is empty: first add your spools in the **My threads** tab.
 - **«Two different colours became the same».** They have the same nearest spool. Choose **Distinct**, turn on **One spool each**, or lock one of the two.
-- **«A thread does not change».** It is locked: look at the padlock in its row.
 - **«The white disappeared on the white T-shirt».** Turn on **Fabric aware**: the program avoids spools almost equal to the fabric.
-- **«I fitted twice and the colours drifted further and further».** That does not happen: every fit starts from the original colours. If the colours are far off, your collection has no close spools: look at the **worst** ΔE.
-- **«I lost the original colours».** They are not lost: **Revert all** or **Threads ▸ Revert fitted colours** put them back.
-- **«The thread list gave the wrong colours».** The list goes in colour block order: block 1 takes the first thread, block 2 the second. If you changed the sewing order, the blocks no longer match the list: apply the list before reordering.
+- **«The thread list gave the wrong colours».** The list goes in colour block order: if you changed the sewing order, the blocks no longer match. Apply the list before reordering.

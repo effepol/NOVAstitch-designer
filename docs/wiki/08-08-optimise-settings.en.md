@@ -11,9 +11,7 @@ All the values belong to the design: they are saved in the file and changed in t
 | **Stitch-out** section | **Sew through up to**, the buttons **Use as the base for new designs** and **Restore the NOVAstitch values** |
 | **Path optimiser** section, closed at first: click it to open it | **Settings**, **Optimise running and triple stitch too**, **Hidden passages along lines**, **Also along lines of other colours**, **Margin under fills**, **Pieces over the sewing allowed up to**, **Distance between stops** |
 
-The **Stitch-out** section also has **Trim jumps over**, **Jumps without trim up to** and **Lock jumps over**: they are explained in [8.2](08-02-start-end.en.md#automatic). **Trim jumps over** is for designs that are not optimised; under the row the program says so: «For designs not optimised: «Optimise design» always trims beyond «Sew through up to»».
-
-Next to some rows the program shows the recommended range, for example «recommended 0.8–1.5 mm».
+The **Stitch-out** section also has **Trim jumps over**, **Jumps without trim up to** and **Lock jumps over** ([8.2](08-02-start-end.en.md#automatic)). **Trim jumps over** is for designs that are not optimised: **Optimise design** always trims beyond **Sew through up to**.
 
 ![Design tab, the Path optimiser section open](images/08-06-ottimizzatore.en.png)
 
@@ -69,16 +67,7 @@ Saved settings are kept in your folder, like the other presets ([12.4](12-04-nsd
 
 ## The options
 
-They are switches, on at the start. They are saved in the design.
-
-| Option | What it does | At the start |
-|---|---|---|
-| **Optimise running and triple stitch too** | «Reorder and connect running and triple stitch lines too (unlocked ones), not only satins and fills» | on |
-| **Hidden passages along lines** | «The thread may run hidden along a running or triple stitch line of the same colour, sewn later, even beyond "Sew through up to". Off: along lines only up to that distance, like any passage.» | on |
-| **Also along lines of other colours** | «The thread may also run hidden along a running or triple stitch line of another colour sewn later, even beyond "Sew through up to". Only with "Hidden passages along lines" on. Off: along those lines only up to that distance.» | on |
-
-The texts in quotes are those the program shows when you hover over the row.
-
+Three switches, on at the start and saved in the design: **Optimise running and triple stitch too**, **Hidden passages along lines**, **Also along lines of other colours**.
 ### Optimise running and triple stitch too
 
 On: **Optimise design** treats running and triple stitch lines like satins and fills: it puts them in the best order and connects them. A locked line stays where it is, even with the option on. Off: the lines stay in the design's order.
@@ -93,11 +82,11 @@ The same, along lines of **another colour** sewn later. It counts only with **Hi
 
 ## The values
 
-| Row | On hover | NOVAstitch value | Recommended |
-|---|---|---|---|
-| **Margin under fills** | «A passage under a fill sewn later keeps, where it can, at least this far from its border» | 1 mm | 0.8–1.5 mm |
-| **Pieces over the sewing allowed up to** | «A line of straight stitch may run over stitching already sewn for at most this length in one go» | 1 mm | 0.5–1.5 mm |
-| **Distance between stops** | «Every how many millimetres, along a column, Optimise may stop, go and sew something else and come back.» | 1 mm, from 1 to 5 mm | — |
+| Row | NOVAstitch value | Recommended |
+|---|---|---|
+| **Margin under fills** | 1 mm | 0.8–1.5 mm |
+| **Pieces over the sewing allowed up to** | 1 mm | 0.5–1.5 mm |
+| **Distance between stops** | 1 mm, from 1 to 5 mm | — |
 
 **The passages' stitch.** Optimise's passages take the stitch length of the design's first plain running stitch line. If the design has none, they take the running stitch new objects start with: 2.5 mm, unless the fabric or the preset changes it. There is no row to choose it.
 
@@ -149,6 +138,3 @@ The contour underlay and the overlap are not among these settings: they depend o
 ## Common mistakes
 
 - **«I changed Preferences but Optimise design does the same as before».** Preferences are for new designs; for the open one, change the value in the **Design** tab.
-- **«I cannot change Sew through up to».** The design is optimised: **De-optimise** first.
-- **«The row says outside the recommended range».** The value can be used, but do a test sew-out.
-- **«On another computer it comes out the same even though Preferences differ there».** That is intended: the design carries its own values.

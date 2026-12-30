@@ -14,28 +14,16 @@ Gli oggetti nuovi nascono con il colore attivo; se non c'è un colore attivo, co
 
 ## Il filo degli oggetti selezionati
 
-Seleziona uno o più oggetti. Nel pannello **Selezione**, la sezione **Filo** mostra:
-
-- con un oggetto solo, la scheda del suo filo: colore, nome, marca e codice (o «colore personalizzato»), il titolo («Filo N. 40»), quanti punti e quanti metri cuce, e in quale blocco di colore. Accanto ci sono due pulsanti: **Mostra solo questo colore (attenua gli altri)** ([2.3](02-03-viewing.it.md#solo-il-colore-attivo)) e **Colori dei fili…**;
-- i fili del disegno, come quadratini. Il quadratino con la spunta è il filo degli oggetti;
-- il **+**: «Altri colori: cartelle colori, personalizzato, recenti»;
-- la riga **Titolo** ([9.3](09-03-thread-weight.it.md)).
-
-Se gli oggetti selezionati hanno fili diversi, il programma dice «… colori — scegline uno per darlo a tutti.»
+Nel pannello **Selezione**, la sezione **Filo** mostra la scheda del filo (colore, nome, marca e codice, titolo, punti e metri), i fili del disegno come quadratini, il **+** per altri colori e la riga **Titolo** ([9.3](09-03-thread-weight.it.md)). Se gli oggetti selezionati hanno fili diversi, il programma lo dice: scegline uno per darlo a tutti.
 
 ### Passo per passo: dare un colore
 
 1. Seleziona gli oggetti.
 2. Nella sezione **Filo** clicca il quadratino di un filo del disegno. Gli oggetti prendono quel filo.
-3. Se il colore non c'è ancora, clicca il **+**. Si apre un riquadro con tre parti:
-   - **la cartella colori**: clicca un colore;
-   - **Personalizzato**: scegli un colore con il selettore dei colori, oppure scrivi il codice esadecimale (per esempio `#3366CC`), poi clicca **Usa il colore**;
-   - **Recenti**: i colori scelti di recente.
+3. Se il colore non c'è ancora, clicca il **+**: scegli un colore della **cartella colori**, un colore **Personalizzato** (selettore o codice esadecimale, poi **Usa il colore**) o uno dei **Recenti**.
 4. Il colore scelto diventa un filo del disegno e gli oggetti lo prendono. Se nel disegno c'è già un filo con lo stesso colore (e lo stesso codice), il programma usa quello e non ne fa un altro.
 
-`Esc` chiude il riquadro, senza togliere la selezione.
-
-Il **+** della barra in basso apre lo stesso riquadro: il filo nuovo si aggiunge al disegno e diventa il colore attivo.
+Il **+** della barra in basso apre lo stesso riquadro: il filo nuovo diventa il colore attivo.
 
 ## Le cartelle colori
 
@@ -49,23 +37,11 @@ La differenza fra due colori è il **ΔE** (CIEDE2000): sotto 1 «identico», so
 
 ## Il Filati Creator
 
-Con il **Filati Creator** fai una tabella di filati tua. Si apre da **Strumenti ▸ Filati Creator**, o con **Crea o modifica una tabella…** in fondo all'elenco delle cartelle. Ha i quattro passi degli altri creator ([4.11](04-11-variety-creator.it.md)): **Apri**, **Colori**, **Prova** e **Salva**.
-
-1. **Apri**: premi **Nuova tabella**, o parti da una che c'è: **Copia di una tabella…**, **Dai miei fili…** o **Dai fili del disegno**. **Apri un file…** apre anche un file `.gpl`.
-2. **Colori**: il nome della tabella è la marca che avranno i fili presi da lì. Aggiungi, duplica, togli e ordina i colori. Con **Incolla da un foglio…** copi da un foglio di calcolo le colonne codice, nome e colore.
-3. **Prova**: vedi i fili del disegno aperto e il colore più vicino della tabella. **Usa per il filo scelto** cambia quel filo nel disegno, con un passo di Annulla.
-4. **Salva**: la tabella va fra le **Installate** della cartella. **Esporta .gpl…** la salva per altri programmi, solo nel programma installato sul computer.
+Con il **Filati Creator** (**Strumenti ▸ Filati Creator**, o **Crea o modifica una tabella…** in fondo all'elenco delle cartelle) fai una tabella di filati tua, nei quattro passi degli altri creator ([4.11](04-11-variety-creator.it.md)): **Apri** (nuova, copiata da un'altra, dai tuoi fili, dai fili del disegno o da un file `.gpl`), **Colori** (il nome della tabella è la marca dei fili; **Incolla da un foglio…** copia codice, nome e colore), **Prova** sui fili del disegno aperto e **Salva** fra le **Installate**.
 
 ## La finestra Colori dei fili
 
-La finestra si apre con:
-
-- **Fili ▸ Colori dei fili…**;
-- un doppio clic su un colore della barra in basso;
-- il pulsante **Colori dei fili…** della barra in basso, o il pulsante **Colori dei fili** in fondo alla barra degli strumenti;
-- il pulsante **Colori dei fili…** nella scheda del filo, nel pannello **Selezione**.
-
-Mentre la finestra è aperta, il disegno dietro si aggiorna subito. **Fatto** o `Esc` la chiudono.
+Si apre da **Fili ▸ Colori dei fili…**, con un doppio clic su un colore della barra in basso o col pulsante **Colori dei fili…**. Il disegno dietro si aggiorna subito; **Fatto** o `Esc` la chiudono.
 
 ### Le parti della finestra
 
@@ -82,7 +58,7 @@ Mentre la finestra è aperta, il disegno dietro si aggiorna subito. **Fatto** o 
 
 ![Una riga dell'elenco dei fili, ingrandita](images/09-01-riga.it.png)
 
-Da sinistra: il colore con i numeri dei suoi blocchi (un clic apre «Modifica il colore»), nome, codice esadecimale, marca e codice, titolo ([9.3](09-03-thread-weight.it.md)), **Tipo** (**Standard** o **Metallico**: la scheda di lavoro scrive «ago apposito» e «siliconare il filo»), punti, metri e oggetti, il colore più vicino della cartella con il suo ΔE (un clic lo prende; «cartella ✓» se è già quello), il lucchetto che tiene il rocchetto nell'adattamento, **Seleziona i suoi oggetti**, **Sposta su** e **Sposta giù**, **Duplica**, **Unisci…** e **Elimina**, solo per un filo non usato.
+Due cose della riga che la figura non dice: **Tipo** **Metallico** fa scrivere alla scheda di lavoro «ago apposito» e «siliconare il filo»; il lucchetto tiene il rocchetto quando adatti i fili ([9.2](09-02-match-threads.it.md)). **Elimina** c'è solo per un filo non usato.
 
 L'ordine dell'elenco è l'ordine dei fili, non l'ordine di cucitura: quello si cambia nella **Sequenza** ([8.1](08-01-sequence.it.md)).
 
@@ -104,12 +80,7 @@ Senza un filo scelto, il clic su un colore dice «Seleziona prima un filo».
 
 ### Unire, togliere, ordinare
 
-| Opzione | Cosa fa | All'inizio | Valori |
-|---|---|---|---|
-| **Unisci i simili** con **ΔE <** | «Unisci i fili i cui colori differiscono meno di questo ΔE». Di ogni gruppo di colori vicini resta il filo più usato; gli altri prendono il suo rocchetto e si cuciono come un solo colore | 6 | da 1 a 30 |
-| **Togli i non usati** | Toglie i fili che nessun oggetto usa | — | — |
-
-Il valore di **ΔE <** vale anche per il comando del menu **Fili ▸ Unisci i colori simili (ΔE < …)**. Un filo bloccato non viene unito. L'unione si può annullare: i fili uniti ricordano il loro colore, e **Ripristina tutti** o **Fili ▸ Ripristina i colori adattati** li rimettono come prima ([9.2](09-02-match-threads.it.md#tornare-ai-colori-originali)).
+**Unisci i simili** con **ΔE <** (6 all'inizio, da 1 a 30): di ogni gruppo di colori vicini resta il filo più usato, gli altri prendono il suo rocchetto. Un filo bloccato non viene unito. **Togli i non usati** toglie i fili che nessun oggetto usa. L'unione si può annullare: i fili uniti ricordano il loro colore, e **Ripristina tutti** o **Fili ▸ Ripristina i colori adattati** li rimettono come prima ([9.2](09-02-match-threads.it.md#tornare-ai-colori-originali)).
 
 Gli stessi comandi sono nel menu **Fili**: **Unisci i colori simili (ΔE < …)**, **Togli i fili non usati**, **Ordina i fili per ordine di cucitura**.
 
@@ -121,15 +92,6 @@ Una tavolozza `.gpl` è un file di colori (il formato delle tavolozze di GIMP e 
 - **Fili ▸ Tavolozza ▸ Esporta (.gpl)…**, o l'icona «Esporta i fili come tavolozza .gpl»: salva i fili del disegno, con nome e codice.
 
 Per aggiungere una tavolozza come cartella colori, e non come fili del disegno, usa **Installa tavolozza (.gpl)…** nell'elenco delle cartelle.
-
-## Tasti
-
-| Azione | Come |
-|---|---|
-| Annullare, nella finestra **Colori dei fili** | `Ctrl+Z` |
-| Ripetere, nella finestra **Colori dei fili** | `Ctrl+Y` o `Ctrl+Maiusc+Z` |
-| Confermare il codice esadecimale | `Invio` |
-| Chiudere la finestra o il riquadro dei colori | `Esc` |
 
 ## Esempio: un logo nei colori Madeira
 
@@ -144,8 +106,4 @@ Per aggiungere una tavolozza come cartella colori, e non come fili del disegno, 
 ## Errori tipici
 
 - **«Ho cliccato un colore nella barra in basso e gli oggetti hanno cambiato colore».** Erano selezionati. Annulla con `Ctrl+Z`, togli la selezione con `Esc` e clicca di nuovo il colore.
-- **«Il cestino è grigio».** Il filo è usato da qualche oggetto: uniscilo a un altro filo con **Unisci…**.
-- **«Ho cambiato il colore e sono spariti marca e codice».** Il colore si è allontanato dal rocchetto: il codice non era più vero. Riporta il colore indietro, o scegli un rocchetto dalla cartella.
-- **«Clicco un colore della cartella e non succede niente».** Nessun filo è scelto nell'elenco: il programma dice «Seleziona prima un filo».
 - **«Dopo Unisci i simili ho meno colori del previsto».** Il ΔE era troppo alto. **Ripristina tutti** rimette i colori; abbassa il valore e riprova.
-- **«Ho importato una tavolozza e non sono arrivati tutti i colori».** I colori che il disegno aveva già sono stati saltati.

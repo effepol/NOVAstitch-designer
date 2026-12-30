@@ -2,16 +2,6 @@
 
 A lettering made with the **Lettering** tool ([7.1](07-01-text.en.md)) has more commands: it can be put on a path, its font can be changed or a new one imported, a file can be made for each name of a list, and it can be turned into ordinary shapes. This page explains them one by one.
 
-## Where the commands are
-
-| Command | Where |
-|---|---|
-| **Text on path** | Context bar, with a lettering and a line selected; or **Tools ▸ Text on path** |
-| **Fonts** window | The font button, in the context bar or in the **Properties** panel (**Font** row); or **Tools ▸ Embroidery fonts** |
-| **Insert sample sheet**, **Edit font info…** | **Properties** panel, **Font** section (embroidery fonts only) |
-| **Batch lettering** | **Properties** panel, **Batch lettering** section; or **Tools ▸ Batch lettering**, with a lettering selected |
-| **Convert to shapes** | **Properties** panel, at the bottom |
-
 ## Text on path
 
 Puts the lettering along a line: an arc drawn with the **Pen**, a wave, the edge of a shape.
@@ -28,16 +18,7 @@ If the selection is not right, the program says: «Select a lettering and a line
 
 ### The options
 
-With the lettering selected, the **On a path** section appears in the **Properties** panel:
-
-| Option | What it does | At the start | Values |
-|---|---|---|---|
-| **Place** | «Where the text sits along the path» | **Centre** | **Start**, **Centre**, **End**, **Stretch** |
-| **Side** | «Letters on top of the path, or below it (the path read backwards)» | **Above** | **Above**, **Below** |
-
-**Off the path** takes the lettering off the line: «Back to straight text at the anchor». The line does not come back.
-
-While the lettering is on a path, the **Arc** does not count. If you move or enlarge the lettering, the guide line moves with it.
+In the **On a path** section of the **Properties** panel: **Place** (**Start**, **Centre**, **End**, **Stretch**; **Centre** at the start) and **Side** (**Above** or **Below**, the path read backwards). **Off the path** takes the lettering back to straight, but the line does not come back. On a path the **Arc** does not count.
 
 ## The Fonts window
 
@@ -58,21 +39,14 @@ If the text has a character the font does not have, «Warning: character not in 
 
 With a lettering in an embroidery font, the **Properties** panel has the **Font** section, closed at the start. It gives the font's name, how many glyphs it has, the height it is made for («mm at 100 %»), the directions and whether it is not reversible.
 
-| Option | What it does | At the start | Values |
-|---|---|---|---|
-| **Sample width** | The width of the lines of the sample sheet | 180 mm | 20 to 1000 mm |
-
-- **Insert sample sheet**: «Every glyph of the font as a new lettering at this size, to check the letters, spacing and kerning». The sheet is an ordinary lettering, at the top of the hoop.
+- **Insert sample sheet**: every glyph of the font as a new lettering, in lines as wide as the **Sample width** (180 mm at the start), to check the letters, spacing and kerning.
 - **Edit font info…**: opens the **Font info** window. For a font included with the program the button says **Edit a copy…**: «Bundled fonts are read-only: edit an installed copy (this lettering switches to it)».
 
 ### The Font info window
 
 On the left four tabs, on the right the **Preview** with the letter pairs you type:
 
-- **Info**: name, description, licence, **Keywords** (the filters of the **Fonts** window), the font it is based on;
-- **Settings**: **Size** (the cap height at 100 %), **Min scale** and **Max scale**, directions, letter case, **Default glyph** (for the letters the font does not have);
-- **Spacing** (it opens here): **Line height**, the space, the **Advance** of each glyph, in px, the font's units;
-- **Kerning**: type two letters and click **Add pair**; positive moves closer, negative further away.
+**Info** (name, description, licence, **Keywords**), **Settings** (**Size**, scale, directions, **Default glyph**), **Spacing** (it opens here) and **Kerning** (two letters and **Add pair**; positive moves closer, negative further away).
 
 At the bottom **Export font.json…**, **Remove font** (after a question: the letterings that use it can no longer be edited as text), **Cancel** and **Apply**, which saves and redoes every lettering that uses the font.
 
@@ -80,15 +54,7 @@ At the bottom **Export font.json…**, **Remove font** (after a question: the le
 
 Makes **one embroidery file for each text** of a list: names, numbers, teams. Each text takes the place of the selected lettering, with its font, height, spacing, colours and path; the rest of the design stays the same in every file.
 
-The **Batch lettering** section of the **Properties** panel is closed at the start.
-
-| Option | What it does | At the start | Values |
-|---|---|---|---|
-| The texts box | The texts, one per line | empty | |
-| **Separator** | «What separates the texts.» With a separator other than a new line, type `\n` for a line break inside a text | **New line** | **New line**, **Semicolon ;**, **Comma ,**, **Bar \|** |
-| **Formats** | The file formats: every text is exported in each. Click a format to choose or remove it; **More…** adds others | the format of the last export; PES the first time | PES, DST, JEF, EXP, VP3, XXX, SVG and the others |
-
-The button below says how many files it will make: **Export 3 files as ZIP**. The files go into a single ZIP archive and are named as in Ink/Stitch: «000-Anna.pes, 001-Ben.pes …». The program remembers the texts, the separator and the formats.
+In the **Batch lettering** section of the **Properties** panel type the texts, one per line (or with the **Separator** you choose; then `\n` breaks a line inside a text), and choose the **Formats**. **Export 3 files as ZIP** makes an archive with the files «000-Anna.pes, 001-Ben.pes …».
 
 ## Convert to shapes
 
@@ -110,9 +76,5 @@ The **Convert to shapes** button, at the bottom of the **Properties** panel: «T
 ## Common mistakes
 
 - **«I can't see the Text on path button».** It appears only with a lettering **and** a line selected together: add the line with `Shift`+click.
-- **«The line has disappeared».** It has become the lettering's guide and is not stitched. With **Off the path** the lettering goes back to straight, but the line does not: use `Ctrl+Z`.
-- **«The letters are below the line, upside down».** **Side** is **Below**: choose **Above**.
 - **«A letter is missing and a notice appears».** The font does not have that character: change font, or write the character another way. With Polsino, use the lower-case key for the letter with the dot ([7.5](07-05-included-fonts.en.md#polsino)).
-- **«I can't see the Font section».** It is there only for embroidery fonts.
-- **«After Convert to shapes I can no longer change the text».** That is intended: use `Ctrl+Z`, or make the lettering again.
 - **«I removed a font and the letterings can no longer be edited».** The letterings that used it can no longer be edited as text.

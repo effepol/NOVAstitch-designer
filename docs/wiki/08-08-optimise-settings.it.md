@@ -11,9 +11,7 @@ Tutti i valori sono del disegno: si salvano nel file e si cambiano nella scheda 
 | Sezione **Cucitura** | **Cucitura dritta fino a**, i pulsanti **Usa come base per i disegni nuovi** e **Ripristina i valori di NOVAstitch** |
 | Sezione **Ottimizzatore del percorso**, chiusa all'inizio: cliccala per aprirla | **Impostazioni**, **Ottimizza anche punto dritto e triplo**, **Passaggi nascosti lungo le linee**, **Anche lungo linee di altri colori**, **Margine sotto i riempimenti**, **Pezzi sopra il cucito ammessi fino a**, **Distanza fra i punti di sosta** |
 
-Nella sezione **Cucitura** ci sono anche **Rasafilo sui salti oltre**, **Salti senza rasafilo fino a** e **Fermapunti sui salti oltre**: sono spiegati nella [8.2](08-02-start-end.it.md#automatico). **Rasafilo sui salti oltre** vale per i disegni non ottimizzati; sotto la riga il programma lo scrive: «Vale per i disegni non ottimizzati: «Ottimizza disegno» taglia sempre oltre «Cucitura dritta fino a»».
-
-Accanto ad alcune righe il programma scrive l'intervallo consigliato, per esempio «consigliato 0,8–1,5 mm».
+Nella sezione **Cucitura** ci sono anche **Rasafilo sui salti oltre**, **Salti senza rasafilo fino a** e **Fermapunti sui salti oltre** ([8.2](08-02-start-end.it.md#automatico)). **Rasafilo sui salti oltre** vale per i disegni non ottimizzati: **Ottimizza disegno** taglia sempre oltre **Cucitura dritta fino a**.
 
 ![Scheda Disegno, sezione Ottimizzatore del percorso aperta](images/08-06-ottimizzatore.it.png)
 
@@ -69,16 +67,7 @@ Le impostazioni salvate stanno nella tua cartella, come gli altri preset ([12.4]
 
 ## Le opzioni
 
-Sono interruttori, accesi all'inizio. Si salvano nel disegno.
-
-| Opzione | Cosa fa | All'inizio |
-|---|---|---|
-| **Ottimizza anche punto dritto e triplo** | «Riordina e collega anche le linee di punto dritto e di punto triplo (non bloccate), non solo satin e riempimenti» | acceso |
-| **Passaggi nascosti lungo le linee** | «Il filo può correre nascosto lungo una linea di punto dritto o triplo dello stesso colore, cucita dopo, anche oltre «Cucitura dritta fino a». Spento: lungo le linee solo fino a quella distanza, come ogni passaggio.» | acceso |
-| **Anche lungo linee di altri colori** | «Il filo può correre nascosto anche lungo una linea di punto dritto o triplo di un altro colore cucita dopo, anche oltre «Cucitura dritta fino a». Vale solo con «Passaggi nascosti lungo le linee» acceso. Spento: lungo quelle linee solo fino a quella distanza.» | acceso |
-
-I testi fra virgolette sono quelli che il programma mostra al passaggio del mouse.
-
+Tre interruttori, accesi all'inizio e salvati nel disegno: **Ottimizza anche punto dritto e triplo**, **Passaggi nascosti lungo le linee**, **Anche lungo linee di altri colori**.
 ### Ottimizza anche punto dritto e triplo
 
 Acceso, **Ottimizza disegno** tratta le linee di punto dritto e di punto triplo come i satin e i riempimenti: le mette nell'ordine migliore e le collega. Una linea bloccata resta dov'è, anche con l'opzione accesa. Spento, le linee restano nell'ordine del disegno.
@@ -93,11 +82,11 @@ Fa lo stesso lungo le linee di **un altro colore** cucite dopo. Vale solo con **
 
 ## I valori
 
-| Riga | Al passaggio del mouse | Valore di NOVAstitch | Consigliato |
-|---|---|---|---|
-| **Margine sotto i riempimenti** | «Un passaggio sotto un riempimento cucito dopo resta, quando può, almeno così lontano dal suo bordo» | 1 mm | 0,8–1,5 mm |
-| **Pezzi sopra il cucito ammessi fino a** | «Un tratto di punto dritto può passare sopra una parte già cucita al massimo per questa lunghezza, tutto di fila» | 1 mm | 0,5–1,5 mm |
-| **Distanza fra i punti di sosta** | «Ogni quanti millimetri, lungo una colonna, Ottimizza può fermarsi, andare a cucire altro e tornare.» | 1 mm, da 1 a 5 mm | — |
+| Riga | Valore di NOVAstitch | Consigliato |
+|---|---|---|
+| **Margine sotto i riempimenti** | 1 mm | 0,8–1,5 mm |
+| **Pezzi sopra il cucito ammessi fino a** | 1 mm | 0,5–1,5 mm |
+| **Distanza fra i punti di sosta** | 1 mm, da 1 a 5 mm | — |
 
 **Il punto dei passaggi.** I passaggi di Ottimizza prendono la lunghezza del punto della prima linea di punto dritto semplice del disegno. Se il disegno non ne ha, prendono il punto dritto con cui partono gli oggetti nuovi: 2,5 mm, se il tessuto e il preset non lo cambiano. Non c'è una riga per sceglierlo.
 
@@ -149,6 +138,3 @@ Il sottopunto di contorno e la sovrapposizione non sono fra questi parametri: di
 ## Errori tipici
 
 - **«Ho cambiato le Preferenze ma Ottimizza disegno fa come prima».** Le Preferenze valgono per i disegni nuovi; per quello aperto cambia il valore nella scheda **Disegno**.
-- **«Non riesco a cambiare Cucitura dritta fino a».** Il disegno è ottimizzato: prima **De-ottimizza**.
-- **«La riga dice fuori dall'intervallo consigliato».** Il valore si può usare, ma fai una prova cucita.
-- **«Su un altro computer viene uguale anche se lì le Preferenze sono diverse».** È voluto: il disegno porta i suoi valori.

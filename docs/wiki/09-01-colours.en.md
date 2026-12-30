@@ -14,28 +14,16 @@ New objects are created with the active colour; if there is no active colour, wi
 
 ## The thread of the selected objects
 
-Select one or more objects. In the **Selection** panel, the **Thread** section shows:
-
-- with a single object, its thread's card: colour, name, brand and code (or «custom colour»), the weight («Thread No. 40»), how many stitches and metres it sews, and in which colour block. Beside it there are two buttons: **Show only this colour (dim the others)** ([2.3](02-03-viewing.en.md#only-the-active-colour)) and **Thread colours…**;
-- the design's threads, as swatches. The swatch with the check mark is the objects' thread;
-- the **+**: «More colours: thread charts, custom, recent»;
-- the **Weight** row ([9.3](09-03-thread-weight.en.md)).
-
-If the selected objects have different threads, the program says «… colours — pick one to give it to all.»
+In the **Selection** panel, the **Thread** section shows the thread's card (colour, name, brand and code, weight, stitches and metres), the design's threads as swatches, the **+** for more colours and the **Weight** row ([9.3](09-03-thread-weight.en.md)). If the selected objects have different threads, the program says so: pick one to give it to all.
 
 ### Step by step: giving a colour
 
 1. Select the objects.
 2. In the **Thread** section click the swatch of a design thread. The objects take that thread.
-3. If the colour is not there yet, click the **+**. A box opens with three parts:
-   - **the thread chart**: click a colour;
-   - **Custom**: choose a colour with the colour picker, or type the hex code (for example `#3366CC`), then click **Use colour**;
-   - **Recent**: the colours chosen recently.
+3. If the colour is not there yet, click the **+**: choose a colour of the **thread chart**, a **Custom** colour (picker or hex code, then **Use colour**) or one of the **Recent** ones.
 4. The chosen colour becomes a thread of the design and the objects take it. If the design already has a thread with the same colour (and the same code), the program uses that one and does not make another.
 
-`Esc` closes the box, without clearing the selection.
-
-The **+** of the bottom bar opens the same box: the new thread is added to the design and becomes the active colour.
+The **+** of the bottom bar opens the same box: the new thread becomes the active colour.
 
 ## Thread charts
 
@@ -49,23 +37,11 @@ The difference between two colours is the **ΔE** (CIEDE2000): below 1 «identic
 
 ## The Thread Creator
 
-With the **Thread Creator** you make a thread chart of your own. It opens from **Tools ▸ Thread Creator**, or with **Create or edit a chart…** at the foot of the chart list. It has the four steps of the other creators ([4.11](04-11-variety-creator.en.md)): **Open**, **Colours**, **Try** and **Save**.
-
-1. **Open**: press **New chart**, or start from one that exists: **Copy of a chart…**, **From my threads…** or **From the design's threads**. **Open a file…** also opens a `.gpl` file.
-2. **Colours**: the chart's name is the brand of the threads taken from it. Add, duplicate, remove and sort the colours. With **Paste from a spreadsheet…** you copy the code, name and colour columns from a spreadsheet.
-3. **Try**: you see the threads of the open design and the nearest colour of the chart. **Use for the chosen thread** changes that thread in the design, with one Undo step.
-4. **Save**: the chart goes among the **Installed** ones of the chart list. **Export .gpl…** saves it for other programs, only in the program installed on the computer.
+With the **Thread Creator** (**Tools ▸ Thread Creator**, or **Create or edit a chart…** at the foot of the chart list) you make a thread chart of your own, in the four steps of the other creators ([4.11](04-11-variety-creator.en.md)): **Open** (new, copied from another, from your threads, from the design's threads or from a `.gpl` file), **Colours** (the chart's name is the threads' brand; **Paste from a spreadsheet…** copies code, name and colour), **Try** on the threads of the open design and **Save** among the **Installed** ones.
 
 ## The Thread colours window
 
-The window opens with:
-
-- **Threads ▸ Thread colours…**;
-- a double click on a colour of the bottom bar;
-- the **Thread colours…** button of the bottom bar, or the **Thread colours** button at the bottom of the toolbar;
-- the **Thread colours…** button in the thread's card, in the **Selection** panel.
-
-While the window is open, the design behind it updates at once. **Done** or `Esc` closes it.
+It opens from **Threads ▸ Thread colours…**, with a double click on a colour of the bottom bar or with the **Thread colours…** button. The design behind it updates at once; **Done** or `Esc` closes it.
 
 ### The parts of the window
 
@@ -82,7 +58,7 @@ While the window is open, the design behind it updates at once. **Done** or `Esc
 
 ![A row of the thread list, enlarged](images/09-01-riga.en.png)
 
-From the left: the colour with the numbers of its blocks (a click opens «Edit colour»), name, hex code, brand and code, weight ([9.3](09-03-thread-weight.en.md)), **Type** (**Standard** or **Metallic**: the work sheet says «special needle» and «silicone the thread»), stitches, metres and objects, the nearest chart colour with its ΔE (a click takes it; «chart ✓» if it already is), the padlock that keeps the spool when fitting, **Select its objects**, **Move up** and **Move down**, **Duplicate**, **Merge…** and **Delete**, only for an unused thread.
+Two things about the row that the figure does not say: **Type** **Metallic** makes the work sheet say «special needle» and «silicone the thread»; the padlock keeps the spool when you fit the threads ([9.2](09-02-match-threads.en.md)). **Delete** is there only for an unused thread.
 
 The order of the list is the order of the threads, not the sewing order: that is changed in the **Sequence** ([8.1](08-01-sequence.en.md)).
 
@@ -104,12 +80,7 @@ With no thread chosen, a click on a colour says «Select a thread first».
 
 ### Merging, removing, sorting
 
-| Option | What it does | At the start | Values |
-|---|---|---|---|
-| **Merge similar** with **ΔE <** | «Merge threads whose colours differ by less than this ΔE». Of each group of close colours the most used thread stays; the others take its spool and are sewn as one colour | 6 | 1 to 30 |
-| **Remove unused** | Removes the threads no object uses | — | — |
-
-The **ΔE <** value also applies to the menu command **Threads ▸ Merge similar colours (ΔE < …)**. A locked thread is not merged. Merging can be undone: merged threads remember their colour, and **Revert all** or **Threads ▸ Revert fitted colours** put them back as they were ([9.2](09-02-match-threads.en.md#going-back-to-the-original-colours)).
+**Merge similar** with **ΔE <** (6 at the start, 1 to 30): of each group of close colours the most used thread stays, the others take its spool. A locked thread is not merged. **Remove unused** removes the threads no object uses. Merging can be undone: merged threads remember their colour, and **Revert all** or **Threads ▸ Revert fitted colours** put them back as they were ([9.2](09-02-match-threads.en.md#going-back-to-the-original-colours)).
 
 The same commands are in the **Threads** menu: **Merge similar colours (ΔE < …)**, **Remove unused threads**, **Sort threads by sew order**.
 
@@ -121,15 +92,6 @@ A `.gpl` palette is a file of colours (the palette format of GIMP and Ink/Stitch
 - **Threads ▸ Palette ▸ Export (.gpl)…**, or the «Export the threads as a .gpl palette» icon: saves the design's threads, with name and code.
 
 To add a palette as a thread chart, and not as design threads, use **Install palette (.gpl)…** in the list of charts.
-
-## Keys
-
-| Action | How |
-|---|---|
-| Undo, in the **Thread colours** window | `Ctrl+Z` |
-| Redo, in the **Thread colours** window | `Ctrl+Y` or `Ctrl+Shift+Z` |
-| Confirm the hex code | `Enter` |
-| Close the window or the colour box | `Esc` |
 
 ## Example: a logo in Madeira colours
 
@@ -144,8 +106,4 @@ To add a palette as a thread chart, and not as design threads, use **Install pal
 ## Common mistakes
 
 - **«I clicked a colour in the bottom bar and the objects changed colour».** They were selected. Undo with `Ctrl+Z`, clear the selection with `Esc` and click the colour again.
-- **«The bin is grey».** The thread is used by some object: merge it into another thread with **Merge…**.
-- **«I changed the colour and brand and code disappeared».** The colour moved away from the spool: the code was no longer true. Bring the colour back, or choose a spool from the chart.
-- **«I click a chart colour and nothing happens».** No thread is chosen in the list: the program says «Select a thread first».
 - **«After Merge similar I have fewer colours than expected».** The ΔE was too high. **Revert all** puts the colours back; lower the value and try again.
-- **«I imported a palette and not all the colours arrived».** The colours the design already had were skipped.

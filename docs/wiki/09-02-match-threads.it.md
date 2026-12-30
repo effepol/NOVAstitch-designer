@@ -14,24 +14,11 @@ Si trova nella finestra **Colori dei fili** (**Fili ▸ Colori dei fili…**), a
 
 ### Passo per passo: inserire i tuoi rocchetti
 
-1. Apri **Fili ▸ Colori dei fili…** e clicca la scheda **I miei fili**.
-2. Clicca **Aggiungi dalle cartelle colori**.
-3. Scegli la cartella della tua marca e clicca i colori che possiedi: «Clicca i colori che possiedi — ricevono un segno di spunta; clicca di nuovo per toglierli. Cerca per codice o nome.»
-4. Ripeti con le altre cartelle, se hai fili di più marche.
-5. Clicca **La mia raccolta** per vedere l'elenco.
-
-Nella scheda **Cartelle colori** i colori che sono nei tuoi fili hanno la spunta.
+Nella scheda **I miei fili** clicca **Aggiungi dalle cartelle colori**, scegli la cartella della tua marca e clicca i colori che possiedi: prendono la spunta, un altro clic la toglie. **La mia raccolta** mostra l'elenco.
 
 ### Gli altri modi per riempire la raccolta
 
-In alto nella scheda ci sono quattro pulsanti:
-
-| Pulsante | Cosa fa |
-|---|---|
-| **Aggiungi i fili del disegno ai miei fili** | Mette nella raccolta i fili del disegno aperto. Quelli che ci sono già vengono saltati |
-| **Importa rocchetti da una tavolozza .gpl** | Aggiunge i rocchetti di un file `.gpl` |
-| **Esporta i miei fili come tavolozza .gpl** | Salva la raccolta in un file `.gpl`, per esempio per portarla su un altro computer |
-| **Togli tutti i rocchetti dai miei fili** | Svuota la raccolta, dopo una domanda di conferma |
+In alto nella scheda quattro pulsanti aggiungono i fili del disegno aperto, importano o esportano una tavolozza `.gpl` (per portare la raccolta su un altro computer) e svuotano la raccolta, dopo una domanda di conferma.
 
 ### La raccolta
 
@@ -64,20 +51,11 @@ Tutto l'adattamento è un solo passo di `Ctrl+Z`.
 
 ### Il resoconto
 
-Dopo l'adattamento la finestra mostra:
-
-- un riquadro con quanti fili sono stati adattati e il ΔE medio;
-- **Colori uniti:** i colori diversi (ΔE da 3 in su) finiti sullo stesso rocchetto, «— usa «Distinti» o bloccane uno per tenerli separati»;
-- **Nessun rocchetto vicino (ΔE > 6):** i fili per cui il rocchetto migliore è lontano;
-- a destra della riga, **ΔE medio … · peggiore …**: «Differenza di colore tra i colori originali e i rocchetti (CIEDE2000)».
-
-Nella striscia della sequenza compaiono due file: **Cucito**, il rocchetto di ogni blocco, e **Richiede**, i colori originali che quel rocchetto cuce.
-
-Nell'elenco, ogni filo adattato mostra il colore originale, la freccia e il ΔE. Se più fili hanno lo stesso rocchetto, un segno con il numero lo dice: «… altri fili su questo rocchetto — cuciti come un solo colore».
+Dopo l'adattamento la finestra dice quanti fili sono stati adattati, il ΔE medio e il peggiore, i **Colori uniti** (colori diversi finiti sullo stesso rocchetto: usa **Distinti** o bloccane uno) e i fili **senza un rocchetto vicino** (ΔE oltre 6). Nella striscia della sequenza, **Cucito** è il rocchetto di ogni blocco e **Richiede** i colori originali che cuce.
 
 ### Scegliere un rocchetto diverso per un filo
 
-Clicca un filo nell'elenco. Sopra l'elenco compare una striscia: a sinistra il colore voluto, con il suo nome, poi i cinque rocchetti migliori per quel filo, con il codice, il ΔE e, se c'è, lo spostamento di tinta (in gradi) e di saturazione (in percentuale). Un clic su un rocchetto lo dà al filo.
+Clicca un filo nell'elenco: sopra compaiono i cinque rocchetti migliori per quel filo, col ΔE. Un clic su un rocchetto lo dà al filo.
 
 ### Bloccare un filo
 
@@ -117,13 +95,7 @@ Ogni nuovo adattamento parte sempre dai colori originali, non dal risultato di q
 
 I file DST ed EXP non salvano i colori ([1.4](01-04-files.it.md#file-di-ricamo-dst-pes)). Spesso arrivano con un elenco dei fili: un file TXT, COL, EDR o INF. Il programma lo applica al disegno.
 
-1. Scegli **Fili ▸ Elenco fili ▸ Applica (TXT, COL, EDR, INF)…**, oppure apri direttamente il file dell'elenco ([1.4](01-04-files.it.md#aprire)).
-2. Si apre la finestra **Applica l'elenco fili**: «Il blocco di colore 1 prende il primo filo dell'elenco, il blocco 2 il secondo, e così via».
-3. Controlla le righe: a sinistra il blocco del disegno con il suo colore, a destra il filo dell'elenco. «mantiene il suo colore» vuol dire che per quel blocco l'elenco non ha un filo.
-4. Se l'elenco ha solo i numeri di catalogo, senza colori, scegli la cartella in **Cerca i numeri in**.
-5. Clicca **Applica**.
-
-Se l'elenco è più corto o più lungo dei blocchi di colore, il programma avvisa: «L'elenco è più corto: …» oppure «L'elenco è più lungo: … — è l'elenco di questo disegno?». **Altro file…** sceglie un altro elenco.
+**Fili ▸ Elenco fili ▸ Applica (TXT, COL, EDR, INF)…**, o il file dell'elenco aperto direttamente ([1.4](01-04-files.it.md#aprire)), apre **Applica l'elenco fili**: il blocco di colore 1 prende il primo filo dell'elenco, il blocco 2 il secondo, e così via. Se l'elenco ha solo i numeri di catalogo, scegli la cartella in **Cerca i numeri in**, poi **Applica**. Se l'elenco è più corto o più lungo dei blocchi, il programma avvisa.
 
 Per salvare l'elenco fili del disegno c'è **Fili ▸ Elenco fili ▸ Esporta (TXT)…**.
 
@@ -140,10 +112,6 @@ Per salvare l'elenco fili del disegno c'è **Fili ▸ Elenco fili ▸ Esporta (T
 
 ## Errori tipici
 
-- **«Adatta il disegno ai miei fili non fa niente».** La raccolta è vuota: aggiungi prima i tuoi rocchetti nella scheda **I miei fili**.
 - **«Due colori diversi sono diventati uguali».** Hanno lo stesso rocchetto più vicino. Scegli **Distinti**, accendi **Un rocchetto ciascuno**, o blocca uno dei due.
-- **«Un filo non cambia».** È bloccato: guarda il lucchetto nella sua riga.
 - **«Il bianco è sparito sulla maglietta bianca».** Accendi **Attento al tessuto**: il programma evita i rocchetti quasi uguali al tessuto.
-- **«Ho adattato due volte e i colori si sono allontanati sempre di più».** Non succede: ogni adattamento parte dai colori originali. Se i colori sono lontani, la tua raccolta non ha rocchetti vicini: guarda il ΔE **peggiore**.
-- **«Ho perso i colori originali».** Non sono persi: **Ripristina tutti** o **Fili ▸ Ripristina i colori adattati** li rimettono.
-- **«L'elenco fili ha dato i colori sbagliati».** L'elenco va in ordine di blocco di colore: il blocco 1 prende il primo filo, il blocco 2 il secondo. Se hai cambiato l'ordine di cucitura, i blocchi non corrispondono più all'elenco: applica l'elenco prima di riordinare.
+- **«L'elenco fili ha dato i colori sbagliati».** L'elenco va in ordine di blocco di colore: se hai cambiato l'ordine di cucitura, i blocchi non corrispondono più. Applica l'elenco prima di riordinare.
