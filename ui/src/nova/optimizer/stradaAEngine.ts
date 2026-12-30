@@ -22,7 +22,7 @@ import { withRecordA } from "./deoptimize";
 import { atRest } from "../core/trimOver";
 import { techReportOf } from "./techReportOf";
 import { groupsAsOne, withGroupsDrawn } from "./gruppoIntero";
-import { withGroupRecords } from "./ricetta";
+import { fromRecipe, withGroupRecords } from "./ricetta";
 import { withoutRecipe } from "../font-creator/recipe/without";
 
 /** The engine's calls strada A needs (wasm StitchEngine). */
@@ -141,8 +141,8 @@ function answer(eng: StradaAEngine, data: { doc: StitchDocument; params?: Strada
     // No recipe: the same doc, nothing changes
     const given = withStays(heldAs(data.doc, held)), plain = withoutRecipe(given);
     const letters = second ? (withAuthorLetters(given, plain, data.authors) ?? given) : plain, clean = letters !== given;
-    // (the groups first: their passes are not a letter's stretches)
-    const { doc: one, wholes } = groupsAsOne(letters, eng), { doc: drawn, still } = columnsWhole(one);
+    // (the groups first: their passes are not a letter's stretches; one that is not a piece alone, of more threads, is its columns)
+    const { doc: one, wholes } = groupsAsOne(letters, eng), { doc: drawn, still } = columnsWhole(fromRecipe(one));
     // the user's order rules (nova.order, rev 1904; board B81): two against each other, strada A does not start; an order
     // drawn against a rule is put right first
     const no = contradiction(drawn.objects.filter((o) => o.visible !== false));

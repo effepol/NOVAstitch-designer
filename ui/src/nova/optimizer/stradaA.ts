@@ -1021,6 +1021,14 @@ export function stradaA(satins: readonly DesignObject[], p: StradaAParams = {}):
       }
     }
   }
+  // rev 3038: a group lying on a fill drawn before it is sewn after it, as a column is
+  if (p.drawn && p.wholes)
+    for (const f of hubs) {
+      const at = p.drawn[f.id];
+      if (!p.wholes.by.has(f.id) || at === undefined) continue;
+      const lies = (a: Vec2[][], b: Vec2[][]) => a.some((r) => r.some((q, i) => { const n = r[(i + 1) % r.length], m = Math.max(1, Math.ceil(d2(q, n) / 0.25)); for (let k = 0; k < m; k++) { const x: Vec2 = [q[0] + ((n[0] - q[0]) * k) / m, q[1] + ((n[1] - q[1]) * k) / m]; if (insideRings(x, b) && !b.some((s) => nearEdge(x, s))) return true; } return false; }));
+      for (const g of hubs) if (g !== f && p.drawn[g.id] !== undefined && p.drawn[g.id] < at && (lies(f.rings, g.rings) || lies(g.rings, f.rings))) (below.get(f.sid) ?? below.set(f.sid, []).get(f.sid)!).push(g.sid);
+    }
   // board B241: a column's pieces after the closed lines named for it; the pieces waiting for each line (ordered)
   const waits = new Map<number, number[]>();
   if (p.sewnAfter)

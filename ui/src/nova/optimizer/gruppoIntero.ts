@@ -12,14 +12,14 @@ import { defaultStitch } from "../../lib/geometry";
 import type { DesignObject, PlanData, SplitGroup, StitchDocument, Vec2 } from "../../types";
 import { FLAG } from "../../types";
 import { brotherDoc } from "../satin-tools/fratello";
-import { groupPlan, splitGroupState } from "../satin-tools/group";
+import { columnsOf, groupPlan, splitGroupState } from "../satin-tools/group";
 import { drawnLines, overMaxOf } from "./doc";
 import { isOver, limitOf, tooFar } from "../core/trattoScoperto";
 import { fillRings } from "./outline";
 import { measurePlan, unsewn } from "./planMeasure";
 import { netSide } from "./maiPeggio";
 import { passesOf } from "./ricetta";
-import { ruleOf } from "./vincoli";
+import { ruleOf, unitOf, type OrderRule } from "./vincoli";
 import { planWith, type StradaAEngine } from "./stradaAEngine";
 
 /** Pairs of entry and exit worked out for a group, at most: half for the first search, half for the one made again. */
@@ -37,8 +37,11 @@ export interface WholeGroup { id: string; held: boolean; own: DesignObject[]; wa
   /** The search is made again: the other half of the pairs may be asked. */
   more(): void }
 /** The groups of a design seen as one piece, by the id of the fill that stands for them, and the design's records. */
-export interface Wholes { by: ReadonlyMap<string, WholeGroup>; records: SplitGroup[]; limit: number }
+export interface Wholes { by: ReadonlyMap<string, WholeGroup>; records: SplitGroup[]; limit: number;
+  /** The order rules (nova.order) naming a piece of a group, as the user wrote them, by the object that has them. */
+  rules: ReadonlyMap<string, OrderRule> }
 
+const ruled = (o: DesignObject, order: OrderRule): DesignObject => ({ ...o, nova: { ...o.nova, order } as DesignObject["nova"] });
 const d2 = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 /** `objects` with the thread between two of them sewn up to «Cucitura dritta fino a», the dot of the «i» too, and cut
@@ -63,10 +66,33 @@ function sewnThrough(objects: DesignObject[], planOf: (objects: DesignObject[]) 
   return made(kept);
 }
 
+/** The group `g` made again in `made`, with the names its objects had: a column the same shape as before keeps its id, the
+ *  contour underlays theirs in order, the rest named after the group. So «De-ottimizza» and the order rules find them, and
+ *  the same design always comes out with the same names. */
+function sameNames(made: StitchDocument, g: SplitGroup, columns: DesignObject[]): StitchDocument {
+  const rec = made.nova!.splitGroups!.find((x) => x.id === g.id)!, at = new Map(made.objects.map((o) => [o.id, o]));
+  const shape = (o: DesignObject) => o.paths.flatMap((p) => p.nodes.map((n) => n.p.map((v) => v.toFixed(3)).join())).sort().join(" ");
+  const free = new Map(columns.map((o) => [shape(o), o.id])), ids = new Map<string, string>();
+  const unders = (x: SplitGroup) => x.contourUnderlayIds ?? (x.contourUnderlayId !== undefined ? [x.contourUnderlayId] : []);
+  const had = unders(g), taken = new Set<string>();
+  const name = (id: string, to: string) => { if (!ids.has(id) && !taken.has(to)) ids.set(id, to), taken.add(to); };
+  for (const id of rec.pieceIds) { const was = free.get(shape(at.get(id)!)); if (was) name(id, was); }
+  unders(rec).forEach((id, k) => name(id, had[k] ?? `${g.id}-u${k + 1}`));
+  rec.pieceIds.filter((id) => !ids.has(id)).forEach((id, k) => name(id, `${g.id}-c${k + 1}`));
+  (rec.linkIds ?? []).filter((id) => !ids.has(id)).forEach((id, k) => name(id, `${g.id}-l${k + 1}`));
+  const to = (id: string) => ids.get(id) ?? id;
+  const named = {
+    ...rec, pieceIds: rec.pieceIds.map(to), linkIds: (rec.linkIds ?? []).map(to),
+    ...(rec.contourUnderlayIds ? { contourUnderlayIds: rec.contourUnderlayIds.map(to) } : {}),
+    ...(rec.contourUnderlayId !== undefined ? { contourUnderlayId: to(rec.contourUnderlayId) } : {}),
+  };
+  return { ...made, objects: made.objects.map((o) => (ids.has(o.id) ? { ...o, id: to(o.id) } : o)), nova: { ...made.nova!, splitGroups: made.nova!.splitGroups!.map((x) => (x.id === g.id ? named : x)) } };
+}
+
 function wholeOf(doc: StitchDocument, g: SplitGroup, id: string, held: boolean, eng: StradaAEngine): WholeGroup {
   const own = doc.objects.filter((o) => o.group === g.id), asIs = { objects: own, group: g };
   if (held) return { id, held, own, way: () => asIs, gaps: () => null, more: () => {} };
-  const limit = limitOf(doc);
+  const limit = limitOf(doc), order = own.map(ruleOf).find((x) => x);
   const read = (objects: DesignObject[], group: SplitGroup) => {
     const d = { ...doc, objects, nova: { ...doc.nova!, splitGroups: [group] } }, plan = planWith(eng, d);
     return { plan, n: netSide(measurePlan(objects, plan, { overMax: overMaxOf(doc), sewThrough: limit, drawn: drawnLines(d) })) };
@@ -84,7 +110,8 @@ function wholeOf(doc: StitchDocument, g: SplitGroup, id: string, held: boolean, 
   const free = !splitGroupState(doc, g).pieceEdited;
   /** The group entered at `s` and left at `e`, its way the brother's; null: none without a defect. */
   const made = (s?: Vec2, e?: Vec2): Way | null => {
-    const plan = groupPlan({ ...doc, objects: own }, g, { start: s ?? null, end: e ?? null, offers: false });
+    const fresh = groupPlan({ ...doc, objects: own }, g, { start: s ?? null, end: e ?? null, offers: false });
+    const plan = fresh && !fresh.blocked.length ? { ...fresh, doc: sameNames(fresh.doc, g, columns()) } : fresh;
     const rec = plan?.doc.nova?.splitGroups?.find((x) => x.id === g.id);
     if (!plan || plan.blocked.length || !rec) return null;
     // the exit first where it was asked, else where the brother finds one
@@ -95,8 +122,10 @@ function wholeOf(doc: StitchDocument, g: SplitGroup, id: string, held: boolean, 
     const objects = d.objects.filter((o) => o.group === g.id), before = plan.doc.objects.filter((o) => o.group === g.id);
     const p = (list: DesignObject[]) => ({ objects: list, plan: planWith(eng, { ...doc, objects: list }) });
     if (unsewn(p(before), p(objects)).some((x) => x.missing)) return null;
-    return measured(objects, { ...group, start: g.start, end: g.end });
+    return measured(order ? objects.map((o) => ruled(o, order)) : objects, { ...group, start: g.start, end: g.end });
   };
+  let cols: DesignObject[] | null = null;
+  const columns = () => (cols ??= columnsOf(doc, g.id) ?? own.filter((o) => o.stitch.type === "satin"));
   const ways: Way[] = [], asked: { s?: Vec2; e?: Vec2 }[] = [], answers: { s?: Vec2; e?: Vec2; w: Way }[] = [];
   let budget = PAIRS / 2, again = false;
   const near = (a?: Vec2, b?: Vec2) => (!a || !b ? !a && !b : d2(a, b) <= SAME);
@@ -153,15 +182,25 @@ export function groupsAsOne(doc: StitchDocument, eng: StradaAEngine): { doc: Sti
     } as unknown as DesignObject);
   }
   if (!by.size) return { doc };
+  // a rule naming a piece names its group
+  const whole = new Map([...by].flatMap(([id, w]) => w.own.flatMap((o) => [[o.id, id], [unitOf(o), id]] as const)));
+  const rules = new Map<string, OrderRule>();
+  const named = (o: DesignObject): DesignObject => {
+    const r = ruleOf(o);
+    if (!r || ![...(r.before ?? []), ...(r.after ?? [])].some((x) => whole.has(x))) return o;
+    const to = (l?: string[]) => (l ? [...new Set(l.map((x) => whole.get(x) ?? x))].filter((x) => x !== o.id) : l);
+    rules.set(unitOf(o), r);
+    return ruled(o, { ...r, before: to(r.before), after: to(r.after) });
+  };
   const put = new Set<string>();
   const objects = doc.objects.flatMap((o) => {
     const f = o.group === undefined ? undefined : fills.get(o.group);
-    if (!f) return [o];
+    if (!f) return [named(o)];
     if (put.has(f.id)) return [];
     put.add(f.id);
-    return [f];
+    return [named(f)];
   });
-  return { doc: { ...doc, objects, nova: { ...doc.nova!, splitGroups: records.filter((g) => !fills.has(g.id)) } }, wholes: { by, records, limit: limitOf(doc) } };
+  return { doc: { ...doc, objects, nova: { ...doc.nova!, splitGroups: records.filter((g) => !fills.has(g.id)) } }, wholes: { by, records, limit: limitOf(doc), rules } };
 }
 
 /** The objects with every group back as its pieces, each entered and left where the route does. Where its own way begins or
@@ -185,13 +224,19 @@ export function groupPieces(objects: DesignObject[], wholes?: Wholes): DesignObj
   return out;
 }
 
+/** The object with its order rule as the user wrote it. */
+const withRule = (o: DesignObject, wholes: Wholes): DesignObject => { const order = wholes.rules.get(unitOf(o)); return order ? ruled(o, order) : o; };
+
 /** The design with its groups back as their pieces, and their records. */
 export function withGroupPieces(doc: StitchDocument, wholes?: Wholes): StitchDocument {
   if (!wholes) return doc;
   const now = new Map(doc.objects.flatMap((o) => { const w = wholes.by.get(o.id); if (!w) return []; const g = w.way(o.start, o.end).group; return [[g.id, g] as const]; }));
-  return { ...doc, objects: groupPieces(doc.objects, wholes), nova: { ...doc.nova!, splitGroups: wholes.records.map((g) => now.get(g.id) ?? g) } };
+  // (a group that is not one piece may have been made again from its recipe: its record is the design's)
+  const kept = new Map((doc.nova?.splitGroups ?? []).map((g) => [g.id, g]));
+  const objects = groupPieces(doc.objects, wholes).map((o) => withRule(o, wholes));
+  return { ...doc, objects, nova: { ...doc.nova!, splitGroups: wholes.records.map((g) => now.get(g.id) ?? kept.get(g.id) ?? g) } };
 }
 
 /** The design with its groups as they were drawn. */
 export const withGroupsDrawn = (doc: StitchDocument, wholes?: Wholes): StitchDocument =>
-  wholes ? { ...doc, objects: doc.objects.flatMap((o) => wholes.by.get(o.id)?.own ?? [o]), nova: { ...doc.nova!, splitGroups: wholes.records } } : doc;
+  wholes ? { ...doc, objects: doc.objects.flatMap((o) => wholes.by.get(o.id)?.own ?? [withRule(o, wholes)]), nova: { ...doc.nova!, splitGroups: wholes.records.map((g) => (doc.nova?.splitGroups ?? []).find((x) => x.id === g.id) ?? g) } } : doc;

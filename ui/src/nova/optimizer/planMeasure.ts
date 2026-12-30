@@ -894,6 +894,14 @@ export function unsewn(
 
 const inRing = (q: Vec2, r: Vec2[]) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if (r[i][1] > q[1] !== r[j][1] > q[1] && q[0] < ((r[j][0] - r[i][0]) * (q[1] - r[i][1])) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
 const edgeD = (q: Vec2, r: Vec2[]) => { let m = Infinity; for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length], dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / L)) : 0; m = Math.min(m, Math.hypot(q[0] - a[0] - t * dx, q[1] - a[1] - t * dy)); } return m; };
+/** Where each object is in the design as it was, and each group (its first object): a group's pieces made again have ids
+ *  of their own (rev 3038). */
+const drawnPlaces = (drawn: readonly DesignObject[]): Map<string, number> => {
+  const at = new Map(drawn.map((o, i) => [o.id, i]));
+  drawn.forEach((o, i) => { if (o.group !== undefined && !at.has(`group:${o.group}`)) at.set(`group:${o.group}`, i); });
+  return at;
+};
+
 /** Inside closed paths, even-odd, farther than FILO from their edges: buried() and buriedByColour(). */
 const wellInside = (q: Vec2, rings: Vec2[][]) => rings.reduce((c, r) => c !== inRing(q, r), false) && !rings.some((r) => edgeD(q, r) <= FILO);
 
@@ -910,8 +918,8 @@ export function buried(
   drawn: readonly DesignObject[],
   after: { objects: readonly DesignObject[]; plan: PlanData },
 ): { id: string; name: string; fill: string; points: number; red: boolean }[] {
-  const order = new Map(drawn.map((o, i) => [o.id, i]));
-  const base = (o: DesignObject) => (o as { visitOf?: string }).visitOf ?? o.id.replace(/-v\d+$/, "");
+  const order = drawnPlaces(drawn);
+  const base = (o: DesignObject) => { const id = (o as { visitOf?: string }).visitOf ?? o.id.replace(/-v\d+$/, ""); return order.has(id) || o.group === undefined ? id : `group:${o.group}`; };
   const isCol = (o: DesignObject) => (o.stitch.type as string) === "satin" || (o.stitch.type as string) === "layered3d";
   const P = after.plan, objs = after.objects;
   const first = new Map<number, number>();
@@ -952,8 +960,8 @@ export function buriedByColour(
   drawn: readonly DesignObject[],
   after: { objects: readonly DesignObject[]; plan: PlanData },
 ): { id: string; name: string; under: string; points: number; red: boolean }[] {
-  const order = new Map(drawn.map((o, i) => [o.id, i]));
-  const base = (o: DesignObject) => (o as { visitOf?: string }).visitOf ?? o.id;
+  const order = drawnPlaces(drawn);
+  const base = (o: DesignObject) => { const id = (o as { visitOf?: string }).visitOf ?? o.id; return order.has(id) || o.group === undefined ? id : `group:${o.group}`; };
   const P = after.plan, objs = after.objects;
   const first = new Map<number, number>();
   for (let i = 0; i < P.flags.length; i++) if (!(P.flags[i] & CMD) && !first.has(P.objects[i])) first.set(P.objects[i], i);
