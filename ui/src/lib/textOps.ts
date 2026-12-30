@@ -1,5 +1,6 @@
 // Store-level operations for parametric lettering.
 
+import { textOpening } from "../nova/core/textOpening"; // NOVAstitch (module q, data, Architect, rev 3056)
 import { lettersAsBefore, lettersNotJoined } from "../nova/core/textPasses";
 import { awake } from "../nova/core/trimOver"; // NOVAstitch
 import { withRunning } from "../nova/core/running"; // NOVAstitch (module q, data, Architect, B69)
@@ -20,7 +21,7 @@ import { safeSetItem } from "./storage";
 import { blankDraft, currentDrafts, onDrafts, readWriting, writeWriting, draftOf, dropDraft, settleDraft, showDraft, stitchesReady, WRITE_LIMIT, WRITE_PAUSE } from "../nova/core/writing";
 import { modulesReady } from "../nova/core/modules";
 import { setFinisher } from "../nova/core/pendingWork";
-import { finishMeetings, meeting, meetLater, setWriter } from "../nova/core/meeting"; // NOVAstitch (module q, data, Architect, B124)
+import { meetingSwaps, finishMeetings, meeting, meetLater, setWriter } from "../nova/core/meeting"; // NOVAstitch (module q, data, Architect, B124)
 import { warnMissing } from "../nova/core/missingChars"; // NOVAstitch (module w, B69)
 
 const LAST_KEY = "filum.textDefaults";
@@ -389,7 +390,8 @@ async function applyEdit(group: string, edit: Edit): Promise<boolean | "later"> 
   // undo, redo or another design while the letters are generated
   let jumped = false;
   const stop = useStore.subscribe((next, prev) => {
-    if (!jumped && historyJump(prev, next)) jumped = true;
+    // NOVAstitch (module q, data, Architect, rev 3056): the letters that meet, put in every step, are no jump: the edit goes on top
+    if (!jumped && !meetingSwaps() && historyJump(prev, next)) jumped = true;
   });
   try {
     for (let round = 0; ; round++) {
@@ -592,6 +594,17 @@ export async function batchLettering(
   }
   progress?.(texts.length, texts.length);
   return { files, failed };
+}
+
+/** NOVAstitch (module q, data, Architect, rev 3056): the field was left before its lettering was there: what was written goes in it. */
+export function writeOpened(group: string): void {
+  const typed = textOpening()?.typed ?? null;
+  const st = useStore.getState();
+  if (typed === null || !members(st.doc.objects, group).length) return;
+  if (!typed.trim()) return st.commit((d) => ({ ...d, objects: d.objects.filter((o) => o.text?.group !== group) }));
+  st.checkpoint();
+  void updateText(group, { content: typed }, true);
+  endWriting(group);
 }
 
 /** NOVAstitch (module q, B69): the text field is empty: nothing is shown, and nothing is generated for it. */
