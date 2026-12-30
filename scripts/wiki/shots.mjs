@@ -871,6 +871,33 @@ const SHOTS = {
       return { x: r.left, y: r.top, width: r.width, height: r.height };
     }),
   }])),
+  // 7.2 (B99): la finestra Font sui caratteri da ricamo, Tutti, con le parti numerate (schede, di chi, ricerca, gruppi, parole chiave, una scheda, i pulsanti in fondo)
+  "07-02-finestra-font": {
+    async do(p, lang) {
+      await emptyDesign(p);
+      await writeText(p, "Anna", 60, 50);
+      await run(p, `s.select([s.doc.objects[0].id]); s.setDialog("fonts")`);
+      await wait(p, 1500);
+      await p.locator(".font-tabs .seg").first().locator("button").first().click();
+      await wait(p, 600);
+      await p.locator('[data-nova="fontsOf"] button').last().click();
+      await wait(p, 600);
+      for (let i = 0; i < 60; i++) {
+        if (await p.evaluate(() => document.querySelectorAll(".font-grid .font-card").length > 6)) break;
+        await wait(p, 500);
+      }
+      await wait(p, 4000);
+      await badges(p, [
+        [1, ".font-tabs .seg", "l"],
+        [2, '[data-nova="fontsOf"]', "tl", 40, -34],
+        [3, ".font-tabs .ctx-field", "r"],
+        [4, '[data-nova="fontGroups"]', "l"],
+        [5, ".font-grid .font-card", "tr", 40, 0],
+        [6, ".dialog-foot", "l"],
+      ]);
+    },
+    clip: (p) => clipOf(p, [".dialog"], 56),
+  },
   // 7.1 (B99): la stessa parola con «Distanza fra le lettere» Del font e Uguale, una sopra l'altra, in vista punti
   "07-01-del-font-uguale": {
     async do(p, lang) {

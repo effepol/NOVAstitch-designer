@@ -41,38 +41,18 @@ Finché la scritta è su un tracciato, l'**Arco** non conta. Se sposti o ingrand
 
 ## La finestra Font
 
-Si apre con il pulsante del font. In alto ci sono tre schede e la casella **Cerca font**, che cerca nel nome, nella descrizione e nelle parole chiave.
+Si apre con il pulsante del font.
 
-| Scheda | Cosa contiene |
-|---|---|
-| **Caratteri da ricamo** (con il numero dei font) | «Font da ricamo inclusi nel programma. Ognuno ha la sua licenza (Aiuto > Licenze).» Quelli inclusi sono 26, elencati in [7.5](07-05-included-fonts.it.md). Sotto la ricerca, le parole chiave più comuni dei font mostrati fanno da filtri: clicca una per vedere solo quei font |
-| **Font vettoriali** | «Font normali, ricamati come riempimento, bordo satin, riempimento + bordo o contorno.» Inclusi: Nunito, Bebas Neue, Pacifico, più quelli che importi |
-| **Font di sistema** | I font installati sul computer. Se il programma non li può elencare lo dice: «Questo browser non può elencare i font di sistema — importa invece un file TTF/OTF.» |
+![La finestra Font sui caratteri da ricamo, con le parti numerate](images/07-02-finestra-font.it.png)
 
-Sopra la ricerca tre pulsanti scelgono di chi sono i font: **I miei** (con il numero), cioè quelli che hai fatto o installato tu; **Inclusi**, quelli che vengono col programma; **Tutti**. Finché non ne scegli uno, la finestra mostra i tuoi, se ne hai.
+1. **Caratteri da ricamo** (i 26 inclusi sono in [7.5](07-05-included-fonts.it.md)), **Font vettoriali** (Nunito, Bebas Neue, Pacifico e quelli che importi, ricamati come riempimento, bordo satin, riempimento + bordo o contorno) e **Font di sistema** (quelli del computer; se il programma non li può elencare lo dice).
+2. Di chi sono: **I miei**, **Inclusi**, **Tutti**. Finché non ne scegli uno, la finestra mostra i tuoi, se ne hai.
+3. **Cerca font**: nel nome, nella descrizione e nelle parole chiave.
+4. I gruppi, con quanti font ha ognuno; un gruppo vuoto non compare. Se i font hanno parole chiave, sotto fanno da filtri: un gruppo o una parola chiave alla volta.
+5. Una scheda: una parola cucita con il font («Anna» se il font non ne dice una), nome, descrizione, altezza e glifi. Il puntino ambra dice che i tasti minuscoli danno un'altra cosa; una «Licenza non commerciale» è scritta. **Clicca un font** per darlo alla scritta selezionata: fra caratteri da ricamo resta la proporzione con la grandezza del font, dentro l'intervallo del nuovo.
+6. **Importa TTF / OTF…** (ai **Font vettoriali**), **Importa un font Ink/Stitch…** (una cartella con font.json e i file Inkscape del font), **Lettere in font…** (una cartella di file di ricamo, una lettera ciascuno, con la lettera alla fine del nome: Font_A.pes, Font_B.pes …). Il font importato va subito alla scritta selezionata.
 
-Sui caratteri da ricamo, sotto la frase, una riga mette i font in gruppi: **Tutti**, **Stampati**, **Con le grazie**, **Corsivi**, **Sportivi**, **Gotici**, **Fantasia**, **Piccoli**, **Punto dritto**, **Iniziali**. Accanto a ogni gruppo c'è quanti font ha, fra quelli mostrati; un gruppo vuoto non compare, e un font può stare in più gruppi. Il gruppo lo scrive chi fa il font. Clicca un gruppo per vedere solo quei font. Le parole chiave stanno nella riga sotto: vale un gruppo o una parola chiave, una cosa alla volta.
-
-Un font i cui tasti minuscoli danno un'altra cosa (una seconda forma, la lettera col punto) lo dice con un puntino ambra e la frase scritta dal font, qui e dove scrivi.
-
-Ogni font è una scheda con l'anteprima e il nome. Un font che non porta un'immagine di anteprima mostra una parola cucita davvero con quel font, nei suoi colori: la parola che il font dice di scrivere, se ne dice una, altrimenti «Anna». Il programma la fa la prima volta che la scheda entra in vista e poi la tiene. Per i caratteri da ricamo la scheda dice anche per quale altezza è fatto e quante lettere ha (per esempio «11–33 mm · 86 glifi»; un font fatto per una sola altezza ne dice una), e avvisa se ha una «Licenza non commerciale». Il font della scritta è evidenziato.
-
-**Clicca un font** per darlo alla scritta selezionata. Passando da un carattere da ricamo a un altro, il programma tiene la proporzione con la grandezza del font, dentro l'intervallo per cui è fatto il nuovo font.
-
-Se il testo della scritta ha un carattere che il font non ha, compare un avviso che sparisce da solo: «Attenzione: carattere non presente in questo font: …», con i caratteri che mancano, una volta ciascuno. Succede quando scrivi una scritta nuova, quando cambi il testo e quando dai un altro font a una scritta già fatta, per ogni font. Lo spazio e l'a capo non contano; un carattere che il font scrive con un altro che ha non manca. L'avviso non ferma niente e non cambia i punti: il carattere che manca non si cuce. Scrivendo una lettera alla volta l'avviso compare una volta sola, e torna solo per un carattere nuovo.
-
-### Importare un font
-
-In fondo alla finestra:
-
-| Pulsante | Cosa fa |
-|---|---|
-| **Importa TTF / OTF…** | Aggiunge un font da computer ai **Font vettoriali** |
-| **Importa un font Ink/Stitch…** | «Una cartella con font.json e i file Inkscape del font (ltr.svg / →.svg, e le altre direzioni se ci sono), come nella cartella dei font di Ink/Stitch». Il font va tra i **Caratteri da ricamo** |
-| **Lettere in font…** | Fa un carattere da ricamo da «una cartella di file di ricamo (PES, DST, JEF … o SVG), una lettera ciascuno, con la lettera alla fine del nome — Font_A.pes, Font_B.pes …» |
-| **Chiudi** | Chiude la finestra |
-
-Il font importato viene subito dato alla scritta selezionata. I font installati compaiono per primi tra i **Caratteri da ricamo**.
+Se il testo ha un carattere che il font non ha, compare «Attenzione: carattere non presente in questo font: …»: quel carattere non si cuce; l'avviso non ferma niente.
 
 ## La sezione Font
 
@@ -87,21 +67,14 @@ Con una scritta in un carattere da ricamo, il pannello **Proprietà** ha la sezi
 
 ### La finestra Informazioni del font
 
-A sinistra quattro schede, a destra l'**Anteprima**: una casella dove scrivi le coppie di lettere da controllare, e il disegno delle lettere con i valori che stai cambiando.
+A sinistra quattro schede, a destra l'**Anteprima** con le coppie di lettere che scrivi:
 
-| Scheda | Cosa contiene |
-|---|---|
-| **Informazioni** | Nome, descrizione, licenza, **Parole chiave** (separate da virgole: diventano i filtri della finestra **Font**), il font da cui deriva e il suo indirizzo |
-| **Impostazioni** | **Dimensione** (l'altezza delle maiuscole al 100 %), **Scala min.** e **Scala max.** (1 = 100 %), **Direzione predefinita**, **Direzione del testo** (**Da sinistra a destra**, **Da destra a sinistra**), **Maiuscole e minuscole** (**Come scritto**, **Maiuscole**, **Minuscole**), **Glifo predefinito** (per le lettere che il font non ha), **Avanti e indietro** e **Riordina i colori** (cosa permette il font) |
-| **Spaziatura** | **Altezza della riga**, la larghezza dello spazio, **Avanzamento** (spento: la larghezza di ogni glifo) e l'avanzamento di ogni glifo, con **Filtra i glifi**. Le misure sono in px, le unità del font |
-| **Kerning** | «Il kerning avvicina il glifo di destra di una coppia (positivo, px) o lo allontana (negativo). Prima le coppie dell'anteprima.» Scrivi due lettere e clicca **Aggiungi una coppia**; il cestino toglie la coppia |
+- **Informazioni**: nome, descrizione, licenza, **Parole chiave** (i filtri della finestra **Font**), il font da cui deriva;
+- **Impostazioni**: **Dimensione** (l'altezza delle maiuscole al 100 %), **Scala min.** e **Scala max.**, direzioni, maiuscole e minuscole, **Glifo predefinito** (per le lettere che il font non ha);
+- **Spaziatura** (si apre qui): **Altezza della riga**, lo spazio, l'**Avanzamento** di ogni glifo, in px, le unità del font;
+- **Kerning**: scrivi due lettere e clicca **Aggiungi una coppia**; positivo avvicina, negativo allontana.
 
-La finestra si apre sulla scheda **Spaziatura**. In fondo:
-
-- **Esporta font.json…**: salva il file con questi valori, da mettere nella cartella del font;
-- **Togli il font**: toglie il font dai font installati, dopo una domanda. Le scritte del disegno che lo usano non si potranno più modificare come testo;
-- **Annulla**;
-- **Applica**: salva il font e rifà ogni scritta che lo usa («… salvato · 2 scritte aggiornate»).
+In fondo **Esporta font.json…**, **Togli il font** (dopo una domanda: le scritte che lo usano non si potranno più modificare come testo), **Annulla** e **Applica**, che salva e rifà ogni scritta che usa il font.
 
 ## Scritte in serie
 

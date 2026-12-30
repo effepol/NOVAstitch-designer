@@ -41,38 +41,18 @@ While the lettering is on a path, the **Arc** does not count. If you move or enl
 
 ## The Fonts window
 
-It opens with the font button. At the top there are three tabs and the **Search fonts** box, which searches the name, the description and the keywords.
+It opens with the font button.
 
-| Tab | What it holds |
-|---|---|
-| **Embroidery fonts** (with the number of fonts) | «Embroidery fonts included in the program. Each has its own licence (Help > Licences).» There are 26 included ones, listed in [7.5](07-05-included-fonts.en.md). Below the search, the most common keywords of the fonts shown work as filters: click one to see only those fonts |
-| **Outline fonts** | «Regular fonts, stitched as fill, satin edge, fill + edge or outline.» Included: Nunito, Bebas Neue, Pacifico, plus the ones you import |
-| **System fonts** | The fonts installed on the computer. If the program cannot list them it says so: «This browser can't list system fonts — import a TTF/OTF file instead.» |
+![The Fonts window on the embroidery fonts, with its parts numbered](images/07-02-finestra-font.en.png)
 
-Above the search three buttons choose whose fonts are shown: **Mine** (with the number), the ones you made or installed; **Included**, the ones that come with the program; **All**. Until you choose one, the window shows yours, if you have any.
+1. **Embroidery fonts** (the 26 included ones are in [7.5](07-05-included-fonts.en.md)), **Outline fonts** (Nunito, Bebas Neue, Pacifico and the ones you import, stitched as fill, satin edge, fill + edge or outline) and **System fonts** (the computer's; if the program cannot list them it says so).
+2. Whose they are: **Mine**, **Included**, **All**. Until you choose one, the window shows yours, if you have any.
+3. **Search fonts**: in the name, the description and the keywords.
+4. The groups, with how many fonts each has; an empty group does not show. If the fonts have keywords, they are filters underneath: one group or one keyword at a time.
+5. A card: a word stitched with the font («Anna» if the font names none), name, description, height and glyphs. The amber dot says the lower-case keys give something else; a «Non-commercial licence» is written. **Click a font** to give it to the selected lettering: between embroidery fonts the proportion to the font's size stays, within the new font's range.
+6. **Import TTF / OTF…** (to the **Outline fonts**), **Import Ink/Stitch font…** (a folder with font.json and the font's Inkscape files), **Letters to font…** (a folder of embroidery files, one letter each, with the letter at the end of the name: Font_A.pes, Font_B.pes …). The imported font goes straight to the selected lettering.
 
-On embroidery fonts, under the sentence, a row puts the fonts in groups: **All**, **Block**, **Serif**, **Script**, **Sports**, **Gothic**, **Fancy**, **Small**, **Running stitch**, **Initials**. Beside each group is how many fonts it has among those shown; an empty group does not appear, and a font may be in more than one group. The group is written by whoever makes the font. Click a group to see only those fonts. The keywords are in the row below: a group or a keyword counts, one at a time.
-
-A font whose lower-case keys give something else (a second shape, the letter with a dot) says so with an amber dot and the font's own sentence, here and where you write.
-
-Each font is a card with a preview and the name. A font that carries no preview picture shows a word really stitched with that font, in its colours: the word the font says to write, if it says one, otherwise «Anna». The program makes it the first time the card comes into view, then keeps it. For embroidery fonts the card also says which height the font is made for and how many letters it has (for example «11–33 mm · 86 glyphs»; a font made for a single height gives one), and warns if it has a «Non-commercial licence». The lettering's font is highlighted.
-
-**Click a font** to give it to the selected lettering. Going from one embroidery font to another, the program keeps the proportion to the font's size, within the range the new font is made for.
-
-If the lettering's text has a character the font does not have, a notice appears and goes away by itself: «Warning: character not in this font: …», with the missing characters, once each. It happens when you write a new lettering, when you change the text and when you give a lettering already made another font, for every font. Spaces and line breaks do not count; a character the font writes with another one it has is not missing. The notice stops nothing and does not change the stitches: the missing character is not sewn. Typing one letter at a time, the notice appears once, and comes back only for a new character.
-
-### Importing a font
-
-At the bottom of the window:
-
-| Button | What it does |
-|---|---|
-| **Import TTF / OTF…** | Adds a computer font to the **Outline fonts** |
-| **Import Ink/Stitch font…** | «A folder with font.json and the font's Inkscape files (ltr.svg / →.svg, and the other directions if it has them), as in Ink/Stitch's fonts folder». The font goes among the **Embroidery fonts** |
-| **Letters to font…** | Makes an embroidery font from «a folder of embroidery files (PES, DST, JEF … or SVG), one letter each, the letter at the end of the name — Font_A.pes, Font_B.pes …» |
-| **Close** | Closes the window |
-
-The imported font is given straight away to the selected lettering. Installed fonts come first among the **Embroidery fonts**.
+If the text has a character the font does not have, «Warning: character not in this font: …» appears: that character is not stitched; the notice stops nothing.
 
 ## The Font section
 
@@ -87,21 +67,14 @@ With a lettering in an embroidery font, the **Properties** panel has the **Font*
 
 ### The Font info window
 
-On the left four tabs, on the right the **Preview**: a box where you type the letter pairs to check, and the drawing of the letters with the values you are changing.
+On the left four tabs, on the right the **Preview** with the letter pairs you type:
 
-| Tab | What it holds |
-|---|---|
-| **Info** | Name, description, licence, **Keywords** (comma-separated: they become the filters of the **Fonts** window), the font it is based on and its address |
-| **Settings** | **Size** (the cap height at 100 %), **Min scale** and **Max scale** (1 = 100 %), **Default direction**, **Text direction** (**Left to right**, **Right to left**), **Letter case** (**As typed**, **Upper**, **Lower**), **Default glyph** (for letters the font does not have), **Back and forth** and **Colour sort** (what the font allows) |
-| **Spacing** | **Line height**, the width of the space, **Advance** (off: the width of each glyph) and the advance of each glyph, with **Filter glyphs**. The measures are in px, the font's units |
-| **Kerning** | «Kerning moves the right glyph of a pair closer (positive, px) or further away (negative). The preview's pairs first.» Type two letters and click **Add pair**; the bin removes the pair |
+- **Info**: name, description, licence, **Keywords** (the filters of the **Fonts** window), the font it is based on;
+- **Settings**: **Size** (the cap height at 100 %), **Min scale** and **Max scale**, directions, letter case, **Default glyph** (for the letters the font does not have);
+- **Spacing** (it opens here): **Line height**, the space, the **Advance** of each glyph, in px, the font's units;
+- **Kerning**: type two letters and click **Add pair**; positive moves closer, negative further away.
 
-The window opens on the **Spacing** tab. At the bottom:
-
-- **Export font.json…**: saves the file with these values, to put in the font's folder;
-- **Remove font**: removes the font from the installed fonts, after a question. The letterings in the design that use it can no longer be edited as text;
-- **Cancel**;
-- **Apply**: saves the font and redoes every lettering that uses it («… saved · 2 letterings updated»).
+At the bottom **Export font.json…**, **Remove font** (after a question: the letterings that use it can no longer be edited as text), **Cancel** and **Apply**, which saves and redoes every lettering that uses the font.
 
 ## Batch lettering
 
