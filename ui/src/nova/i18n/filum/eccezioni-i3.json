@@ -5847,6 +5847,96 @@
       ],
       "motivo": "gli 8 font Ink/Stitch non commerciali da scaricare escono, con la loro voce in Preferenze ▸ Download (decisore, B48)",
       "contratto": "B48, PR dei font di w"
+    },
+    {
+      "chiave": "filum.barre.shape_builder_b_drag_across",
+      "schermate": [
+        "avvio",
+        "strumento/select",
+        "strumento/node",
+        "strumento/pan",
+        "strumento/ruler",
+        "strumento/pen",
+        "strumento/curve",
+        "strumento/freehand",
+        "strumento/satin",
+        "strumento/rect",
+        "strumento/ellipse",
+        "strumento/text",
+        "strumento/cut",
+        "strumento/gradient",
+        "strumento/guides",
+        "pannello/disegno",
+        "pannello/disegno#scheda1",
+        "pannello/disegno#scheda2",
+        "pannello/disegno#scheda3",
+        "pannello/oggetto/fill",
+        "pannello/oggetto/fill#scheda0",
+        "pannello/oggetto/fill#scheda1",
+        "pannello/oggetto/fill#scheda3",
+        "pannello/oggetto/running",
+        "pannello/oggetto/running#scheda0",
+        "pannello/oggetto/running#scheda1",
+        "pannello/oggetto/running#scheda2",
+        "pannello/oggetto/running#scheda3",
+        "pannello/oggetto/satin",
+        "pannello/oggetto/satin#scheda0",
+        "pannello/oggetto/satin#scheda1",
+        "pannello/oggetto/satin#scheda2",
+        "pannello/oggetto/satin#scheda3",
+        "pannello/oggetti"
+      ],
+      "motivo": "«Generatore di forme» di Filum tolto dal programma (pulsante, tasto B, voci di menu, scorciatoie, Cerca comandi): lo fa già «Combina forme»",
+      "contratto": "rev 3071 (B303)"
+    },
+    {
+      "chiave": "filum.finestre.shape_builder_drag_across_overlaps",
+      "schermate": [
+        "finestra/shortcuts"
+      ],
+      "motivo": "«Generatore di forme» di Filum tolto dal programma (pulsante, tasto B, voci di menu, scorciatoie, Cerca comandi): lo fa già «Combina forme»",
+      "contratto": "rev 3071 (B303)"
+    },
+    {
+      "chiave": "filum.menu.shape_builder",
+      "schermate": [
+        "menu/2/13",
+        "menu/7",
+        "finestra/palette"
+      ],
+      "motivo": "«Generatore di forme» di Filum tolto dal programma (pulsante, tasto B, voci di menu, scorciatoie, Cerca comandi): lo fa già «Combina forme»",
+      "contratto": "rev 3071 (B303)"
+    },
+    {
+      "chiave": "filum.menu.merge_or_delete_the_overlap",
+      "schermate": [
+        "menu/2/13",
+        "finestra/palette"
+      ],
+      "motivo": "«Generatore di forme» di Filum tolto dal programma (pulsante, tasto B, voci di menu, scorciatoie, Cerca comandi): lo fa già «Combina forme»",
+      "contratto": "rev 3071 (B303)"
+    },
+    {
+      "chiave": "filum.messaggi.parts_of_the_shape_may",
+      "schermate": [],
+      "motivo": "l'avviso «Il bordo si incrocia» mandava al Generatore di forme, tolto: ora il testo è nostro (core.check.crossing) e manda allo strumento Nodi",
+      "contratto": "rev 3071 (B303)"
+    },
+    {
+      "schermata": "strumento/builder",
+      "motivo": "«Generatore di forme» di Filum tolto dal programma (pulsante, tasto B, voci di menu, scorciatoie, Cerca comandi): lo fa già «Combina forme»",
+      "contratto": "rev 3071 (B303)"
+    },
+    {
+      "tasto": "B",
+      "schermate": [
+        "menu/2/13",
+        "menu/7",
+        "finestra/palette",
+        "finestra/shortcuts"
+      ],
+      "motivo": "«Generatore di forme» di Filum tolto dal programma (pulsante, tasto B, voci di menu, scorciatoie, Cerca comandi): lo fa già «Combina forme»: il tasto è libero",
+      "contratto": "rev 3071 (B303)"
     }
   ],
   "_nota_sostituiti": "Strumenti di Filum sostituiti dallo strumento di un modulo (registerDrawingTool con replaces; NOVAstitch, «Dividi e dirigi», il decisore umano, 05/12). Contano solo quando lo strumento che sostituisce è registrato; senza, il giro confronta tutto come prima. Allora: la schermata strumento/<strumento> non è più dovuta (il giro la visita a parte, come modulo/<modulo>/strumento/<strumento>, per i.1 e i.4); la lettera del tasto non è più richiesta sulle schermate_tasto (ora è dello strumento del modulo, marcata, e non conta come scritta di Filum); nei menu il posto della voce tolta resta saltato davanti alla voce di Filum che la seguiva («prima», la sua chiave: il giro la legge nella lingua del giro), così i sottomenu dopo tengono il numero del riferimento. Le scritte delle voci tolte sono nell'elenco «tolte» (ancora_usata). Le funzioni sono in tolte.mjs (withoutReplaced, menuGaps).",

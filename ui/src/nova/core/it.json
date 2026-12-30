@@ -226,5 +226,6 @@
   "core.trimover.auto": "Automatico",
   "core.trimover.auto_tip": "Come il disegno: «Cucitura dritta fino a», nella scheda Disegno, sezione «Cucitura».",
   "core.trimover.own": "Scelto",
-  "core.trimover.rests": "Ora non vale: Ottimizza ha usato le regole del disegno. Torna a valere se modifichi la scritta: poi conviene ottimizzare di nuovo."
+  "core.trimover.rests": "Ora non vale: Ottimizza ha usato le regole del disegno. Torna a valere se modifichi la scritta: poi conviene ottimizzare di nuovo.",
+  "core.check.crossing": "Parti della forma possono restare vuote o essere cucite due volte. Con lo strumento Nodi (A) sposta i punti vicini al segno, finché il bordo non si incrocia più."
 }
