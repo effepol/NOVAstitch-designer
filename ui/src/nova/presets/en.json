@@ -1,6 +1,7 @@
 {
   "e.issue.dense.title": "Stitches too dense for thread and fabric",
   "e.issue.dense.detail": "Spacing {spacing} mm: with No. {weight} thread on this fabric the preset asks for at least {limit} mm.",
+  "e.issue.dense.detail_yarn": "Spacing {spacing} mm: with {yarn} thread on this fabric the preset asks for at least {limit} mm.",
   "e.issue.dense.fix": "Set {limit} mm",
   "e.issue.facing.title": "Fills sewing towards each other",
   "e.issue.facing.detail": "On stretchy fabric this fill and “{other}” push the fabric towards their shared edge: let the rows run the same way.",

@@ -94,6 +94,14 @@ impl StitchEngine {
         serde_json::to_string(&filum_core::stitches::satin::satin_centre_of(&doc, id)).map_err(err)
     }
 
+    /// NOVAstitch (module m, B181): the spacing (mm) the object `id` is sewn at, fabric and thread included, as the
+    /// stitches use it (`assemble::sewn_spacing_of`): JSON number, `null` when it has none.
+    #[wasm_bindgen(js_name = sewnSpacing)]
+    pub fn sewn_spacing(&mut self, doc_json: &str, id: &str) -> Result<String, JsValue> {
+        let doc = self.doc(doc_json)?;
+        serde_json::to_string(&filum_core::assemble::sewn_spacing_of(&doc, id)).map_err(err)
+    }
+
     /// NOVAstitch (module 0, B11 cause 4, with r): the travel the plan lays inside the object `id` (one the
     /// route did not write) for the thread arriving at `entry` ([x, y], optional), as the metro reads travel:
     /// JSON `{ travel: [[x, y], …][] }`, `[]` none; `null`: no such object, or hidden.

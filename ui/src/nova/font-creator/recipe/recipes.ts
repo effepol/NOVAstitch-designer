@@ -2,9 +2,9 @@
 //
 // Each letter alone, its pieces whole, never cut. Where it starts and ends is chosen among the ends of its
 // pieces, so that:
-// 1. it is sewn without defects: one trim (the last), no jump, no thread in sight nor over the sewing (but along
-//    the satin under it, as «Ottimizza» allows), on the engine's real plan, at 100 % and at the font's smallest
-//    and largest size;
+// 1. it is sewn without defects: one trim (the last), no jump, no thread in sight but the pieces over the
+//    sewing within the limit, 1 mm (sewnClean: human decision-maker, rev 3030), on the engine's real plan, at 100 % and at the font's
+//    smallest and largest size;
 // 2. among those, the thread that is not embroidery is the least: the runs hidden under the letter, and the way from
 //    the letter before and to the one after, on average. The neighbours are the font's own letters, with their
 //    advances and kerning, weighed by one table for every font (pairs.ts);
@@ -22,7 +22,7 @@ import { SEW_STRAIGHT } from "../../core/trattoScoperto";
 import { emptyDoc } from "./emptyDoc";
 import { mapGeometry } from "../../../lib/textLayout";
 import { satinRails } from "../../../lib/multicolorSatin";
-import { groupMeasure, zeroAlong } from "../../optimizer/gruppo";
+import { groupMeasure, type GroupMeasure } from "../../optimizer/gruppo";
 import { groupObjects, wholePieces, ZERO_TOL } from "../../optimizer/pezziInteri";
 import type { StradaAEngine } from "../../optimizer/stradaAEngine";
 import { pointOf } from "../lettering";
@@ -62,15 +62,15 @@ export interface LetterRecipe {
   steps: RouteStep[];
   /** Whose route it is: module r's whole pieces, the font's own, or the lettering's «a rami». */
   from: "whole" | "drawn" | "today";
-  /** Thread in sight along the satin under it, mm: allowed, and avoided where the way round is short. */
-  along: number;
 }
 
+/** Without defects: one trim, no jump, nothing over the limit and no thread in sight but the pieces over the sewing within it
+ *  (1 mm; a join of the same column 3, rev 2368), whichever way they run (human decision-maker, rev 3030). */
+export const sewnClean = (m: GroupMeasure): boolean =>
+  m.trims <= 1 && m.jumps === 0 && !m.tooLong && m.piecesLen <= ZERO_TOL && (m.fillPieces ?? 0) === 0 && (m.sparse ?? 0) <= ZERO_TOL && m.sight - m.overOk - m.overFree <= ZERO_TOL;
 const TRIES = 16;
 const ROUNDS = 6;
 const HERE = 0.05;
-/** A millimetre in sight along a satin counts as this many hidden. */
-const IN_SIGHT = 10;
 /** A millimetre hidden under the letter against one between two letters, that shows or is cut. */
 const HIDDEN = 0.25;
 /** The machine sews on to the next letter up to here, in sight (mm); beyond it cuts. It is the starting value of the
@@ -161,20 +161,18 @@ class Letter {
     return { ...emptyDoc(), threads: [{ id: this.letter.objects[0].thread, name: "", color: "#000000", brand: "", code: "" }], objects };
   }
 
-  /** Sewn at every size without defects and never worse than drawn: the thread left along a satin, the most of them (mm at 100 %); null: a defect. */
-  private clean(steps: RouteStep[]): number | null {
-    let along = 0;
+  /** Sewn at every size without defects and never worse than drawn. */
+  private clean(steps: RouteStep[]): boolean {
     const net = this.drawnNet();
     for (const [i, s] of this.sizes.entries()) {
       const place = ([x, y]: Vec2): Vec2 => [x * s, y * s];
       const objects = s === 1 ? this.objects : this.objects.map((o) => mapGeometry(o, place, null));
       const sewn = applyRecipe(objects, steps, undefined, place);
-      if (!sewn) return null;
+      if (!sewn) return false;
       const m = groupMeasure(this.docOf(objects), sewn, this.eng);
-      if (!zeroAlong(m) || m.sight > net[i].sight + ZERO_TOL || m.piecesLen > net[i].over + ZERO_TOL) return null;
-      along = Math.max(along, m.overAlong / s);
+      if (!sewnClean(m) || m.sight > net[i].sight + ZERO_TOL || m.piecesLen > net[i].over + ZERO_TOL) return false;
     }
-    return along;
+    return true;
   }
 
   /** The ends as given by hand: a route starts and ends at a piece's end, the hand may have chosen a point inside it. */
@@ -241,16 +239,13 @@ class Letter {
   }
 
   private search(S: Vec2, E: Vec2): LetterRecipe | null {
-    let found: LetterRecipe | null = null;
     for (const from of ["whole", "drawn", "today"] as const) {
       if (from === "drawn" && (dist(S, this.drawn.start) > HERE || dist(E, this.drawn.end) > HERE)) continue;
       const raw = from === "whole" ? this.whole(S, E) : this.read(from === "drawn" ? this.asDrawn : sewGlyph(this.objects, S, E, "ltr"));
       const steps = raw && this.byHand(raw);
-      const along = steps && this.clean(steps);
-      if (steps && along !== null && (!found || along < found.along - ZERO_TOL)) found = { steps, from, along };
-      if (found && found.along <= ZERO_TOL) break;
+      if (steps && this.clean(steps)) return { steps, from };
     }
-    return found;
+    return null;
   }
 
   /** Its starts and ends, the best for these neighbours first. */
@@ -283,7 +278,7 @@ class Letter {
     for (const p of pairs) {
       if (best && p.cost >= best.cost - 1e-9) break;
       const r = this.route(p.s, p.e);
-      const cost = r ? p.cost + hiddenWay(r.steps) * HIDDEN + r.along * IN_SIGHT : 0;
+      const cost = r ? p.cost + hiddenWay(r.steps) * HIDDEN : 0;
       if (r && (!best || cost < best.cost - 1e-9)) best = { r, cost };
     }
     if (!best) return false;

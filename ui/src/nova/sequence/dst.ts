@@ -77,6 +77,9 @@ export function planOfDoc(doc: StitchDocument): { flags: Uint8Array; objects: Ui
 }
 
 /** The whole plan as the app gets it (coordinates, flags, objects) and its PlanStats. */
+/** NOVAstitch (module m, B181): the spacing the engine sews the object at (as the app's `engine.sewnSpacing`). */
+export const sewnSpacing = (doc: StitchDocument, id: string): number | null => JSON.parse(eng().sewnSpacing(JSON.stringify(doc), id)) as number | null;
+
 export function fullPlan(doc: StitchDocument): PlanData {
   const p = eng().plan(JSON.stringify(doc)) as { coords: Float32Array; flags: Uint8Array; objects: Uint32Array; meta: string };
   const meta = JSON.parse(p.meta) as { threads: PlanData["threads"]; stats: PlanData["stats"]; links?: PlanData["links"] };

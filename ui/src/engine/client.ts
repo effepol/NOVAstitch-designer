@@ -185,6 +185,10 @@ class EngineClient {
   elementInfo(doc: StitchDocument, ids: string[]) {
     return this.call<ElementInfo>("elementInfo", [engineJson(doc), JSON.stringify(ids)]);
   }
+  /** NOVAstitch (module m, B181): the spacing (mm) the object is sewn at, fabric and thread included; null: none. */
+  sewnSpacing(doc: StitchDocument, id: string) {
+    return this.call<number | null>("sewnSpacing", [engineJson(doc), id]);
+  }
   /** Read a thread list file (Ink/Stitch or other TXT, COL, EDR, INF). */
   readThreadList(bytes: Uint8Array, filename: string) {
     return this.call<{ kind: string; entries: ThreadListEntry[] }>("readThreadList", [bytes, filename]);

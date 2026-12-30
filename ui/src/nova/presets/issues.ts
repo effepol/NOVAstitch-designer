@@ -13,7 +13,7 @@ import type { DesignObject, PlanData, SatinParams, StitchDocument, Vec2 } from "
 import { FLAG } from "../../types";
 import type { Issue } from "../../lib/issues";
 import { flatten, objectBoundsCached } from "../../lib/geometry";
-import { threadWeightInfo } from "../../lib/materials";
+import { choiceOfThread } from "../core/yarns";
 import { t } from "../core/i18n";
 import type { FabricPreset } from "./preset";
 import { tidyNumber } from "../format/numbers";
@@ -57,7 +57,8 @@ function pointsByObject(plan: PlanData | null, n: number): (Vec2[][] | null)[] {
   return out;
 }
 
-const weightOf = (doc: StitchDocument, o: DesignObject) => doc.threads.find((x) => x.id === o.thread)?.weight ?? doc.options?.threadWeight ?? 40;
+/** NOVAstitch (module m, B174): an object's thread as the lists say it: a weight number or a list entry (Serafil 200/2, its own spacing). */
+const choiceOfObject = (doc: StitchDocument, o: DesignObject) => choiceOfThread(doc, doc.threads.find((x) => x.id === o.thread));
 const centre = (o: DesignObject): Vec2 | null => {
   const b = objectBoundsCached(o);
   return b ? [b.x + b.w / 2, b.y + b.h / 2] : null;
@@ -157,13 +158,13 @@ export function fabricIssues(doc: StitchDocument, plan: PlanData | null, preset:
     // dense fills ("Very dense fill") and maps needle holes per mm² (density.rs). Never on foam (3D),
     // denser on purpose.
     if (preset && st.type === "satin" && !st.foam) {
-      const w = weightOf(doc, o);
-      const limit = tidyNumber(Math.round(preset.limits.minSpacingRatio * threadWeightInfo(w as 40).spacing * 1000) / 1000);
+      const th = choiceOfObject(doc, o);
+      const limit = tidyNumber(Math.round(preset.limits.minSpacingRatio * th.spacing * 1000) / 1000);
       if (st.spacing < limit)
         add("dense", o, {
           level: "warning",
           title: t("e.issue.dense.title"),
-          detail: t("e.issue.dense.detail", { spacing: st.spacing, limit, weight: w }),
+          detail: th.label ? t("e.issue.dense.detail_yarn", { spacing: st.spacing, limit, yarn: th.label }) : t("e.issue.dense.detail", { spacing: st.spacing, limit, weight: th.weight }),
           at: c,
           fix: { label: t("e.issue.dense.fix", { limit }), apply: (x) => (x.stitch.type === "satin" ? { ...x, stitch: { ...x.stitch, spacing: limit } } : x) },
         });

@@ -4,8 +4,7 @@
 
 import { ArrowDownUp, Check, ChevronDown, ChevronUp, Copy, Crosshair, Download, Link2, ListPlus, Lock, RotateCcw, Search, Trash2, Undo2, Unlock, Upload, Replace, X } from "lucide-react";
 import { Spool } from "../icons/stitch";
-import { THREAD_WEIGHTS } from "../lib/materials";
-import { weightOfThread } from "../nova/core/threadWeight";
+import { choiceKey, choiceOf, THREAD_CHOICES, withChoice } from "../nova/core/yarns";
 import { MatchButton, useMatchOptions } from "./MatchPanel";
 import { NovaSlot } from "../nova/core/Slot";
 import { quality as qualityOf, type MatchCandidate } from "../lib/threadMatch";
@@ -214,15 +213,30 @@ function ThreadRow({
           <input className="input tm-code" placeholder={t("filum.finestre.code")} defaultValue={th.code} key={`c${th.code}`} onBlur={(e) => e.target.value !== th.code && updateThread(th.id, { code: e.target.value })} />
           <select
             className="input tm-weight"
-            value={weightOfThread(useStore.getState().doc, th) /* NOVAstitch: the design's weight when the thread has none (module 0, 30/11) */}
+            value={choiceKey(useStore.getState().doc, th) /* NOVAstitch: the design's weight when the thread has none (module 0, 30/11); a list entry (module m, B174) */}
             title={t("filum.finestre.thread_weight_a_heavier_or")}
             onClick={(e) => e.stopPropagation()}
-            onChange={(e) => updateThread(th.id, { weight: e.target.value ? Number(e.target.value) : undefined })}
+            onChange={(e) => {
+              const c = choiceOf(e.target.value);
+              if (!c) {
+                // the design's weight: no list entry either
+                const { yarn: _yarn, ...rest } = th.nova ?? {};
+                return updateThread(th.id, { weight: undefined, nova: Object.keys(rest).length ? rest : undefined });
+              }
+              const next = withChoice(th, c);
+              updateThread(th.id, { weight: next.weight, nova: next.nova });
+            }}
           >
             <option value="">{t("filum.finestre.wt")}</option>
-            {THREAD_WEIGHTS.map((w) => (
-              <option key={w.weight} value={w.weight}>
-                {w.weight}
+            {th.nova?.yarn && !choiceOf(th.nova.yarn.id) && (
+              <option data-nova="m" value={th.nova.yarn.id}>
+                {th.nova.yarn.id}
+              </option>
+            )}
+            {/* the list entries (Serafil 200/2) are module m's: marked (rule i.3) */}
+            {THREAD_CHOICES.map((c) => (
+              <option key={c.key} value={c.key} {...(c.label ? { "data-nova": "m" } : {})}>
+                {c.label ?? c.weight}
               </option>
             ))}
           </select>

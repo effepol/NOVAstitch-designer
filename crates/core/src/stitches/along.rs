@@ -143,7 +143,7 @@ mod tests {
         StitchParams::Running(RunningParams::default())
     }
     fn doc(objects: Vec<Object>) -> Document {
-        let t = Thread { id: "t".into(), name: "t".into(), color: "#000000".into(), brand: "".into(), code: "".into(), weight: None };
+        let t = Thread { id: "t".into(), name: "t".into(), color: "#000000".into(), brand: "".into(), code: "".into(), weight: None, yarn: None };
         Document { threads: vec![t], objects, ..Default::default() }
     }
     /// The line of #403: a vertex turning by 40° that the running stitch cuts across (0.18 mm).

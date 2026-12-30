@@ -144,4 +144,22 @@ for (const sparse of [false, true])
     else check(got === want, `road A, ${c.name}, sparse satin ${sparse ? "on" : "off"}: the same candidates as before the speed-ups (${got}, before ${want})`);
   }
 
+// The steps of a line the moves go along are worked out once each, not once for every pair of points (10 GB kept on a
+// snowflake of 99 columns): counted, never timed. The numbers do not grow with the walks tried.
+{
+  const N = 200, line = (id: string, nodes: Vec2[], closed: boolean): DesignObject =>
+    ({ id, name: id, thread: "k1", visible: true, locked: false, trimAfter: false, stopAfter: false, paths: [{ closed, nodes: nodes.map((p) => ({ p })) }], stitch: defaultStitch("running") as DesignObject["stitch"] }) as DesignObject;
+  // six columns in a fan with their contour underlay, sewn before them (board B241)
+  const fan = Array.from({ length: 6 }, (_, k) => { const t = (k * Math.PI) / 3; return col(`F${k}`, [Math.cos(t), Math.sin(t)], [9 * Math.cos(t), 9 * Math.sin(t)], 3); });
+  const round: Vec2[] = Array.from({ length: N }, (_, k) => { const t = (2 * Math.PI * k) / N; return [5 * Math.cos(t), 5 * Math.sin(t)]; });
+  const under = (rounds: number, tries: number) => stradaA(fan, { lines: [line("U", round, true)], sewnAfter: Object.fromEntries(fan.map((o) => [o.id, ["U"]])), rounds, tries })!.timing.lineSteps ?? 0;
+  const few = under(5, 20), many = under(40, 200);
+  check(few > 0 && many <= 2 * N, `an underlay's line: each step once a way (${few}, ${many} with more walks, the line has ${N})`);
+  // eight columns apart, a line of the next thread sewn over them: the moves go along it from any column to any other
+  const row = Array.from({ length: 8 }, (_, k) => col(`C${k}`, [k * 5, 0], [k * 5, 6]));
+  const over = Array.from({ length: N + 1 }, (_, k): Vec2 => [(k * 35) / N, 3]);
+  const r = stradaA(row, { later: [{ id: "V", line: over, bb: [0, 3, 35, 3] } as never], rounds: 5, tries: 20 })!;
+  check((r.timing.alongLines ?? 0) > 100 && r.timing.lineSteps > 0 && r.timing.lineSteps <= 6 * N, `a line sewn later: ${r.timing.alongLines} moves along it, ${r.timing.lineSteps} steps worked out for ${N}`);
+}
+
 done("stradaA-speed");

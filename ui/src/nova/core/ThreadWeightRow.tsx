@@ -4,18 +4,20 @@
 // the selection only (nova/core/threadWeight.ts). Marked data-nova.
 
 import { useStore } from "../../store";
-import { THREAD_WEIGHTS } from "../../lib/materials";
-import type { ThreadWeight } from "../../types";
 import { Row } from "../../components/ui";
-import { othersOnThread, setObjectsWeight, weightOfObject } from "./threadWeight";
+import { othersOnThread, setObjectsChoice } from "./threadWeight";
+import { choiceOfThread, choiceText, THREAD_CHOICES } from "./yarns";
 import { t } from "./i18n";
 
 export function ThreadWeightRow({ ids }: { ids: string[] }) {
   const doc = useStore((s) => s.doc);
   const objs = doc.objects.filter((o) => ids.includes(o.id) && doc.threads.some((x) => x.id === o.thread));
   if (!objs.length) return null;
-  const ws = new Set(objs.map((o) => weightOfObject(doc, o)));
+  // NOVAstitch (module m, B174): a weight number or a list entry (Serafil 200/2, after No. 75)
+  const of = objs.map((o) => choiceOfThread(doc, doc.threads.find((x) => x.id === o.thread)));
+  const ws = new Set(of.map((c) => c.key));
   const cur = ws.size === 1 ? [...ws][0] : null;
+  const other = cur !== null && !THREAD_CHOICES.some((c) => c.key === cur) ? of[0] : null;
   const others = othersOnThread(doc, ids);
   return (
     <div data-nova="core" className="nova-thread-weight">
@@ -23,12 +25,13 @@ export function ThreadWeightRow({ ids }: { ids: string[] }) {
         <select
           className="select"
           value={cur ?? ""}
-          onChange={(e) => e.target.value && useStore.getState().commit((d) => setObjectsWeight(d, ids, Number(e.target.value) as ThreadWeight))}
+          onChange={(e) => e.target.value && useStore.getState().commit((d) => setObjectsChoice(d, ids, e.target.value))}
         >
           {cur === null && <option value="">{t("core.thread.weight_mixed")}</option>}
-          {THREAD_WEIGHTS.map((w) => (
-            <option key={w.weight} value={w.weight}>
-              {t("core.thread.weight_no", { n: w.weight })}
+          {other && <option value={other.key}>{choiceText(other, (n) => t("core.thread.weight_no", { n }))}</option>}
+          {THREAD_CHOICES.map((c) => (
+            <option key={c.key} value={c.key}>
+              {c.label ? t("core.thread.yarn", { name: c.label }) : t("core.thread.weight_no", { n: c.weight })}
             </option>
           ))}
         </select>

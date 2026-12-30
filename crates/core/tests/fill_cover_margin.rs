@@ -12,11 +12,11 @@ fn design(margin: Option<f64>) -> String {
     let obj = Object {
         id: "f".into(), name: "f".into(), thread: "a".into(), visible: true, locked: false, paths: vec![rect], stitch: StitchParams::Fill(p),
         trim_after: false, stop_after: false, ties: Default::default(), force_lock: false, min_stitch: None, min_jump: None, clone: None, lock: None,
-        color_sort_index: None, lettering: None, patterns: vec![], start: Some([60.55, 60.59]), end: None, link: None, span: None, along: None, visit_of: None,
+        color_sort_index: None, lettering: None, sewn_for: None, patterns: vec![], start: Some([60.55, 60.59]), end: None, link: None, span: None, along: None, visit_of: None,
     };
     let mut d = Document::default();
     d.fabric = Fabric::Pique;
-    d.threads = vec![Thread { id: "a".into(), name: "Red".into(), color: "#c8102e".into(), brand: String::new(), code: String::new(), weight: None }];
+    d.threads = vec![Thread { id: "a".into(), name: "Red".into(), color: "#c8102e".into(), brand: String::new(), code: String::new(), weight: None, yarn: None }];
     d.objects = vec![obj];
     let mut v = serde_json::to_value(&d).unwrap();
     if let Some(m) = margin {

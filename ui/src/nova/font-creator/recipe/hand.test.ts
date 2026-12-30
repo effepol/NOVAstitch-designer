@@ -101,7 +101,9 @@ const font = (objects: DesignObject[], more: object = {}): FontProject => {
   const eng = optimizerEngine();
   const T = [satin("bar", 0, 0, 14, 0, 3), satin("stem", 7, 1, 7, 14, 3)];
   const letter = (objects: DesignObject[], drawn = objects) => ({ name: "T", advance: 15, objects, drawn });
-  same("q.84 a T: the bar", cutsThatHelp(letter(T), eng), ["bar"]);
+  // two posts and a bar between their middles: the first post in two, its other half on the way
+  const H = [satin("left", 0, 0, 0, 14, 3), satin("right", 12, 0, 12, 14, 3), satin("bar", 0, 7, 12, 7, 3)];
+  same("q.84 an H: the left post", cutsThatHelp(letter(H), eng), ["left"]);
   // drawn from the foot up, then under the bar to its end: clean in the font, nothing to say
   const clean = [satin("stem", 7, 14, 7, 1, 3), run("under", [[7, 1], [7, 0], [0, 0]]), satin("bar", 0, 0, 14, 0, 3)];
   same("q.84 a T the font already sews clean", cutsThatHelp(letter(T, clean), eng), []);

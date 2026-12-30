@@ -13,7 +13,7 @@ fn copy(width: f64, from: [f64; 2], to: [f64; 2]) -> Document {
     o.paths = vec![SubPath::polyline(&[pt(0.0, -h), pt(20.0, -h)], false), SubPath::polyline(&[pt(0.0, h), pt(20.0, h)], false)];
     o.stitch = StitchParams::Satin(SatinParams::default());
     let mut d = Document::default();
-    d.threads = vec![Thread { id: "a".into(), name: "Red".into(), color: "#c8102e".into(), brand: String::new(), code: String::new(), weight: None }];
+    d.threads = vec![Thread { id: "a".into(), name: "Red".into(), color: "#c8102e".into(), brand: String::new(), code: String::new(), weight: None, yarn: None }];
     d.objects = vec![o];
     d
 }

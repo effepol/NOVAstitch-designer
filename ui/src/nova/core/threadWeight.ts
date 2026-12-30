@@ -8,6 +8,7 @@
 import type { DesignObject, StitchDocument, Thread, ThreadWeight } from "../../types";
 import { defaultDesignOptions, uid } from "../../lib/geometry";
 import { setObjectsThread } from "../../lib/textSettle";
+import { choiceKey, choiceOf, withChoice } from "./yarns";
 
 /** The weight new threads start with (the design's; No. 40 when none). */
 export const newThreadWeight = (doc: StitchDocument): ThreadWeight => (doc.options?.threadWeight ?? 40) as ThreadWeight;
@@ -26,6 +27,13 @@ export function usedWeights(doc: StitchDocument): ThreadWeight[] {
   return [...ws].sort((a, b) => b - a);
 }
 
+/** NOVAstitch (module m, B174): the lists' choices of the threads the objects use (a weight, or an entry as «serafil-200-2»), from the finest. */
+export function usedChoices(doc: StitchDocument): string[] {
+  const used = new Set(doc.objects.map((o) => o.thread));
+  const ths = doc.threads.filter((th) => used.has(th.id)).sort((a, b) => weightOfThread(doc, b) - weightOfThread(doc, a) || Number(!!a.nova?.yarn) - Number(!!b.nova?.yarn));
+  return [...new Set(ths.map((th) => choiceKey(doc, th)))];
+}
+
 /** Objects that move together with `ids` when their thread changes (the letters of the same lettering colour). */
 function moving(doc: StitchDocument, ids: string[]): Set<string> {
   const probe = setObjectsThread(doc.objects, ids, "\u0000probe");
@@ -37,23 +45,35 @@ function moving(doc: StitchDocument, ids: string[]): Set<string> {
  * a thread shared with other objects stays as it is for those, and the
  * selection gets a new thread like it (colour, brand, code) with the new weight
  * (one already in the design with that weight is used instead of a copy).
+ * A thread of a list entry (Serafil 200/2) given a weight number is that weight's, without the entry.
  */
 export function setObjectsWeight(doc: StitchDocument, ids: string[], w: ThreadWeight): StitchDocument {
+  return setObjectsChoice(doc, ids, String(w));
+}
+
+/**
+ * NOVAstitch (module m, B174): the selected objects get the lists' choice `key` (a weight number, or an entry as
+ * «serafil-200-2», which keeps its weight number and writes its factor in `nova.yarn`), as `setObjectsWeight`:
+ * a thread shared with other objects stays theirs, and a thread like it of that choice is used or made.
+ */
+export function setObjectsChoice(doc: StitchDocument, ids: string[], key: string): StitchDocument {
+  const c = choiceOf(key);
+  if (!c) return doc;
   const sel = moving(doc, ids);
   let threads = doc.threads.slice();
   let objects = doc.objects;
   let changed = false;
   for (const thId of new Set(doc.objects.filter((o) => sel.has(o.id)).map((o) => o.thread))) {
     const th = threads.find((x) => x.id === thId);
-    if (!th || weightOfThread(doc, th) === w) continue;
+    if (!th || choiceKey(doc, th) === key) continue;
     const shared = doc.objects.some((o) => o.thread === thId && !sel.has(o.id));
     changed = true;
     if (!shared) {
-      threads = threads.map((x) => (x.id === thId ? { ...x, weight: w } : x));
+      threads = threads.map((x) => (x.id === thId ? withChoice(x, c) : x));
       continue;
     }
-    const same = threads.find((x) => x.id !== thId && x.color.toLowerCase() === th.color.toLowerCase() && x.brand === th.brand && x.code === th.code && weightOfThread(doc, x) === w);
-    const copy: Thread = same ?? { ...th, id: uid("t"), weight: w };
+    const same = threads.find((x) => x.id !== thId && x.color.toLowerCase() === th.color.toLowerCase() && x.brand === th.brand && x.code === th.code && choiceKey(doc, x) === key);
+    const copy: Thread = same ?? withChoice({ ...th, id: uid("t") }, c);
     if (!same) threads.splice(threads.indexOf(th) + 1, 0, copy);
     const mine = objects.filter((o) => sel.has(o.id) && o.thread === thId).map((o) => o.id);
     objects = setObjectsThread(objects, mine, copy.id);

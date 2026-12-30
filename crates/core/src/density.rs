@@ -312,8 +312,11 @@ pub fn density_field(doc: &Document, plan: &StitchPlan, opts: &DensityOptions) -
     };
     // every object's thread
     let spec_of = |o: u32| -> ThreadSpec {
-        let w = doc.objects.get(o as usize).and_then(|obj| doc.thread(&obj.thread)).and_then(|t| t.weight).unwrap_or(doc.options.thread_weight);
-        thread_spec(w)
+        let th = doc.objects.get(o as usize).and_then(|obj| doc.thread(&obj.thread));
+        let w = th.and_then(|t| t.weight).unwrap_or(doc.options.thread_weight);
+        // NOVAstitch (module m, B156, B174): the width from the list entry's factor when the thread has one
+        let s = thread_spec(w);
+        ThreadSpec { width: 0.25 * crate::model::density_scale_of(th, w), ..s }
     };
     let mut specs: std::collections::HashMap<u32, ThreadSpec> = std::collections::HashMap::new();
     let mut prev: Option<Point> = None;
@@ -515,14 +518,14 @@ mod tests {
             start: None,
             end: None,
             lock: None,
-            color_sort_index: None, lettering: None,
+            color_sort_index: None, lettering: None, sewn_for: None,
             link: None,
             span: None, along: None,
             visit_of: None,
         }
     }
     fn doc(objects: Vec<Object>) -> Document {
-        Document { threads: vec![Thread { id: "t".into(), name: "x".into(), color: "#000000".into(), brand: "".into(), code: "".into(), weight: None }], objects, ..Default::default() }
+        Document { threads: vec![Thread { id: "t".into(), name: "x".into(), color: "#000000".into(), brand: "".into(), code: "".into(), weight: None, yarn: None }], objects, ..Default::default() }
     }
     fn field(d: &Document) -> DensityField {
         let plan = crate::Engine::new().plan(d);

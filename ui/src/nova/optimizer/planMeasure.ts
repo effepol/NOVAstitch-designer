@@ -62,10 +62,7 @@ export interface PlanMeasure {
    * allowed up to 1 mm): length tried every 0.01 mm; a piece goes on into the next stretch when the two follow each
    * other (the same needle point, no command between). The bench's metro.mjs 3c3ad03.
    */
-  pieces: { length: number; parts: [Vec2, Vec2][]; partSegs?: number[]; from?: number; to?: number; max?: number }[]; // from, to: the plan's points it goes between; max: the longest allowed for it (rev 2368: a join of two visits has its own)
-  /** Rev 2224 (the fratello's «sopra nel verso», b's quota by stretch): each stretch's over (5 points), by `segments`
-   *  index; with limits.bySeg only (and pieces[].partSegs, each part's stretch), the measure as before otherwise. */
-  overOn?: number[];
+  pieces: { length: number; parts: [Vec2, Vec2][]; partSegs?: number[]; from?: number; to?: number; max?: number }[]; // partSegs: each part's stretch in `segments`, with limits.bySeg; from, to: the plan's points it goes between; max: the longest allowed for it (rev 2368: a join of two visits has its own)
   /**
    * The over (tried at 5 points, as `over`) split by the pieces (rev 1928, b's metro 3613a46): a stretch over the
    * sewing is not allowed when it lies in a piece longer than OVER_PIECE (the design's thresholds.overMax); allowed otherwise.
@@ -716,7 +713,6 @@ export function measurePlan(
   closeWay();
   closePiece();
   closeFill();
-  if (limits.bySeg) out.overOn = onL;
   out.segments.forEach((sg, k) => {
     if (!sg.over) return;
     if (notAllowed.has(k)) out.overNotAllowed += onL[k];
@@ -894,6 +890,14 @@ export function unsewn(
 
 const inRing = (q: Vec2, r: Vec2[]) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if (r[i][1] > q[1] !== r[j][1] > q[1] && q[0] < ((r[j][0] - r[i][0]) * (q[1] - r[i][1])) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
 const edgeD = (q: Vec2, r: Vec2[]) => { let m = Infinity; for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length], dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / L)) : 0; m = Math.min(m, Math.hypot(q[0] - a[0] - t * dx, q[1] - a[1] - t * dy)); } return m; };
+/** Where each object is in the design as it was, and each group (its first object): a group's pieces made again have ids
+ *  of their own (rev 3038). */
+const drawnPlaces = (drawn: readonly DesignObject[]): Map<string, number> => {
+  const at = new Map(drawn.map((o, i) => [o.id, i]));
+  drawn.forEach((o, i) => { if (o.group !== undefined && !at.has(`group:${o.group}`)) at.set(`group:${o.group}`, i); });
+  return at;
+};
+
 /** Inside closed paths, even-odd, farther than FILO from their edges: buried() and buriedByColour(). */
 const wellInside = (q: Vec2, rings: Vec2[][]) => rings.reduce((c, r) => c !== inRing(q, r), false) && !rings.some((r) => edgeD(q, r) <= FILO);
 
@@ -910,8 +914,8 @@ export function buried(
   drawn: readonly DesignObject[],
   after: { objects: readonly DesignObject[]; plan: PlanData },
 ): { id: string; name: string; fill: string; points: number; red: boolean }[] {
-  const order = new Map(drawn.map((o, i) => [o.id, i]));
-  const base = (o: DesignObject) => (o as { visitOf?: string }).visitOf ?? o.id.replace(/-v\d+$/, "");
+  const order = drawnPlaces(drawn);
+  const base = (o: DesignObject) => { const id = (o as { visitOf?: string }).visitOf ?? o.id.replace(/-v\d+$/, ""); return order.has(id) || o.group === undefined ? id : `group:${o.group}`; };
   const isCol = (o: DesignObject) => (o.stitch.type as string) === "satin" || (o.stitch.type as string) === "layered3d";
   const P = after.plan, objs = after.objects;
   const first = new Map<number, number>();
@@ -952,8 +956,8 @@ export function buriedByColour(
   drawn: readonly DesignObject[],
   after: { objects: readonly DesignObject[]; plan: PlanData },
 ): { id: string; name: string; under: string; points: number; red: boolean }[] {
-  const order = new Map(drawn.map((o, i) => [o.id, i]));
-  const base = (o: DesignObject) => (o as { visitOf?: string }).visitOf ?? o.id;
+  const order = drawnPlaces(drawn);
+  const base = (o: DesignObject) => { const id = (o as { visitOf?: string }).visitOf ?? o.id; return order.has(id) || o.group === undefined ? id : `group:${o.group}`; };
   const P = after.plan, objs = after.objects;
   const first = new Map<number, number>();
   for (let i = 0; i < P.flags.length; i++) if (!(P.flags[i] & CMD) && !first.has(P.objects[i])) first.set(P.objects[i], i);

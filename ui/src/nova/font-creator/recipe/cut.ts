@@ -4,9 +4,9 @@
 
 import type { DesignObject, StitchDocument } from "../../../types";
 import { emptyDoc } from "./emptyDoc";
-import { groupMeasure, groupRoute, zeroAlong } from "../../optimizer/gruppo";
+import { groupMeasure, groupRoute } from "../../optimizer/gruppo";
 import type { StradaAEngine } from "../../optimizer/stradaAEngine";
-import { recipeFits } from "./recipes";
+import { recipeFits, sewnClean } from "./recipes";
 import type { FontLetter } from "./types";
 
 /**
@@ -23,9 +23,9 @@ export function cutsThatHelp(letter: FontLetter, eng: StradaAEngine): string[] {
   });
   const doc: StitchDocument = { ...emptyDoc(), threads: [{ id: pieces[0].thread, name: "", color: "#000000", brand: "", code: "" }], objects: pieces };
   const drawn = (letter.drawn ?? letter.objects).map(inText);
-  if (zeroAlong(groupMeasure({ ...doc, objects: drawn }, drawn, eng))) return [];
+  if (sewnClean(groupMeasure({ ...doc, objects: drawn }, drawn, eng))) return [];
   const r = groupRoute(doc, pieces.map((o) => o.id), eng);
-  if (!r || !zeroAlong(r.measure)) return [];
+  if (!r || !sewnClean(r.measure)) return [];
   const visits = new Map<string, number>();
   // a visit is a stretch of its column; a run may carry the visitOf of the one it was made from
   for (const o of r.objects) if (o.visitOf && o.span) visits.set(o.visitOf, (visits.get(o.visitOf) ?? 0) + 1);

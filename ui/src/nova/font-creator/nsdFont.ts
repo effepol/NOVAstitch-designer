@@ -5,6 +5,7 @@
 // sews it today: a word that the recipes would cut more often than today is sewn so (recipe/measured.ts). No outlines.
 
 import type { DesignObject, Thread, Vec2 } from "../../types";
+import { sewnForOf } from "../core/yarns";
 import { finalLetters, fontGroups, HIGH_KEY, highLetters, lowercaseNote, sampleOfFont, type EmbroideryFont, type EmbroideryGlyph } from "../../lib/fonts";
 import { APP, NOVA_SCHEMA } from "../format/nova";
 import { tidyStringify } from "../format/numbers";
@@ -305,6 +306,12 @@ function todayOf(g: Data, objects: DesignObject[]): DesignObject[] | undefined {
   return pieces.size ? undefined : out;
 }
 
+/** A letter's piece with the thread its font wrote it for (`nova.sewnFor`), when the font's thread has a weight. */
+function withSewnFor(o: DesignObject, th: Thread | undefined): DesignObject {
+  const sf = sewnForOf(th);
+  return sf ? { ...o, nova: { ...o.nova, sewnFor: sf } } : o;
+}
+
 /** The font as the lettering uses it. */
 export function letteringFont({ doc, font }: FontFile, key: string): EmbroideryFont {
   /** Read with the first letter asked for: a font only listed or looked at does not need them. */
@@ -324,7 +331,8 @@ export function letteringFont({ doc, font }: FontFile, key: string): EmbroideryF
   const load = async (name: string, variant: string): Promise<EmbroideryGlyph | null> => {
     const g = lists.get(variant)!.get(name);
     if (!g) return null;
-    const objects = (g.objects as unknown[]).map((o) => objectOf(o)!);
+    // NOVAstitch (module m, B176–B178): each piece says the thread its values were written for, its colour's in the font
+    const objects = (g.objects as unknown[]).map((o) => withSewnFor(objectOf(o)!, threads[colorOf.get(objectOf(o)!.thread) ?? -1]));
     const b = inkBounds(objects);
     if (!b) return { name, objects: [], colors: [], width: 0, minX: 0 };
     // the lettering wants the letter's left edge at 0

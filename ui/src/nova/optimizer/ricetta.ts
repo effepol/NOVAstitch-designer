@@ -1,4 +1,6 @@
 // Module r: «Dividi e dirigi» groups in «Ottimizza disegno», strada R (contract rev 2251, the human decision-maker).
+// Since rev 3038 only for the groups that do not go in as one piece (gruppoIntero.ts): of more threads, or with another
+// colour between their pieces.
 // - In the design a group made by the «fratello minore» has its passes (visits «-vN» with visitOf, passages «-rpN»), not
 //   its columns: read as they are, strada A took the visits for columns (the tribal: 21 instead of 18) and left parts
 //   unsewn. So strada A gets, for every whole group made by the brother, the group made again from its recipe as

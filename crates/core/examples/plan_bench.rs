@@ -146,7 +146,7 @@ fn nudge(d: &Document) -> Document {
 
 fn thread(i: usize) -> Thread {
     let c = ["#c8102e", "#1f4e9c", "#f2b300", "#2e8b57", "#6b3fa0", "#e87722"][i % 6];
-    Thread { id: format!("t{i}"), name: format!("T{i}"), color: c.into(), brand: String::new(), code: String::new(), weight: None }
+    Thread { id: format!("t{i}"), name: format!("T{i}"), color: c.into(), brand: String::new(), code: String::new(), weight: None, yarn: None }
 }
 
 fn object(id: String, thread: usize, paths: Vec<SubPath>, stitch: StitchParams) -> Object {
@@ -169,7 +169,7 @@ fn object(id: String, thread: usize, paths: Vec<SubPath>, stitch: StitchParams) 
         start: None,
         end: None,
         lock: None,
-        color_sort_index: None, lettering: None,
+        color_sort_index: None, lettering: None, sewn_for: None,
         link: None,
         span: None, along: None,
         visit_of: None,

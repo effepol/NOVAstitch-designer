@@ -1636,6 +1636,26 @@ pub struct Object {
     #[serde(default, rename = "text", skip_serializing, deserialize_with = "lettering_of")]
     #[cfg_attr(feature = "schema", schemars(skip))]
     pub lettering: Option<Lettering>,
+    /// NOVAstitch (module m, board B176–B178): the thread the object's values were written for
+    /// (`nova.sewnFor`: a lettering's font says it), as density factor. Read only, never written;
+    /// missing or not valid: none, and the object is sewn as before.
+    #[serde(default, rename = "nova", skip_serializing, deserialize_with = "sewn_for_of")]
+    #[cfg_attr(feature = "schema", schemars(skip))]
+    pub sewn_for: Option<f64>,
+}
+
+/// `nova.sewnFor` of an object, as the factor of that thread: its list entry's (`yarn`, as a thread's
+/// `nova.yarn`) when valid, else its weight's (a weight above 0); anything else: none.
+fn sewn_for_of<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<f64>, D::Error> {
+    let v = Option::<serde_json::Value>::deserialize(d)?;
+    let Some(sf) = v.as_ref().and_then(|n| n.get("sewnFor")) else { return Ok(None) };
+    let y = sf.get("yarn");
+    let id = y.and_then(|y| y.get("id")).and_then(|x| x.as_str()).filter(|x| !x.is_empty());
+    let f = y.and_then(|y| y.get("densityScale")).and_then(|x| x.as_f64()).filter(|x| x.is_finite() && *x > 0.0 && *x <= 4.0);
+    if let (Some(_), Some(f)) = (id, f) {
+        return Ok(Some(f));
+    }
+    Ok(sf.get("weight").and_then(|w| w.as_u64()).filter(|w| *w > 0 && *w <= 1000).map(|w| thread_density_scale(w as u32)))
 }
 
 /// NOVAstitch (module 0, contract rev 2553): «Trim over» of a lettering: within it, a way over nothing longer than this
@@ -1892,11 +1912,64 @@ pub struct Thread {
     /// weight: sizes the thread in the density model.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub weight: Option<u32>,
+    /// NOVAstitch (module m, board B154–B156, B174): the thread's list entry with the values it is sewn with,
+    /// `nova.yarn` (nsd.schema.json, SPEC §6.3, §6.4). Read only, never written (the rest of `nova` is the
+    /// interface's); missing, or not a valid entry: none, and the weight says the density as before.
+    #[serde(default, rename = "nova", skip_serializing, deserialize_with = "yarn_of")]
+    #[cfg_attr(feature = "schema", schemars(skip))]
+    pub yarn: Option<Yarn>,
+}
+
+/// NOVAstitch (module m, B174): a thread's list entry (`nova.yarn`): its name and its density factor.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Yarn {
+    /// The entry's name in the writer's thread list ("serafil-200-2").
+    pub id: String,
+    /// Stitch spacing relative to No. 40 (1): used instead of the weight's (`thread_density_scale`).
+    pub density_scale: f64,
+}
+
+/// `nova.yarn` of a thread: an entry with a name and a factor above 0 and at most 4 (nsd.schema.json);
+/// anything else: none.
+fn yarn_of<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Yarn>, D::Error> {
+    let v = Option::<serde_json::Value>::deserialize(d)?;
+    let y = v.as_ref().and_then(|n| n.get("yarn"));
+    let id = y.and_then(|y| y.get("id")).and_then(|x| x.as_str()).filter(|x| !x.is_empty());
+    let f = y.and_then(|y| y.get("densityScale")).and_then(|x| x.as_f64()).filter(|x| x.is_finite() && *x > 0.0 && *x <= 4.0);
+    Ok(match (id, f) {
+        (Some(id), Some(f)) => Some(Yarn { id: id.to_string(), density_scale: f }),
+        _ => None,
+    })
 }
 
 impl Thread {
     pub fn rgb(&self) -> [u8; 3] {
         parse_hex_color(&self.color).unwrap_or([0, 0, 0])
+    }
+}
+
+/// NOVAstitch (module m, B174): how much denser than No. 40 a thread is sewn: its list entry's factor
+/// (`nova.yarn.densityScale`) when it has one, else its weight's (`thread_density_scale`); `weight` is the
+/// design's when the thread has none. Every place that sews by the thread reads this.
+pub fn density_scale_of(thread: Option<&Thread>, weight: u32) -> f64 {
+    match thread.and_then(|t| t.yarn.as_ref()) {
+        Some(y) => y.density_scale,
+        None => thread_density_scale(weight),
+    }
+}
+
+/// NOVAstitch (module m, board B176–B178, decided by the human decision-maker): the factor an object's spacing is
+/// sewn with. Its values written for a thread (`sewn_for`, from its font): the chosen thread's factor over
+/// that thread's, never above 1. A thread heavier than No. 40 (its factor above 1: No. 30, No. 12) keeps its own
+/// factor, as for every object (board B183). Without: the chosen thread's, as before. The density map keeps the thread itself (`density.rs`: the thread's width).
+pub fn sewn_scale_of(doc: &Document, obj: &Object) -> f64 {
+    let thread = doc.thread(&obj.thread);
+    let chosen = density_scale_of(thread, thread.and_then(|t| t.weight).unwrap_or(doc.options.thread_weight));
+    match obj.sewn_for {
+        // B183: a thread heavier than No. 40 (No. 30, No. 12) widens the spacing as for every object
+        Some(_) if chosen > 1.0 => chosen,
+        Some(f) => (chosen / f).min(1.0),
+        None => chosen,
     }
 }
 
@@ -2376,7 +2449,8 @@ impl Document {
     pub fn spool_of(&self, thread_id: &str) -> String {
         match self.thread(thread_id) {
             // NOVAstitch (module 0, 30/11): the weight is part of the spool: red 40 and red 60 are two cones, two needles
-            Some(t) => format!("{}|{}|{}|{}", t.color.to_ascii_lowercase(), t.brand.to_ascii_lowercase(), t.code.to_ascii_lowercase(), t.weight.unwrap_or(self.options.thread_weight)),
+            // NOVAstitch (module m, B156, B174): and the list entry: a red 75 and a red Serafil (weight 75 both) are two cones
+            Some(t) => format!("{}|{}|{}|{}{}", t.color.to_ascii_lowercase(), t.brand.to_ascii_lowercase(), t.code.to_ascii_lowercase(), t.weight.unwrap_or(self.options.thread_weight), t.yarn.as_ref().map_or(String::new(), |y| format!("|{}", y.id))),
             None => format!("?{thread_id}"),
         }
     }
@@ -2397,7 +2471,7 @@ impl Document {
         }
         let id = format!("t{}", self.threads.len() + 1);
         let name = name.map(|s| s.to_string()).unwrap_or_else(|| crate::threads::nearest_name(color));
-        self.threads.push(Thread { id: id.clone(), name, color: hex, brand: String::new(), code: String::new(), weight: None });
+        self.threads.push(Thread { id: id.clone(), name, color: hex, brand: String::new(), code: String::new(), weight: None, yarn: None });
         id
     }
 

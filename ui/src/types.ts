@@ -509,6 +509,18 @@ export interface Thread {
 export interface NovaThread {
   /** Standard (default) or metallic: the work sheet's needle and notes (module l). */
   kind?: "standard" | "metallic";
+  /** The thread's list entry with the values it is sewn with (module m, B174; SPEC §6.3, §6.4): the engine reads these. */
+  yarn?: Yarn;
+}
+
+/** NOVAstitch: a thread's list entry (`nova.yarn`). */
+export interface Yarn {
+  /** The entry's name in the writer's thread list ("serafil-200-2"). */
+  id: string;
+  /** Stitch spacing relative to No. 40 (1); smaller is denser. Used instead of the weight's. */
+  densityScale: number;
+  /** The thread's width laid on the fabric (mm), for previews only. */
+  width?: number;
 }
 
 export type Fabric = "cotton" | "polyester" | "denim" | "knit" | "sheer" | "felt" | "towel" | "cap" | "fleece" | "pique" | "leather" | "canvas" | "silk";
@@ -762,6 +774,10 @@ export interface NovaObject {
   letterPiece?: LetterPiece;
   /** «Non ottimizzare» (module m, B96; SPEC §8): Ottimizza leaves the object as it is; written only when true. */
   noOptimize?: true;
+  /** NOVAstitch (module m, B176–B178): the thread the object's values were written for (a lettering's font says it:
+   *  `font.threads[].weight` and `nova.yarn`). The engine sews its spacing by the chosen thread's factor over this
+   *  thread's, never above 1; missing: as before. */
+  sewnFor?: { weight: number; yarn?: Yarn };
   /** Other programs' data for this object, under namespaced keys (NSD standard, SPEC §9), e.g.
    *  "app.novastitch.designer.pen" (module m, B145): a key not known is kept as it is. */
   ext?: Record<string, unknown>;
