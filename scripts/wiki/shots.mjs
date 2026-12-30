@@ -1012,6 +1012,18 @@ const SHOTS = {
   "11-01-colonna-destra": {
     async do(p, lang) {
       await demoDesign(p, lang);
+      // B99 secondo giro: un secondo pezzo blu lontano dal riquadro, cucito subito dopo: i rasafili sono più di uno (l'inglese di Filum dice «1 trims»)
+      await p.evaluate(async (lang) => {
+        const { shape } = await import("/src/nova/satin-tools/fixtures.ts");
+        const m = await import("/src/store.ts");
+        const S = () => m.useStore.getState();
+        const blu = S().ensureThread("#1f4fa0", lang === "it" ? "Blu" : "Blue");
+        const o = { ...shape("q", [[[84, 52], [94, 52], [94, 62], [84, 62]]]), name: lang === "it" ? "Quadretto" : "Square", thread: blu };
+        S().addObjects([o]);
+        S().reorder(o.id, 1);
+      }, lang);
+      await wait(p, 600);
+      await waitPlan(p);
       await run(p, `s.setDialog("export")`);
       await wait(p, 3000);
       await badges(p, [
@@ -2178,6 +2190,7 @@ const SHOTS = {
       await emptyDesign(p);
       await circleAt(p, lang, 50, 50, 15, "#1f4fa0");
       await tatamiRect(p, lang, 3, 3, 12, 12, "#c8102e"); // nell'angolo stondato (raggio 15 mm)
+      await tatamiRect(p, lang, 52, 3, 6, 6, "#c8102e"); // B99 secondo giro: un secondo pezzo rosso, i rasafili più di uno («1 trims»)
       await waitPlan(p);
       await newFrame(p, lang);
       await qStep(p, "try");

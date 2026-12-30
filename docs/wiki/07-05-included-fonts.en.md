@@ -22,7 +22,6 @@ The row above the cards puts the fonts in groups. A font may be in more than one
 
 The sizes are the ones the card writes: the capital height the font is made for. The pictures are stitched in the program, in stitch view. On the page all the capitals are the same height, so the pictures are not at the same scale: under each one is the size it is sewn at. «ABC abc 123» is sewn at 15 mm; Ateneo Contorno Grande at 35 mm, its smallest size; the two Polsino «M.R.» at their own size, 4 and 6 mm. The descriptions are the ones the card writes in English.
 
-<!-- w, 30/12: the English descriptions are those of ui/src/nova/font-creator/included.en.json in PR #754 (module q, B239), not merged yet. -->
 
 | Font | Stitched | Description | Size | Letters | Made from |
 |---|---|---|---|---|---|
