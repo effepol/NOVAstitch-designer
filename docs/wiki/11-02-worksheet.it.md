@@ -109,6 +109,8 @@ La casella della finestra **Esporta** compare solo quando è scelto un formato p
 
 ## Esempio: un ricamo con il filo metallico
 
+![Lo stemma, il filo oro Metallico e la scheda di lavoro](images/11-02-esempio-metallico.it.png)
+
 1. Nella finestra **Colori dei fili** metti il **Tipo** del filo oro su **Metallico**.
 2. Premi `Ctrl+E`, scegli **.DST** e accendi **Salva anche la scheda di lavoro (PDF) accanto al file**.
 3. Clicca **Esporta stemma.dst** e salva sulla chiavetta.

@@ -124,6 +124,8 @@ Locked objects and lettering are never removed; hidden ones are. The clean-up is
 
 ## Example: calibrating knit
 
+![A satin on the calibrated jersey, the measurements and the result](images/10-02-esempio-maglia.en.png)
+
 1. Choose the **Knit / Jersey** fabric for the design ([1.3](01-03-new-design.en.md#choosing-the-fabric)).
 2. Open **Stitch ▸ Calibrate fabric…**, choose the format and click **Download swatch**.
 3. Sew the swatch with the backing and needle you always use. Let it rest a minute.

@@ -101,6 +101,8 @@ To save the design's thread list there is **Threads ▸ Thread list ▸ Export (
 
 ## Example: a logo on the spools you have
 
+![The design before and after Few spools, with the report](images/09-02-esempio-rocchetti.en.png)
+
 1. Open **Threads ▸ Thread colours…** and click the **My threads** tab.
 2. Click **Add from charts**, choose **Madeira Rayon** and click the colours you have in the workshop.
 3. Open a design with its own colours, for example an imported embroidery file ([1.4](01-04-files.en.md)).

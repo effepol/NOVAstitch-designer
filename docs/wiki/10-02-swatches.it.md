@@ -124,6 +124,8 @@ Gli oggetti bloccati e le scritte non vengono mai tolti; quelli nascosti sì. La
 
 ## Esempio: calibrare la maglia
 
+![Un satin sulla maglia calibrata, le misure e il risultato](images/10-02-esempio-maglia.it.png)
+
 1. Scegli il tessuto **Maglia / Jersey** per il disegno ([1.3](01-03-new-design.it.md#scegliere-il-tessuto)).
 2. Apri **Punto ▸ Calibra il tessuto…**, scegli il formato e clicca **Scarica il campione**.
 3. Cuci il campione con lo stabilizzatore e l'ago che usi sempre. Lascialo riposare un minuto.

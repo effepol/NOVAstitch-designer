@@ -101,6 +101,8 @@ Per salvare l'elenco fili del disegno c'è **Fili ▸ Elenco fili ▸ Esporta (T
 
 ## Esempio: un logo sui rocchetti che hai
 
+![Il disegno prima e dopo Pochi rocchetti, con il resoconto](images/09-02-esempio-rocchetti.it.png)
+
 1. Apri **Fili ▸ Colori dei fili…** e clicca la scheda **I miei fili**.
 2. Clicca **Aggiungi dalle cartelle colori**, scegli **Madeira Rayon** e clicca i colori che hai in laboratorio.
 3. Apri un disegno con i suoi colori, per esempio un file di ricamo importato ([1.4](01-04-files.it.md)).
