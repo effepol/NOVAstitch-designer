@@ -352,7 +352,6 @@ const RAIL: ({ tool: Tool; title: string } | "-")[] = [
   "-",
   { tool: "text", get title() { return t("filum.barre.lettering_t_click_to_place"); } },
   { tool: "gradient", get title() { return t("filum.barre.gradient_g_colour_gradients_density"); } },
-  { tool: "builder", get title() { return t("filum.barre.shape_builder_b_drag_across"); } },
 ];
 
 function RailButton({ tool, title, on, onClick }: { tool: Tool; title: string; on: boolean; onClick: () => void }) {

@@ -54,7 +54,6 @@ const SHORTCUTS = (): ShortcutGroup[] => [
       ["G", t("filum.finestre.gradient_drag_across_a_shape")],
       [t("filum.finestre.key_density_blend"), t("filum.finestre.drag_across_a_fill_dense")],
       ["D", t("filum.finestre.stitch_direction_draw_guide_lines")],
-      ["B", t("filum.finestre.shape_builder_drag_across_overlaps")],
       ["Esc", t("filum.finestre.back_to_select_or_clear")],
     ],
   },

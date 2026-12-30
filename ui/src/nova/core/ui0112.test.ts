@@ -56,7 +56,7 @@ check(dopo > g && g >= 0 && dopo < re, `right after the stitch direction lines, 
 const between = rail.slice(g, re);
 check(!between.includes("grp-sep"), "no separate group around it");
 const fondo = rail.indexOf('title="test.fondo"');
-check(fondo > titleOf(t("filum.barre.shape_builder_b_drag_across")) && fondo < titleOf("test.rotto"), "without after: after Filum's tools, in their order, as before");
+check(fondo > titleOf(t("filum.barre.gradient_g_colour_gradients_density")) && fondo < titleOf("test.rotto"), "without after: after Filum's tools, in their order, as before");
 check((rail.match(/data-nova="test"/g) ?? []).length === 3, "every module tool marked data-nova");
 offA(); offB(); offC();
 const plain = renderToStaticMarkup(createElement(ToolRail));
