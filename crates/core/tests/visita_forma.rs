@@ -49,7 +49,7 @@ fn the_shape_of_a_visit_is_the_cover_the_plan_lays() {
             objects.push(v);
             objects.push(line("out", to + pt(2.0, 2.0), to + pt(6.0, 2.0)));
             let mut d = Document::default();
-            d.threads = vec![Thread { id: "a".into(), name: "Red".into(), color: "#c8102e".into(), brand: String::new(), code: String::new(), weight: None }];
+            d.threads = vec![Thread { id: "a".into(), name: "Red".into(), color: "#c8102e".into(), brand: String::new(), code: String::new(), weight: None, yarn: None }];
             d.objects = objects;
             let k = d.objects.iter().position(|o| o.id == "v").unwrap() as u32;
             let plan = Engine::new().plan(&d);

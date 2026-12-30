@@ -152,7 +152,7 @@ fn the_four_fields_are_written_only_when_they_say_something() {
 /// The design's plan: the stitches of the underlay (x of each), and all of them.
 fn plan_of(objects: Vec<Object>) -> (Vec<f64>, Vec<(f64, f64)>) {
     let mut d = Document::default();
-    d.threads = vec![Thread { id: "a".into(), name: "a".into(), color: "#000000".into(), brand: String::new(), code: String::new(), weight: None }];
+    d.threads = vec![Thread { id: "a".into(), name: "a".into(), color: "#000000".into(), brand: String::new(), code: String::new(), weight: None, yarn: None }];
     d.objects = objects;
     let plan = Engine::new().plan(&d);
     let under = plan.stitches.iter().filter(|s| s.flags & flags::UNDERLAY != 0).map(|s| s.x).collect();

@@ -39,7 +39,7 @@ pub fn applique_thread(doc: &crate::model::Document) -> crate::model::Thread {
         // every one used: a grey no thread has
         .or_else(|| (0..=255u32).rev().map(|v| format!("#{v:02x}{v:02x}{:02x}", v ^ 1)).find(|c| !used(c)))
         .unwrap_or_else(|| APPLIQUE_COLORS[0].into());
-    crate::model::Thread { id: APPLIQUE_THREAD_ID.into(), name: "Appliqué".into(), color, brand: String::new(), code: String::new(), weight: None }
+    crate::model::Thread { id: APPLIQUE_THREAD_ID.into(), name: "Appliqué".into(), color, brand: String::new(), code: String::new(), weight: None, yarn: None }
 }
 
 /// One-point run asking the assembler for a trim + machine stop here.
@@ -367,7 +367,7 @@ mod tests {
         o.paths = square();
         o.stitch = StitchParams::Applique(AppliqueParams::default());
         // the design's thread takes the first colour the appliqué thread would pick
-        let t = Thread { id: "t".into(), name: "Rosso".into(), color: APPLIQUE_COLORS[0].to_uppercase(), brand: "".into(), code: "".into(), weight: None };
+        let t = Thread { id: "t".into(), name: "Rosso".into(), color: APPLIQUE_COLORS[0].to_uppercase(), brand: "".into(), code: "".into(), weight: None, yarn: None };
         let d = Document { threads: vec![t], objects: vec![o], ..Default::default() };
         let plan = Engine::new().plan(&d);
         // the threads: «Appliqué» in a colour the design does not use, then the object's

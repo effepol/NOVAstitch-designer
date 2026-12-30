@@ -41,7 +41,7 @@ fn two(gap: f64, link: Option<ObjectLink>) -> Document {
     a.link = link;
     let b = run("b", &[(20.0 + gap, 0.0), (40.0 + gap, 0.0)]);
     let mut d = Document::default();
-    d.threads = vec![Thread { id: "a".into(), name: "Red".into(), color: "#c8102e".into(), brand: String::new(), code: String::new(), weight: None }];
+    d.threads = vec![Thread { id: "a".into(), name: "Red".into(), color: "#c8102e".into(), brand: String::new(), code: String::new(), weight: None, yarn: None }];
     d.objects = vec![a, b];
     d
 }
