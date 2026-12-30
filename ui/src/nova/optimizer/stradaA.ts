@@ -27,7 +27,7 @@ import { FLAG, type DesignObject, type PlanData, type StitchDocument, type Vec2 
 import { measurePlan, VISIT_JOIN_OVER_SEWN, type PlanMeasure } from "./planMeasure";
 import { Graph, minWeightMatching } from "./blossom";
 import { comesBack } from "../core/lineEnds";
-import { drawnLines, filledLetterings, linksOf, overMaxOf, paramsOf } from "./doc";
+import { drawnLines, filledLetterings, linksOf, overMaxOf, paramsOf, visitStepOf } from "./doc";
 import { routeFill, stitchKept } from "./tipiRiempimento";
 import { lettersMaps } from "../font-creator/letterMap";
 import { groupGraph } from "../satin-tools/group";
@@ -3211,6 +3211,8 @@ export function optimizeDesignA(
   // (fillMargin, strada A's prudence); a design without them: 1 and 1, as before. Given here, they win (tests, the bench)
   // rev 1999: «Cucitura dritta fino a» of the design (machine.sewThrough; none: 3 mm, the machine's default)
   opts = { ...opts, over: opts.over ?? overMaxOf(doc), fillMargin: opts.fillMargin ?? paramsOf(doc).fillMargin, sewThrough: opts.sewThrough ?? limitOf(doc) };
+  // rev 3025: the user's distance between stops; a divided group's own route (`parts`) keeps its maps
+  if (!opts.parts) opts.step ??= visitStepOf(doc);
   const limits = { overMax: opts.over, sewThrough: opts.sewThrough, drawn: drawnLines(doc) };
   // m's corner contacts (08/12, the human decision-maker): a way through only where the measure on the real plan gives the
   // passage covered. Without the engine's plan, never; with it, the route is made, planned and measured, the corners

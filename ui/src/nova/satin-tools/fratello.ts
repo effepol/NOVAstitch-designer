@@ -19,6 +19,7 @@ import { measurePlan } from "../optimizer/planMeasure";
 import { netSide, type NetSide } from "../optimizer/maiPeggio";
 import { planWith, type StradaAEngine } from "../optimizer/stradaAEngine";
 import { drawnLines, machineOf, overMaxOf } from "../optimizer/doc";
+import { groupPlan } from "./group";
 import "./texts";
 
 let on = true;
@@ -97,9 +98,24 @@ export function groupMeasure(doc: StitchDocument, objects: DesignObject[], eng: 
  * zero and not better than today's in every number, a passage over the sewing beyond the limit, more trims than today's). No time ceiling (B27–B29): the route is the design's, not the computer's. The
  * doc is the one today's making gave; only the group's objects and its record's ids change.
  */
-export function brotherDoc(doc: StitchDocument, groupId: string, eng: StradaAEngine, search = BROTHER_SEARCH): StitchDocument | null {
+export function brotherDoc(doc: StitchDocument, groupId: string, eng: StradaAEngine, search = BROTHER_SEARCH, net = true): StitchDocument | null {
   const g = doc.nova?.splitGroups?.find((x) => x.id === groupId);
   if (!g) return null;
+  // NOVAstitch (module m, B170–B171): where split.ts's net cut a run too long on the cloth (a trim after a piece), the route
+  // is looked for on the group made again without the net, as before it, and judged against that: the net is for what the
+  // route does not find, it does not change what the route finds. No route: null, and today's group, with the net, stays
+  const cut = objectsOf(doc, g).some((o) => o.trimAfter);
+  if (cut && net) {
+    const plain = groupPlan(doc, g, { net: false });
+    const rec = plain?.doc.nova?.splitGroups?.find((x) => x.id === g.id);
+    // the net changes the links only: the same columns and contour underlays, in the same order, keep today's ids
+    const unders = (x: SplitGroup) => x.contourUnderlayIds ?? (x.contourUnderlayId ? [x.contourUnderlayId] : []);
+    if (!plain || !rec || rec.pieceIds.length !== g.pieceIds.length || unders(rec).length !== unders(g).length) return null;
+    const ids = new Map([...rec.pieceIds.map((id, k) => [id, g.pieceIds[k]] as const), ...unders(rec).map((id, k) => [id, unders(g)[k]] as const)]);
+    const objects = objectsOf(plain.doc, rec).map((o) => (ids.has(o.id) ? { ...o, id: ids.get(o.id)! } : o));
+    const same = { ...rec, pieceIds: g.pieceIds, ...(g.contourUnderlayIds ? { contourUnderlayIds: g.contourUnderlayIds } : {}), ...(g.contourUnderlayId ? { contourUnderlayId: g.contourUnderlayId } : {}) };
+    return brotherDoc(withGroup(doc, same, objects), groupId, eng, search, false);
+  }
   // a shape of more parts (the tribals, the dot of the «i»): groupRoute's spare trims between parts apart (rev 2224);
   // the contour underlays: the first part's sewn first, the others each before its part (rev 2229)
   const today = objectsOf(doc, g);
@@ -132,6 +148,9 @@ export function brotherDoc(doc: StitchDocument, groupId: string, eng: StradaAEng
   // was thrown away: a loaded computer sewed the tribals as today). The limits are the counts: BROTHER_SEARCH, visits, maps
   if (!r) return null;
   if (!r.zero && !betterEverywhere(r.before, r.measure)) return null;
+  // rule 1 (rev 2893–2896): a route with a stretch beyond «Cucitura dritta fino a» is never taken (judged against the group
+  // without the net, which can have one, it could be better in every number)
+  if (r.measure.tooLong) return null;
   // rev 3025: no passage over the sewing beyond the limit, unless today's has one as long; rev 2229: never more trims than today's (the
   // spare trim between the stem and the dot of the «i» is a problem for the human decision-maker); rev 2233: nor more jumps
   if ((r.measure.across[0] ?? 0) > (r.before.across[0] ?? 0) + ZERO_TOL || r.measure.trims > r.before.trims || r.measure.jumps > r.before.jumps) return null;

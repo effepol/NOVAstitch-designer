@@ -7,6 +7,9 @@
 // Proof: the tribals 03/04/05 and the a with their counters covered (0 mm uncovered); the dot of the i
 // covered; the b and the outer outlines as before; no jump, nothing outside the shape; the links changed
 // only where a counter or a part is added. Before: sottopunto-prima.json (r-motore db3dc85; the tribals' links from d22f232, after #404).
+// B167 (rev 2893–2896, beyond «Cucitura dritta fino a» the thread is cut): the tribals' runs that left the shape for more
+// than that are cut there by split.ts's net, so those links start where they come back in: «sua» links 6, 9, 15, «sinistra»
+// 6, 14, «destra» 2, 6, 12 from B167's making; the others as before.
 
 import { check, done } from "../core/testkit";
 import { readFileSync } from "node:fs";

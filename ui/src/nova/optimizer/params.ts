@@ -23,6 +23,8 @@ export interface OptimizerParams {
   afterEdit: AfterEdit;
   /** The order of the colours: kept, or may change if no colour change is added. */
   colorOrder: ColorOrder;
+  /** mm: along a column, how often the route may stop, sew something else and come back (rev 3025). Absent: VISIT_STEP. */
+  visitStep?: number;
 }
 
 /** The NOVAstitch preset. */
@@ -43,6 +45,9 @@ export const PRESET_ID = { id: "novastitch.r", rev: 2 } as const;
  * already sewn allowed up to this, in one line. A design without it: this.
  */
 export const OVER_MAX = 1;
+
+/** The base of nova.optimizer.visitStep (mm; rev 3025, 3028) and the values allowed. A design without it: this. */
+export const VISIT_STEP = 1, VISIT_STEP_MAX = 5;
 
 /** The preset with the given values over it. */
 export const withDefaults = (

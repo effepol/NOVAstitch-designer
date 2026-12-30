@@ -40,6 +40,8 @@ import type { Step } from "./order";
 import {
   PRESET,
   OVER_MAX,
+  VISIT_STEP,
+  VISIT_STEP_MAX,
   PRESET_ID,
   withDefaults,
   type OptimizerParams,
@@ -105,6 +107,12 @@ export function paramsOf(doc: StitchDocument): OptimizerParams {
 export function overMaxOf(doc: StitchDocument): number {
   const t = doc.nova?.optimizer?.thresholds;
   return typeof t?.overMax === "number" && Number.isFinite(t.overMax) && t.overMax >= 0 ? t.overMax : OVER_MAX;
+}
+
+/** «Distance between stops» of a design (mm, rev 3025): nova.optimizer.visitStep within its limits, else VISIT_STEP (1). */
+export function visitStepOf(doc: StitchDocument): number {
+  const v = doc.nova?.optimizer?.visitStep;
+  return typeof v === "number" && Number.isFinite(v) ? Math.min(VISIT_STEP_MAX, Math.max(VISIT_STEP, v)) : VISIT_STEP;
 }
 
 /** The machine's two thresholds of a design (Machine section). */
