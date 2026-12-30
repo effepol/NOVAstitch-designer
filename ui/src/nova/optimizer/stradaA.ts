@@ -3807,12 +3807,15 @@ function designOnce(
     // board B270 (rev 2904, 2946): trims are left (the thread's last one aside), and there are ways with less than «Cucitura
     // dritta fino a» on the cloth that the search was not given
     const cutsLess = (q: (typeof parts)[number], i: number) => !!q.cloth && (q.r!.timing.clothMoves ?? 0) > 0 && q.r!.candidates[i].tot.trims > 1;
+    // rev 3038: a way through a group is always tried, also when it is the only one: where the group really begins and ends
+    // is known only then
+    const grouped = (q: (typeof parts)[number]) => !!opts.wholes && q.fills.some((o) => opts.wholes!.by.has(o.id));
     const firstOnes = (r: StradaAResult) => r.candidates.filter((c) => !c.more).length;
-    let toCheck = parts.reduce((n, q) => n + (q.r && (q.r.candidates.length > 1 || cutsLess(q, 0)) ? firstOnes(q.r) : 0), 0);
+    let toCheck = parts.reduce((n, q) => n + (q.r && (q.r.candidates.length > 1 || cutsLess(q, 0) || grouped(q)) ? firstOnes(q.r) : 0), 0);
     let checked = 0;
     send("check", 0);
     for (const q of parts) {
-      if (!q.r || (q.r.candidates.length < 2 && !cutsLess(q, 0))) continue;
+      if (!q.r || (q.r.candidates.length < 2 && !cutsLess(q, 0) && !grouped(q))) continue;
       let bestS = null as number[] | null, bestI = 0;
       const thread = { index: q.block + 1, of: blocks.length };
       send("check", (0.9 * checked) / toCheck, thread, true);
@@ -3834,8 +3837,8 @@ function designOnce(
       // piece would win here and lose at the end
       // rev 3038: the groups' own ways, now known for these candidates, begin or end far from where the search put them:
       // the way is searched again, once, with what they really cost
-      if (opts.wholes && q.fills.some((o) => opts.wholes!.by.has(o.id)) && q.r.candidates.some((c, i) => !c.more && objectsOf(q, i).some((o) => { const g = opts.wholes!.by.get(o.id)?.gaps(o.start, o.end); return !!g && g.some((x) => isOver(x, opts.sewThrough ?? TRIM_BASE)); }))) {
-        for (const o of q.fills) opts.wholes.by.get(o.id)?.more();
+      if (grouped(q) && q.r.candidates.some((c, i) => !c.more && objectsOf(q, i).some((o) => { const g = opts.wholes!.by.get(o.id)?.gaps(o.start, o.end); return !!g && g.some((x) => isOver(x, opts.sewThrough ?? TRIM_BASE)); }))) {
+        for (const o of q.fills) opts.wholes!.by.get(o.id)?.more();
         const n = q.r.candidates.length, more = q.again!()?.candidates ?? [];
         q.r = { ...q.r, candidates: [...q.r.candidates, ...more] };
         toCheck += more.filter((c) => !c.more).length;

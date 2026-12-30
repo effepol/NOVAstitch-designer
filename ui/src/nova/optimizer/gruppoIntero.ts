@@ -9,12 +9,12 @@
 
 import { heldByOptimize } from "../core/noOptimize";
 import { defaultStitch } from "../../lib/geometry";
-import type { DesignObject, SplitGroup, StitchDocument, Vec2 } from "../../types";
+import type { DesignObject, PlanData, SplitGroup, StitchDocument, Vec2 } from "../../types";
 import { FLAG } from "../../types";
 import { brotherDoc } from "../satin-tools/fratello";
 import { groupPlan, splitGroupState } from "../satin-tools/group";
 import { drawnLines, overMaxOf } from "./doc";
-import { isOver, limitOf } from "../core/trattoScoperto";
+import { isOver, limitOf, tooFar } from "../core/trattoScoperto";
 import { fillRings } from "./outline";
 import { measurePlan, unsewn } from "./planMeasure";
 import { netSide } from "./maiPeggio";
@@ -41,13 +41,39 @@ export interface Wholes { by: ReadonlyMap<string, WholeGroup>; records: SplitGro
 
 const d2 = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
+/** `objects` with the thread between two of them sewn up to «Cucitura dritta fino a», the dot of the «i» too, and cut
+ *  beyond it: no jump, no trim on a shorter way (rev 3043). Sewn only where nothing goes over the sewing or over the limit
+ *  for it (`bad`: how much does). */
+function sewnThrough(objects: DesignObject[], planOf: (objects: DesignObject[]) => PlanData, bad: (objects: DesignObject[]) => number, limit: number): DesignObject[] {
+  const open = objects.flatMap((o, i) => (i < objects.length - 1 && !o.stopAfter && (o.link === "jump" || o.trimAfter) ? [i] : []));
+  if (!open.length) return objects;
+  const links = planOf(objects).links ?? [];
+  const made = (sewn: number[]) => objects.map((o, i) => {
+    if (!open.includes(i)) return o;
+    const { link: _l, ...cut } = o;
+    void _l;
+    return sewn.includes(i) ? { ...cut, trimAfter: false, link: "join" as const } : { ...cut, trimAfter: true };
+  });
+  const near = open.filter((i) => { const l = links.find((x) => x.from === i); return l && !tooFar(l.start, l.end, limit); });
+  if (!near.length) return made([]);
+  const least = bad(made([])), all = made(near);
+  if (bad(all) <= least) return all;
+  const kept: number[] = [];
+  for (const i of near) if (bad(made([...kept, i])) <= least) kept.push(i);
+  return made(kept);
+}
+
 function wholeOf(doc: StitchDocument, g: SplitGroup, id: string, held: boolean, eng: StradaAEngine): WholeGroup {
   const own = doc.objects.filter((o) => o.group === g.id), asIs = { objects: own, group: g };
   if (held) return { id, held, own, way: () => asIs, gaps: () => null, more: () => {} };
   const limit = limitOf(doc);
-  const measured = (objects: DesignObject[], group: SplitGroup): Way => {
+  const read = (objects: DesignObject[], group: SplitGroup) => {
     const d = { ...doc, objects, nova: { ...doc.nova!, splitGroups: [group] } }, plan = planWith(eng, d);
-    const n = netSide(measurePlan(objects, plan, { overMax: overMaxOf(doc), sewThrough: limit, drawn: drawnLines(d) }));
+    return { plan, n: netSide(measurePlan(objects, plan, { overMax: overMaxOf(doc), sewThrough: limit, drawn: drawnLines(d) })) };
+  };
+  const measured = (list: DesignObject[], group: SplitGroup): Way => {
+    const bad = (x: DesignObject[]) => { const { n } = read(x, group); return n.pieces + (n.tooLong ? 1 : 0); };
+    const objects = sewnThrough(list, (x) => planWith(eng, { ...doc, objects: x }), bad, limit), { plan, n } = read(objects, group);
     const at = (i: number): Vec2 => [plan.coords[2 * i], plan.coords[2 * i + 1]];
     let a = 0, z = plan.flags.length - 1;
     while (a < z && plan.flags[a] & FLAG.COMMANDS) a++;
