@@ -4,7 +4,7 @@
 // it is sewn with (nsd.schema.json, SPEC §6.3, §6.4). The engine reads the factor from the file, not from this
 // list: the same design sews the same everywhere, also if this list changes one day.
 
-import type { StitchDocument, Thread, ThreadWeight, Yarn } from "../../types";
+import type { DesignObject, StitchDocument, Thread, ThreadWeight, Yarn } from "../../types";
 import { THREAD_WEIGHTS, threadWeightInfo } from "../../lib/materials";
 
 /** A thread's weight: its own, else the design's (as `weightOfThread`, which imports this file). */
@@ -92,3 +92,32 @@ export function withChoice(th: Thread, c: ThreadChoice): Thread {
 
 /** What the lists show for a choice: «Filo N. 75», or the entry's name. */
 export const choiceText = (c: ThreadChoice, weightNo: (n: number) => string) => c.label ?? weightNo(c.weight);
+
+/** NOVAstitch (module m, B176–B178): what a font's thread says of the letters written for it (`nova.sewnFor`): its
+ *  weight number, and its list entry when it has a valid one; nothing when the thread has no weight. */
+export function sewnForOf(th: Thread | undefined): NonNullable<NonNullable<DesignObject["nova"]>["sewnFor"]> | undefined {
+  const w = th?.weight;
+  if (typeof w !== "number" || !(w > 0)) return undefined;
+  const y = th?.nova?.yarn;
+  return { weight: w, ...(validYarn(y) ? { yarn: { id: y.id, densityScale: y.densityScale } } : {}) };
+}
+
+/** The factor an object's spacing is sewn with, as the engine does (`sewn_scale_of`): the thread's, over the thread
+ *  its values were written for, never above 1. */
+export function sewnScaleOf(doc: StitchDocument, o: DesignObject): number {
+  const th = doc.threads.find((t) => t.id === o.thread);
+  const y = th?.nova?.yarn;
+  const chosen = validYarn(y) ? y.densityScale : weightScale(weightOfThread(doc, th));
+  const sf = o.nova?.sewnFor;
+  if (!sf || typeof sf !== "object") return chosen;
+  const font = validYarn(sf.yarn) ? sf.yarn.densityScale : Number.isInteger(sf.weight) && sf.weight > 0 && sf.weight <= 1000 ? weightScale(sf.weight) : null;
+  return font ? Math.min(chosen / font, 1) : chosen;
+}
+
+const validYarn = (y: Yarn | undefined): y is Yarn => !!y && typeof y.id === "string" && !!y.id && Number.isFinite(y.densityScale) && y.densityScale > 0 && y.densityScale <= 4;
+
+/** A weight number's factor, as the engine's `thread_density_scale`. */
+export function weightScale(w: number): number {
+  const known: Record<number, number> = { 0: 1, 40: 1, 75: 0.5, 60: 0.875, 30: 1.25, 12: 2 };
+  return known[w] ?? Math.min(2, Math.max(0.5, Math.sqrt(40 / w)));
+}

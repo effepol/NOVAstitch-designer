@@ -2842,10 +2842,9 @@ pub fn satin_centre(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::F
 pub fn satin_centre_of(doc: &crate::model::Document, id: &str) -> Option<SatinCentre> {
     let obj = doc.objects.iter().find(|o| o.id == id)?;
     let crate::model::StitchParams::Satin(p) = &obj.stitch else { return None };
-    let thread = doc.thread(&obj.thread);
     let mut profile = doc.fabric.profile();
-    // NOVAstitch (module m, B174): the thread's list entry's factor when it has one
-    profile.density_scale *= crate::model::density_scale_of(thread, thread.and_then(|t| t.weight).unwrap_or(doc.options.thread_weight));
+    // NOVAstitch (module m, B174, B176–B178): the thread's list entry's factor, over its font's thread's
+    profile.density_scale *= crate::model::sewn_scale_of(doc, obj);
     profile.knockdown = doc.options.knockdown;
     satin_centre(&obj.paths, p, &profile)
 }

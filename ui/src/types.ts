@@ -774,6 +774,10 @@ export interface NovaObject {
   letterPiece?: LetterPiece;
   /** «Non ottimizzare» (module m, B96; SPEC §8): Ottimizza leaves the object as it is; written only when true. */
   noOptimize?: true;
+  /** NOVAstitch (module m, B176–B178): the thread the object's values were written for (a lettering's font says it:
+   *  `font.threads[].weight` and `nova.yarn`). The engine sews its spacing by the chosen thread's factor over this
+   *  thread's, never above 1; missing: as before. */
+  sewnFor?: { weight: number; yarn?: Yarn };
   /** Other programs' data for this object, under namespaced keys (NSD standard, SPEC §9), e.g.
    *  "app.novastitch.designer.pen" (module m, B145): a key not known is kept as it is. */
   ext?: Record<string, unknown>;

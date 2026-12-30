@@ -1,4 +1,5 @@
 import { t, tn, tx } from "../nova/i18n/filum";
+import { SewnAt } from "../nova/core/SewnAt"; // NOVAstitch (module m, B176–B178)
 import { Info, OctagonAlert, Shapes, TriangleAlert, type LucideIcon, Eye, EyeOff, Lock, Sparkles, Type, Unlock } from "lucide-react";
 import { DensityMap, Hoop, StitchFill, StitchRunning, StitchSatin } from "../icons/stitch";
 import { CommandsSection } from "./CommandsSection";
@@ -397,6 +398,7 @@ function StitchOptions({ o }: { o: DesignObject }) {
               <Row label={st.method === "tatami" ? t("filum.pannelli.row_spacing") : t("filum.pannelli.spacing")}>
                 <Slider {...lim("rowSpacing")} value={st.rowSpacing} unit="mm" {...sl("rowSpacing")} />
               </Row>
+              <SewnAt o={o} value={st.rowSpacing} />
               <Row label={t("filum.pannelli.max_stitch")}>
                 <Slider {...lim("maxStitchLength")} value={st.maxStitchLength} unit="mm" {...sl("maxStitchLength")} />
               </Row>
@@ -670,6 +672,7 @@ function StitchOptions({ o }: { o: DesignObject }) {
           <Row label={t("filum.pannelli.spacing")}>
             <Slider {...lim("spacing")} value={st.spacing} unit="mm" {...sl("spacing")} />
           </Row>
+          <SewnAt o={o} value={st.spacing} />
           <Row label={t("filum.pannelli.pull_comp")}>
             <Num value={st.pullComp} {...lim("pullComp")} unit="mm" onChange={(v) => up({ pullComp: v })} />
           </Row>
