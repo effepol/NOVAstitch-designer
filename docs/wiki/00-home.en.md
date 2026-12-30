@@ -8,7 +8,7 @@ This manual describes version 1.0, in Studio mode.
 
 ## New in 1.0
 
-- **Optimise design**: works out the needle path of the whole design again as an expert digitiser would: fewer trims, no thread in sight, never worse than before ([8.5](08-05-optimise-design.en.md), [8.6](08-06-optimise-settings.en.md), [8.7](08-07-after-optimise.en.md)).
+- **Optimise design**: works out the needle path of the whole design again as an expert digitiser would: fewer trims, never worse than before ([8.5](08-05-optimise-design.en.md), [8.6](08-06-optimise-settings.en.md), [8.7](08-07-after-optimise.en.md)).
 - **The best route in «Split and direct» groups**: as soon as the group is made, the program looks for a better route inside it by itself ([5.3](05-03-split-direct.en.md#the-best-route)).
 - **Corners one by one**: each sharp corner of a satin can have its own style ([5.4](05-04-corners.en.md#the-corners-tool-one-corner-at-a-time)).
 - **Lock**: a locked object is not moved, not changed and not reordered by **Optimise design** ([8.4](08-04-organize.en.md#locking)).
