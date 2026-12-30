@@ -14,17 +14,23 @@ Questa pagina è per chi fa un font nel **Creatore di font** ([7.3](07-03-font-c
 
 | Cosa | Quanto |
 |---|---|
-| Filo in vista dentro una lettera | Nessuno, tranne fra pezzi staccati (il punto della «i», gli accenti) |
+| Filo sul tessuto dentro una lettera | Nessuno, tranne fra pezzi staccati (il punto della «i», gli accenti) |
+| Filo sopra il cucito dentro una lettera | Al massimo 1 mm |
 | Giunta di una stessa colonna | 1 coppia di punti, senza fermatura |
-| Colonna che entra sotto un'altra | 3 coppie (almeno 2); 4 nelle maiuscole da 25 mm in su |
+| Colonna che entra sotto un'altra | 3 coppie (almeno 2), contate alla misura a cui disegni |
 | Distanza dal bordo opposto | Almeno 0,3 mm |
 | Forma vista da fuori | Al massimo 0,15 mm dal contorno |
 
 ## Il filo non si vede
 
-Dentro una lettera il filo di passaggio non deve mai vedersi. Si vede solo fra pezzi staccati: il punto della «i», un accento. Lì il **Creatore di font** propone **Rasafilo tra i pezzi** ([7.3](07-03-font-creator.it.md#gli-strumenti-della-lettera-aperta)).
+Filo sul tessuto dentro una lettera: nessuno, tranne fra pezzi staccati. Sopra il cucito: al massimo 1 mm.
 
-Per una lettera con dei rami («E», «F», «k», «T») usa un gruppo **Dividi e dirigi** ([5.3](05-03-split-direct.it.md)). Il gruppo si cuce già a vicolo cieco: ogni ramo si raggiunge sotto, lungo il centro, e si copre tornando ([5.3](05-03-split-direct.it.md#lordine-di-cucitura)). La strada che va dall'inizio alla fine della lettera si cuce per ultima, e copre i passaggi.
+I pezzi staccati sono il punto della «i», un accento. Lì il **Creatore di font** propone **Rasafilo tra i pezzi** ([7.3](07-03-font-creator.it.md#gli-strumenti-della-lettera-aperta)).
+
+Una lettera con dei rami («E», «F», «k», «T») si fa in due modi, e vanno bene tutti e due:
+
+- **Un gruppo Dividi e dirigi** ([5.3](05-03-split-direct.it.md)): è la via più semplice. Il gruppo cuce a rami: ogni ramo si raggiunge lungo il centro e si copre tornando ([5.3](05-03-split-direct.it.md#lordine-di-cucitura)). Guarda la vista dei punti: un collegamento può restare sopra il cucito.
+- **Colonne separate**, scegliendo l'inizio e la fine di ognuna ([8.2](08-02-start-end.it.md)) e l'ordine nella **Sequenza** ([8.1](08-01-sequence.it.md)). Così sono fatti i font del programma, e così insegna il manuale «Fare un font, passo per passo».
 
 Se metti tu l'**Inizio della lettera** e la **Fine della lettera**, mettili su una colonna, non su un passaggio fra due pezzi. **Controlla il font** te lo dice ([7.3](07-03-font-creator.it.md#i-controlli)).
 
@@ -41,7 +47,7 @@ Dove una colonna è spezzata, i due pezzi si sovrappongono di **1 coppia di punt
 Quando una colonna finisce contro un'altra, come il braccio della «T» contro l'asta, la colonna che arriva entra sotto l'altra:
 
 - di **3 coppie di punti**, almeno 2;
-- di **4 coppie** nelle maiuscole da 25 mm in su;
+- le coppie si contano alla misura a cui disegni (i font del programma si disegnano a 15 mm): quando la lettera si ingrandisce, crescono da sole. Se disegni già le maiuscole a 25 mm o più, metti **4 coppie**;
 - e si ferma almeno **0,3 mm** prima del bordo opposto della colonna sotto, così non esce dall'altra parte.
 
 **Chi sta sotto si cuce prima.** La colonna che entra sotto va cucita prima di quella che la copre. L'ordine lo vedi e lo cambi nella **Sequenza** ([8.1](08-01-sequence.it.md)). Se questa regola e quella del filo in vista si scontrano, vince quella del filo in vista.
@@ -53,7 +59,7 @@ Due eccezioni:
 
 ## Gli angoli e le punte
 
-**Un angolo retto fra asta e braccio** («L», «E»): la colonna gira, non si spezza. Disegna una colonna sola che fa l'angolo. Nello strumento **Angoli** ([5.4](05-04-corners.it.md)) lo stile **Normale** mette nell'angolo una linea di direzione in diagonale, dal vertice interno a quello esterno, senza tagli.
+**Un angolo retto fra asta e braccio** («L», «E»): la colonna gira, non si spezza. Con le grazie no: braccio e grazia sono una barra sola, ed è la regola delle grazie. Disegna una colonna sola che fa l'angolo. Nello strumento **Angoli** ([5.4](05-04-corners.it.md)) lo stile **Normale** mette nell'angolo una linea di direzione in diagonale, dal vertice interno a quello esterno, senza tagli.
 
 ![Una «L» fatta di una colonna sola che gira nell'angolo, con lo stile Normale, nella vista dei punti](images/07-04-l.it.png)
 
@@ -85,13 +91,13 @@ Il programma cuce le lettere di un corsivo unito come sono disegnate ([7.1](07-0
 
 - **«i»**: l'asta e il punto sono due pezzi staccati. Fra i due c'è un rasafilo: **Rasafilo tra i pezzi**.
 - **«T»**: il braccio e l'asta. Una delle due colonne entra sotto l'altra di 3 coppie, e si ferma 0,3 mm prima del bordo opposto. Quella sotto si cuce prima.
-- **«E»**: un gruppo **Dividi e dirigi**. L'asta e il braccio in basso girano nell'angolo, senza tagli. I due bracci in alto e in mezzo sono rami: si cuciono a vicolo cieco.
+- **«E»**: un gruppo **Dividi e dirigi**, oppure colonne separate con l'inizio e la fine scelti. L'asta e il braccio in basso girano nell'angolo, senza tagli. I due bracci in alto e in mezzo sono rami: si cuciono a vicolo cieco.
 - **«A»**: la gamba sotto resta larga fino alla punta; la traversa entra sotto le due gambe.
 - **«B»**: gli occhielli contro l'asta. Dove sono stretti e vicini, uno sparisce sotto l'altro.
 
 ## Errori tipici
 
-- **«Vedo dei fili fra le parti della lettera».** La lettera ha dei rami cuciti come colonne separate. Fanne un gruppo **Dividi e dirigi**, o cambia l'ordine nella **Sequenza**.
+- **«Vedo dei fili fra le parti della lettera».** Le colonne non hanno l'inizio e la fine scelti, o l'ordine non copre i passaggi. Scegli l'inizio e la fine di ogni colonna e cambia l'ordine nella **Sequenza**, o fanne un gruppo **Dividi e dirigi**.
 - **«Si vede un buco dove le colonne si toccano».** La colonna che arriva non entra abbastanza sotto l'altra: almeno 2 coppie di punti, meglio 3.
 - **«La punta della A è sottile e si sfilaccia».** La gamba sotto si stringe a punta: lasciala larga fino in cima.
 - **«Il satin esce dall'altra parte della colonna».** La colonna che entra arriva troppo vicino al bordo opposto: fermala almeno 0,3 mm prima.

@@ -18,7 +18,7 @@ It opens with the `K` key, with the button after **Two-rail satin** in the toolb
 
 **4. Enter.** While the program splits, «Splitting…» shows beside the shape and you can work on the rest of the design. Then the shape becomes satin columns.
 
-**5. How it is sewn.** First the contour underlay, under the columns; then the pieces from **1** to **5**. The running-stitch passages (orange dashes) run along the middle of the piece sewn next, which covers them. The sewing starts exactly on **S** and ends exactly on **E**.
+**5. How it is sewn.** First the contour underlay, under the columns; then the pieces from **1** to **5**. The running-stitch passages (orange dashes) run along the middle of a piece sewn later, which covers them where it can. On the «k» three stretches stay over the sewing: Optimise ([8.5](08-05-optimise-in-practice.en.md)) brings them down to 0.4 mm in all. Here **S** and **E** are set by hand: the sewing starts on **S** and ends on **E**.
 
 ![6 a red piece with the offered cut, dashed yellow, and a grey direction line; 7 fixed](images/05-03-serie-c.en.png)
 
@@ -57,7 +57,7 @@ In place of the shape there is a group with the contour underlay, the satin piec
 
 ## The sewing order
 
-The program sews by branches, so every link passes under a satin sewn later.
+The program sews by branches and tries to pass every link under a satin sewn later. It does not always manage: look at the stitch view.
 
 ### The best route
 

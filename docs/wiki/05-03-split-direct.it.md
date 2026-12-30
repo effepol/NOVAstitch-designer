@@ -18,7 +18,7 @@ Si apre col tasto `K`, col pulsante dopo **Satin a due binari** nella barra degl
 
 **4. Invio.** Mentre il programma divide, accanto alla forma c'è «Sto dividendo…» e puoi lavorare sul resto del disegno. Poi la forma diventa colonne satin.
 
-**5. Come si cuce.** Prima il sottopunto di contorno, sotto le colonne; poi i pezzi da **1** a **5**. I passaggi in punto dritto (tratteggio arancione) corrono lungo il centro del pezzo cucito dopo, che li copre. La cucitura comincia esattamente su **S** e finisce esattamente su **E**.
+**5. Come si cuce.** Prima il sottopunto di contorno, sotto le colonne; poi i pezzi da **1** a **5**. I passaggi in punto dritto (tratteggio arancione) corrono lungo il centro di un pezzo cucito dopo, che li copre dove può. Sulla «k» tre tratti restano sopra il cucito: Ottimizza ([8.5](08-05-optimise-in-practice.it.md)) li porta a 0,4 mm in tutto. Qui **S** ed **E** sono messi a mano: la cucitura comincia su **S** e finisce su **E**.
 
 ![6 un pezzo rosso col taglio proposto, giallo tratteggiato, e una linea di direzione grigia; 7 sistemati](images/05-03-serie-c.it.png)
 
@@ -57,7 +57,7 @@ Al posto della forma c'è un gruppo con il sottopunto di contorno, i pezzi satin
 
 ## L'ordine di cucitura
 
-Il programma cuce a rami, così ogni collegamento passa sotto un satin cucito dopo.
+Il programma cuce a rami e cerca di far passare ogni collegamento sotto un satin cucito dopo. Non sempre ci riesce: guarda la vista dei punti.
 
 ### Il percorso migliore
 

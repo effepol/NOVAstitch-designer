@@ -14,17 +14,23 @@ This page is for people who make a font in the **Font Creator** ([7.3](07-03-fon
 
 | What | How much |
 |---|---|
-| Thread in sight inside a letter | None, except between separate pieces (the dot of an «i», accents) |
+| Thread on the fabric inside a letter | None, except between separate pieces (the dot of an «i», accents) |
+| Thread over the sewing inside a letter | At most 1 mm |
 | Join within one column | 1 pair of stitches, no lock |
-| A column going under another | 3 pairs (at least 2); 4 in capitals of 25 mm and more |
+| A column going under another | 3 pairs (at least 2), counted at the size you draw at |
 | Distance from the opposite edge | At least 0.3 mm |
 | Shape seen from outside | At most 0.15 mm from the outline |
 
 ## No thread in sight
 
-Inside a letter the travel thread must never show. It shows only between separate pieces: the dot of an «i», an accent. There the **Font Creator** offers **Trim between pieces** ([7.3](07-03-font-creator.en.md#the-tools-of-the-open-letter)).
+Thread on the fabric inside a letter: none, except between separate pieces. Over the sewing: at most 1 mm.
 
-For a letter with branches («E», «F», «k», «T») use a **Split and direct** group ([5.3](05-03-split-direct.en.md)). The group is already sewn as dead ends: each branch is reached underneath, along its centre, and covered on the way back ([5.3](05-03-split-direct.en.md#the-sewing-order)). The way from the start to the end of the letter is sewn last, and covers the travel.
+The separate pieces are the dot of an «i», an accent. There the **Font Creator** offers **Trim between pieces** ([7.3](07-03-font-creator.en.md#the-tools-of-the-open-letter)).
+
+A letter with branches («E», «F», «k», «T») can be made in two ways, and both are fine:
+
+- **A Split and direct group** ([5.3](05-03-split-direct.en.md)): the simplest way. The group sews by branches: each branch is reached along its centre and covered on the way back ([5.3](05-03-split-direct.en.md#the-sewing-order)). Look at the stitch view: a link can stay over the sewing.
+- **Separate columns**, choosing the start and end of each ([8.2](08-02-start-end.en.md)) and the order in the **Sequence** ([8.1](08-01-sequence.en.md)). The program's fonts are made this way, and this is what the manual «Making a font, step by step» teaches.
 
 If you set the **Start of the letter** and the **End of the letter** yourself, put them on a column, not on a passage between two pieces. **Check the font** tells you ([7.3](07-03-font-creator.en.md#the-checks)).
 
@@ -41,7 +47,7 @@ Where a column is split, the two pieces overlap by **1 pair of stitches**, with 
 When a column ends against another, like the arm of a «T» against the stem, the column that arrives goes under the other:
 
 - by **3 pairs of stitches**, at least 2;
-- by **4 pairs** in capitals of 25 mm and more;
+- pairs are counted at the size you draw at (the program's fonts are drawn at 15 mm): when the letter is enlarged, they grow by themselves. If you already draw capitals at 25 mm or more, use **4 pairs**;
 - and it stops at least **0.3 mm** before the opposite edge of the column on top, so it does not come out on the other side.
 
 **What lies underneath is sewn first.** The column that goes under is sewn before the one that covers it. You see and change the order in the **Sequence** ([8.1](08-01-sequence.en.md)). If this rule and the one on thread in sight clash, the thread in sight wins.
@@ -53,7 +59,7 @@ Two exceptions:
 
 ## Corners and points
 
-**A right angle between stem and arm** («L», «E»): the column turns, it is not split. Draw one column that makes the corner. In the **Corners** tool ([5.4](05-04-corners.en.md)) the **Normal** style puts a diagonal direction line in the corner, from the inner vertex to the outer one, with no cuts.
+**A right angle between stem and arm** («L», «E»): the column turns, it is not split. Not with serifs: arm and serif are one single bar, by the serif rule. Draw one column that makes the corner. In the **Corners** tool ([5.4](05-04-corners.en.md)) the **Normal** style puts a diagonal direction line in the corner, from the inner vertex to the outer one, with no cuts.
 
 ![An «L» made of one column that turns at the corner, with the Normal style, in the stitch view](images/07-04-l.en.png)
 
@@ -85,13 +91,13 @@ The program sews the letters of a joined script as they are drawn ([7.1](07-01-t
 
 - **«i»**: the stem and the dot are two separate pieces. Between them there is a trim: **Trim between pieces**.
 - **«T»**: the arm and the stem. One of the two columns goes under the other by 3 pairs, and stops 0.3 mm before the opposite edge. The one underneath is sewn first.
-- **«E»**: a **Split and direct** group. The stem and the bottom arm turn in the corner, with no cuts. The top and middle arms are branches: they are sewn as dead ends.
+- **«E»**: a **Split and direct** group, or separate columns with their start and end chosen. The stem and the bottom arm turn in the corner, with no cuts. The top and middle arms are branches: they are sewn as dead ends.
 - **«A»**: the leg underneath stays wide up to the point; the crossbar goes under both legs.
 - **«B»**: the bowls against the stem. Where they are narrow and close, one disappears under the other.
 
 ## Common mistakes
 
-- **«I see threads between the parts of the letter».** The letter has branches sewn as separate columns. Make it a **Split and direct** group, or change the order in the **Sequence**.
+- **«I see threads between the parts of the letter».** The columns have no start and end chosen, or the order does not cover the passages. Choose the start and end of each column and change the order in the **Sequence**, or make it a **Split and direct** group.
 - **«There is a gap where the columns meet».** The column that arrives does not go far enough under the other: at least 2 pairs of stitches, better 3.
 - **«The point of the A is thin and frays».** The leg underneath narrows to a point: keep it wide up to the top.
 - **«The satin comes out on the other side of the column».** The column that goes under gets too close to the opposite edge: stop it at least 0.3 mm before.
