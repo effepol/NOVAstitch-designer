@@ -36,7 +36,7 @@ const optimization = {
   dontAsk: false,
   text: { fillEnds: [{ letter: 1, piece: 0, start: 0.25, end: 0.75 }] },
 };
-const optimizer = { preset: { id: "novastitch.r", rev: 2 }, hiddenRuns: true, runLength: 2.5, fillMargin: 1, manualSE: "ask", afterEdit: "ask", colorOrder: "keep" };
+const optimizer = { preset: { id: "novastitch.r", rev: 2 }, hiddenRuns: true, runLength: 2.5, fillMargin: 1, manualSE: "ask", afterEdit: "ask", colorOrder: "keep", visitStep: 2.5 };
 const base = {
   version: 1,
   name: "Ottimizzato",
@@ -62,6 +62,8 @@ const refused: [string, unknown][] = [
   ["a fill end of letter 0 (letters count from 1)", doc({ optimizations: [{ ...optimization, text: { fillEnds: [{ letter: 0, piece: 0 }] } }] })],
   ["a fill end past the outline (start 1.5)", doc({ optimizations: [{ ...optimization, text: { fillEnds: [{ letter: 1, piece: 0, start: 1.5 }] } }] })],
   ["an unknown manualSE in the settings", doc({ optimizer: { manualSE: "maybe" } })],
+  ["stops closer than 1 mm (rev 3025)", doc({ optimizer: { visitStep: 0.5 } })],
+  ["stops farther than 5 mm (rev 3025)", doc({ optimizer: { visitStep: 5.5 } })],
   ["a preset without rev", doc({ optimizer: { preset: { id: "novastitch.r" } } })],
 ];
 for (const [what, d] of refused) check(!validate(d), `the schema refuses ${what}`);
