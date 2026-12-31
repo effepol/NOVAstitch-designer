@@ -2533,12 +2533,14 @@ function mouthsFor(shape: DesignObject, cuts: Line[], zones: readonly BareZone[]
     const s1 = cross(sub(b, a), sub(q, a)), s2 = cross(sub(c, b), sub(q, b)), s3 = cross(sub(a, c), sub(q, c));
     return (s1 >= 0 && s2 >= 0 && s3 >= 0) || (s1 <= 0 && s2 <= 0 && s3 <= 0);
   };
-  // the chord inside the shape or on its outline (a mouth through a corner of it, the «k»'s leg; an end closed by the
-  // outline, the W: no cut, only the triangle's rows)
+  // the chord inside the shape; or, through a corner of the outline, inside or on it (the «k»'s leg, B214)
   const inside = (a: Vec2, b: Vec2) => {
     const qs = [0.1, 0.25, 0.4, 0.5, 0.6, 0.75, 0.9].map((t) => add(a, mul(sub(b, a), t)));
     const on = (q: Vec2) => rings.some((r) => r.some((p, i) => onSeg(q, [p, r[(i + 1) % r.length]])));
-    return qs.every((q) => insideRings(rings, q) || on(q));
+    if ([0.1, 0.25, 0.5, 0.75, 0.9].every((t) => insideRings(rings, add(a, mul(sub(b, a), t))))) return true;
+    // only a chord through a corner of the outline is taken with its points on it (the others are as they were)
+    const corner = rings.flat().some((p) => onSeg(p, [a, b]) && len(sub(p, a)) > 0.05 && len(sub(p, b)) > 0.05);
+    return corner && qs.every((q) => insideRings(rings, q) || on(q));
   };
   // where the chord runs along the outline (through a corner of it), the cut is its stretch inside, the longest
   const innerStretch = (a: Vec2, b: Vec2): Line => {
