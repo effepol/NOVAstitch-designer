@@ -2533,7 +2533,27 @@ function mouthsFor(shape: DesignObject, cuts: Line[], zones: readonly BareZone[]
     const s1 = cross(sub(b, a), sub(q, a)), s2 = cross(sub(c, b), sub(q, b)), s3 = cross(sub(a, c), sub(q, c));
     return (s1 >= 0 && s2 >= 0 && s3 >= 0) || (s1 <= 0 && s2 <= 0 && s3 <= 0);
   };
-  const inside = (a: Vec2, b: Vec2) => [0.1, 0.25, 0.5, 0.75, 0.9].every((t) => insideRings(rings, add(a, mul(sub(b, a), t))));
+  // the chord inside the shape or on its outline (a mouth through a corner of it, the «k»'s leg; an end closed by the
+  // outline, the W: no cut, only the triangle's rows)
+  const inside = (a: Vec2, b: Vec2) => {
+    const qs = [0.1, 0.25, 0.4, 0.5, 0.6, 0.75, 0.9].map((t) => add(a, mul(sub(b, a), t)));
+    const on = (q: Vec2) => rings.some((r) => r.some((p, i) => onSeg(q, [p, r[(i + 1) % r.length]])));
+    return qs.every((q) => insideRings(rings, q) || on(q));
+  };
+  // where the chord runs along the outline (through a corner of it), the cut is its stretch inside, the longest
+  const innerStretch = (a: Vec2, b: Vec2): Line => {
+    const corners = rings.flat().filter((p) => onSeg(p, [a, b]) && len(sub(p, a)) > 0.05 && len(sub(p, b)) > 0.05);
+    const ts = [0, ...corners.map((p) => dot(sub(p, a), sub(b, a)) / dot(sub(b, a), sub(b, a))), 1].sort((x, y) => x - y);
+    let best: Line = [a, b];
+    let most = -1;
+    for (let i = 1; i < ts.length; i++) {
+      const p = add(a, mul(sub(b, a), ts[i - 1])), q = add(a, mul(sub(b, a), ts[i]));
+      const m = mul(add(p, q), 0.5);
+      if (rings.some((r) => r.some((x, k) => onSeg(m, [x, r[(k + 1) % r.length]])))) continue;
+      if (len(sub(q, p)) > most) (most = len(sub(q, p))), (best = [p, q]);
+    }
+    return best;
+  };
   const out: Line[] = [];
   const dirs: Line[] = [];
   const points = cuts.flatMap((c) => [c[0], c[1]]);
@@ -2550,11 +2570,13 @@ function mouthsFor(shape: DesignObject, cuts: Line[], zones: readonly BareZone[]
         // an end at an angle, not a straight line through V
         if (Math.abs(cross(unit(sub(a, V)), unit(sub(b, V)))) < Math.sin((10 * Math.PI) / 180)) continue;
         if (!inside(a, b) || out.some((m) => sameChord(m, [a, b]))) continue;
+        const cut = innerStretch(a, b);
+        if (out.some((m) => sameChord(m, cut))) continue;
         // the zone's middle in the triangle, or the triangle's middle in the zone's box (a zone over both sides of a cut)
         const tc = mul(add(add(a, b), V), 1 / 3);
         const inBox = (z: BareZone) => tc[0] >= z.box[0] - 0.25 && tc[0] <= z.box[2] + 0.25 && tc[1] >= z.box[1] - 0.25 && tc[1] <= z.box[3] + 0.25;
         if (zones && !zones.some((z) => inTri(z.at, a, V, b) || inBox(z))) continue;
-        out.push([a, b]);
+        out.push(cut);
         // the triangle's rows: parallel to the mouth, or to the user's line nearest beyond it (the column it closes)
         const mid = mul(add(a, b), 0.5);
         const away = sub(mid, V);
