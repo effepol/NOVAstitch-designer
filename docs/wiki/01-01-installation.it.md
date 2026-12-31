@@ -2,6 +2,8 @@
 
 ## Dove si scarica
 
+NOVAstitch Designer 1.0 è per **Windows** e per **Linux**. Non c'è una versione per macOS.
+
 Le versioni del programma sono nella pagina [Releases](https://github.com/effepol/novastitch-designer/releases) del progetto. Ogni versione ha i file di installazione per:
 
 | Sistema | File | Quale scegliere |
@@ -11,7 +13,7 @@ Le versioni del programma sono nella pagina [Releases](https://github.com/effepo
 | Linux | `.deb` | Debian, Ubuntu, Linux Mint e derivate |
 | Linux | `.AppImage` | qualsiasi altra distribuzione: un solo file, senza installazione |
 
-Le versioni attuali sono versioni di prova («pre-release») e non hanno la firma digitale: **Windows avvisa che l'editore è sconosciuto**. È previsto: la firma digitale non c'è ancora.
+Il programma non ha la firma digitale: **Windows avvisa che l'editore è sconosciuto**.
 
 ## Installare
 
@@ -33,6 +35,10 @@ Le versioni attuali sono versioni di prova («pre-release») e non hanno la firm
 2. Rendilo eseguibile: dal terminale `chmod +x nome-del-file.AppImage`, oppure dalle proprietà del file nel gestore dei file.
 3. Aprilo con un doppio clic.
 
+**Il comando `novastitch`**
+
+Il comando `novastitch` serve per lavorare dalla riga di comando e per collegare Claude for desktop o Claude Code all'Assistito ([13.1](13-01-assisted.it.md)). Su Windows è installato insieme al programma, accanto a esso (`novastitch.exe`). Su Linux è un file a parte, nella release il cui nome comincia con `cli-`, nella pagina [Releases](https://github.com/effepol/novastitch-designer/releases).
+
 ## I file che il programma apre
 
 Con l'installazione su Windows il sistema impara ad aprire con NOVAstitch Designer:
@@ -44,7 +50,7 @@ Un doppio clic su uno di questi file apre il programma con quel file. Se nel pro
 
 ## Il primo avvio
 
-Al primo avvio la tela mostra il disegno d'esempio **«Toppa con montagne»**: una toppa rotonda con cielo, sole, montagne, lago e bordo satin. Serve per provare gli strumenti senza dover disegnare niente. Puoi riaprirlo quando vuoi con **File ▸ Carica il disegno d'esempio**.
+Al primo avvio la tela è vuota: comincia a disegnare, oppure apri o importa un file ([1.4](01-04-files.it.md)).
 
 Agli avvii successivi il programma riapre il disegno a cui stavi lavorando, anche se non l'avevi salvato in un file: lo tiene da parte il **salvataggio automatico** (vedi più sotto).
 

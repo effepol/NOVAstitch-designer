@@ -49,11 +49,9 @@ Questa sezione è chiusa all'inizio; si apre da sola se una delle sue opzioni è
 
 Scegliendo la scheda **Motivo** la lunghezza del punto passa a 1,5 mm.
 
-### Cutwork
-
-La sezione **Cutwork**, sotto le opzioni, divide la linea per direzione per gli aghi da cutwork (le lame che tagliano il tessuto): ogni lama taglia nel suo intervallo di angoli. Non serve per il ricamo normale.
-
 ## Esempio: un contorno marcato attorno a un riempimento
+
+![Il contorno triplo attorno al riempimento](images/04-02-esempio-contorno.it.png)
 
 1. Disegna con la **Penna** un contorno attorno al riempimento ([3.2](03-02-pen.it.md)).
 2. Nel pannello **Proprietà**, clicca la scheda **Triplo**.

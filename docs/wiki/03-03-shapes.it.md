@@ -65,6 +65,8 @@ Rettangolo ed Ellisse si disegnano sempre da un angolo all'altro: non c'è un ta
 
 ## Esempio: una toppa a stella con il bordo a mano
 
+![La stella piena e la linea satin di 2 mm](images/03-03-esempio-stella.it.png)
+
 1. Premi `R` e scegli **Stella**, **punte** `5`, **interno** `45 %`.
 2. Tieni premuto `Maiusc` e trascina: una stella regolare piena.
 3. **Oggetto ▸ Centra nel telaio**.

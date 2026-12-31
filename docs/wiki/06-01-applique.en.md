@@ -65,13 +65,11 @@ With **None (raw edge)** the other cover options disappear.
 
 ## The free edge
 
-**Free edge** makes a free-edge appliqué: the placement line is sewn 5 mm inside the edge, the tack-down is not sewn (whatever stitch is chosen in **2 · Tack-down**), there is a single stop, for the spray glue and the fabric, then the cover. With the free edge on, the placement line's **Inset** disappears: the distance is always 5 mm.
-
-## Hidden stitching
-
-In the **Design** panel, **Hidden stitching** section, the **Appliqué fabric** option (on at the start) says that the fabric of an appliqué hides what's under it; its placement, tack-down and cover are never cut.
+**Free edge** makes a free-edge appliqué: the placement line is sewn 5 mm inside the edge, the tack-down is not sewn and the **2 · Tack-down** section disappears, there is a single stop, for the spray glue and the fabric, then the cover. With the free edge on, the placement line's **Inset** disappears: the distance is always 5 mm.
 
 ## Example: a rectangular patch
+
+![The rectangular patch in stitch view](images/06-01-esempio-toppa.en.png)
 
 1. Draw a 60 × 40 mm rectangle ([3.3](03-03-shapes.en.md)).
 2. In the **Properties** panel, **Fill** group, click the **Appliqué** card.

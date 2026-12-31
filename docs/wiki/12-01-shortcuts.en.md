@@ -9,7 +9,7 @@ This page gathers the program's keys, grouped by subject. The keys of the more c
 - **Edit ▸ Preferences…**, **Keyboard** tab: the **All keyboard shortcuts…** button opens the same window ([12.2](12-02-preferences.en.md#keyboard)).
 - In the menus, each command shows its key beside it. In the menus `Shift` is written with the ⇧ symbol.
 
-The keys do not act on the design while you are typing in a field (a number, a name): click on the canvas and try again. While a window is open, the keys do not touch the design behind it: only `Ctrl+S` and `Ctrl+Shift+S` work, and in the **Thread colours** window also `Ctrl+Z` and `Ctrl+Y`.
+The keys do not act on the design while you are typing in a field (a number, a name): click on the canvas and try again. While a window is open, the keys do not touch the design behind it: only `Ctrl+S` and `Ctrl+Shift+S` work, and in the **Thread colours** and **Command palette** windows also `Ctrl+Z` and `Ctrl+Y`.
 
 ## Everywhere
 
@@ -51,13 +51,14 @@ The keys do not act on the design while you are typing in a field (a number, a n
 | `T` | **Lettering** |
 | `G` | **Gradient** |
 | `D` | **Directions** ([4.8](04-08-direction.en.md), [5.3](05-03-split-direct.en.md#direction-lines-only-the-directions-tool)) |
-| `B` | **Shape builder** |
+| `L` | **Corners**: the style of each corner of the satin, one by one ([5.4](05-04-corners.en.md#how-to-use-them)) |
 | `W` | **Two-rail satin** ([5.2](05-02-two-rails.en.md)) |
 | `K` | **Split and direct** ([5.3](05-03-split-direct.en.md)) |
 | `N` | **Manual** ([4.3](04-03-manual.en.md)) |
+| `I` | **Point out**: marks a point or an area for Assisted. It is only in the program installed on the computer ([13.1](13-01-assisted.en.md#point-out-telling-the-model-there)) |
 | `Esc` | Back to **Select**; if **Select** is already active, clears the selection |
 
-In the **Tools** menu, **Directions**, **Two-rail satin**, **Split and direct** and **Manual** come after **Gradient**.
+In the **Tools** menu, after the second line, the order is **Gradient**, **Two-rail satin**, **Split and direct**, **Directions**, **Corners**, **Manual**. In the program installed on the computer, after a line, there is **Point out**. At the bottom, after a line, **Font Creator…**, **Frame Creator** ([1.5](01-05-frame-creator.en.md)), **Thread Creator** and **Variety Creator** ([4.11](04-11-variety-creator.en.md)).
 
 ## Edit
 
@@ -86,7 +87,7 @@ In the **Tools** menu, **Directions**, **Two-rail satin**, **Split and direct** 
 | `Shift` + wheel | Pan the view horizontally |
 | `Space` + drag, or the middle or right mouse button | Pan the view |
 | `0` | **Fit hoop** |
-| `Shift+0` | **Fit design**. On an Italian keyboard `Shift+0` types «=» and zooms in: use the **View** menu |
+| `Shift+0` | **Fit design**. It works on an Italian keyboard too |
 | `Shift+D` | **Density map** ([4.9](04-09-gradients.en.md#the-density-map)) |
 | `Ctrl+\` | Hide or show the panels |
 
@@ -131,7 +132,7 @@ These are the commands of **Object ▸ Stitch order** ([8.3](08-03-order.en.md#c
 |---|---|
 | `Shift`+click or `Ctrl`+click | Adds the object to the selection, or removes it |
 | `Alt`+click | Picks one object inside a group |
-| Double-click an object | Edits its nodes; on a lettering, its text |
+| Double-click an object | Edits its nodes; on a lettering, its text; on a column made with the **Satin pen**, opens it again with the satin pen ([5.1](05-01-satin-column.en.md#the-satin-pen-a-column-from-its-centre-line)) |
 | `Alt` + drag an object | Moves a copy |
 | `Shift` while dragging | Moves only horizontally or vertically; rotates in 15° steps |
 | `Shift` on the scale handles | Keeps the proportions; with `Alt` scales from the centre |
@@ -148,7 +149,7 @@ Everything is explained in [3.1](03-01-select.en.md).
 | Click · drag | Corner point · smooth point with handles |
 | `Alt` while dragging | Breaks the handles |
 | `Space` while dragging | Moves the point |
-| `Shift`+click | Angles in 15° steps |
+| `Shift`+click | Angles in 45° steps (with the Satin column, 15° steps) |
 | `Ctrl` | Does not snap to existing points |
 | `Enter` or `Esc` | Finishes the path; the tool stays active |
 | `Backspace` | Removes the last point |

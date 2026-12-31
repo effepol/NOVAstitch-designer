@@ -2,6 +2,8 @@
 
 ## Where to download it
 
+NOVAstitch Designer 1.0 is for **Windows** and **Linux**. There is no version for macOS.
+
 The program's versions are on the project's [Releases](https://github.com/effepol/novastitch-designer/releases) page. Every version has the installation files for:
 
 | System | File | Which one to choose |
@@ -11,7 +13,7 @@ The program's versions are on the project's [Releases](https://github.com/effepo
 | Linux | `.deb` | Debian, Ubuntu, Linux Mint and derivatives |
 | Linux | `.AppImage` | any other distribution: a single file, no installation |
 
-The current versions are test versions («pre-release») and are not code-signed: **Windows warns that the publisher is unknown**. This is expected: there is no digital signature yet.
+The program is not code-signed: **Windows warns that the publisher is unknown**.
 
 ## Installing
 
@@ -33,6 +35,10 @@ The current versions are test versions («pre-release») and are not code-signed
 2. Make it executable: from the terminal `chmod +x file-name.AppImage`, or from the file's properties in the file manager.
 3. Double-click it.
 
+**The `novastitch` command**
+
+The `novastitch` command is for working from the command line and for connecting Claude for desktop or Claude Code to Assisted ([13.1](13-01-assisted.en.md)). On Windows it is installed with the program, next to it (`novastitch.exe`). On Linux it is a separate file, in the release whose name starts with `cli-`, on the [Releases](https://github.com/effepol/novastitch-designer/releases) page.
+
 ## The files the program opens
 
 The Windows installation teaches the system to open with NOVAstitch Designer:
@@ -44,7 +50,7 @@ Double-clicking one of these files opens the program with that file. If the prog
 
 ## The first start
 
-At the first start the canvas shows the sample design **«Mountain badge»**: a round badge with sky, sun, mountains, lake and a satin border. It is there to try the tools without drawing anything. You can open it again whenever you like with **File ▸ Load sample design**.
+At the first start the canvas is empty: start drawing, or open or import a file ([1.4](01-04-files.en.md)).
 
 At the following starts the program reopens the design you were working on, even if you had not saved it to a file: the **autosave** keeps it (see below).
 

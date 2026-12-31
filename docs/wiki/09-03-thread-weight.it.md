@@ -1,6 +1,6 @@
 # 9.3 Peso del filo
 
-Il **peso del filo** dice quanto è grosso il filo. Nel programma si chiama **Titolo** e si scrive con un numero: **N. 40** è il filo normale da ricamo, un numero più alto è un filo più fine, un numero più basso un filo più grosso. I titoli sono cinque: 75, 60, 40, 30 e 12.
+Il **peso del filo** dice quanto è grosso il filo. Nel programma si chiama **Titolo** e si scrive con un numero: **N. 40** è il filo normale da ricamo, un numero più alto è un filo più fine, un numero più basso un filo più grosso. I titoli sono cinque: 75, 60, 40, 30 e 12. Dopo il 75 gli elenchi hanno anche un filo con un nome: **Amann Serafil 200/2** ([più sotto](#amann-serafil-2002)).
 
 Il titolo serve perché un filo fine copre meno di un filo grosso: con un filo N. 60 i punti devono stare più vicini, con un filo N. 30 più lontani. Il programma lo fa da sé.
 
@@ -26,7 +26,7 @@ Le due strade non fanno la stessa cosa:
 
 1. Seleziona gli oggetti.
 2. Nel pannello **Selezione**, sezione **Filo**, apri l'elenco **Titolo**.
-3. Scegli **Filo N. 75**, **Filo N. 60**, **Filo N. 40**, **Filo N. 30** o **Filo N. 12**.
+3. Scegli **Filo N. 75**, **Filo Amann Serafil 200/2**, **Filo N. 60**, **Filo N. 40**, **Filo N. 30** o **Filo N. 12**.
 
 Se gli oggetti selezionati hanno fili di titoli diversi, l'elenco mostra **Titoli diversi**: la scelta li porta tutti allo stesso titolo.
 
@@ -34,8 +34,8 @@ Se gli oggetti selezionati hanno fili di titoli diversi, l'elenco mostra **Titol
 
 | Opzione | Cosa fa | All'inizio | Valori |
 |---|---|---|---|
-| **Titolo** (pannello **Selezione**) | «Titolo del filo (N. 40 = normale; più alto = più fine). Appartiene al filo: se il filo è usato anche da altri oggetti, nasce un filo nuovo uguale con questo titolo» | il titolo dei fili nuovi del disegno; all'inizio N. 40 | 75, 60, 40, 30, 12 |
-| Il numero del titolo (finestra **Colori dei fili**) | Il titolo del filo, per tutti i suoi oggetti | come sopra | 75, 60, 40, 30, 12 |
+| **Titolo** (pannello **Selezione**) | «Titolo del filo (N. 40 = normale; più alto = più fine). Appartiene al filo: se il filo è usato anche da altri oggetti, nasce un filo nuovo uguale con questo titolo» | il titolo dei fili nuovi del disegno; all'inizio N. 40 | 75, Amann Serafil 200/2, 60, 40, 30, 12 |
+| Il numero del titolo (finestra **Colori dei fili**) | Il titolo del filo, per tutti i suoi oggetti | come sopra | 75, Amann Serafil 200/2, 60, 40, 30, 12 |
 
 ## Cosa cambia con il titolo
 
@@ -44,6 +44,7 @@ Se gli oggetti selezionati hanno fili di titoli diversi, l'elenco mostra **Titol
 | Titolo | La spaziatura diventa |
 |---|---|
 | N. 75 | × 0,5 (più fitta) |
+| Amann Serafil 200/2 | × 0,467 (7 % più fitta del N. 75) |
 | N. 60 | × 0,875 |
 | N. 40 | × 1 (come scritta) |
 | N. 30 | × 1,25 |
@@ -60,21 +61,29 @@ Il valore scritto nelle opzioni del punto non cambia: cambia il numero di punti.
 | Titolo | Testo più piccolo (altezza delle maiuscole) |
 |---|---|
 | N. 75 | 2,5 mm |
+| Amann Serafil 200/2 | 2,5 mm |
 | N. 60 | 3 mm |
 | N. 40 | 5 mm |
 | N. 30 | 6,3 mm |
 | N. 12 | 10 mm |
 
-Il controllo guarda il titolo del filo della scritta. I controlli del disegno sono spiegati nel capitolo 10.
+Il controllo guarda il titolo del filo della scritta.
+
+## Amann Serafil 200/2
+
+Negli elenchi del titolo, dopo il N. 75, c'è **Amann Serafil 200/2**: nel pannello **Selezione** si legge «Filo Amann Serafil 200/2», nella finestra **Colori dei fili** «Amann Serafil 200/2». È un filo fine come il N. 75, cucito un po' più fitto: la spaziatura diventa × 0,467, il 7 % più fitta del N. 75.
+
+Il file tiene per questo filo il titolo 75, e accanto il nome e il suo numero: così il disegno si cuce uguale anche dove l'elenco cambiasse, e un programma che non conosce il nome legge un filo N. 75. Ago 60/8, testo più piccolo 2,5 mm. Se a un filo Serafil dai un titolo con il numero, torna un filo di quel titolo, senza il nome. I controlli del disegno sono spiegati nel capitolo 10.
 
 ## Esempio: una scritta piccola in filo fine
 
+![La scritta di 4 mm, l'avviso e la riga del filo N. 60](images/09-03-esempio-filo-fine.it.png)
+
 1. Scrivi una scritta alta 4 mm ([7.1](07-01-text.it.md)), con un filo N. 40.
 2. Nella scheda **Problemi** del pannello di sinistra compare «Scritta troppo piccola per il filo»: il filo N. 40 richiede 5 mm.
-3. Seleziona la scritta. Nel pannello **Selezione**, sezione **Filo**, nell'elenco **Titolo** scegli **Filo N. 60**.
-4. Se lo stesso filo è usato anche da altri oggetti, il programma fa un filo nuovo N. 60 solo per la scritta; gli altri oggetti restano N. 40.
+3. Apri **Fili ▸ Colori dei fili…**: nella riga del filo della scritta, nell'elenco del titolo (**n.**), scegli **60**. Una scritta selezionata non ha la sezione **Filo** nel pannello: il titolo di una scritta si cambia qui.
+4. Il titolo vale per il filo: se lo stesso filo è usato anche da altri oggetti, diventano N. 60 anche loro. Se non lo vuoi, prima dai alla scritta un colore suo.
 5. L'avviso sparisce: il filo N. 60 richiede 3 mm. La spaziatura della scritta diventa più fitta da sola.
-6. Se il programma ha fatto un filo nuovo, in **Fili ▸ Colori dei fili…** ci sono due righe con lo stesso colore, una 40 e una 60: sono due rocchetti diversi.
 
 ## Errori tipici
 

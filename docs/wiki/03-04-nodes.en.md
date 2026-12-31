@@ -107,6 +107,8 @@ The cut by dragging cuts **all** the visible, unlocked fills that the line cross
 
 ## Example: a heart from a circle
 
+![Before the circle with its four points, after the heart](images/03-04-esempio-cuore.en.png)
+
 1. Press `E` and, with `Shift`, draw a circle.
 2. Press `A`: the circle's four points appear (top, bottom, right, left).
 3. Click the bottom point and press `Shift+C`: it becomes a corner, the tip of the heart. Drag it a little lower.

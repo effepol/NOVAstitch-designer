@@ -109,6 +109,8 @@ The box in the **Export** window appears only when a machine format is chosen, a
 
 ## Example: an embroidery with metallic thread
 
+![The badge, the Metallic gold thread and the work sheet](images/11-02-esempio-metallico.en.png)
+
 1. In the **Thread colours** window set the **Type** of the gold thread to **Metallic**.
 2. Press `Ctrl+E`, choose **.DST** and turn on **Also save the work sheet (PDF) beside the file**.
 3. Click **Export crest.dst** and save on the USB stick.
