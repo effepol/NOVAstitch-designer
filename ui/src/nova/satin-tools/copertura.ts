@@ -19,16 +19,6 @@ export interface BareZone {
   box: [number, number, number, number];
 }
 
-function inside(rings: Vec2[][], q: Vec2): boolean {
-  let c = false;
-  for (const poly of rings)
-    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-      const [a, b] = [poly[i], poly[j]];
-      if (a[1] > q[1] !== b[1] > q[1] && q[0] < ((b[0] - a[0]) * (q[1] - a[1])) / (b[1] - a[1]) + a[0]) c = !c;
-    }
-  return c;
-}
-
 const ringsOf = (o: DesignObject): Vec2[][] => o.paths.filter((p) => p.closed && p.nodes.length > 2).map((p) => flattenSubPath(p, 0.1));
 
 /** The bare zones of `shape` (its rings, even-odd) left by `pieces`, the biggest first. */
@@ -48,13 +38,35 @@ export function bareZones(shape: Vec2[][], pieces: readonly DesignObject[], step
   const x0 = Math.min(...all.map((q) => q[0])), y0 = Math.min(...all.map((q) => q[1]));
   const nx = Math.ceil((Math.max(...all.map((q) => q[0])) - x0) / step), ny = Math.ceil((Math.max(...all.map((q) => q[1])) - y0) / step);
   const bare = new Uint8Array(nx * ny);
-  for (let j = 0; j < ny; j++)
-    for (let i = 0; i < nx; i++) {
-      const q: Vec2 = [x0 + (i + 0.5) * step, y0 + (j + 0.5) * step];
-      if (!inside(shape, q)) continue;
-      if (covers.some((c) => q[0] >= c.box[0] && q[0] <= c.box[2] && q[1] >= c.box[1] && q[1] <= c.box[3] && inside(c.rings, q))) continue;
-      bare[j * nx + i] = 1;
+  // row by row: where each outline crosses the row, the samples between (the same even-odd count as `inside`, a sample
+  // inside where an odd number of crossings lie to its right), not every sample against every outline
+  const row = new Uint8Array(nx);
+  const mark = (rings: Vec2[][], y: number, put: (i: number) => void) => {
+    const xs: number[] = [];
+    for (const poly of rings)
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const [a, b] = [poly[i], poly[j]];
+        if (a[1] > y !== b[1] > y) xs.push(((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0]);
+      }
+    xs.sort((u, v) => u - v);
+    // between crossings 2k and 2k+1 (counted from the right, the same as from the left when their number is even)
+    for (let k = 0; k + 1 < xs.length; k += 2) {
+      const from = Math.max(0, Math.ceil((xs[k] - x0) / step - 0.5));
+      for (let i = from; i < nx; i++) {
+        const x = x0 + (i + 0.5) * step;
+        if (x <= xs[k]) continue;
+        if (x >= xs[k + 1]) break;
+        put(i);
+      }
     }
+  };
+  for (let j = 0; j < ny; j++) {
+    const y = y0 + (j + 0.5) * step;
+    row.fill(0);
+    mark(shape, y, (i) => (row[i] = 1));
+    for (const c of covers) if (y >= c.box[1] && y <= c.box[3]) mark(c.rings, y, (i) => (row[i] = 0));
+    for (let i = 0; i < nx; i++) if (row[i]) bare[j * nx + i] = 1;
+  }
   const zones: BareZone[] = [];
   const seen = new Uint8Array(nx * ny);
   for (let k = 0; k < bare.length; k++) {
