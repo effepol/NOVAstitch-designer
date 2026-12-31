@@ -34,6 +34,7 @@
 // half its length) is followed here.
 
 import { bareZones, type BareZone } from "./copertura";
+import { columnWidth, SATIN_MIN } from "../font-creator/checks";
 import { isOver, limitOf, tooFar } from "../core/trattoScoperto";
 import { letterCellOpen } from "../core/registry";
 import type { DesignObject, Fabric, FillParams, SatinParams, SplitGroup, StitchDocument, StitchParams, SubPath, Vec2 } from "../../types";
@@ -2521,7 +2522,18 @@ export const splitPlansMade = (): number => plansMade;
  * a point V (an end of both, or an end of one on the other) make an end at an angle; the line between their two other
  * ends, inside the shape, is its mouth. A mouth is taken where the middle of a zone left bare lies in its triangle.
  */
-function mouthsFor(shape: DesignObject, cuts: Line[], zones: readonly BareZone[] | null, users: Line[] = []): { mouths: Line[]; dirs: Line[] } {
+interface Mouth {
+  /** The cut across the mouth (or the mouth along the outline: no cut, only the rows). */
+  m: Line;
+  /** The program's direction lines in the triangle. */
+  d: Line[];
+  /** The triangle's area (mm²) and the mouth's width (mm). */
+  area: number;
+  wide: number;
+  /** The zone's middle lies in the triangle. */
+  holds: boolean;
+}
+function mouthsFor(shape: DesignObject, cuts: Line[], zones: readonly BareZone[] | null, users: Line[] = []): { mouths: Line[]; dirs: Line[]; tris: Mouth[] } {
   const rings = regionsOf(shape).flatMap((g) => [pts(g.outer), ...g.holes.map(pts)]);
   const onSeg = (q: Vec2, c: Line) => {
     const ab = sub(c[1], c[0]);
@@ -2558,6 +2570,7 @@ function mouthsFor(shape: DesignObject, cuts: Line[], zones: readonly BareZone[]
   };
   const out: Line[] = [];
   const dirs: Line[] = [];
+  const tris: Mouth[] = [];
   const points = cuts.flatMap((c) => [c[0], c[1]]);
   for (const V of points) {
     const rays: { to: Vec2; k: number }[] = [];
@@ -2592,9 +2605,10 @@ function mouthsFor(shape: DesignObject, cuts: Line[], zones: readonly BareZone[]
           const h = 0.3 * (1 - f) * len(sub(b, a));
           dirs.push([sub(c, mul(u, h)), add(c, mul(u, h))]);
         }
+        tris.push({ m: cut, d: dirs.slice(-2), area: Math.abs(cross(sub(a, V), sub(b, V))) / 2, wide: len(sub(cut[1], cut[0])), holds: !!zones && zones.some((z) => inTri(z.at, a, V, b)) });
       }
   }
-  return { mouths: out, dirs };
+  return { mouths: out, dirs, tris };
 }
 
 export function planSplit(doc: StitchDocument, raw: SplitParams): SplitPlan | null {
@@ -2667,23 +2681,49 @@ function planSplitNow(doc: StitchDocument, raw: SplitParams): SplitPlan | null {
     tees = pick.tees;
     best = pick.plan;
   }
-  // B213: a zone the making as before leaves bare: the triangles there go to a point, and where the zone lies in the
-  // triangle of an end of two cuts at an angle, that triangle becomes a piece of its own, parted by a cut of the program
-  // across its mouth; the whole making again so (the T's worked out anew). Where no zone is bare nothing changes.
+  // B213/B216: a zone the making as before leaves bare, in the triangle of an end of two cuts at an angle: that triangle
+  // becomes a piece of its own, parted by a cut of the program across its mouth (none where the outline closes it), sewn
+  // from the mouth to the point. One
+  // triangle for each zone, tried one at a time, the whole making again with it (the T's worked out anew): kept only if
+  // its mouth is at least SATIN_MIN wide, it covers at least BARE_MIN_MM2, the bare area shrinks and no column gets
+  // narrower than SATIN_MIN for it; otherwise that zone stays as it was, said in purple. Never a triangle out of a piece
+  // of this making (the mouths come from the user's cuts only). Where no zone is bare nothing changes.
   if (!pointsOn && shape && best && !best.blocked.length && best.bare?.length) {
-    const found = mouthsFor(shape, raw.cuts ?? [], best.bare, raw.directions ?? []);
-    const area = (p: SplitPlan | null) => (p?.bare ?? []).reduce((a, z) => a + z.area, 0);
-    pointsOn = true;
-    mouthsNow = found.mouths;
-    mouthDirsNow = found.dirs;
+    const area = (p: SplitPlan) => (p.bare ?? []).reduce((a, z) => a + z.area, 0);
+    const narrow = (p: SplitPlan) =>
+      p.doc.objects.filter((o) => p.made.includes(o.id) && o.stitch.type === "satin" && (columnWidth(o)?.width ?? SATIN_MIN) < SATIN_MIN - 1e-6).length;
+    let now = best;
+    const taken: Mouth[] = [];
+    const tried = new Set<string>();
     try {
-      const again = planSplitNow(doc, raw);
-      if (again && !again.blocked.length && area(again) < area(best)) return again;
+      pointsOn = true;
+      for (let round = 0; round < 8; round++) {
+        const zone = [...(now.bare ?? [])].filter((z) => z.area >= BARE_MIN_MM2).sort((x, y) => y.area - x.area).find((z) => !tried.has(JSON.stringify(z.at)));
+        if (!zone) break;
+        tried.add(JSON.stringify(zone.at));
+        const near = mouthsFor(shape, raw.cuts ?? [], [zone], raw.directions ?? []).tris
+          .filter((c) => c.wide >= SATIN_MIN && c.area >= BARE_MIN_MM2 && !taken.some((m) => sameChord(m.m, c.m)))
+          .sort((x, y) => Number(y.holds) - Number(x.holds) || Math.abs(x.area - zone.area) - Math.abs(y.area - zone.area));
+        // no mouth for it: a triangle the outline closes (a V's notch), to a point, no cut
+        const tries: (Mouth | null)[] = near.length ? near : [null];
+        for (const c of tries) {
+          const use = c ? [...taken, c] : taken;
+          mouthsNow = use.map((m) => m.m);
+          mouthDirsNow = use.flatMap((m) => m.d);
+          const again = planSplitNow(doc, raw);
+          if (again && !again.blocked.length && area(again) < area(now) - 0.05 && narrow(again) <= narrow(now)) {
+            if (c) taken.push(c);
+            now = again;
+            break;
+          }
+        }
+      }
     } finally {
       pointsOn = false;
       mouthsNow = [];
       mouthDirsNow = [];
     }
+    if (now !== best) return now;
   }
   if (!best || best.blocked.length || raw.offers === false) return best;
   // where a link still stays uncovered: the warning, and a T offered in grey when one solves it
