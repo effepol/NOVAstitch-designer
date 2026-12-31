@@ -44,7 +44,7 @@ It opens with the `K` key, with the button after **Two-rail satin** in the toolb
 
 Dragging always makes a new line, even from a line that is not selected: that is how a T cut is made from another cut.
 
-- **Inside the shape.** An end of a direction line within **2 mm** of the edge goes onto the edge by itself; farther away the line is not made. In files from earlier versions a line that goes outside stays as it is until you move it.
+- **Inside the shape.** The end of a direction line always goes onto the edge: within **2 mm** to the nearest point, farther away to where the line you draw meets the edge. What you see while dragging is what stays. A line that leaves the shape is not made. In files from earlier versions a line that goes outside stays as it is until you move it.
 - **On cuts.** An end of a direction line brought near a cut stops on the cut, and when you move the cut the line follows it.
 
 ## When a piece stays red
