@@ -11,6 +11,7 @@ import { lettersAsBefore, lettersNotJoined, runTextPasses } from "../nova/core/t
 import { layoutSpec, withOwnTrim } from "../nova/core/trimOver"; // NOVAstitch
 import { asSaved } from "../nova/optimizer/comeSalvato"; // NOVAstitch
 import { letteringNoOptimize } from "../nova/core/noOptimize"; // NOVAstitch (module m, B100)
+import { letteringTrims } from "../nova/core/letteringTrims"; // NOVAstitch (module q, 31/12, Architect, rev 3102)
 export { clampToFont, fontSizeRange, sizeForFont } from "./textLayout";
 import type { DesignObject, FillParams, Vec2 } from "../types";
 
@@ -158,7 +159,8 @@ export async function layoutLettering(spec: TextSpec, font: LoadedFont, before?:
   // NOVAstitch (module m, B100): «Non ottimizzare» as the font says, or as the person chose (after q's)
   // NOVAstitch (module q, data, Architect, rev 2808): last, with the decimals its file keeps, that it is sewn the same when
   // it is opened again
-  return asSaved(letteringNoOptimize(coloured, font, before));
+  // NOVAstitch (module q, 31/12, Architect, rev 3102): its own trims marked
+  return asSaved(letteringNoOptimize(letteringTrims(coloured, spec), font, before));
 }
 
 async function layoutLetters(spec: TextSpec, font: LoadedFont, before?: readonly DesignObject[]): Promise<DesignObject[]> {

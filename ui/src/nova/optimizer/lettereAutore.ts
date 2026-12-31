@@ -5,6 +5,7 @@
 
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { isPassage } from "./doc";
+import { isLetteringTrim, personsTrim } from "../core/letteringTrims"; // module q, rev 3102
 import { heldByOptimize } from "../core/noOptimize"; // module m, B96: locked or «Non ottimizzare»
 
 /** The author's letters of a design: by group, then by number (text.letter). */
@@ -53,8 +54,8 @@ export function withAuthorLetters(drawn: StitchDocument, plain: StitchDocument, 
 
 const same = (a?: Vec2, b?: Vec2) => !!a && !!b && Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.01; // mm
 
-/** The trims asked in the lettering's own setting («Fra le lettere»): they stay. */
-const trimsAsked = (text: NonNullable<DesignObject["text"]>): boolean => !!text.trims && text.trims !== "never";
+/** The trims asked in the lettering's own settings («Fra le lettere», «Rasafili»): they stay. */
+const trimsAsked = (text: NonNullable<DesignObject["text"]>): boolean => (!!text.trims && text.trims !== "never") || text.nova?.link === "trim";
 
 /**
  * Rev 2613: the design as the route reads it, the satin columns of the letterings without the starts and ends their font
@@ -63,6 +64,7 @@ const trimsAsked = (text: NonNullable<DesignObject["text"]>): boolean => !!text.
  * lettering, or on the object at another point than the font's), a locked object, a line's: kept. No letters given: the same doc.
  * Rev 2648: the same for the trims written in the font, of any piece: where to begin, not an order. A trim put by hand on
  * the object, or asked for between the letters, stays, and a stop too.
+ * Rev 3102 (human decision-maker): the same for the trims the lettering put by itself (isLetteringTrim), letters given or not.
  */
 export function withoutFontEnds(doc: StitchDocument, authors: AuthorLetters | undefined): StitchDocument {
   const given = new Map([...(authors?.values() ?? [])].flatMap((g) => [...g.values()].flat()).map((o) => [o.id, o]));
@@ -71,10 +73,10 @@ export function withoutFontEnds(doc: StitchDocument, authors: AuthorLetters | un
     const by = o.text && !byHand(o.text) && !heldByOptimize(o) ? given.get(o.id) : undefined;
     const satin = o.stitch.type === "satin";
     const s = satin && same(o.start, by?.start), e = satin && same(o.end, by?.end);
-    const t = !!o.trimAfter && !!by?.trimAfter && !trimsAsked(o.text!);
+    const t = (isLetteringTrim(o) && !heldByOptimize(o)) || (!!o.trimAfter && !!by?.trimAfter && !trimsAsked(o.text!));
     if (!s && !e && !t) return o;
     any = true;
-    const out = { ...o };
+    const out = { ...(t ? personsTrim(o) : o) };
     if (s) delete out.start;
     if (e) delete out.end;
     if (t) out.trimAfter = false;
