@@ -1,6 +1,6 @@
 {
 "version": 1, "content": "presets", "name": "Preset: filati Tristar Rayon", "threads": [], "objects": [],
-"nova": {"schemaVersion":1,"app":{"name":"NOVAstitch Designer","version":"0.7.0-ottimizza.2"}},
+"nova": {"schemaVersion":1,"app":{"name":"NOVAstitch Designer","version":"1.0.0"}},
 "presets": [{"type": "threadChart", "id": "app.novastitch.designer.threads.tristar-rayon", "rev": 1, "name": "Tristar Rayon",
 "author": "Ink/Stitch authors",
 "license": {"spdx":"GPL-3.0-or-later"},

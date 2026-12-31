@@ -1,6 +1,6 @@
 {
 "version": 1, "content": "presets", "name": "Preset: filati Simthread Polyester 63 Brother Colors", "threads": [], "objects": [],
-"nova": {"schemaVersion":1,"app":{"name":"NOVAstitch Designer","version":"0.7.0-ottimizza.2"}},
+"nova": {"schemaVersion":1,"app":{"name":"NOVAstitch Designer","version":"1.0.0"}},
 "presets": [{"type": "threadChart", "id": "app.novastitch.designer.threads.simthread-polyester-63-brother-colors", "rev": 2, "name": "Simthread Polyester 63 Brother Colors",
 "author": "Ink/Stitch authors",
 "license": {"spdx":"GPL-3.0-or-later"},

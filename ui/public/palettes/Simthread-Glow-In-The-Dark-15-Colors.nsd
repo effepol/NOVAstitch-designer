@@ -1,6 +1,6 @@
 {
 "version": 1, "content": "presets", "name": "Preset: filati Simthread Glow In The Dark 15 Colors", "threads": [], "objects": [],
-"nova": {"schemaVersion":1,"app":{"name":"NOVAstitch Designer","version":"0.7.0-ottimizza.2"}},
+"nova": {"schemaVersion":1,"app":{"name":"NOVAstitch Designer","version":"1.0.0"}},
 "presets": [{"type": "threadChart", "id": "app.novastitch.designer.threads.simthread-glow-in-the-dark-15-colors", "rev": 2, "name": "Simthread Glow In The Dark 15 Colors",
 "author": "Ink/Stitch authors",
 "license": {"spdx":"GPL-3.0-or-later"},
