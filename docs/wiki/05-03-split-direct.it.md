@@ -25,6 +25,7 @@ Si apre col tasto `K`, col pulsante dopo **Satin a due binari** nella barra degl
 **6. Gli errori.** Qui manca il taglio fra il braccio e la gamba, e una linea di direzione passa sopra il taglio dell'asta.
 
 - Il pezzo **rosso** non è una colonna e non si cuce; finché c'è, `Invio` non fa niente. Clicca il «+» del taglio **giallo tratteggiato** che propone il programma. Se il pezzo resta rosso, compare un altro taglio proposto: clicca anche quello. Oppure traccia tu il taglio che manca.
+- Una zona **viola** tratteggiata resta senza punti: nessuna colonna la copre. Dopo la divisione il programma lo dice: «Una parte della sagoma resta senza punti (segnata in viola): nessuna colonna la copre. Sposta o aggiungi una linea di divisione.»
 - La linea **grigia** non conta: non sta tutta dentro un pezzo, o, se è un taglio, non attraversa la forma. Cliccala e premi `Canc`.
 
 **7.** Sistemati.
@@ -50,6 +51,10 @@ Trascinare fa sempre una linea nuova, anche partendo da una linea non selezionat
 ## Quando un pezzo resta rosso
 
 Prima di colorarlo, il programma prova a salvarlo da solo, usando come binari anche qualche lato fatto dai tagli. Un pezzo che non tocca nessun taglio resta rosso: per esempio una «t» con l'asta e la traversa in croce. Lì serve un tuo taglio. Un pezzo tondo o ovale, senza angoli vivi e senza tagli che lo tocchino, si divide da solo in due metà.
+
+## Il triangolo in cima a un tronco
+
+Dove due tagli si incontrano a punta sopra un tronco, il triangolo fra loro può diventare un pezzo a sé: il tronco si ferma dritto sotto, e il triangolo si cuce da lì fino alla punta. Succede dove senza quel pezzo resterebbe un buco, e dove tutti e due i tagli girano meno di 30 gradi dai fianchi del tronco, come in una T o in una Y piegata. Nella «k» non cambia niente. In un incrocio qualche striscia corta può restare con le file per il lungo: se la vuoi diversa, metti una linea di direzione.
 
 ## Il risultato
 

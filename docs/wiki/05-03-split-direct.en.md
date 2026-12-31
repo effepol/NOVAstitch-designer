@@ -25,6 +25,7 @@ It opens with the `K` key, with the button after **Two-rail satin** in the toolb
 **6. The mistakes.** Here the cut between the arm and the leg is missing, and a direction line crosses the stem's cut.
 
 - The **red** piece is not a column and is not sewn; while it is there, `Enter` does nothing. Click the «+» of the **dashed yellow** cut the program offers. If the piece stays red, another cut is offered: click that one too. Or draw the missing cut yourself.
+- A dashed **purple** zone stays without stitches: no column covers it. After the split the program says so: «Part of the shape stays without stitches (marked in purple): no column covers it. Move or add a cut line.»
 - The **grey** line does not count: it does not lie wholly inside one piece, or, if it is a cut, it does not cross the shape. Click it and press `Del`.
 
 **7.** Fixed.
@@ -50,6 +51,10 @@ Dragging always makes a new line, even from a line that is not selected: that is
 ## When a piece stays red
 
 Before colouring it, the program tries to save it by itself, using some sides made by cuts as rails too. A piece that touches no cut stays red: for example a «t» with the stem and the crossbar crossing. There you need a cut of your own. A round or oval piece, with no sharp corners and no cuts touching it, splits by itself into two halves.
+
+## The triangle on top of a trunk
+
+Where two cuts meet in a point on top of a trunk, the triangle between them can become a piece of its own: the trunk stops straight below it, and the triangle is sewn from there to the point. This happens where without that piece a hole would be left, and where both cuts turn less than 30 degrees from the trunk's flanks, as in a T or a bent Y. In the «k» nothing changes. In a crossing some short strip may keep its rows running lengthwise: if you want it different, add a direction line.
 
 ## The result
 
