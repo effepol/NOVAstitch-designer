@@ -30,6 +30,22 @@ The pin always stays on the object:
 - **lines**: on the line, at its nearest point;
 - **motif** and **3D foam**, which are sewn starting from one end: **S** goes to the nearest end and **E** to the other end.
 
+
+### S and E exact on columns and lines
+
+![S and E moved on a satin column: on the left S alone, on the right S and E; the thread's way with the numbers](images/08-02-esatti.en.png)
+
+On a **satin column** (not on 3D foam, not made of several columns) an **S** and an **E** you place are exact points: the first stitch is at **S**, the last at **E**.
+
+- **S moved** (left): from **S** the thread goes in straight stitches under the column to the head away from **E** (1); there it sews the underlay, if there is one, then the column to **E** (2).
+- **S and E moved** (right): the column is sewn in two stretches that meet at **E**: from the head to **E** (2), under the rest to the other head (3), then back to **E** (4).
+- **Within 1 mm of a head**, S and E count for that head. If **E** is 0.3 mm or less from a needle of the last row, the column ends on that needle.
+- With **Bisatin** the thread comes back to the head it starts from: the head of **E**, if **E** is on a head, otherwise the one nearest **S**.
+- On an open **line** of a single stretch (**Run**, **Triple** or **Heavy**, with an odd number of **Repeats**), with **S** on an end and **E** on the same end or halfway, the line is sewn to the other end and comes back in its own holes to **E**.
+- **With E alone**: on a head, the object ends there and starts from the other; halfway along a line or a column, it starts from the end nearest the thread coming in and ends at **E**; a fill ends at **E**.
+
+On the other stitch types S and E say where the object starts and ends, but the first and last stitch do not always fall exactly there. The same holds for S and E written by **Optimise** ([8.7](08-07-optimise-design.en.md)).
+
 When you move, copy or rotate an object, S and E move with it. When a command splits the object into several pieces, S and E go to the piece that holds them, or to the nearest piece within 2 mm; further away they are lost.
 
 ### The direction of lines
@@ -50,7 +66,7 @@ After every object there is a connection to the next one. You choose among four:
 |---|---|---|
 | **Trim** | Makes the lock stitch, cuts the thread and goes to the next object | Red |
 | **Jump** | Makes the lock stitch and jumps to the next object **without cutting** the thread; at the start of the next object it makes the lock stitch again | Blue |
-| **Sew through** | Sews to the next object in running stitch, with stitches of 2.5 mm at most, without lock stitches and without cutting, at any distance | Green |
+| **Sew through** | Sews to the next object in running stitch, with stitches of 2.5 mm at most, without lock stitches and without cutting, at any distance. Where a needle would fall on bare fabric, outside what is sewn, a stretch up to 5 mm is one stitch | Green |
 | **Automatic** | The program decides (see below) | Faint |
 
 Lock stitches are made only where they are on (see [Lock stitches](#lock-stitches)).
@@ -65,8 +81,12 @@ Lock stitches are made only where they are on (see [Lock stitches](#lock-stitche
 
 With **Automatic** the program looks at the gap between the end of the object and the start of the next:
 
-- if it is longer than the object's **Min. jump**, it cuts the thread. **Min. jump** starts equal to **Trim jumps over**, in the **Design** panel, **Stitch-out** section: 3 mm;
-- if it is shorter, it sews on through. But if the stretch is longer than 2 mm and would stay uncovered, because nothing sewn later goes over it, it cuts all the same. This check is not made if you changed the object's **Min. jump** by hand.
+- if it is longer than the object's **Min. jump**, it cuts the thread. **Min. jump** starts equal to **Trim jumps over**, in the **Design** panel, **Stitch-out** section: 10 mm;
+- if it is shorter, it sews on through. But if the stretch is longer than **Sew through up to** (3 mm, in the same section) and would stay uncovered, because nothing sewn later goes over it, it cuts all the same. This check is not made if you changed the object's **Min. jump** by hand.
+
+**Trim jumps over** is for designs that are not optimised, and under the row the program says so: «For designs not optimised: «Optimise design» always trims beyond «Sew through up to»». In a design through **Optimise design**, the thread is always cut beyond **Sew through up to**, even if something sewn later would cover it ([8.7](08-07-optimise-design.en.md#hidden-passages)).
+
+If in the **Stitch-out** section you set **Jumps without trim up to** above 0, a connection between two objects that would be trimmed becomes a jump without a cut, up to that length.
 
 ### The connection lines
 
@@ -108,7 +128,7 @@ In the **Properties** panel, the **Commands** section ([4.1](04-01-properties.en
 | **Locks** | Where to make lock stitches | Both | Both, Start, End, None |
 | **Force lock** | Makes the lock stitches even when the next object follows without a trim | off | |
 | **Min. stitch** | Drops stitches shorter than this | The one in the **Design** panel, **Stitch-out** section | 0 to 20 mm |
-| **Min. jump** | Gaps after the object up to this long are sewn through, with no lock stitches and no trim | **Trim jumps over** (3 mm) | 0 to 20 mm |
+| **Min. jump** | Gaps after the object up to this long are sewn through, with no lock stitches and no trim | **Trim jumps over** (10 mm) | 0 to 20 mm |
 
 Until **Min. stitch** and **Min. jump** are changed, the value is faint. Afterwards, the **Default** button goes back to the design's value.
 
@@ -125,8 +145,10 @@ With several objects selected, **Trim after** and **Stop after** apply to the la
 
 ## Example: two circles without a cut
 
-1. Draw two filled circles of the same colour, about 10 mm apart ([3.3](03-03-shapes.en.md)).
-2. Click **Start and end** and **Connections** in the design bar. Between the circles there is a faint red line: the program cuts, because the gap is longer than 3 mm.
+![Two circles: before the trim, after the jump](images/08-02-esempio-due-cerchi.en.png)
+
+1. Draw two filled circles of the same colour, about 20 mm apart ([3.3](03-03-shapes.en.md)).
+2. Click **Start and end** and **Connections** in the design bar. Between the circles there is a faint red line: the program cuts, because the gap is longer than 10 mm.
 3. Select the first circle and drag **E** onto the edge, on the side of the second circle.
 4. Select the second circle and drag **S** onto the edge, on the side of the first.
 5. Take **Select** and click the line between the two circles: choose **Jump**. The line turns blue and solid.

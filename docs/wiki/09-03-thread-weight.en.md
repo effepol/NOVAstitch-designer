@@ -1,6 +1,6 @@
 # 9.3 Thread weight
 
-The **thread weight** says how thick the thread is. In the program it is called **Weight** and is written as a number: **No. 40** is the normal embroidery thread, a higher number is a finer thread, a lower number a heavier thread. There are five weights: 75, 60, 40, 30 and 12.
+The **thread weight** says how thick the thread is. In the program it is called **Weight** and is written as a number: **No. 40** is the normal embroidery thread, a higher number is a finer thread, a lower number a heavier thread. There are five weights: 75, 60, 40, 30 and 12. After 75 the lists also have a thread with a name: **Amann Serafil 200/2** ([below](#amann-serafil-2002)).
 
 The weight matters because a fine thread covers less than a heavy one: with a No. 60 thread the stitches must lie closer, with a No. 30 thread further apart. The program does this by itself.
 
@@ -26,7 +26,7 @@ The two ways do not do the same thing:
 
 1. Select the objects.
 2. In the **Selection** panel, **Thread** section, open the **Weight** list.
-3. Choose **Thread No. 75**, **Thread No. 60**, **Thread No. 40**, **Thread No. 30** or **Thread No. 12**.
+3. Choose **Thread No. 75**, **Thread Amann Serafil 200/2**, **Thread No. 60**, **Thread No. 40**, **Thread No. 30** or **Thread No. 12**.
 
 If the selected objects have threads of different weights, the list shows **Mixed weights**: the choice brings them all to the same weight.
 
@@ -34,8 +34,8 @@ If the selected objects have threads of different weights, the list shows **Mixe
 
 | Option | What it does | At the start | Values |
 |---|---|---|---|
-| **Weight** (**Selection** panel) | «Thread weight (No. 40 = standard; higher = finer). It belongs to the thread: when other objects use it too, a new thread like it gets this weight» | the weight of the design's new threads; at the start No. 40 | 75, 60, 40, 30, 12 |
-| The weight number (**Thread colours** window) | The thread's weight, for all its objects | as above | 75, 60, 40, 30, 12 |
+| **Weight** (**Selection** panel) | «Thread weight (No. 40 = standard; higher = finer). It belongs to the thread: when other objects use it too, a new thread like it gets this weight» | the weight of the design's new threads; at the start No. 40 | 75, Amann Serafil 200/2, 60, 40, 30, 12 |
+| The weight number (**Thread colours** window) | The thread's weight, for all its objects | as above | 75, Amann Serafil 200/2, 60, 40, 30, 12 |
 
 ## What the weight changes
 
@@ -44,6 +44,7 @@ If the selected objects have threads of different weights, the list shows **Mixe
 | Weight | The spacing becomes |
 |---|---|
 | No. 75 | × 0.5 (denser) |
+| Amann Serafil 200/2 | × 0.467 (7 % denser than No. 75) |
 | No. 60 | × 0.875 |
 | No. 40 | × 1 (as written) |
 | No. 30 | × 1.25 |
@@ -60,6 +61,7 @@ The value written in the stitch options does not change: the number of stitches 
 | Weight | Smallest text (cap height) |
 |---|---|
 | No. 75 | 2.5 mm |
+| Amann Serafil 200/2 | 2.5 mm |
 | No. 60 | 3 mm |
 | No. 40 | 5 mm |
 | No. 30 | 6.3 mm |
@@ -67,14 +69,21 @@ The value written in the stitch options does not change: the number of stitches 
 
 The check looks at the weight of the lettering's thread. The design checks are explained in chapter 10.
 
+## Amann Serafil 200/2
+
+In the weight lists, after No. 75, there is **Amann Serafil 200/2**: the **Selection** panel reads «Thread Amann Serafil 200/2», the **Thread colours** window «Amann Serafil 200/2». It is a fine thread like No. 75, sewn a little denser: the spacing becomes × 0.467, 7 % denser than No. 75.
+
+For this thread the file keeps weight 75, and beside it the name and its number: so the design sews the same even where the list changes, and a program that does not know the name reads a No. 75 thread. Needle 60/8, smallest text 2.5 mm. If you give a Serafil thread a weight number, it becomes a thread of that weight, without the name.
+
 ## Example: small lettering in fine thread
+
+![The 4 mm lettering, the warning and the No. 60 thread row](images/09-03-esempio-filo-fine.en.png)
 
 1. Write a lettering 4 mm high ([7.1](07-01-text.en.md)), with a No. 40 thread.
 2. In the **Issues** tab of the left panel «Lettering too small for the thread» appears: the No. 40 thread needs 5 mm.
-3. Select the lettering. In the **Selection** panel, **Thread** section, in the **Weight** list choose **Thread No. 60**.
-4. If the same thread is also used by other objects, the program makes a new No. 60 thread for the lettering only; the other objects stay No. 40.
+3. Open **Threads ▸ Thread colours…**: in the row of the lettering's thread, in the weight list (**wt**), choose **60**. A selected lettering has no **Thread** section in the panel: a lettering's weight is changed here.
+4. The weight belongs to the thread: if the same thread is also used by other objects, they become No. 60 too. If you don't want that, first give the lettering a colour of its own.
 5. The warning disappears: the No. 60 thread needs 3 mm. The lettering's spacing becomes denser by itself.
-6. If the program made a new thread, **Threads ▸ Thread colours…** has two rows with the same colour, one 40 and one 60: they are two different spools.
 
 ## Common mistakes
 

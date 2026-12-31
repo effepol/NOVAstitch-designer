@@ -48,7 +48,7 @@ Two-rail columns also have:
 In wide columns long stitches snag. With **Split above** above 0, longer stitches are split and these appear:
 
 - **Split pattern**: where they are split: **Even** (the points line up), **Simple**, **Stagger 3**, **Stagger 4** (staggered from stitch to stitch), **Random**;
-- **Split jitter**: moves every split point by up to this share of a split stitch (with **Random**: varies the length of the split stitches).
+- **Split jitter**, only with **Even**, **Simple** and **Random**: moves every split point by up to this share of a split stitch (with **Random**: varies the length of the split stitches).
 
 **Variety** and **Bisatin**, just above the underlay, are explained in [4.7](04-07-varieties.en.md).
 
@@ -71,6 +71,8 @@ The underlay is sewn before the satin: it holds the fabric and lifts the stitche
 At the start the underlay is **None**. Outside **Auto** the parts can be set one by one: **Centre walk** with its **Walk** (how many passes and where across the width), **Run length**, **Contour** with **Contour inset**, **Zig-zag** with **ZZ spacing**, **ZZ inset** and **ZZ split**.
 
 ## Example: a 4 mm satin border
+
+![The 4 mm satin border, with the panel rows](images/04-04-esempio-bordo.en.png)
 
 1. Draw the column with the **Satin column** tool, or select a line and click the **Satin** card.
 2. **Width** `4` mm, **Density**: **Normal**.

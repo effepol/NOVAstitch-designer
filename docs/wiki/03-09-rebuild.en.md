@@ -52,6 +52,8 @@ The object's start and end points stay if they lie on the new shape, or within 2
 
 ## Example: redoing the fill of a DST
 
+![The DST before and after Rebuild shapes from stitches](images/03-09-esempio-dst.en.png)
+
 1. **File ▸ Open…** and choose the DST file: every colour is a **Manual stitch** object.
 2. Select the background colour.
 3. **Path ▸ Convert ▸ Rebuild shapes from stitches…**, preset **Filled areas**.

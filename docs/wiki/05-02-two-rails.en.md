@@ -46,6 +46,8 @@ The tool has no options in the context bar. The new satin has the starting setti
 
 ## Example: a comma
 
+![The comma in stitch view and sewn](images/05-02-esempio-virgola.en.png)
+
 1. Press `W`.
 2. Left click on the head of the comma, on the left; left click opposite, on the right: the first pair.
 3. Lower down, right click on the left edge and right click on the right edge, a little closer to each other: the column narrows and curves.

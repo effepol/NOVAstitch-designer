@@ -17,7 +17,7 @@ The satin settings (density, underlay, compensation…) are explained in [4.4](0
 3. Before placing the next point you can change the width with the mouse wheel or with the `[` and `]` keys. The canvas shows the column as it will be.
 4. To change the width of a point already placed, put the pointer over the point and turn the wheel: «Point width … mm».
 5. To finish:
-   - **close the column**: click the first point (at least three points are needed);
+   - **close the column**: click the first point (at least three points are needed, or two if one is a curve point);
    - **leave it open**: press `Enter` or `Esc`, or click the last point.
 
 After finishing, the tool stays active for the next column.
@@ -66,7 +66,31 @@ Select an open single-line satin column, choose the **Satin column** and click o
 - The points are moved with **Edit nodes** ([3.4](03-04-nodes.en.md)).
 - The stitch direction is guided with the **Directions** tool ([4.8](04-08-direction.en.md)); sharp corners with the corner buttons ([5.4](05-04-corners.en.md)).
 
+## The satin pen: a column from its centre line
+
+With the **Satin pen** you do not draw the two rails: you draw the centre line and give each node a width. A real satin column comes out, with its two rails and rungs. Variety, underlay, corners, Split and direct and Optimise work as for any satin.
+
+The **Satin pen** button is in the tool column, just after the satin one. It is not the path **Pen** (`P`, [3.2](03-02-pen.en.md)): that one draws a path, the satin pen a satin column.
+
+| While you draw | What it does |
+|---|---|
+| Click | A node |
+| Drag | A curve |
+| Wheel or `[` `]` on the node | The node's width |
+| `Enter`, or a click on the last node | Finish: the column comes out |
+
+The **Satin pen** panel has:
+- **Width**: of the **Node chosen** and of **All nodes**. Between two nodes the width goes smoothly from one to the other;
+- **Ends**: **Start** and **End**, each **Round** or **Square**. «Square» is cut square on the centre line;
+- **Node**: **Sharp corner**, **Yes** or **No**.
+
+If at a node the line bends tighter than half the width, the panel says so: inside the bend the stitches overlap. Open the bend or make it thinner.
+
+A **double-click** on a column made with the satin pen opens it again with the satin pen, with its nodes, widths and ends. If the column was changed with other tools, the program asks first: **Open again with the satin pen** (that work is lost) or **Leave it as it is**. The satin pen is saved in the `.nsd` file, so the column opens like this also after saving and opening it again.
+
 ## Example: a tapering column
+
+![The column from 4 to 1.5 mm, in stitch view and sewn](images/05-01-esempio-assottiglia.en.png)
 
 1. Press `S`. With the wheel set the width to `4` mm.
 2. Click the first point.

@@ -14,7 +14,7 @@ Un gruppo tiene insieme più oggetti: un clic sulla tela li seleziona tutti, e s
 4. Per rinominarlo, fai doppio clic sul nome nell'intestazione (o premi `F2` sull'intestazione), scrivi e premi `Invio`. `Esc` annulla. Con il nome vuoto il gruppo torna al nome automatico.
 5. Per chiuderlo o aprirlo, clicca la freccia accanto al nome.
 
-**Raggruppa cambia l'ordine di cucitura**: gli oggetti del gruppo vanno uno dopo l'altro, al posto dell'ultimo cucito tra loro. Controlla la **Sequenza** dopo aver raggruppato.
+**Raggruppa cambia l'ordine di cucitura**: gli oggetti del gruppo vanno uno dopo l'altro, al posto dell'ultimo cucito tra loro. Per questo **Raggruppa** non si fa quando sposterebbe un oggetto bloccato, o, su un disegno ottimizzato, un oggetto di cui Ottimizza ha scelto l'ordine: come per **Ordine di cucitura** ([8.3](08-03-order.it.md#cambiare-lordine-a-mano)). Controlla la **Sequenza** dopo aver raggruppato.
 
 Per un solo oggetto dentro un gruppo: `Alt`+clic sulla tela.
 
@@ -43,13 +43,48 @@ Gli oggetti nascosti non si selezionano con il riquadro né con **Seleziona tutt
 
 Un oggetto bloccato si vede e si cuce, ma **non si seleziona sulla tela**: «Gli oggetti bloccati non si possono selezionare sulla tela». Serve per non spostare per sbaglio un fondo o un oggetto già finito.
 
-- Nella **Sequenza**: clic sul lucchetto della riga.
+Un oggetto bloccato:
+
+- si seleziona solo dalla **Sequenza**, dove la sua riga mostra il lucchetto;
+- non si sposta, non si modifica e **Elimina** non lo toglie: se è nella selezione insieme ad altri, cambiano solo gli altri;
+- nella **Sequenza** non si trascina: gli altri oggetti si spostano intorno a lui;
+- **Ottimizza disegno** non lo riordina e non ne cambia partenza e arrivo ([8.7](08-07-optimise-design.it.md)).
+
+- Nella **Sequenza**: clic sul lucchetto della riga, oppure tasto destro sul lucchetto e **Bloccato**.
 - **Oggetto ▸ Blocca** (`Ctrl+2`): blocca la selezione.
 - **Oggetto ▸ Sblocca tutto** (`Ctrl+Alt+2`): sblocca tutti gli oggetti bloccati, e li seleziona.
 
 Un oggetto bloccato non mostra i segnalini S ed E ([8.2](08-02-start-end.it.md)). Le immagini da ricalcare si bloccano dalla sezione **Immagini** ([1.4](01-04-files.it.md#la-sezione-immagini)).
 
 **Mostra tutto** e **Sblocca tutto** ci sono anche nel menu del tasto destro, cliccando sulla tela vuota.
+
+### Il lucchetto a tre stati
+
+Nella **Sequenza** il lucchetto di ogni riga ha tre stati. Il clic passa al prossimo: Libero → Bloccato → Non ottimizzare → Libero. Il tasto destro sul lucchetto apre il menu con i tre stati, e quello di adesso ha il segno.
+
+| Stato | Che cosa vuol dire |
+|---|---|
+| **Libero** | «si muove, si modifica, Ottimizza lo lavora» |
+| **Bloccato** | «non si muove né si modifica, Ottimizza lo lascia com'è» |
+| **Non ottimizzare** | «si muove e si modifica, Ottimizza lo lascia com'è» |
+
+Un oggetto **Non ottimizzare** si lavora come uno libero: lo selezioni sulla tela, lo sposti, lo cambi. **Ottimizza disegno** però lo lascia punto per punto com'è, come un oggetto bloccato.
+
+Con più righe scelte in stati diversi, il lucchetto dice «In parte liberi, in parte no»; il clic le mette tutte **Bloccato**.
+
+**I tipi di punto che Ottimizza non lavora** mostrano **Non ottimizzare** da soli: «Ottimizza non lavora questo tipo di punto: resta com'è». Per questi il menu ha solo **Bloccato** e **Non ottimizzare**. Sono:
+- i riempimenti diversi dal tatami e dalle sue varietà, gli strati di una sfumatura o di un tartan, e i riempimenti con la densità che cambia;
+- il satin su schiuma, il **Bisatin** e la **Multicolonna**;
+- l'applicazione;
+- le linee **Ripple** e **Zig-zag**.
+
+Se cambi il tipo di punto in uno che Ottimizza lavora, l'oggetto torna libero.
+
+Una scritta fatta con un font segnato «Non ottimizzare» nasce **Non ottimizzare**. Se scegli tu un altro stato, vale il tuo.
+
+### Il disegno ottimizzato
+
+Dopo **Ottimizza disegno** tutto il disegno è tenuto com'è. Un cambio agli oggetti ottimizzati, al loro ordine o alle impostazioni del disegno che cambiano i punti (tessuto, macchina, opzioni) non si fa, e compare l'avviso «Disegno ottimizzato», con **De-ottimizza** e **Chiudi**. Puoi sempre selezionare, guardare, mostrare e nascondere, salvare, esportare, annullare e aggiungere oggetti nuovi; una copia nasce libera. Per cambiare il resto, **De-ottimizza** ([8.9](08-09-after-optimise.it.md)).
 
 ## Selezionare per colore
 
@@ -76,6 +111,8 @@ Il nome di ogni oggetto si vede nella sua riga della **Sequenza** e in cima al p
 | Chiudere o aprire un gruppo | Clic sulla freccia, oppure `←` e `→` sull'intestazione |
 
 ## Esempio: un logo con il fondo
+
+![Il fondo e le lettere, con la Sequenza](images/08-04-esempio-fondo.it.png)
 
 1. Il logo ha un fondo in riempimento e tre lettere in satin sopra.
 2. Seleziona il fondo e premi `Ctrl+2`: ora non lo prendi più cliccando sulle lettere.

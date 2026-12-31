@@ -13,67 +13,42 @@ Nel pannello **Proprietà**, **Opzioni del punto**, subito sopra la sezione **So
 
 ## Scegliere una varietà
 
-La riga **Varietà** mostra delle schede, ognuna con il disegno dei punti e il nome. La prima è **Normale**: nessuna varietà, i punti normali. Clicca una scheda per usarla; ogni scelta si annulla con `Ctrl+Z`.
+La riga **Varietà** mostra il disegno dei punti della varietà in uso e il suo nome («Casuale», o «Valori propri (non in libreria)» se i valori non corrispondono a nessuna varietà). **Scegli…** apre la finestra **Varietà**: a sinistra **Tutte**, **★ Preferite**, **Mie** e le famiglie, in alto «Cerca per nome o famiglia», a destra un riquadro per ogni varietà; il primo è **Normale**, i punti normali.
 
-| Varietà | Per | Cosa fa |
-|---|---|---|
-| **Lungo-corto** | tatami e satin | Punti di 4 e 2 mm a turno, spostati di un terzo da una fila all'altra |
-| **Mattoni** | tatami | Punti di 4 mm: gruppi di sei file con i punti allineati, ogni gruppo spostato di mezzo punto rispetto al precedente |
-| **Multicolonna** | tatami | Punti di 2 mm, file non spostate: i punti d'ago formano colonne |
-| **Piatto** | tatami | Punti di 3,5 mm, spostati di un terzo da una fila all'altra |
-| **Rotante** | tatami | Punti di 4 mm, con uno spostamento che cala a poco a poco da una fila all'altra, su dodici file |
-| **Zig-zag** | tatami | Punti di 4 mm, con uno spostamento che va e torna su dodici file: i punti d'ago disegnano uno zig-zag |
+- Passa sopra un riquadro: dopo un attimo l'oggetto mostra i punti con quella varietà, senza cambiare il disegno (non nella vista vettoriale).
+- Clicca un riquadro per usare la varietà (`Ctrl+Z` la annulla); `Esc` chiude e lascia tutto com'era. La stella ☆ la mette fra le **Preferite**.
 
-Tornando a **Normale**, il tatami tiene la lunghezza del punto che ha, e perde l'eventuale carving. Se i valori dell'oggetto non corrispondono a nessuna varietà, il pannello dice «Valori propri (non in libreria)».
+Sotto **Scegli…**, **Preferite e ultime usate** mostra fino a sei varietà; **Crea varietà** apre il Varietà Creator ([4.11](04-11-variety-creator.it.md)).
 
-Sul satin la varietà decide dove si dividono i punti. Funziona su ogni satin largo più di 2 mm (la larghezza della colonna, senza la compensazione):
+Le varietà di sempre sono **Lungo-corto** (tatami e satin), **Mattoni**, **Piatto**, **Rotante** e **Zig-zag** (tatami). **Multicolonna** non si sceglie più, ma un disegno che la ha la tiene. Tornando a **Normale**, il tatami tiene la sua lunghezza del punto e perde l'eventuale carving.
 
-- in una colonna larga fino a 2 mm il punto resta intero;
-- un punto lungo al massimo quanto la lunghezza più lunga della varietà si spezza una volta sola: le lunghezze della varietà si riducono in proporzione al punto e nessun pezzo è più corto di 0,5 mm. Per esempio **Lungo-corto** su un punto di 3 mm: 2 + 1 mm e 1 + 2 mm, a turno da un punto al successivo;
-- i punti più lunghi si dividono sulle lunghezze della varietà.
+Sul satin la varietà decide dove si dividono i punti, solo nelle colonne larghe più di 2 mm; nessun pezzo è più corto di 0,5 mm.
+
+## Le varietà per famiglia
+
+Oltre alle varietà qui sopra, il programma ne ha altre 100, in undici famiglie: Lisci, Trame, Righe e onde, Geometrie, Animali e pelli, Terra e pietra, Legno e piante, Acqua, aria e fuoco, Metalli e tecnica, Bordi, Figure. Le tavole le mostrano come la finestra **Varietà** (su **Tutte**, in fondo anche i carving).
+
+![Le varietà per il tatami, come le mostra la finestra Varietà](images/04-07-tavola-tatami.it.png)
+
+![Le varietà per il satin](images/04-07-tavola-satin.it.png)
+
+Un ⚠ dopo il nome è un avviso, che si legge in fondo alla finestra passando sopra il riquadro: **non su tessuti delicati** (dove manca non è una garanzia), o **serve un campo di almeno 25 mm**. Cambiano la densità **Specchio** (punti lunghi 6 mm, quindi meno punti) e **Fitto**, **Riso**, **Canestro**, **Talco** e **Punto riso doppio** (più punti del tatami normale). Misure minime e usi sono nel catalogo: **Aiuto ▸ Catalogo delle varietà (PDF)**, solo nel programma installato sul computer. Prima di un lavoro, fai una prova sullo stesso tessuto.
 
 ## Carving
 
-Per un tatami, dopo le varietà, la riga **Varietà** ha la scritta **Carving** e cinque schede: **Rombi**, **Onde**, **Spina di pesce**, **Mattoni**, **Cerchi**. Ogni scheda mostra in piccolo il disegno dei punti con quel motivo. Un carving allinea i punti d'ago del tatami nel motivo scelto: le file restano quelle del tatami, ma dove i punti d'ago si allineano si vede un disegno in rilievo.
+Per un tatami ci sono anche cinque carving: «Rombi (carving)», «Onde (carving)», «Spina di pesce (carving)», «Mattoni (carving)» e «Cerchi (carving)», in **Tutte** dopo le varietà. Un carving allinea i punti d'ago del tatami nel motivo: dove si allineano si vede un disegno in rilievo.
 
-Varietà e carving sono **una scelta sola**: il suggerimento sulla scritta **Carving** dice «Punti d'ago allineati in un motivo: un effetto in rilievo. Scegliere un carving toglie la varietà, e il contrario.»
+Varietà e carving sono **una scelta sola**: scegliere un carving toglie la varietà e **Casuale**, scegliere una varietà o **Normale** toglie il carving. Con un carving compare **Misura del carving**, la grandezza del motivo: 6 mm all'inizio, da 1 a 40 mm.
 
-- Scegliendo un carving, la varietà e **Casuale** si tolgono.
-- Scegliendo una varietà o **Normale**, il carving si toglie.
-- La scheda evidenziata è sempre quella in uso: una varietà, **Normale** o un carving.
-
-Con un carving scelto, sotto le schede compare **Misura del carving**, la grandezza del motivo:
-
-| Opzione | Cosa fa | All'inizio | Valori |
-|---|---|---|---|
-| **Misura del carving** | «Grandezza del motivo (1–40 mm)»: più grande, più grandi i rombi, le onde, i cerchi… | 6 mm | da 1 a 40 mm, a passi di 0,5 mm |
-
-Passando da un carving a un altro la misura resta quella che hai dato. Con un carving l'interruttore **Casuale** non c'è: i punti d'ago li decide il motivo.
-
-Il carving **Mattoni** e la varietà **Mattoni** hanno lo stesso nome ma sono due scelte diverse: la varietà è tra le prime schede, il carving sotto la scritta **Carving**.
-
-Nelle versioni precedenti il carving era un campo a parte, **Carving**, nelle opzioni del tatami: quel campo non c'è più. Un file che ha un tatami con il carving si apre con quel carving già scelto nella riga **Varietà**, con la sua misura. La scheda **Carving** del gruppo **Riempimento** ([4.1](04-01-properties.it.md)) c'è ancora: fa un tatami con il carving **Rombi** di 6 mm.
+Il vecchio campo **Carving** delle opzioni del tatami non c'è più: un file con un carving si apre con quel carving già scelto nella riga **Varietà**.
 
 ## Casuale
 
-Con **Casuale** acceso, lunghezze e spostamenti sono casuali dentro due intervalli:
-
-| Opzione | Cosa fa | All'inizio | Valori |
-|---|---|---|---|
-| **Lunghezza (mm)** min e max | Tra quali lunghezze scegliere | da 2,5 a 4,5 mm | da 0,5 a 12 mm |
-| **Spostamento** min e max | Lo spostamento da una fila all'altra, come parte della lunghezza | da 0 a 1 | da 0 a 1 |
-| **Seme** | Lo stesso seme dà sempre gli stessi punti | 1 | da 1 a 9973 |
-
-**Nuovo seme** dà un altro seme: altri punti casuali.
+Con **Casuale** acceso, lunghezze (da 2,5 a 4,5 mm all'inizio) e spostamenti sono casuali dentro due intervalli; lo stesso **Seme** dà sempre gli stessi punti, **Nuovo seme** ne dà altri. Scegliere una varietà o **Normale** spegne **Casuale**.
 
 ## Le tue varietà
 
-Una varietà è un file `.json` nella cartella `varieta` dei dati del programma:
-
-- Windows: `%APPDATA%\app.novastitch.designer\varieta\`
-- Linux: `~/.config/app.novastitch.designer/varieta/`
-
-**Apri cartella varietà** la crea se manca, con un file `LEGGIMI.txt` che spiega il formato, e la apre. Dopo aver aggiunto un file premi **Ricarica**. Un file non valido viene saltato.
+Una varietà tua si fa con il **Varietà Creator** ([4.11](04-11-variety-creator.it.md)) e poi si trova in **Mie**. Chi scrive i valori a mano mette un file `.json` nella cartella `varieta` dei dati del programma: **Apri cartella varietà**, in fondo alla finestra, la crea con un `LEGGIMI.txt` che spiega il formato; dopo, premi **Ricarica**. Un file non valido viene saltato.
 
 ## Bisatin
 
@@ -83,25 +58,15 @@ Serve per le colonne larghe, dove i punti di un satin normale sarebbero troppo l
 
 ## Esempio: un fondo a rombi in rilievo
 
+![Prima tatami normale, dopo rombi di 10 mm](images/04-07-esempio-rombi.it.png)
+
 1. Seleziona un riempimento tatami.
-2. Nel pannello **Proprietà**, riga **Varietà**, sotto la scritta **Carving**, clicca **Rombi**.
+2. Nel pannello **Proprietà**, riga **Varietà**, premi **Scegli…** e clicca «Rombi (carving)».
 3. In **Misura del carving** scrivi `10`: rombi di 10 mm.
 4. Premi `3` per la vista realistica e guarda il motivo.
-5. Per togliere il carving, clicca **Normale** o una varietà.
-
-## Esempio: un fondo a mattoni
-
-1. Seleziona un riempimento tatami.
-2. Nel pannello **Proprietà**, riga **Varietà**, clicca **Mattoni**.
-3. Premi `3` per la vista realistica e guarda l'effetto.
-4. Per tornare al riempimento normale, clicca **Normale**.
+5. Per togliere il carving, in **Scegli…** clicca **Normale** o una varietà.
 
 ## Errori tipici
 
 - **«Non vedo la riga Varietà».** L'oggetto non è un tatami né un satin, è una sfumatura o un tartan, o è un satin su schiuma.
-- **«Non trovo più il campo Carving».** Il carving ora si sceglie nella riga **Varietà**, sotto la scritta **Carving**.
-- **«Ho scelto una varietà e il carving è sparito».** È voluto: varietà e carving sono una scelta sola.
-- **«Non vedo i carving sul satin».** I carving ci sono solo per il tatami.
 - **«Nel satin Lungo-corto non cambia niente».** La colonna è larga 2 mm o meno: i punti restano interi.
-- **«Ho messo un mio file e non compare».** Premi **Ricarica**; se ancora non compare, il file non è valido (controlla il `LEGGIMI.txt`).
-- **«Il Bisatin non si accende».** Il satin è su schiuma 3D.

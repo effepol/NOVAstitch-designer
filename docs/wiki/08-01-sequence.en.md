@@ -4,11 +4,13 @@ The **Sequence** panel is the list of the objects of the design **in the order t
 
 It is for seeing and changing the sewing order, and for setting lock stitches and connections without opening the **Properties** panel.
 
+You decide the order of the colours here, before **Optimise design**: you choose the order of the colours; Optimise finds the route ([8.6](08-06-before-optimise.en.md#1-decide-first-what-goes-underneath-and-what-goes-on-top)).
+
 ## Opening the panel
 
 The **Sequence** is the first tab of the left panel, with the icon of a numbered list ([1.2](01-02-workspace.en.md)). It is always there: it does not close.
 
-If the left panel is hidden, bring it back with **View ▸ Panels ▸ Layers panel**, or with `Ctrl+\`.
+If the left panel is hidden, bring it back with **View ▸ Panels ▸ Layers panel**, or with `Ctrl+\`, which hides and shows both panels together.
 
 With no objects the panel says: «No objects: the sewing sequence shows here.» At the bottom there is always the **Images** section, with the pictures to trace ([1.4](01-04-files.en.md#the-images-section)).
 
@@ -22,7 +24,7 @@ On the first line, from the left:
 |---|---|
 | **Handle** (the dots) | «Drag to change the sewing order» |
 | **Eye** | Hides or shows the object: «Hide … (Alt-click: show only this)». Hidden objects are not sewn ([8.4](08-04-organize.en.md)) |
-| **Lock** | Locks or unlocks the object: «Lock …», «Unlock …» ([8.4](08-04-organize.en.md)) |
+| **Lock** | Three states: **Free**, **Locked**, **Don't optimise**. A click moves to the next one; a right click opens the menu to choose ([8.4](08-04-organize.en.md#locking)) |
 | **Number** | The object's place in the sewing order, from 1 |
 | **Preview** | The object's shape, in its thread colour |
 | **Name** | The object's name. A triangle before the name warns: «The sewn connection to the next object stays uncovered» ([8.2](08-02-start-end.en.md)) |
@@ -59,6 +61,11 @@ Dragging a group's row moves the whole group. For the other ways to change the o
 - A **click** on a row selects the object, like a click on the canvas.
 - `Ctrl`+click or `Shift`+click adds the row to the selection, or takes it away if it is already selected.
 - When you select an object on the canvas, its row lights up and the panel scrolls to it.
+- A **locked** object is selected only from here; its row cannot be dragged.
+
+## After Optimise
+
+On an optimised design ([8.7](08-07-optimise-design.en.md)) there is one row for each object, even when Optimise sews it in several stretches: the mark on the row says «Split by Optimise into 3 stretches», and a click selects all the pieces. Optimise's order cannot be dragged: the program opens the **Design optimised** window («It is locked. To move it, change it, delete it or change the order, De-optimise first…»), with **De-optimise** and **Close**. All in [8.9](08-09-after-optimise.en.md).
 
 ## Groups
 
@@ -77,7 +84,9 @@ With a row reached with the `Tab` key:
 
 ## Example: sewing the outline after the fill
 
-1. Draw a filled circle and then, around it, a circle in running stitch ([3.3](03-03-shapes.en.md)).
+![The outline sewn before and after the fill, with the Sequence below](images/08-01-esempio-contorno.en.png)
+
+1. Draw a filled circle and then, on its edge, a circle in running stitch ([3.3](03-03-shapes.en.md)).
 2. In the **Sequence** the fill is row 1, the outline row 2.
 3. As a test, drag the outline's row onto the upper half of row 1: now the outline is sewn first, and the fill covers it.
 4. Press `Ctrl+Z`: the outline goes back after the fill.
@@ -99,3 +108,4 @@ It is one step of `Ctrl+Z`. A split lettering stays split: even if you change th
 - **«The numbers skip».** There is a lettering: one row, but one place for each of its objects.
 - **«I click the lock stitches and nothing changes».** Lock stitches are made only if they are on for the whole design: **Design** panel, **Stitch-out** section, **Tie-in / tie-off**.
 - **«A row has a faded name».** The object is hidden: click its eye.
+- **«I cannot drag a row».** The design is optimised, or the object is locked: **De-optimise** ([8.9](08-09-after-optimise.en.md)) or unlock it.
