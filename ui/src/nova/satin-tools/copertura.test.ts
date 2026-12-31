@@ -4,12 +4,13 @@
 // taken as flat. Now the column goes on to the vertex, to a point; a zone no column can cover is said and marked.
 //   cy.1 the Y, two cuts from one vertex, cuts as a T, cuts far apart: nothing bare;
 //   cy.2 the X with its middle cut as a T, the V cut from its notch, the A cut from its counter's tip: nothing bare;
-//   cy.3 a zone left bare is said (the warning) and is in the plan, marked.
+//   cy.3 a zone left bare is said (the warning) and is in the plan, marked;
+//   cy.4 B208 (the human decision-maker): a zone of 1.5 mm² or more is said, below not; each zone on its own, not the sum.
 
 import { check, done } from "../core/testkit";
 import { emptyDoc } from "../../store";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
-import { applySplit, planSplit, splitWarnings, type Line, type SplitPlan } from "./split";
+import { applySplit, bareToSay, planSplit, splitWarnings, type Line, type SplitPlan } from "./split";
 import { bareZones } from "./copertura";
 import { shape } from "./fixtures";
 import "./texts";
@@ -52,5 +53,12 @@ void (async () => {
   check(zones.length === 1 && Math.abs(zones[0].area - 1022) < 10, `cy.3 the measure: the Y with nothing on it is bare all over, 1022 mm² (${zones[0]?.area.toFixed(0)} mm²)`);
   const said = splitWarnings({ ...p, bare: zones } as SplitPlan, "studio");
   check(said.includes("m.split.bare"), `cy.3 a bare zone in the plan is said (${said.join(" ")})`);
+  // --- cy.4 the threshold, 1.5 mm², zone by zone -----------------------------------------------------------------
+  const z = (area: number) => ({ area, at: [0, 0] as Vec2, box: [0, 0, 1, 1] as [number, number, number, number] });
+  check(bareToSay([z(1.5), z(1.6)]).length === 2 && bareToSay([z(1.49)]).length === 0, "cy.4 1.5 mm² or more is said, 1.49 is not");
+  check(bareToSay([z(0.1), z(0.1), z(0.1), z(0.1), z(0.1), z(0.1), z(0.1), z(0.1), z(0.1), z(0.1), z(0.1), z(0.1), z(0.1), z(0.1), z(0.1), z(0.1), z(0.1), z(0.1), z(0.1), z(0.1)]).length === 0, "cy.4 twenty crumbs of 0.1 mm² (2 mm² in all) are not said: each zone on its own");
+  const W: Vec2[][] = [[[5, 10], [15, 10], [25, 60], [35, 25], [45, 25], [55, 60], [65, 10], [75, 10], [60, 85], [50, 85], [40, 45], [30, 85], [20, 85]]];
+  const pw = planSplit(made(W), { id: "forma", cuts: [[[40, 45], [35, 25]], [[40, 45], [45, 25]], [[25, 60], [20, 85]], [[25, 60], [30, 85]], [[55, 60], [50, 85]], [[55, 60], [60, 85]]], directions: [] })!;
+  check(!pw.bare && !splitWarnings(pw, "studio").includes("m.split.bare"), "cy.4 the W cut from its vertices: its crumbs (under 0.1 mm² each) are not said");
   done("Le parti coprono tutta la forma: niente buchi in silenzio (B205)");
 })();

@@ -2657,8 +2657,11 @@ export function cornersOf(objects: readonly DesignObject[], q: Vec2): Vec2[] | n
   return c ? [c.near, c.far] : null;
 }
 
-/** B205: a zone left bare smaller than this (mm²) is the grid's own edge, not a hole (a sample is 0.0625 mm²). */
-export const BARE_MIN_MM2 = 1;
+/** B208 (the human decision-maker, looking at the cells at true size): a zone left bare of 1.5 mm² or more is said
+ *  and marked, below that not; each zone on its own, never the sum of the crumbs. */
+export const BARE_MIN_MM2 = 1.5;
+/** The bare zones that are said and marked (B208). */
+export const bareToSay = <Z extends { area: number }>(zones: readonly Z[]): Z[] => zones.filter((z) => z.area >= BARE_MIN_MM2);
 /** B205: the zones of the shape the pieces made leave bare (the shape's own outline and counters, as split). */
 function bareOf(o: DesignObject, made: readonly DesignObject[]): BareZone[] {
   const rings = regionsOf(o).flatMap((g) => [pts(g.outer), ...g.holes.map(pts)]);
@@ -2667,7 +2670,7 @@ function bareOf(o: DesignObject, made: readonly DesignObject[]): BareZone[] {
   const h = Math.max(...all.map((q) => q[1])) - Math.min(...all.map((q) => q[1]));
   // about 60 000 samples at most: a big shape is looked at on a coarser grid
   const step = Math.max(0.25, Math.sqrt((w * h) / 60000));
-  return bareZones(rings, made, step).filter((z) => z.area >= BARE_MIN_MM2);
+  return bareToSay(bareZones(rings, made, step));
 }
 
 function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPlan | null {
