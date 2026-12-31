@@ -34,7 +34,7 @@ export function setBrother(v: boolean): void {
 export const brotherOn = (): boolean => on;
 
 /** Rounds, tries and candidates of strada A for a group (fewer than «Ottimizza disegno»: rev 2175, to be measured). */
-export const BROTHER_SEARCH = { rounds: 6, tries: 10, candidates: 3 };
+export const BROTHER_SEARCH = { rounds: 6, tries: 10, candidates: 3, aimed: true };
 
 /** A group's objects, in the design's order. */
 const objectsOf = (doc: StitchDocument, g: SplitGroup): DesignObject[] => doc.objects.filter((o) => o.group === g.id);
@@ -78,12 +78,14 @@ function partOfUnderlay(u: DesignObject, pieces: readonly DesignObject[], parts:
   return best[1];
 }
 
-/** Whether the group's objects, sewn alone on the real plan, end with the needle at `e` (within 0.05 mm). */
-function endsAt(doc: StitchDocument, objects: DesignObject[], e: Vec2, eng: StradaAEngine): boolean {
+/** The engine sews no stitch shorter than this (mm): assemble.rs, DUPLICATE_STITCH. */
+const DUPLICATE_MM = 0.1;
+/** Whether the group's objects, sewn alone on the real plan, end with the needle at `e` (`within` mm). */
+function endsAt(doc: StitchDocument, objects: DesignObject[], e: Vec2, eng: StradaAEngine, within: number): boolean {
   const plan = planWith(eng, { ...doc, objects });
   for (let i = plan.flags.length - 1; i >= 0; i--) {
     if (plan.flags[i] & FLAG.COMMANDS) continue;
-    return Math.hypot(plan.coords[2 * i] - e[0], plan.coords[2 * i + 1] - e[1]) <= 0.05;
+    return Math.hypot(plan.coords[2 * i] - e[0], plan.coords[2 * i + 1] - e[1]) <= within;
   }
   return false;
 }
@@ -246,7 +248,10 @@ function brotherOnce(doc: StitchDocument, groupId: string, eng: StradaAEngine, s
   // NOVAstitch (module m, B27–B29, rev 2437): taken however long it took (beyond 1 s, 8 s on more than 10 columns, it
   // was thrown away: a loaded computer sewed the tribals as today). The limits are the counts: BROTHER_SEARCH, visits, maps
   if (!r) return null;
-  if (!r.zero && !betterEverywhere(r.before, r.measure)) return null;
+  // board m B200: with an E the user set, less thread in sight and no piece over the sewing beyond the limit is better
+  // (the trims and the jumps are looked at below)
+  const less = search.aimed && !!g.end && !either && !r.measure.across.length && r.measure.sight < r.before.sight - ZERO_TOL;
+  if (!r.zero && !less && !betterEverywhere(r.before, r.measure)) return null;
   // rule 1 (rev 2893–2896): a route with a stretch beyond «Cucitura dritta fino a» is never taken (judged against the group
   // without the net, which can have one, it could be better in every number)
   if (r.measure.tooLong) return null;
@@ -262,9 +267,9 @@ function brotherOnce(doc: StitchDocument, groupId: string, eng: StradaAEngine, s
     void _l;
     return { ...x, group: g.id };
   });
-  // an E the user set stays where it is: the needle's last point on the real plan must be there (within 0.05 mm),
+  // an E the user set stays where it is: the needle's last point on the real plan must be there (within 0.05 mm; 0.1, the engine's shortest stitch, where the search aims at it),
   // else today's stays
-  if (g.end && !(either ?? [endAt!]).some((e) => endsAt(doc, final, e, eng))) return null;
+  if (g.end && !(either ?? [endAt!]).some((e) => endsAt(doc, final, e, eng, search.aimed ? DUPLICATE_MM + 0.01 : 0.05))) return null;
   const record: SplitGroup = { ...g, pieceIds: final.filter((x) => x.stitch.type === "satin").map((x) => x.id), linkIds: final.filter((x) => x.stitch.type !== "satin").map((x) => x.id) };
   return withGroup(doc, record, final);
 }

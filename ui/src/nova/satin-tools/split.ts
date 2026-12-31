@@ -1954,6 +1954,25 @@ function columnOf(g: Region, cutLines: Line[], directions: Line[], reach: (x: Ve
  * the outline; else the chords inside the piece that leave at least a fifth of it on each side (with more than two
  * ends, ends on both sides). B189.4: planOnce offers the first after which the piece is no longer blocked.
  */
+/** B201: the line p–q crosses no edge of the region (its ends may lie on the outline) and its middle is inside. */
+function wholly(g: Region, p: Vec2, q: Vec2): boolean {
+  const cross = (a: Vec2, b: Vec2, c: Vec2) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  const EPS = 1e-7;
+  for (const ring of [g.outer, ...g.holes].map(pts))
+    for (let i = 0; i < ring.length; i++) {
+      const a = ring[i], b = ring[(i + 1) % ring.length];
+      const d1 = cross(p, q, a), d2 = cross(p, q, b), d3 = cross(a, b, p), d4 = cross(a, b, q);
+      if (((d1 > EPS && d2 < -EPS) || (d1 < -EPS && d2 > EPS)) && ((d3 > EPS && d4 < -EPS) || (d3 < -EPS && d4 > EPS))) return false;
+    }
+  // through a corner of the outline (a vertex on the line, between its ends): inside on both sides of it
+  const n = 16;
+  for (let k = 1; k < n; k++) if (!insideRegion(g, add(p, mul(sub(q, p), k / n)))) return false;
+  return true;
+}
+
+/** B201: a corner is a notch when the outline turns inward there by more than this (the sine of the turn: 20°). */
+const NOTCH_SIN = Math.sin((20 * Math.PI) / 180);
+
 function proposedCuts(g: Region, runs: Run[], max: number): Line[] {
   const outer = pts(g.outer);
   const nearestOn = (r: Vec2[], q: Vec2): Vec2 => {
@@ -1983,10 +2002,23 @@ function proposedCuts(g: Region, runs: Run[], max: number): Line[] {
   const ends = runs.filter((r) => r.kind === "end").map((r) => (((r.s + r.e) / 2) % o.L + o.L) % o.L);
   const total = Math.abs(signedArea(outer));
   const N = 72;
-  const chords: [number, Line][] = [];
-  for (let i = 0; i < N; i++)
-    for (let j = i + 1; j < N; j++) {
-      const [di, dj] = [(o.L * i) / N, (o.L * j) / N];
+  // NOVAstitch (module m, B201, the human decision-maker): the ends tried are the outline's corners too, so a cut offered
+  // for a notch ends exactly on its vertex (at steps along the outline only, it ended 0.4 mm off, on the other side of
+  // the notch's empty tip); and the offered line lies wholly inside the shape (three points of it were looked at)
+  // (only the corners where the outline turns inward, sharply: a curve's many small corners are not notches, and every
+  // corner more makes the pairs tried grow as its square)
+  const turn = Math.sign(signedArea(outer));
+  const reflex = new Set(outer.flatMap((v, i) => {
+    const a = outer[(i + outer.length - 1) % outer.length], b = outer[(i + 1) % outer.length];
+    const u = sub(v, a), w = sub(b, v);
+    const c = (u[0] * w[1] - u[1] * w[0]) / Math.max(len(u) * len(w), 1e-12);
+    return c * turn < -NOTCH_SIN ? [o.c[i]] : [];
+  }));
+  const at = [...Array.from({ length: N }, (_, i) => (o.L * i) / N), ...reflex].sort((x, y) => x - y).filter((d, i, all) => !i || d - all[i - 1] > 1e-6);
+  const chords: [number, Line, number][] = [];
+  for (let i = 0; i < at.length; i++)
+    for (let j = i + 1; j < at.length; j++) {
+      const [di, dj] = [at[i], at[j]];
       const [p, q] = [o.at(di), o.at(dj)];
       const d = len(sub(q, p));
       if (d < 1e-3 || !inside(p, q)) continue;
@@ -1997,9 +2029,17 @@ function proposedCuts(g: Region, runs: Run[], max: number): Line[] {
         const here = ends.filter((x) => x > di && x < dj).length;
         if (!here || here === ends.length) continue;
       }
-      chords.push([d, [p, q]]);
+      chords.push([d, [p, q], +reflex.has(di) + +reflex.has(dj)]);
     }
-  return chords.sort((x, y) => x[0] - y[0]).slice(0, max).map(([, l]) => [tidyPoint(l[0]), tidyPoint(l[1])] as Line);
+  // B201: where two pieces meet the outline turns inward (a notch): the cuts from such corners are tried first, the
+  // shortest first; then the others, the shortest first
+  // (the whole line looked at only for those that come first: it costs as many steps as the outline has corners)
+  const out: Line[] = [];
+  for (const [, l] of chords.sort((x, y) => y[2] - x[2] || x[0] - y[0])) {
+    if (out.length >= max) break;
+    if (wholly(g, l[0], l[1])) out.push([tidyPoint(l[0]), tidyPoint(l[1])]);
+  }
+  return out;
 }
 
 /** B189.4: the cuts tried for a blocked piece, at most (each a making of the pieces alone, milliseconds). */
@@ -2676,7 +2716,8 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
     });
   });
   // NOVAstitch (module m, B189.4, the human decision-maker): the cut offered for a blocked piece is the shortest after which
-  // that piece is no longer blocked (the pieces made with it: fewer red ones), else the shortest as before; one click
+  // that piece is no longer blocked (the pieces made with it: fewer red ones); one click. None such (a piece one cut
+  // can't solve, an A with its counter): the first tried, a step (module t's k.62: offered, written back, the next one)
   if (!tryingCut)
     blocked.forEach((b, k) => {
       for (const c of candidates[k]) {
