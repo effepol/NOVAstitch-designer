@@ -220,6 +220,9 @@ export interface StradaAParams {
   /** The searches already made for this design, by all they are given: «Ottimizza disegno» looks for its route more than
    *  once (a lettering held, the letters as their font has them), and most of its threads and parts are the same each time. */
   made?: Map<string, StradaAResult | null>;
+  /** The numbers of the designs already planned and measured in the check, by all they are read from: the same walks come
+   *  back whenever a search is one of `made`, and when a second search finds what the first had. */
+  scored?: Map<string, number[]>;
 }
 
 export interface StradaAResult {
@@ -3487,6 +3490,23 @@ export function inLine(ways: readonly PartWay[][], near?: Vec2, pinned = false):
 }
 /** An object's fields always in the same order: two designs equal in all but that are written the same. */
 const sameOrder = (_: string, v: unknown) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v);
+/** A text by its fingerprint, 106 bits: designs are too long to be kept whole as keys. */
+export function fingerprint(text: string): string {
+  const one = (seed: number) => {
+    let a = 0xdeadbeef ^ seed, b = 0x41c6ce57 ^ seed;
+    for (let i = 0; i < text.length; i++) {
+      const c = text.charCodeAt(i);
+      a = Math.imul(a ^ c, 2654435761);
+      b = Math.imul(b ^ c, 1597334677);
+    }
+    a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+    b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+    return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+  };
+  return `${one(0)}.${one(1)}`;
+}
+const printed = new WeakMap<object, string>();
+const printOf = (o: DesignObject): string => { let p = printed.get(o); if (!p) printed.set(o, (p = fingerprint(JSON.stringify(o)))); return p; };
 /** An island this much (mm) nearer than the farthest is an end of its part too. */
 const END_NEAR = 0.25;
 /** The parts tried as the first of the chain (nearestChain, inLine). */
@@ -4036,7 +4056,18 @@ function designOnce(
     // limit and their length, fill pieces beyond «Cucitura dritta fino a» and their length, trims, jumps, in sight,
     // sparse, over the sewing allowed (before: no lengths of the pieces, no jumps, no sparse, and all over the sewing).
     // All equal: the candidate first by the route's model stays (rev 2119)
-    const score = (d: StitchDocument, q?: (typeof parts)[number]) => {
+    // (a group's own ways change as they are asked for: never remembered, as in `made`)
+    const scored = opts.wholes || opts.parts ? undefined : opts.scored;
+    const base = scored ? fingerprint(JSON.stringify([{ ...doc, objects: [] }, OV, opts.sewThrough, [...drawnLines(doc)]])) : "";
+    const score = (d: StitchDocument, q?: (typeof parts)[number]): number[] => {
+      if (!scored) return scoreOf(d, q);
+      const own = q?.sibling === undefined ? [] : objectsOf(q, q.pick);
+      const key = [base, own.length ? [!!q!.again0, !!q!.to, own[0].id, own[own.length - 1].id].join() : "", ...d.objects.map(printOf)].join("|");
+      let n = scored.get(key);
+      if (!n) scored.set(key, (n = scoreOf(d, q)));
+      return n;
+    };
+    const scoreOf = (d: StitchDocument, q?: (typeof parts)[number]): number[] => {
       planned++;
       const pl = timed("plan", () => opts.planOf!(d)), m = timed("measure", () => measurePlan(d.objects, pl, { overMax: OV, sewThrough: opts.sewThrough, drawn: drawnLines(doc) }));
       if (!opts.parts) {
