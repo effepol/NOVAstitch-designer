@@ -2741,13 +2741,42 @@ function planSplitNow(doc: StitchDocument, raw: SplitParams): SplitPlan | null {
           return len(sub(q, add(p, mul(e, t)))) < 0.05;
         }),
       );
+    // the ways the outline goes on from `e` (on it), each a unit vector
+    const ways = (e: Vec2) => {
+      const out: Vec2[] = [];
+      for (const r of rings)
+        r.forEach((p, i) => {
+          const q = r[(i + 1) % r.length];
+          const ed = sub(q, p);
+          const t = Math.max(0, Math.min(1, dot(sub(e, p), ed) / Math.max(dot(ed, ed), 1e-12)));
+          if (len(sub(e, add(p, mul(ed, t)))) >= 0.05) return;
+          for (const w of [p, q]) if (len(sub(w, e)) > 1e-3 && !out.some((o) => dot(o, unit(sub(w, e))) > 1 - 1e-9)) out.push(unit(sub(w, e)));
+        });
+      return out;
+    };
+    // the trunk's flanks at the two ends of the mouth: of the ways on from each, the two that run alongside each other
+    // (the trunk), not the arms that part; how far each cut from the point turns from its flank (degrees)
+    const flankTurns = (a: Vec2, b: Vec2, v: Vec2): number[] => {
+      const [wa, wb] = [ways(a), ways(b)];
+      let pick: [Vec2, Vec2] | null = null;
+      let most = -Infinity;
+      for (const x of wa)
+        for (const y of wb)
+          if (dot(x, y) > most) (most = dot(x, y)), (pick = [x, y]);
+      if (!pick) return [Infinity, Infinity];
+      const deg = (u: Vec2, f: Vec2) => (Math.acos(Math.max(-1, Math.min(1, dot(u, f)))) * 180) / Math.PI;
+      return [deg(unit(sub(a, v)), pick[0]), deg(unit(sub(b, v)), pick[1])];
+    };
     const fused = mouthsFor(shape, raw.cuts ?? [], null, raw.directions ?? []).tris.filter((c) => {
       if (c.wide < SATIN_MIN || c.area < BARE_MIN_MM2 || !onOutline(c.v)) return false;
+      // B221 (the human decision-maker, the two K's): only where both cuts turn less than SIDE_DEG from the trunk's
+      // flanks they run into (the T, a bent Y); a cut at a wider angle (the K's leg) leaves the making as it was
       const [a, b] = c.m;
       const mid = mul(add(a, b), 0.5);
       const away = unit(sub(mid, c.v));
       const inner = pieceAt(best!, add(mid, mul(away, -0.3)));
-      return !!inner && inner === pieceAt(best!, add(mid, mul(away, 0.3)));
+      if (!inner || inner !== pieceAt(best!, add(mid, mul(away, 0.3)))) return false;
+      return flankTurns(a, b, c.v).every((d) => d < SIDE_DEG);
     });
     if (fused.length) {
       try {
