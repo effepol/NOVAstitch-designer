@@ -55,6 +55,12 @@ NetworkX: abbinamento di peso massimo (metodo blossom di Edmonds), portato
 in TypeScript nell'ottimizzatore (ui/src/nova/optimizer/blossom.ts) /
 maximum-weight matching (Edmonds' blossom method), ported to TypeScript in
 the optimizer, from networkx/algorithms/matching.py
+Già in Filum, adattati da NetworkX / already in Filum, adapted from NetworkX:
+il giro euleriano dei riempimenti / the Eulerian circuit of the fills
+(crates/core/src/stitches/travel.rs, da / from algorithms/euler.py) e la
+visita in profondità del satin automatico / and the depth-first walk of the
+auto satin (ui/src/lib/autoSatin.ts, da / from
+algorithms/traversal/depth_first_search.py)
   Copyright (c) 2004-2026, NetworkX Developers. BSD-3-Clause.
   https://github.com/networkx/networkx
 

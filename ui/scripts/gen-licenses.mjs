@@ -237,7 +237,7 @@ ported.push(
     license: "BSD-3-Clause",
     author: "NetworkX Developers",
     url: "https://github.com/networkx/networkx",
-    note: "The maximum-weight matching (Edmonds' blossom method) in Optimise design (ui/src/nova/optimizer/blossom.ts) is ported to TypeScript from networkx/algorithms/matching.py.",
+    note: "The maximum-weight matching (Edmonds' blossom method) in Optimise design (ui/src/nova/optimizer/blossom.ts) is ported to TypeScript from networkx/algorithms/matching.py. The Eulerian circuit of the fills (crates/core/src/stitches/travel.rs) and the depth-first walk of the auto satin (ui/src/lib/autoSatin.ts), already in Filum, are adapted from its algorithms/euler.py and algorithms/traversal/depth_first_search.py.",
     files: [portedText("networkx-3.7.txt")],
   },
 );

@@ -29,6 +29,7 @@ for (const [name, version, license, file, copyright, end] of [
   check(notice.includes(`${name}: `) && notice.includes(file) && notice.includes(copyright), `${name} is in NOTICE, with the ported file and its copyright`);
   check(readFileSync(path.join(root, file), "utf8").includes(name), `${file} names ${name}`);
 }
+for (const file of ["crates/core/src/stitches/travel.rs", "ui/src/lib/autoSatin.ts"]) check(notice.includes(file) && !!list.ported.find((x) => x.name === "NetworkX")?.note?.includes(file) && /networkx/i.test(readFileSync(path.join(root, file), "utf8")), `${file}, adapted from NetworkX in Filum: in NOTICE and in Help › Licences`);
 check(notice.includes("IN NO EVENT SHALL SECRET LABS AB OR THE AUTHOR BE LIABLE"), "Pillow's licence text is in NOTICE too");
 
 done("elenco delle licenze");
