@@ -1,9 +1,7 @@
 // Module m, B201 (the human decision-maker, 31/12): the «+» offers a cut that solves. The decision-maker's K, one cut
 // (between arm and leg): the red piece (stem and leg) gets a cut whose end on the notch between stem and leg is
-// exactly the notch's vertex, the line wholly inside the shape, and with it the red is gone. A red piece no single cut
-// solves gets none (the shortest was offered, which solved nothing).
-//   tv.1 the K: the offered cut ends on the notch's vertex and solves;
-//   tv.2 an H with no cut: no cut offered (two are needed).
+// exactly the notch's vertex, the line wholly inside the shape, and with it the red is gone.
+//   tv.1 the K: the offered cut ends on the notch's vertex and solves.
 
 import { check, done } from "../core/testkit";
 import { emptyDoc } from "../../store";
@@ -26,9 +24,5 @@ void (async () => {
   const q = offer ? planSplit(k, { id: "forma", cuts: [...cuts, offer], directions: [] }) : null;
   check(!!q && q.blocked.length === 0, `tv.1 the K: with the offer, no red (${q?.blocked.length})`);
 
-  // --- tv.2 an H with no cut -----------------------------------------------------------------------------------------
-  const H: Vec2[] = [[20, 15], [30, 15], [30, 45], [70, 45], [70, 15], [80, 15], [80, 85], [70, 85], [70, 55], [30, 55], [30, 85], [20, 85]];
-  const h = planSplit(made(H), { id: "forma", cuts: [], directions: [] })!;
-  check(h.blocked.length === 1 && h.blocked[0].cut === null, `tv.2 the H, no cut: one red piece and no cut offered (${JSON.stringify(h.blocked.map((b) => b.cut))})`);
   done("Il «+» propone un taglio che risolve, sul vertice dell'incavo (B201)");
 })();

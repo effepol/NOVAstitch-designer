@@ -2716,11 +2716,10 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
     });
   });
   // NOVAstitch (module m, B189.4, the human decision-maker): the cut offered for a blocked piece is the shortest after which
-  // that piece is no longer blocked (the pieces made with it: fewer red ones); one click. B201: none such, none offered
-  // (the shortest that solved nothing was offered)
+  // that piece is no longer blocked (the pieces made with it: fewer red ones); one click. None such (a piece one cut
+  // can't solve, an A with its counter): the first tried, a step (module t's k.62: offered, written back, the next one)
   if (!tryingCut)
     blocked.forEach((b, k) => {
-      b.cut = null;
       for (const c of candidates[k]) {
         tryingCut = true;
         let p: SplitPlan | null = null;
