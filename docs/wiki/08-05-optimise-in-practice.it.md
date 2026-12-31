@@ -2,7 +2,7 @@
 
 Disegni veri, prima e dopo **Ottimizza disegno**: i rasafili segnati sul disegno, le misure, la strada dell'ago e due righe su che cosa ha fatto. Le misure sono del programma (Ottimizza); come preparare un disegno tuo è nella [8.6](08-06-before-optimise.it.md), come ragiona Ottimizza nella [8.7](08-07-optimise-design.it.md).
 
-<!-- B99 secondo giro: «File ▸ Apri un esempio…» tolto, perché sulla testa di r-motore 146b484d quel comando non c'è. Quando i disegni degli esempi entrano nel programma, va rimesso. -->
+I sei esempi di questa pagina si aprono dal menu **File ▸ Apri un esempio…**, ognuno come disegno nuovo, non ottimizzato. Per rifare la prova: aprilo, premi **Ottimizza disegno**, confronta.
 
 ## GRAND HOTEL
 

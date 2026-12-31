@@ -2,7 +2,7 @@
 
 Real designs, before and after **Optimise design**: the trims marked on the design, the measurements, the route of the needle and two lines on what it did. The measurements are the program's (Optimise); how to prepare a design of your own is in [8.6](08-06-before-optimise.en.md), how Optimise thinks in [8.7](08-07-optimise-design.en.md).
 
-<!-- B99 second round: «File ▸ Open an example…» removed, because on the r-motore head 146b484d there is no such command. Put it back when the example designs are in the program. -->
+The six examples on this page open from the menu **File ▸ Open an example…**, each as a new design, not optimised. To repeat the test: open it, press **Optimise design**, compare.
 
 ## GRAND HOTEL
 
