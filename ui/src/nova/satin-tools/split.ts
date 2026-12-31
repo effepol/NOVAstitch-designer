@@ -882,6 +882,33 @@ function alongFlank(o: Outline, r: Run, lim: number): boolean {
   });
 }
 
+/** B219 (a): straight across the middle of cut `r`, into the piece, the outline it meets lies on another cut (a strip
+ *  between two cuts, not a belly round a counter). */
+function acrossOnCut(o: Outline, r: Run, runs: Run[]): boolean {
+  const a = o.at(r.s);
+  const b = o.at(r.e);
+  const c = unit(sub(b, a));
+  const m = midOf(a, b);
+  const P = o.p;
+  const n = P.length;
+  let best = Infinity;
+  let hit: Vec2 | null = null;
+  for (const u of [[-c[1], c[0]], [c[1], -c[0]]] as Vec2[]) {
+    for (let i = 0; i < n; i++) {
+      const p = P[i];
+      const e = sub(P[(i + 1) % n], p);
+      const den = u[0] * e[1] - u[1] * e[0];
+      if (Math.abs(den) < 1e-12) continue;
+      const w = sub(p, m);
+      const t = (w[0] * e[1] - w[1] * e[0]) / den;
+      const along = (w[0] * u[1] - w[1] * u[0]) / den;
+      if (along < 0 || along > 1 || t < 1e-3) continue;
+      if (t < best) (best = t), (hit = add(m, mul(u, t)));
+    }
+  }
+  return !!hit && runs.some((x) => x !== r && onSegment(hit!, [o.at(x.s), o.at(x.e)]));
+}
+
 /** Stretches of the outline lying on a cut line, as arc positions [s, e], with the cut they lie on and their kind. */
 function cutRuns(o: Outline, cutLines: Line[], rungs: Line[] = []): Run[] {
   const n = o.p.length;
@@ -917,6 +944,7 @@ function cutRuns(o: Outline, cutLines: Line[], rungs: Line[] = []): Run[] {
   }
   // along the flank: the cut turns less than SIDE_DEG from the outline before it and after it
   const lim = Math.cos((SIDE_DEG * Math.PI) / 180);
+  const silent: Run[] = [];
   for (const r of runs) {
     const c = unit(sub(o.at(r.e), o.at(r.s)));
     const reach = Math.min(0.3, Math.max(0.05, (r.e - r.s) / 2));
@@ -931,11 +959,18 @@ function cutRuns(o: Outline, cutLines: Line[], rungs: Line[] = []): Run[] {
     const deg = (x: number) => (Math.acos(Math.max(-1, Math.min(1, x))) * 180) / Math.PI;
     r.turn = Math.min(cutBefore ? Infinity : deg(dot(c, before)), cutAfter ? Infinity : deg(dot(c, after)));
     if (along.length && along.every(Boolean)) r.kind = "side";
+    // B219 (a): no outline beside it (a cut at both its ends): the piece decides, below
+    if (!along.length && r.kind === "end") silent.push(r);
     // a rung ending on the cut (not at its ends) makes it part of the rail there (a mitre's cut)
     const [p, q] = [o.at(r.s), o.at(r.e)];
     const inside = (x: Vec2) => onSegment(x, [p, q]) && len(sub(x, p)) > 1e-3 && len(sub(x, q)) > 1e-3;
     if (rungs.some((l) => inside(l[0]) || inside(l[1]))) r.kind = "side";
   }
+  // B219 (a): a cut no outline beside tells about, lying along the piece (the outline across it nearer than half its
+  // length and running its way: a strip between two cuts), is a flank; but the piece keeps an end of its own (the
+  // bowl of a «b» on its stem: its only end)
+  for (const r of silent)
+    if (alongFlank(o, r, lim) && acrossOnCut(o, r, runs) && runs.some((u) => u !== r && u.kind === "end")) r.kind = "side";
   // two ends in a row (a T meeting its base at a corner) are one end
   const gap = (r: Run, next: Run) => {
     const g = (((next.s - r.e) % o.L) + o.L) % o.L;
@@ -2532,6 +2567,8 @@ interface Mouth {
   wide: number;
   /** The zone's middle lies in the triangle. */
   holds: boolean;
+  /** The point the two cuts meet at. */
+  v: Vec2;
 }
 function mouthsFor(shape: DesignObject, cuts: Line[], zones: readonly BareZone[] | null, users: Line[] = []): { mouths: Line[]; dirs: Line[]; tris: Mouth[] } {
   const rings = regionsOf(shape).flatMap((g) => [pts(g.outer), ...g.holes.map(pts)]);
@@ -2605,7 +2642,7 @@ function mouthsFor(shape: DesignObject, cuts: Line[], zones: readonly BareZone[]
           const h = 0.3 * (1 - f) * len(sub(b, a));
           dirs.push([sub(c, mul(u, h)), add(c, mul(u, h))]);
         }
-        tris.push({ m: cut, d: dirs.slice(-2), area: Math.abs(cross(sub(a, V), sub(b, V))) / 2, wide: len(sub(cut[1], cut[0])), holds: !!zones && zones.some((z) => inTri(z.at, a, V, b)) });
+        tris.push({ m: cut, d: dirs.slice(-2), area: Math.abs(cross(sub(a, V), sub(b, V))) / 2, wide: len(sub(cut[1], cut[0])), holds: !!zones && zones.some((z) => inTri(z.at, a, V, b)), v: V });
       }
   }
   return { mouths: out, dirs, tris };
@@ -2680,6 +2717,52 @@ function planSplitNow(doc: StitchDocument, raw: SplitParams): SplitPlan | null {
     if (!pick || pick.left >= stretches.length) break;
     tees = pick.tees;
     best = pick.plan;
+  }
+  // B219 (b): two cuts of the user meeting at a point on top of a trunk are the sides of a triangle, even where they turn
+  // less than SIDE_DEG from the trunk's flanks: the trunk stops at the mouth, straight, and the triangle is a piece of
+  // its own, sewn from the mouth to the point (as B216 makes it). Whether or not anything is left bare: the rows of the
+  // trunk are slanted otherwise. Only where the triangle is still one piece with what lies beyond its mouth; kept only
+  // if nothing is blocked and no column gets narrower than SATIN_MIN for it.
+  if (!pointsOn && shape && best && !best.blocked.length) {
+    const narrow = (p: SplitPlan) =>
+      p.doc.objects.filter((o) => p.made.includes(o.id) && o.stitch.type === "satin" && (columnWidth(o)?.width ?? SATIN_MIN) < SATIN_MIN - 1e-6).length;
+    const pieceAt = (p: SplitPlan, q: Vec2) =>
+      p.doc.objects.find((o) => p.made.includes(o.id) && o.stitch.type === "satin" && (() => {
+        const r = satinOutline(o);
+        return !!r && insideRings([r], q);
+      })());
+    const rings = regionsOf(shape).flatMap((g) => [pts(g.outer), ...g.holes.map(pts)]);
+    // the point on the outline: the top of the letter, not where cuts cross inside it (the middle of an X)
+    const onOutline = (q: Vec2) =>
+      rings.some((r) =>
+        r.some((p, i) => {
+          const e = sub(r[(i + 1) % r.length], p);
+          const t = Math.max(0, Math.min(1, dot(sub(q, p), e) / Math.max(dot(e, e), 1e-12)));
+          return len(sub(q, add(p, mul(e, t)))) < 0.05;
+        }),
+      );
+    const fused = mouthsFor(shape, raw.cuts ?? [], null, raw.directions ?? []).tris.filter((c) => {
+      if (c.wide < SATIN_MIN || c.area < BARE_MIN_MM2 || !onOutline(c.v)) return false;
+      const [a, b] = c.m;
+      const mid = mul(add(a, b), 0.5);
+      const away = unit(sub(mid, c.v));
+      const inner = pieceAt(best!, add(mid, mul(away, -0.3)));
+      return !!inner && inner === pieceAt(best!, add(mid, mul(away, 0.3)));
+    });
+    if (fused.length) {
+      try {
+        pointsOn = true;
+        mouthsNow = fused.map((m) => m.m);
+        mouthDirsNow = fused.flatMap((m) => m.d);
+        const again = planSplitNow(doc, raw);
+        const bare = (p: SplitPlan) => (p.bare ?? []).reduce((t, z) => t + z.area, 0);
+        if (again && !again.blocked.length && narrow(again) <= narrow(best) && bare(again) <= bare(best) + 0.05) best = again;
+      } finally {
+        pointsOn = false;
+        mouthsNow = [];
+        mouthDirsNow = [];
+      }
+    }
   }
   // B213/B216: a zone the making as before leaves bare, in the triangle of an end of two cuts at an angle: that triangle
   // becomes a piece of its own, parted by a cut of the program across its mouth (none where the outline closes it), sewn
