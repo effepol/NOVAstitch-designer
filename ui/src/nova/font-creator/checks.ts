@@ -25,6 +25,7 @@ import { handEnds } from "./recipe/hand";
 import { decimal } from "../core/numbers";
 import { arriveMark, highExitOf, insideMark, isLowercase, joinsOf, leaveMark, sideStroke } from "./joinGuides";
 
+// NOVAstitch (module m, B22): a column's width, its rails paired as the engine sews them, is in columnWidth.ts
 export { SATIN_MIN, columnWidth } from "./columnWidth";
 import { columnWidth, SATIN_MIN, widths } from "./columnWidth";
 export const SATIN_MAX = 7.0;
