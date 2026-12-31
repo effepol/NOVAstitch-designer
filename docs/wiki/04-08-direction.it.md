@@ -21,7 +21,7 @@ In una colonna satin i punti vanno dritti da un bordo all'altro. Con lo strument
 
 Le guide sono rosse, le loro estremità gialle, come le linee di direzione di **Dividi e dirigi**.
 
-Una guida ha i vertici sui bordi della colonna. Quando tracci una guida o ne trascini un'estremità, un'estremità entro **2 mm** dal bordo va sul bordo da sola. Più lontano, la guida non si crea: «Punto a più di 2 mm dal bordo: la linea di direzione non è fatta»; se stavi trascinando un'estremità, torna dov'era: «Punto a più di 2 mm dal bordo: il capo torna dov'era». Un clic attraverso la colonna mette una guida, come prima.
+Una guida ha i vertici sui bordi della colonna. Quando tracci una guida o ne trascini un'estremità, l'estremità va sempre sul bordo: entro **2 mm** nel punto più vicino, più lontano dove la guida che tracci incontra il bordo. Quello che vedi mentre trascini è quello che resta. Un clic attraverso la colonna mette una guida, come prima.
 
 Nei file fatti con le versioni precedenti le guide possono sporgere un poco oltre i bordi: restano come sono finché non tocchi la guida. Quando giri o sposti una di quelle guide, tutte e due le sue estremità vanno sui bordi.
 

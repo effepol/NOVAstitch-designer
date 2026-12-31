@@ -21,7 +21,7 @@ In a satin column the stitches run straight from one edge to the other. With the
 
 The guides are red and their ends yellow, like the direction lines of **Split and direct**.
 
-A guide has its ends on the column's edges. When you draw a guide or drag one of its ends, an end within **2 mm** of the edge goes onto the edge by itself. Farther away, the guide is not made: «Point more than 2 mm from the edge: the direction line is not made»; if you were dragging an end, it goes back: «Point more than 2 mm from the edge: the end goes back». A click across the column places a guide, as before.
+A guide has its ends on the column's edges. When you draw a guide or drag one of its ends, the end always goes onto the edge: within **2 mm** to the nearest point, farther away to where the guide you draw meets the edge. What you see while dragging is what stays. A click across the column places a guide, as before.
 
 In files made with earlier versions the guides may stick out a little beyond the edges: they stay as they are until you touch the guide. When you turn or move one of those guides, both its ends go onto the edges.
 

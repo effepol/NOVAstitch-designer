@@ -44,7 +44,7 @@ Si apre col tasto `K`, col pulsante dopo **Satin a due binari** nella barra degl
 
 Trascinare fa sempre una linea nuova, anche partendo da una linea non selezionata: così si fa un taglio a T da un altro taglio.
 
-- **Dentro la sagoma.** Un'estremità di una linea di direzione entro **2 mm** dal bordo va sul bordo da sola; più lontano la linea non si fa. Nei file delle versioni precedenti una linea che esce resta com'è finché non la sposti.
+- **Dentro la sagoma.** L'estremità di una linea di direzione va sempre sul bordo: entro **2 mm** nel punto più vicino, più lontano dove la linea che tracci incontra il bordo. Quello che vedi mentre trascini è quello che resta. Una linea che esce dalla forma non si fa. Nei file delle versioni precedenti una linea che esce resta com'è finché non la sposti.
 - **Sui tagli.** Un'estremità di una linea di direzione portata vicino a un taglio si ferma sul taglio, e quando sposti il taglio la linea lo segue.
 
 ## Quando un pezzo resta rosso
