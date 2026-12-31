@@ -34,7 +34,7 @@
 // half its length) is followed here.
 
 import { bareZones, type BareZone } from "./copertura";
-import { columnWidth, SATIN_MIN } from "../font-creator/checks";
+import { columnWidth, SATIN_MIN } from "../font-creator/columnWidth";
 import { isOver, limitOf, tooFar } from "../core/trattoScoperto";
 import { letterCellOpen } from "../core/registry";
 import type { DesignObject, Fabric, FillParams, SatinParams, SplitGroup, StitchDocument, StitchParams, SubPath, Vec2 } from "../../types";
