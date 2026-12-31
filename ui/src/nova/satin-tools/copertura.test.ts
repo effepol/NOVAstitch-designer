@@ -5,6 +5,8 @@
 //   cy.1 the Y, two cuts from one vertex, cuts as a T, cuts far apart: nothing bare;
 //   cy.2 the X with its middle cut as a T, the V cut from its notch, the A cut from its counter's tip: nothing bare;
 //   cy.3 a zone left bare is said (the warning) and is in the plan, marked;
+//   cy.5 B213 (the human decision-maker, «è il modo corretto»): the Y's trunk ends at the mouth, straight; the triangle
+//        is a piece of its own, to the point; a shape with no hole (the «k» of asFill.test) is sewn as before;
 //   cy.4 B208 (the human decision-maker): a zone of 1.5 mm² or more is said, below not; each zone on its own, not the sum.
 
 import { check, done } from "../core/testkit";
@@ -60,5 +62,15 @@ void (async () => {
   const W: Vec2[][] = [[[5, 10], [15, 10], [25, 60], [35, 25], [45, 25], [55, 60], [65, 10], [75, 10], [60, 85], [50, 85], [40, 45], [30, 85], [20, 85]]];
   const pw = planSplit(made(W), { id: "forma", cuts: [[[40, 45], [35, 25]], [[40, 45], [45, 25]], [[25, 60], [20, 85]], [[25, 60], [30, 85]], [[55, 60], [50, 85]], [[55, 60], [60, 85]]], directions: [] })!;
   check(!pw.bare && !splitWarnings(pw, "studio").includes("m.split.bare"), "cy.4 the W cut from its vertices: its crumbs (under 0.1 mm² each) are not said");
+  // --- cy.5 the triangle is a piece of its own --------------------------------------------------------------------
+  const yd = applySplit(made(Y), { id: "forma", cuts: [[[50, 42], [46, 55]], [[50, 42], [54, 55]]], directions: [] } as never);
+  const yg = yd.nova!.splitGroups![0];
+  const ys = yd.objects.filter((o) => o.group === yg.id && o.stitch.type === "satin");
+  const ends = (o: DesignObject) => [o.paths[0].nodes, o.paths[1].nodes].flatMap((n) => [n[0].p, n[n.length - 1].p]);
+  const trunk = ys.find((o) => ends(o).some((q) => q[1] > 84));
+  check(!!trunk && ends(trunk).filter((q) => q[1] < 60).every((q) => Math.abs(q[1] - 55) < 0.6), `cy.5 the trunk ends at the mouth, straight (${trunk ? JSON.stringify(ends(trunk).filter((q) => q[1] < 60).map((q) => q.map((v) => +v.toFixed(1)))) : "none"})`);
+  const tri = ys.find((o) => ends(o).some((q) => Math.hypot(q[0] - 50, q[1] - 42) < 0.6) && ends(o).some((q) => Math.abs(q[1] - 55) < 0.6) && !ends(o).some((q) => q[1] > 84 || q[1] < 30));
+  check(!!tri, "cy.5 the triangle between the mouth and the point is a column of its own");
+  check(ys.length === 4, `cy.5 the Y: two arms, the trunk, the triangle (${ys.length} satins)`);
   done("Le parti coprono tutta la forma: niente buchi in silenzio (B205)");
 })();

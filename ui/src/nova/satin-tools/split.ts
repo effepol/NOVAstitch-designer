@@ -1130,19 +1130,31 @@ function roundRails(o: Outline, across: Vec2, banned: (d: number) => boolean): R
  * along a flank. More than two: no column (null).
  */
 /**
- * NOVAstitch (module m, B205, the human decision-maker, 31/12: the parts cover the whole shape, no hole): an end made
- * of two cuts that meet at an angle (a Y cut from one vertex, an L) is not flat: between the line from one end of it to
- * the other and the cuts lies a piece of the part. The column goes on to the point of it farthest from that line, to a
- * point, as a digitizer sews it; a straight end stays as it is.
+ * NOVAstitch (module m, B205 and B213, the human decision-maker, 31/12: the parts cover the whole shape, no hole). An
+ * end made of two cuts at an angle (a Y cut from one vertex, an L) leaves the triangle between the line from one of its
+ * corners to the other (its mouth) and the cuts. Where the making as before leaves a zone bare (planSplit), that
+ * triangle is a piece of its own: the column beside it ends at the mouth, straight, and the triangle is sewn from the
+ * mouth to the point, its rows parallel to the mouth (pointedEnd, mouthsFor). An end within POINTED_MM of straight is
+ * straight.
  */
 const POINTED_MM = 0.3;
-function pointedEnd(o: Outline, s: number, e: number): [number, number] {
+/** B213: the mouths of this making (planSplit): cuts of the program, unseen, like the T's. */
+let mouthsNow: Line[] = [];
+/** B213: the program's direction line in each triangle a mouth parts (rows parallel to the mouth, or to the user's line in
+ *  the column beyond it): only where the user drew none in it. */
+let mouthDirsNow: Line[] = [];
+/** B213: set only where the making as before (no triangle to a point) leaves a zone bare: then a triangle goes to a point. */
+let pointsOn = false;
+const samePoint = (a: Vec2, b: Vec2) => len(sub(a, b)) < 0.05;
+const sameChord = (x: Line, y: Line) => (samePoint(x[0], y[0]) && samePoint(x[1], y[1])) || (samePoint(x[0], y[1]) && samePoint(x[1], y[0]));
+/** The point of an end farthest from the line between its two corners (its distance from it, and where on the outline). */
+function endTip(o: Outline, s: number, e: number): { d: number; h: number } {
   let t = e;
   while (t < s - 1e-9) t += o.L;
   const a = o.at(s), b = o.at(t);
   const ab = sub(b, a);
   const L = len(ab);
-  if (L < 1e-9) return [s, e];
+  if (L < 1e-9) return { d: s, h: 0 };
   let best = s, bd = 0;
   for (let i = 0; i < o.p.length; i++)
     for (const d of [o.c[i], o.c[i] + o.L]) {
@@ -1151,13 +1163,29 @@ function pointedEnd(o: Outline, s: number, e: number): [number, number] {
       const h = Math.abs(ab[0] * q[1] - ab[1] * q[0]) / L;
       if (h > bd) (bd = h), (best = d);
     }
-  return bd > POINTED_MM ? [best, best] : [s, e];
+  return { d: best >= o.L ? best - o.L : best, h: bd };
+}
+/**
+ * B213 (the human decision-maker, 31/12, «è il modo corretto»): a piece that is a triangle, an end of two cuts at an
+ * angle and, across, one straight stretch from one corner of it to the other (the shape's edge, or a mouth: the cut of
+ * the program planSplit puts there), is a column of its own: that stretch one end, straight; its two cuts the rails, to
+ * the point. Any other end stays as it is.
+ */
+function pointedEnd(o: Outline, end: Run): [number, number] {
+  if (!pointsOn) return [end.s, end.e];
+  const t = endTip(o, end.s, end.e);
+  if (t.h <= POINTED_MM) return [end.s, end.e];
+  let span = end.e - end.s;
+  while (span < 0) span += o.L;
+  const rest = o.L - span;
+  const across = len(sub(o.at(end.e), o.at(end.s)));
+  return Math.abs(rest - across) < 0.05 ? [t.d, t.d] : [end.s, end.e];
 }
 
 function columnRails(o: Outline, runs: Run[], across: Vec2 | null = null): Column | null {
   const ends = runs.filter((r) => r.kind === "end");
   if (ends.length > 2) return null;
-  if (ends.length === 2) return { rails: railsBetween(o, pointedEnd(o, ends[0].s, ends[0].e), pointedEnd(o, ends[1].s, ends[1].e)), ends: [ends[0], ends[1]] };
+  if (ends.length === 2) return { rails: railsBetween(o, pointedEnd(o, ends[0]), pointedEnd(o, ends[1])), ends: [ends[0], ends[1]] };
   // an end the program chooses is never on a cut along a flank
   const banned = (d: number) =>
     runs.some((r) => {
@@ -1191,7 +1219,9 @@ function columnRails(o: Outline, runs: Run[], across: Vec2 | null = null): Colum
     // the other end: the far end of the piece, halfway round the rest of the outline
     const { s, e } = ends[0];
     const far = e + (s + o.L - e) / 2;
-    const [e1, e2] = flatEnds(pointedEnd(o, s, e), far, true);
+    const pe = pointedEnd(o, ends[0]);
+    if (pe[0] !== s || pe[1] !== e) return { rails: railsBetween(o, pe, [e, s]), ends: [ends[0], null] };
+    const [e1, e2] = flatEnds([s, e], far, true);
     return { rails: railsBetween(o, e1, e2), ends: [ends[0], null] };
   }
   // no end: the most slender column over all pairs of ends (coarse, then finer)
@@ -1916,7 +1946,8 @@ function reaching(g: Region, cutLines: Line[]): Line[] {
 }
 function columnCore(g: Region, cutLines: Line[], directions: Line[]): Core | null {
   const cuts = reaching(g, cutLines);
-  const key = JSON.stringify([pts(g.outer), g.holes.map(pts), cuts, directions]);
+  // B213: a triangle parted by a mouth goes to a point, the same part without it does not
+  const key = JSON.stringify([pts(g.outer), g.holes.map(pts), cuts, directions, ...(mouthsNow.length ? [mouthsNow, mouthDirsNow] : []), ...(pointsOn ? ["pointed"] : [])]);
   noted?.parts.add(key);
   if (memory.has(key)) {
     const c = memory.get(key)!;
@@ -2485,13 +2516,83 @@ function lapped(parts: Region[], laps: Line[]): { region: Region; lines: Line[] 
 /** NOVAstitch (module m, B40): how many plans this thread has made (the tests count the main thread's after Enter). */
 let plansMade = 0;
 export const splitPlansMade = (): number => plansMade;
+/**
+ * B213 (the human decision-maker, 31/12): the mouths that can close a zone left bare. Two of the user's cuts meeting at
+ * a point V (an end of both, or an end of one on the other) make an end at an angle; the line between their two other
+ * ends, inside the shape, is its mouth. A mouth is taken where the middle of a zone left bare lies in its triangle.
+ */
+function mouthsFor(shape: DesignObject, cuts: Line[], zones: readonly BareZone[] | null, users: Line[] = []): { mouths: Line[]; dirs: Line[] } {
+  const rings = regionsOf(shape).flatMap((g) => [pts(g.outer), ...g.holes.map(pts)]);
+  const onSeg = (q: Vec2, c: Line) => {
+    const ab = sub(c[1], c[0]);
+    const L2 = dot(ab, ab);
+    const t = L2 < 1e-12 ? 0 : Math.max(0, Math.min(1, dot(sub(q, c[0]), ab) / L2));
+    return len(sub(add(c[0], mul(ab, t)), q)) < 0.05;
+  };
+  const inTri = (q: Vec2, a: Vec2, b: Vec2, c: Vec2) => {
+    const s1 = cross(sub(b, a), sub(q, a)), s2 = cross(sub(c, b), sub(q, b)), s3 = cross(sub(a, c), sub(q, c));
+    return (s1 >= 0 && s2 >= 0 && s3 >= 0) || (s1 <= 0 && s2 <= 0 && s3 <= 0);
+  };
+  const inside = (a: Vec2, b: Vec2) => [0.1, 0.25, 0.5, 0.75, 0.9].every((t) => insideRings(rings, add(a, mul(sub(b, a), t))));
+  const out: Line[] = [];
+  const dirs: Line[] = [];
+  const points = cuts.flatMap((c) => [c[0], c[1]]);
+  for (const V of points) {
+    const rays: { to: Vec2; k: number }[] = [];
+    cuts.forEach((c, k) => {
+      if (!onSeg(V, c)) return;
+      for (const e of c) if (len(sub(e, V)) > 0.3) rays.push({ to: e, k });
+    });
+    for (let i = 0; i < rays.length; i++)
+      for (let j = i + 1; j < rays.length; j++) {
+        const [a, b] = [rays[i].to, rays[j].to];
+        if (rays[i].k === rays[j].k) continue;
+        // an end at an angle, not a straight line through V
+        if (Math.abs(cross(unit(sub(a, V)), unit(sub(b, V)))) < Math.sin((10 * Math.PI) / 180)) continue;
+        if (!inside(a, b) || out.some((m) => sameChord(m, [a, b]))) continue;
+        // the zone's middle in the triangle, or the triangle's middle in the zone's box (a zone over both sides of a cut)
+        const tc = mul(add(add(a, b), V), 1 / 3);
+        const inBox = (z: BareZone) => tc[0] >= z.box[0] - 0.25 && tc[0] <= z.box[2] + 0.25 && tc[1] >= z.box[1] - 0.25 && tc[1] <= z.box[3] + 0.25;
+        if (zones && !zones.some((z) => inTri(z.at, a, V, b) || inBox(z))) continue;
+        out.push([a, b]);
+        // the triangle's rows: parallel to the mouth, or to the user's line nearest beyond it (the column it closes)
+        const mid = mul(add(a, b), 0.5);
+        const away = sub(mid, V);
+        const beyond = users
+          .filter((l) => dot(sub(mul(add(l[0], l[1]), 0.5), mid), away) > 0)
+          .sort((x, y) => len(sub(mul(add(x[0], x[1]), 0.5), mid)) - len(sub(mul(add(y[0], y[1]), 0.5), mid)))[0];
+        const u = unit(beyond ? sub(beyond[1], beyond[0]) : sub(b, a));
+        // two, near the mouth and two thirds of the way to the point: the rows the same way all along
+        for (const f of [0.12, 0.6]) {
+          const c = add(mid, mul(sub(V, mid), f));
+          const h = 0.3 * (1 - f) * len(sub(b, a));
+          dirs.push([sub(c, mul(u, h)), add(c, mul(u, h))]);
+        }
+      }
+  }
+  return { mouths: out, dirs };
+}
+
 export function planSplit(doc: StitchDocument, raw: SplitParams): SplitPlan | null {
+  // B213: the mouths are this making's own (a plan inside it, to offer a cut, works out its own)
+  const was = { m: mouthsNow, d: mouthDirsNow, p: pointsOn };
+  mouthsNow = [];
+  mouthDirsNow = [];
+  pointsOn = false;
+  try {
+    return planSplitNow(doc, raw);
+  } finally {
+    (mouthsNow = was.m), (mouthDirsNow = was.d), (pointsOn = was.p);
+  }
+}
+
+function planSplitNow(doc: StitchDocument, raw: SplitParams): SplitPlan | null {
   plansMade++;
   if (raw.asFill) {
     const { asFill: _a, ...rest } = raw;
     void _a;
     const filled = asFillDoc(doc, raw.id);
-    return filled ? planSplit(filled, rest) : null;
+    return filled ? planSplitNow(filled, rest) : null;
   }
   // the branches (the human decision-maker, 04/12): where a piece is joined to the side of a column
   // and, in the sewing order, a link would have to cross a satin already sewn, the
@@ -2541,6 +2642,24 @@ export function planSplit(doc: StitchDocument, raw: SplitParams): SplitPlan | nu
     if (!pick || pick.left >= stretches.length) break;
     tees = pick.tees;
     best = pick.plan;
+  }
+  // B213: a zone the making as before leaves bare: the triangles there go to a point, and where the zone lies in the
+  // triangle of an end of two cuts at an angle, that triangle becomes a piece of its own, parted by a cut of the program
+  // across its mouth; the whole making again so (the T's worked out anew). Where no zone is bare nothing changes.
+  if (!pointsOn && shape && best && !best.blocked.length && best.bare?.length) {
+    const found = mouthsFor(shape, raw.cuts ?? [], best.bare, raw.directions ?? []);
+    const area = (p: SplitPlan | null) => (p?.bare ?? []).reduce((a, z) => a + z.area, 0);
+    pointsOn = true;
+    mouthsNow = found.mouths;
+    mouthDirsNow = found.dirs;
+    try {
+      const again = planSplitNow(doc, raw);
+      if (again && !again.blocked.length && area(again) < area(best)) return again;
+    } finally {
+      pointsOn = false;
+      mouthsNow = [];
+      mouthDirsNow = [];
+    }
   }
   if (!best || best.blocked.length || raw.offers === false) return best;
   // where a link still stays uncovered: the warning, and a T offered in grey when one solves it
@@ -2694,7 +2813,7 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
   const status = lineStatus(o, { cuts: params.cuts ?? [], directions: params.directions ?? [] });
   // ordinary cuts first, T's after their bases; the pieces meet on the cut, the
   // overlap is added at the columns' ends
-  const cuts = countingCuts(regionsOf(o), [...(params.cuts ?? []), ...tees]);
+  const cuts = countingCuts(regionsOf(o), [...(params.cuts ?? []), ...mouthsNow, ...tees]);
   const directions = (params.directions ?? []).filter((_, k) => status.directions[k]);
   for (const cut of cuts) parts = cutParts(parts, cut, 0);
   // an Overlap corner parts the arms where a Mitred corner would cut them; each arm then goes on to the outer tip
@@ -2705,6 +2824,11 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
   for (const l of directions) {
     const k = partOfLine(parts, l);
     if (k >= 0) dirs[k].push(l);
+  }
+  const userDirs = dirs.map((d) => d.length);
+  for (const l of mouthDirsNow) {
+    const k = partOfLine(parts, l);
+    if (k >= 0 && !userDirs[k]) dirs[k].push(l);
   }
   // how far each end goes into the piece beyond its cut (the human decision-maker, 02/12): the
   // whole overlap into a piece the cut runs along the flank of, half into a piece
