@@ -45,7 +45,7 @@ Four running-stitch lines, each starting where the one before ends: one trim onl
 ![The four lines before and after: 1 trim, nothing changes](images/08-05-gia-a-posto-coppia.en.png)
 
 ## Split and direct, then Optimise
-The «k» of [5.3](05-03-split-direct.en.md), 70 mm high, split with **Split and direct**. Here Optimise improves nothing and leaves it as it is: the «k» split with Split and direct already sews well, with **1 trim**, the last one, and **0.4 mm of thread in sight**. The program says: «Optimise design: left as it is, the optimised design improves nothing.»
+The «k» of [5.3](05-03-split-direct.en.md), 70 mm high, split with **Split and direct**. Here Optimise improves nothing and leaves it as it is: the «k» split with Split and direct already sews well, with **1 trim**, the last one, and **0.4 mm of thread in sight**. The program says «No improvement found».
 
 ![The «k» after Split and direct, the same after Optimise: the route of the needle](images/08-05-dividi-e-dirigi-coppia.en.png)
 

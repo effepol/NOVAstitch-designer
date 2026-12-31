@@ -13,7 +13,7 @@ Then, between two paths, **Optimise design** chooses the one with fewer, in this
 1. **trims**: each trim stops the machine, cuts the thread and needs locks;
 2. **jumps**: threads running over the fabric with no stitches, to be cut by hand;
 3. **straight stitch in sight**: a connection that nothing covers;
-4. **empty travel**: the needle's moves between one piece and the next.
+4. **travel with the thread cut**: the needle's travel from a trim to the first stitch sewn after it.
 
 One trim fewer counts for more than any amount of empty travel. That is why the optimised path can look longer and sew better.
 
@@ -77,10 +77,10 @@ Sometimes the thread has to go back **along a column already sewn in the same th
 ## Letterings
 
 - **Letters as the font's author made them.** Letter by letter, in sewing order, Optimise also tries the letter sewn as in the font: its order, its direction and its repeats. It keeps it only if the whole design comes out better, never with one trim more, and never with a stretch in sight longer than **Sew through up to** beyond what was there already.
-- It does not try a letter with a locked or hidden object, a letter with the S or the E moved by hand, or a letter in more than one thread. A letter the font makes in more than one colour stays as it is. If the lettering's font is no longer there, its letters are not tried: Optimise goes on without them.
+- It does not try a letter with a locked or hidden object, a letter with the S or the E moved by hand, or a letter in more than one thread. A letter the font makes in more than one colour is not tried as the font has it: each of its columns is optimised with its own thread, like the others. If the lettering's font is no longer there, its letters are not tried: Optimise goes on without them.
 - **Starts and ends of columns.** The start and end the font gives the satin columns of a letter do not bind the route. Those set by hand, and those of a locked object, stay.
 - **Locks.** An optimised lettering always begins and ends with a lock, also when Optimise changes the order of its columns.
-- **Trims written in the font** (for example before a dot or an accent) only say where the letter may begin: Optimise keeps them when they help. Those set by hand always stay, as do the one chosen between the letters, stops and those of a locked object.
+- **Trims written in the font** (for example before a dot or an accent): Optimise takes them away and cuts only where needed, as in the rest of the design. Those set by hand always stay, as do the one chosen between the letters, stops and those of a locked object.
 - **Letters with a fill** stay as drawn: Optimise does not change them, and a lettering that has one stays held.
 - **Trim over.** Optimise uses the design's rules, not the **Trim over** chosen for a lettering ([7.1](07-01-text.en.md#in-the-properties-panel)). The value stays written in the lettering, but does not hold until you edit the lettering; letterings with a locked object do not change.
 
@@ -94,7 +94,8 @@ A passage may run **over the sewing** (over stitches already made) only in short
 - Beyond the value: **over the sewing not allowed**. The thread shows on top of the embroidery.
 
 - Locks do not count as thread over the sewing: their stitches back and forth, and the column's last half stitch before its lock, on the edge, in the same thread and the same direction. The thread that arrives there does count.
-- If the best route has a single piece over the sewing beyond the value, Optimise cuts the thread there and keeps the rest. It does not cut where the cut's lock would fall on a column already sewn, nor where it would leave a stretch in sight beyond **Sew through up to**.
+- The exception is the stitch that joins two parts of the same column: over the sewing it is allowed up to 3 mm.
+- Where the best route has a piece over the sewing beyond the value, Optimise cuts the thread there and keeps the rest. It does not cut where the cut's lock would fall on a column already sewn, nor where it would leave a stretch in sight beyond **Sew through up to**.
 
 The same goes for a passage that **crosses** a column: straight across is allowed only under 1 mm. Beyond that, **Optimise design** prefers to run along the column in sparse satin, or to trim.
 

@@ -45,7 +45,7 @@ Quattro righe a punto dritto, ognuna comincia dove finisce la precedente: un ras
 ![Le quattro righe prima e dopo: 1 rasafilo, niente cambia](images/08-05-gia-a-posto-coppia.it.png)
 
 ## Dividi e dirigi, poi Ottimizza
-La «k» di [5.3](05-03-split-direct.it.md), alta 70 mm, divisa con **Dividi e dirigi**. Qui Ottimizza non migliora niente e la lascia com'è: la «k» divisa con Dividi e dirigi si cuce già bene, con **1 rasafilo**, quello finale, e **0,4 mm di filo in vista**. Il programma dice: «Ottimizza disegno: lasciato com'è, l'ottimizzato non migliora nessuna voce.»
+La «k» di [5.3](05-03-split-direct.it.md), alta 70 mm, divisa con **Dividi e dirigi**. Qui Ottimizza non migliora niente e la lascia com'è: la «k» divisa con Dividi e dirigi si cuce già bene, con **1 rasafilo**, quello finale, e **0,4 mm di filo in vista**. Il programma dice «Nessun miglioramento trovato».
 
 ![La «k» dopo Dividi e dirigi, uguale dopo Ottimizza: la strada dell'ago](images/08-05-dividi-e-dirigi-coppia.it.png)
 

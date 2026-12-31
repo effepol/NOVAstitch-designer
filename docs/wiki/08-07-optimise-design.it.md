@@ -13,7 +13,7 @@ Poi, fra due percorsi, **Ottimizza disegno** sceglie quello che ha meno, in ques
 1. **rasafili**: ogni rasafilo ferma la macchina, taglia il filo e chiede le fermature;
 2. **salti**: fili che corrono sul tessuto senza punti, da tagliare a mano;
 3. **punto dritto in vista**: un collegamento che niente copre;
-4. **strada a vuoto**: i movimenti dell'ago fra un pezzo e l'altro.
+4. **strada a filo tagliato**: la strada dell'ago da un rasafilo al primo punto cucito dopo.
 
 Un rasafilo in meno conta più di qualunque quantità di strada a vuoto. Per questo il percorso ottimizzato può sembrare più lungo e cucire meglio.
 
@@ -77,10 +77,10 @@ A volte il filo deve tornare indietro **lungo una colonna già cucita dello stes
 ## Le scritte
 
 - **Le lettere come le ha fatte l'autore del font.** Lettera per lettera, nell'ordine di cucitura, Ottimizza prova anche la lettera cucita come nel font: il suo ordine, il suo verso e le sue ripetizioni. La tiene solo se il disegno intero viene meglio, mai con un rasafilo in più, e mai con un tratto in vista più lungo di **Cucitura dritta fino a** oltre quello che c'era già.
-- Non prova una lettera con un oggetto bloccato o nascosto, una lettera con la S o la E spostata a mano, né una lettera in più di un filo. Una lettera che il font fa in più colori resta com'è. Se il font della scritta non c'è più, le sue lettere non si provano: Ottimizza va avanti senza.
+- Non prova una lettera con un oggetto bloccato o nascosto, una lettera con la S o la E spostata a mano, né una lettera in più di un filo. Una lettera che il font fa in più colori non si prova com'è nel font: ogni sua colonna si ottimizza col suo filo, come le altre. Se il font della scritta non c'è più, le sue lettere non si provano: Ottimizza va avanti senza.
 - **Partenze e arrivi delle colonne.** La partenza e l'arrivo che il font dà alle colonne satin di una lettera non legano il percorso. Quelli messi a mano, e quelli di un oggetto bloccato, restano.
 - **Le fermature.** Una scritta ottimizzata comincia e finisce sempre con una fermatura, anche quando Ottimizza cambia l'ordine delle sue colonne.
-- **I rasafili scritti nel font** (per esempio prima di un puntino o di un accento) dicono solo da dove la lettera può cominciare: Ottimizza li tiene se servono. Restano sempre quelli messi a mano, quello scelto fra le lettere, le fermate e quelli di un oggetto bloccato.
+- **I rasafili scritti nel font** (per esempio prima di un puntino o di un accento): Ottimizza li toglie e taglia solo dove serve, come nel resto del disegno. Restano sempre quelli messi a mano, quello scelto fra le lettere, le fermate e quelli di un oggetto bloccato.
 - **Le lettere con un riempimento** restano come sono disegnate: Ottimizza non le cambia, e la scritta che ne ha una resta ferma.
 - **Rasafilo oltre.** Ottimizza usa le regole del disegno, non il **Rasafilo oltre** scelto per una scritta ([7.1](07-01-text.it.md#nel-pannello-proprietà)). Il valore resta scritto nella scritta, ma non vale finché non modifichi la scritta; le scritte con un oggetto bloccato non cambiano.
 
@@ -94,7 +94,8 @@ Un passaggio può correre **sopra il cucito** (sopra punti già fatti) solo a pe
 - Oltre il valore: **sopra il cucito non ammesso**. Il filo si vede sopra il ricamo.
 
 - Le fermature non contano come filo sopra il cucito: i loro punti avanti e indietro, e l'ultimo mezzo punto della colonna prima della sua fermatura, sul bordo, nello stesso filo e nella stessa direzione. Il filo che ci arriva conta.
-- Se il percorso migliore ha un solo pezzo sopra il cucito oltre il valore, Ottimizza taglia il filo lì e tiene il resto. Non taglia dove la fermatura del taglio cadrebbe su una colonna già cucita, né dove lascerebbe un tratto in vista oltre **Cucitura dritta fino a**.
+- Fa eccezione il punto che unisce due parti della stessa colonna: sopra il cucito è ammesso fino a 3 mm.
+- Dove il percorso migliore ha un pezzo sopra il cucito oltre il valore, Ottimizza taglia il filo lì e tiene il resto. Non taglia dove la fermatura del taglio cadrebbe su una colonna già cucita, né dove lascerebbe un tratto in vista oltre **Cucitura dritta fino a**.
 
 Lo stesso vale per un passaggio che **attraversa** una colonna: di traverso è ammesso solo sotto 1 mm. Oltre, **Ottimizza disegno** preferisce correre lungo la colonna con il satin rado, o mettere un rasafilo.
 
