@@ -58,6 +58,53 @@ the optimizer, from networkx/algorithms/matching.py
   Copyright (c) 2004-2026, NetworkX Developers. BSD-3-Clause.
   https://github.com/networkx/networkx
 
+kurbo: appiattimento delle curve, portato in TypeScript nell'ottimizzatore
+(ui/src/nova/optimizer/outline.ts) dalla versione 0.13.1; già in Filum, la
+semplificazione delle curve nel motore (crates/core/src/bezfit.rs) /
+flattening of the curves, ported to TypeScript in the optimizer from version
+0.13.1; already in Filum, the simplifying of curves in the engine
+  Copyright (c) 2018 Raph Levien. Apache-2.0 OR MIT.
+  https://github.com/linebender/kurbo
+
+Pillow: disegno delle forme nel controllo d'uscita del Creatore di font,
+portato in TypeScript (ui/src/nova/font-creator/uscita.ts) da
+libImaging/Draw.c, versione 13.0.0 / drawing of the shapes in the Font
+Creator's exit check, ported to TypeScript from libImaging/Draw.c, version
+13.0.0
+  MIT-CMU. https://github.com/python-pillow/Pillow
+  Testo della licenza / Licence text:
+
+    The Python Imaging Library (PIL) is
+
+        Copyright © 1997-2011 by Secret Labs AB
+        Copyright © 1995-2011 by Fredrik Lundh and contributors
+
+    Pillow is the friendly PIL fork. It is
+
+        Copyright © 2010 by Jeffrey 'Alex' Clark and contributors
+
+    Like PIL, Pillow is licensed under the open source MIT-CMU License:
+
+    By obtaining, using, and/or copying this software and/or its associated
+    documentation, you agree that you have read, understood, and will comply
+    with the following terms and conditions:
+
+    Permission to use, copy, modify and distribute this software and its
+    documentation for any purpose and without fee is hereby granted,
+    provided that the above copyright notice appears in all copies, and that
+    both that copyright notice and this permission notice appear in supporting
+    documentation, and that the name of Secret Labs AB or the author not be
+    used in advertising or publicity pertaining to distribution of the software
+    without specific, written prior permission.
+
+    SECRET LABS AB AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS
+    SOFTWARE, INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS.
+    IN NO EVENT SHALL SECRET LABS AB OR THE AUTHOR BE LIABLE FOR ANY SPECIAL,
+    INDIRECT OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM
+    LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE
+    OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
+    PERFORMANCE OF THIS SOFTWARE.
+
 Ricerca su cui si basa il motore (solo algoritmi, nessun codice)
 / Research the engine builds on (algorithms only, no code)
   Liu et al. (CGF 2023); Jobard & Lefer (1997); Noris et al. (TOG 2013);
