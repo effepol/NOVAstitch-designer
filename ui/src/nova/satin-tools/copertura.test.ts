@@ -1,0 +1,56 @@
+// Module m, B205 (the human decision-maker, 31/12): the parts of «Dividi e dirigi» cover the whole shape, no hole.
+// A Y cut with two cuts from one vertex (the most natural way) left the triangle between the branches bare, about
+// 8 × 12 mm, and nothing was said: the trunk's column stopped at the mouth of the trunk, the end made of the two cuts
+// taken as flat. Now the column goes on to the vertex, to a point; a zone no column can cover is said and marked.
+//   cy.1 the Y, two cuts from one vertex, cuts as a T, cuts far apart: nothing bare;
+//   cy.2 the X with its middle cut as a T, the V cut from its notch, the A cut from its counter's tip: nothing bare;
+//   cy.3 a zone left bare is said (the warning) and is in the plan, marked.
+
+import { check, done } from "../core/testkit";
+import { emptyDoc } from "../../store";
+import type { DesignObject, StitchDocument, Vec2 } from "../../types";
+import { applySplit, planSplit, splitWarnings, type Line, type SplitPlan } from "./split";
+import { bareZones } from "./copertura";
+import { shape } from "./fixtures";
+import "./texts";
+
+const made = (rings: Vec2[][]): StitchDocument => ({ ...emptyDoc(), threads: [{ id: "T1", name: "Nero", color: "#060606", brand: "", code: "" }], objects: [{ ...shape("forma", rings), thread: "T1" } as DesignObject] });
+const bare = (rings: Vec2[][], cuts: Line[]) => {
+  const d = applySplit(made(rings), { id: "forma", cuts, directions: [] } as never);
+  const g = d.nova?.splitGroups?.[0];
+  const z = bareZones(rings, d.objects.filter((o) => o.group === g?.id));
+  return { g: !!g, mm2: z.reduce((a, b) => a + b.area, 0), big: z.filter((x) => x.area >= 1).length };
+};
+
+void (async () => {
+  // --- cy.1 the Y ------------------------------------------------------------------------------------------------
+  const Y: Vec2[][] = [[[46, 85], [54, 85], [54, 55], [80, 20], [74, 16], [50, 42], [26, 16], [20, 20], [46, 55]]];
+  for (const [label, cuts] of [
+    ["two cuts from one vertex", [[[50, 42], [46, 55]], [[50, 42], [54, 55]]]],
+    ["cuts as a T", [[[46, 55], [54, 55]], [[50, 42], [50, 55]]]],
+    ["cuts far apart", [[[46, 62], [54, 62]], [[50, 42], [50, 62]]]],
+  ] as [string, Line[]][]) {
+    const r = bare(Y, cuts);
+    check(r.g && r.big === 0 && r.mm2 < 1, `cy.1 the Y, ${label}: nothing bare (${r.mm2.toFixed(1)} mm², before 41.5–77.3)`);
+  }
+  // --- cy.2 X, V, A -----------------------------------------------------------------------------------------------
+  const X: Vec2[][] = [[[10, 10], [22, 10], [40, 38], [58, 10], [70, 10], [47, 47.5], [70, 85], [58, 85], [40, 57], [22, 85], [10, 85], [33, 47.5]]];
+  const V: Vec2[][] = [[[10, 10], [22, 10], [40, 65], [58, 10], [70, 10], [46, 85], [34, 85]]];
+  const A: Vec2[][] = [[[10, 85], [34, 10], [46, 10], [70, 85], [58, 85], [52, 66], [28, 66], [22, 85]], [[31, 56], [49, 56], [40, 27]]];
+  for (const [label, rings, cuts] of [
+    ["the X, its middle cut as a T", X, [[[33, 47.5], [47, 47.5]], [[40, 38], [40, 47.5]], [[40, 57], [40, 47.5]]]],
+    ["the V, two cuts from its notch", V, [[[40, 65], [37, 85]], [[40, 65], [43, 85]]]],
+    ["the A, two cuts from its counter's tip", A, [[[40, 27], [37, 10]], [[40, 27], [43, 10]], [[28, 66], [31, 56]], [[52, 66], [49, 56]]]],
+  ] as [string, Vec2[][], Line[]][]) {
+    const r = bare(rings, cuts);
+    check(r.g && r.big === 0 && r.mm2 < 1, `cy.2 ${label}: nothing bare (${r.mm2.toFixed(1)} mm²)`);
+  }
+  // --- cy.3 a zone left bare is said and marked -------------------------------------------------------------------
+  const p = planSplit(made(Y), { id: "forma", cuts: [[[50, 42], [46, 55]], [[50, 42], [54, 55]]], directions: [] })!;
+  check(!p.bare, "cy.3 the Y as cut: no bare zone in the plan");
+  const zones = bareZones(Y, []);
+  check(zones.length === 1 && Math.abs(zones[0].area - 1022) < 10, `cy.3 the measure: the Y with nothing on it is bare all over, 1022 mm² (${zones[0]?.area.toFixed(0)} mm²)`);
+  const said = splitWarnings({ ...p, bare: zones } as SplitPlan, "studio");
+  check(said.includes("m.split.bare"), `cy.3 a bare zone in the plan is said (${said.join(" ")})`);
+  done("Le parti coprono tutta la forma: niente buchi in silenzio (B205)");
+})();

@@ -33,6 +33,7 @@
 // a pure command cannot call it, so its rule (the ends of a section split at
 // half its length) is followed here.
 
+import { bareZones, type BareZone } from "./copertura";
 import { isOver, limitOf, tooFar } from "../core/trattoScoperto";
 import { letterCellOpen } from "../core/registry";
 import type { DesignObject, Fabric, FillParams, SatinParams, SplitGroup, StitchDocument, StitchParams, SubPath, Vec2 } from "../../types";
@@ -149,6 +150,8 @@ export interface SplitPlan {
   uncovered: number;
   /** Counters the contour underlay could not reach inside the shape (their outlines; rev 2187). */
   countersLeft?: Vec2[][];
+  /** B205: zones of the shape no column covers (each of BARE_MIN_MM2 or more): said and marked, never a hole in silence. */
+  bare?: BareZone[];
   /** The group record's id in `doc` (internal: the branches' rounds). */
   record?: string;
   /** The user's cuts the plan was made with (without the program's T's). */
@@ -206,6 +209,7 @@ export function splitWarnings(plan: SplitPlan, mode: NovaMode): string[] {
   if (plan.blocked.length) out.push("m.split.blocked");
   if (plan.uncovered) out.push("m.split.uncovered");
   if (plan.countersLeft?.length) out.push("m.split.counterLeft");
+  if (plan.bare?.length) out.push("m.split.bare");
   return out;
 }
 
@@ -1125,10 +1129,35 @@ function roundRails(o: Outline, across: Vec2, banned: (d: number) => boolean): R
  * piece. None: the two ends that make the most slender column, never on a cut
  * along a flank. More than two: no column (null).
  */
+/**
+ * NOVAstitch (module m, B205, the human decision-maker, 31/12: the parts cover the whole shape, no hole): an end made
+ * of two cuts that meet at an angle (a Y cut from one vertex, an L) is not flat: between the line from one end of it to
+ * the other and the cuts lies a piece of the part. The column goes on to the point of it farthest from that line, to a
+ * point, as a digitizer sews it; a straight end stays as it is.
+ */
+const POINTED_MM = 0.3;
+function pointedEnd(o: Outline, s: number, e: number): [number, number] {
+  let t = e;
+  while (t < s - 1e-9) t += o.L;
+  const a = o.at(s), b = o.at(t);
+  const ab = sub(b, a);
+  const L = len(ab);
+  if (L < 1e-9) return [s, e];
+  let best = s, bd = 0;
+  for (let i = 0; i < o.p.length; i++)
+    for (const d of [o.c[i], o.c[i] + o.L]) {
+      if (d <= s + 1e-9 || d >= t - 1e-9) continue;
+      const q = sub(o.p[i], a);
+      const h = Math.abs(ab[0] * q[1] - ab[1] * q[0]) / L;
+      if (h > bd) (bd = h), (best = d);
+    }
+  return bd > POINTED_MM ? [best, best] : [s, e];
+}
+
 function columnRails(o: Outline, runs: Run[], across: Vec2 | null = null): Column | null {
   const ends = runs.filter((r) => r.kind === "end");
   if (ends.length > 2) return null;
-  if (ends.length === 2) return { rails: railsBetween(o, [ends[0].s, ends[0].e], [ends[1].s, ends[1].e]), ends: [ends[0], ends[1]] };
+  if (ends.length === 2) return { rails: railsBetween(o, pointedEnd(o, ends[0].s, ends[0].e), pointedEnd(o, ends[1].s, ends[1].e)), ends: [ends[0], ends[1]] };
   // an end the program chooses is never on a cut along a flank
   const banned = (d: number) =>
     runs.some((r) => {
@@ -1162,7 +1191,7 @@ function columnRails(o: Outline, runs: Run[], across: Vec2 | null = null): Colum
     // the other end: the far end of the piece, halfway round the rest of the outline
     const { s, e } = ends[0];
     const far = e + (s + o.L - e) / 2;
-    const [e1, e2] = flatEnds([s, e], far, true);
+    const [e1, e2] = flatEnds(pointedEnd(o, s, e), far, true);
     return { rails: railsBetween(o, e1, e2), ends: [ends[0], null] };
   }
   // no end: the most slender column over all pairs of ends (coarse, then finer)
@@ -2628,6 +2657,19 @@ export function cornersOf(objects: readonly DesignObject[], q: Vec2): Vec2[] | n
   return c ? [c.near, c.far] : null;
 }
 
+/** B205: a zone left bare smaller than this (mm²) is the grid's own edge, not a hole (a sample is 0.0625 mm²). */
+export const BARE_MIN_MM2 = 1;
+/** B205: the zones of the shape the pieces made leave bare (the shape's own outline and counters, as split). */
+function bareOf(o: DesignObject, made: readonly DesignObject[]): BareZone[] {
+  const rings = regionsOf(o).flatMap((g) => [pts(g.outer), ...g.holes.map(pts)]);
+  const all = rings.flat();
+  const w = Math.max(...all.map((q) => q[0])) - Math.min(...all.map((q) => q[0]));
+  const h = Math.max(...all.map((q) => q[1])) - Math.min(...all.map((q) => q[1]));
+  // about 60 000 samples at most: a big shape is looked at on a coarser grid
+  const step = Math.max(0.25, Math.sqrt((w * h) / 60000));
+  return bareZones(rings, made, step).filter((z) => z.area >= BARE_MIN_MM2);
+}
+
 function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPlan | null {
   // the lines as the group keeps them (6 decimals, as in the .nsd): made again from
   // the record, the satins come out exactly the same
@@ -2736,7 +2778,8 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
     });
   if (blocked.length) return { doc, parts: made.length, auto: autoDir, blocked, overlap, made: [], proposals: [], uncovered: 0, cuts: params.cuts ?? [] };
   if (!made.length) return null;
-  if (params.piecesOnly) return { doc, parts: made.length, auto: autoDir, blocked, overlap, made: made.map((m) => m.id), proposals: [], uncovered: 0, cuts: params.cuts ?? [] };
+  const bare = tryingCut ? [] : bareOf(o, made);
+  if (params.piecesOnly) return { doc, parts: made.length, auto: autoDir, blocked, overlap, made: made.map((m) => m.id), proposals: [], uncovered: 0, cuts: params.cuts ?? [], ...(bare.length ? { bare } : {}) };
   // the sewing order: satins in the order and way the sequence gives, running links between
   const pieces = made.map((m) => ({ id: m.id, rails: [m.paths[0].nodes.map((x) => x.p), m.paths[1].nodes.map((x) => x.p)] as [Vec2[], Vec2[]] }));
   const auto = autoEnds(doc, o, pieces);
@@ -2915,7 +2958,7 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
   const at = others.findIndex((x) => x.id === record.id);
   const splitGroups = at >= 0 ? others.map((x, k) => (k === at ? record : x)) : [...others, record];
   const withGroup: StitchDocument = { ...out, nova: { schemaVersion: out.nova?.schemaVersion ?? 1, ...out.nova, splitGroups } };
-  return { doc: withGroup, parts: made.length, auto: autoDir, blocked, overlap, made: made.map((m) => m.id), proposals: [], uncovered: 0, ends: { start: S, end: E }, record: record.id, cuts: params.cuts ?? [], ...(countersLeft.length ? { countersLeft } : {}) };
+  return { doc: withGroup, parts: made.length, auto: autoDir, blocked, overlap, made: made.map((m) => m.id), proposals: [], uncovered: 0, ends: { start: S, end: E }, record: record.id, cuts: params.cuts ?? [], ...(countersLeft.length ? { countersLeft } : {}), ...(bare.length ? { bare } : {}) };
 }
 
 /** Where an object of a group starts and ends being sewn (as group.ts reads it). */

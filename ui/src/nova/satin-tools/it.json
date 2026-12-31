@@ -30,6 +30,7 @@
   "m.hint.split.group": "Dividi e dirigi · un capo: clic sulla linea, poi trascina il pallino · trascina inizio (○) e fine (□) · Canc cancella · Backspace toglie l'ultima",
   "m.split.uncovered": "Con questo inizio e questa fine un collegamento resta scoperto (cucito sopra un satin già fatto). Il taglio a T giallo tratteggiato lo risolve: clicca il «+» per aggiungerlo, oppure sposta l'inizio o la fine.",
   "m.split.counterLeft": "Il sottopunto a contorno non arriva a un buco della sagoma: quel buco resta senza sottopunto. Controlla la sagoma o le linee di divisione.",
+  "m.split.bare": "Una parte della sagoma resta senza punti (segnata in viola): nessuna colonna la copre. Sposta o aggiungi una linea di divisione.",
   "m.split.greyDirection": "1 linea di direzione grigia non conta: esce dal pezzo.",
   "m.split.greyDirections": "{n} linee di direzione grigie non contano: escono dal pezzo.",
   "m.corners.normal": "Normale",
