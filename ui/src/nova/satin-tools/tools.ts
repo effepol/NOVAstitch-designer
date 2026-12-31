@@ -177,13 +177,13 @@ const touchable = (i: number) => (tool === "split" || lines[i]?.kind === "direct
 
 /**
  * NOVAstitch (module 0, rev 2208 d; B202, the human decision-maker, 31/12: «l'importante è che agganci al bordo; poi
- * dove e quando l'utente rilascia va bene»): a line's end drawn or dragged by hand (a direction, a cut, a guide) is
+ * dove e quando l'utente rilascia va bene»): a line's end drawn or dragged by hand (a direction, a guide) is
  * always on an edge (outline, a hole's edge, a cut), and what is seen while dragging is what stays: within 2 mm of an
  * edge, its nearest point; farther, where the line drawn meets the edges (the meeting nearest the pointer): the nearest
  * point from far could be on a side that has nothing to do with it, and the line would come out crooked. No line is
  * refused for an end far from the edge. Only here, while the user draws or drags: never on a file opened or a group
  * made again, never on the lines a corner's type generates (not touchable, see above); a hand line snapped stays a
- * hand line.
+ * hand line. A cut's ends are as before (B44: where the drawn line meets the outline, else the nearest point).
  */
 const SNAP_MM = 2;
 const tooFar = (p: Vec2, q: Vec2) => Math.hypot(q[0] - p[0], q[1] - p[1]) > SNAP_MM + 1e-9;
@@ -539,9 +539,8 @@ function cutEnds(o: DesignObject, a: Vec2, b: Vec2, self: number): Line {
   ts.sort((x, y) => x - y);
   if (ts.length >= 2) return [at(ts[0]), at(ts[ts.length - 1])];
   // one meeting: it is the end's nearer to it; the other end is inside, the nearest point
-  // B202: an end inside, more than 2 mm from every edge, goes on along the line (handEnd), as a direction's
-  if (ts.length === 1) return ts[0] < 0.5 ? [at(ts[0]), handEnd(o, at(ts[0]), b, self)] : [handEnd(o, at(ts[0]), a, self), at(ts[0])];
-  return handLine(o, a, b, self);
+  if (ts.length === 1) return ts[0] < 0.5 ? [at(ts[0]), snapEnd(o, b, self)] : [snapToOutline(o, a), at(ts[0])];
+  return [snapToOutline(o, a), snapEnd(o, b, self)];
 }
 
 /** Where point q lies along segment c (0..1), when it lies on it (a T's end on its base); else null. */
@@ -668,7 +667,7 @@ function splitPointer(e: ToolPointerEvent): void {
     if (!dragFrom) dragFrom = lines.map((x) => ({ ...x }));
     const line: Line = [l.line[0], l.line[1]];
     // B202: on an edge always, what is seen is what stays (handEnd)
-    line[dragging.end] = handEnd(o, l.line[1 - dragging.end], e.p, dragging.index);
+    line[dragging.end] = l.kind === "direction" ? handEnd(o, l.line[1 - dragging.end], e.p, dragging.index) : snapEnd(o, e.p, dragging.index);
     // the T's and the directions ending on this cut slide along with it (decisions of 01/12 and 05/12)
     if (l.kind === "cut")
       lines.forEach((x, i) => {
