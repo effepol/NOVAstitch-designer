@@ -9,7 +9,9 @@
 //   fa.2 an H, start on the middle of the left leg's foot, end on the middle of the right leg's top: the same;
 //   fa.3 B190.2 (the human decision-maker, 30/12): an E (or an S) set near one corner, not at the middle: on the nearer
 //        corner, or on the other of the same testata when on the nearer thread stays in sight and on the other not. The H
-//        with E 2 mm from the top right corner: 12.49 mm in sight before, 0 now, the needle on the top left one.
+//        with E 2 mm from the top right corner: 12.49 mm in sight before, 0 now. Board m B203 (r's correction of the K,
+//        rev 3138): the search now aims at the E the user set, so the nearer corner (top right) is clean too and the
+//        needle goes there, as B190.2 says.
 
 import { check, done } from "../core/testkit";
 import { readFileSync } from "node:fs";
@@ -92,8 +94,8 @@ void (async () => {
   check(h2.length === 0, `fa.2 the H, S on the middle of the left foot, E on the middle of the right top: the same (${h2.join("; ")})`);
 
   // --- fa.3 an E (an S) near one corner: the other corner of the same testata where the nearer leaves thread in sight ---
-  const h3 = sewnTo(h, [25, 85], [78, 15], [70, 15]);
-  check(h3.length === 0, `fa.3 the H, E set 2 mm from the top right corner: the other corner of that testata, nothing in sight (${h3.join("; ")})`);
+  const h3 = sewnTo(h, [25, 85], [78, 15], [80, 15]);
+  check(h3.length === 0, `fa.3 the H, E set 2 mm from the top right corner: that corner, nothing in sight (${h3.join("; ")})`);
   const h4 = sewnTo(h, [22, 85], [75, 15]);
   check(h4.length === 0, `fa.3 the H, S set 2 mm from the bottom left corner: one trim, nothing in sight, the needle on a corner of that testata (${h4.join("; ")})`);
   done("Un inizio o una fine a metà del fondo di una colonna va sull'angolo di quel fondo (B189.1)");
