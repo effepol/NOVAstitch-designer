@@ -12,7 +12,7 @@ This manual describes version 1.0, in Studio mode.
 - **The best route in «Split and direct» groups**: as soon as the group is made, the program looks for a better route inside it by itself ([5.3](05-03-split-direct.en.md#the-best-route)).
 - **Corners one by one**: each sharp corner of a satin can have its own style ([5.4](05-04-corners.en.md#how-to-use-them)).
 - **Lock**: a locked object is not moved, not changed and not reordered by **Optimise design** ([8.4](08-04-organize.en.md#locking)).
-- **Direction lines snap to the edge** within 2 mm ([4.8](04-08-direction.en.md), [5.3](05-03-split-direct.en.md)).
+- **Direction lines with their ends always on the edge** ([4.8](04-08-direction.en.md), [5.3](05-03-split-direct.en.md)).
 - **Assisted**: Claude works on the open design, from Claude for desktop, Claude Code or the chat in the program ([13.1](13-01-assisted.en.md)).
 
 ## How to read this manual
