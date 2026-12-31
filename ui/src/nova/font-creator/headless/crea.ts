@@ -21,7 +21,10 @@ import { t } from "../../core/i18n";
 import { defaultStitch } from "../../../lib/geometry";
 import type { DesignObject, SatinParams, StitchDocument, StitchParams, Vec2 } from "../../../types";
 import { copyrightLines } from "../ofl";
-import { planSplit, snapToOutline, splitWarnings, type Line } from "../../satin-tools/split";
+import { cornersOf, planSplit, snapToOutline, splitWarnings, type Line } from "../../satin-tools/split";
+import { measurePlan } from "../../optimizer/planMeasure";
+import { cleanMeasure } from "../../satin-tools/fratello";
+import { drawnLines, machineOf, overMaxOf } from "../../optimizer/doc";
 import { CHARS, MASTER_LETTERS } from "../charset";
 import { glyphIssues } from "../checks";
 import type { FontEngine } from "../engine";
@@ -286,7 +289,7 @@ async function makeLetter(f: FontProject, ch: string, l: SpecLettera, spec: Spec
     );
   const cuts = onCuts((l.tagli ?? []).map(edged));
   const doc: StitchDocument = designOf(f, [outline]);
-  const plan = planSplit(doc, {
+  const params = {
     id: outline.id,
     cuts,
     directions: (l.direzioni ?? []).map(seg),
@@ -296,7 +299,31 @@ async function makeLetter(f: FontProject, ch: string, l: SpecLettera, spec: Spec
     stitch: satinStitch,
     // module m (B127): a font's letter keeps its jumps (the lettering trims them at its real size)
     keepJumps: true,
-  });
+  };
+  const made = planSplit(doc, params);
+  // module m, B194.1 (the human decision-maker): an S or an E on the middle of a testata stays there (the join with the
+  // letter before does not move), unless from there thread stays in sight or a piece over the sewing beyond 1 mm; then
+  // the corner, if from there not
+  const clean = async (p: typeof made) => {
+    if (!p || p.blocked.length) return false;
+    const objs = p.doc.objects.filter((o) => o.id !== outline.id);
+    // B196: the last stitch up to 0.5 mm counts as no thread in sight (fratello.ts)
+    return cleanMeasure(measurePlan(objs, await engine.plan({ ...p.doc, objects: objs }), { overMax: overMaxOf(p.doc), sewThrough: machineOf(p.doc).sewThrough, drawn: drawnLines(p.doc) }));
+  };
+  // point by point, the fewest moved first: the end alone on a corner, the start alone, then both (as fratello.ts)
+  let plan = made;
+  if (made && !made.blocked.length && !(await clean(made))) {
+    const S = params.start, E = params.end;
+    const cs = (S && cornersOf(made.doc.objects, S)) || [], ce = (E && cornersOf(made.doc.objects, E)) || [];
+    const tries: [Vec2 | null, Vec2 | null][] = [...ce.map((e) => [S, e] as [Vec2 | null, Vec2 | null]), ...cs.map((c) => [c, E] as [Vec2 | null, Vec2 | null]), ...cs.flatMap((c) => ce.map((e) => [c, e] as [Vec2 | null, Vec2 | null]))];
+    for (const [s0, e0] of tries) {
+      const p = planSplit(doc, { ...params, start: s0, end: e0 });
+      if (await clean(p)) {
+        plan = p;
+        break;
+      }
+    }
+  }
   if (!plan) return { objects: [], stato: "daFare", avvisi: [t("k.crea.noSplit")] };
   if (!l.inizio || !l.fine) avvisi.push(t("k.crea.endsAuto"));
   for (const w of splitWarnings(plan, "studio")) {

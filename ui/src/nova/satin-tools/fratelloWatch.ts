@@ -8,6 +8,7 @@
 import type { SplitGroup, StitchDocument } from "../../types";
 import { useStore } from "../../store";
 import { getLanguage } from "../core/i18n";
+import { letterCellOpen } from "../core/registry";
 import { brotherOn, groupSignature, withGroup } from "./fratello";
 import { keepAbsent } from "../../lib/docCheck";
 import { carryGroupPreview } from "./group";
@@ -47,7 +48,8 @@ export function workerRunner(): BrotherRunner {
     new Promise((ok, no) => {
       const n = ++next;
       waiting.set(n, { ok, no });
-      worker().postMessage({ n, doc, group, lang: getLanguage() });
+      // B194.1: in the Font Creator's letter cell the brother keeps an S or an E on the middle of a testata where it is
+      worker().postMessage({ n, doc, group, lang: getLanguage(), font: letterCellOpen() });
     });
 }
 

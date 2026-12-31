@@ -25,7 +25,7 @@ import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import opentype from "opentype.js";
 import { setLanguage, t } from "../core/i18n";
-import { cornersOf, planSplit } from "../satin-tools/split";
+import { planSplit } from "../satin-tools/split";
 import { memStore, wasmEngine } from "./fontkit";
 import { readFont } from "./folder";
 import { OFL_1_1, OFL_NOTICE } from "./ofl";
@@ -133,14 +133,15 @@ const FULL = {
   const outline = (await wasmEngine.importSvg(`<svg xmlns="http://www.w3.org/2000/svg" width="2000mm" height="2000mm" viewBox="-1000 -1000 2000 2000"><path d="${ref.join(" ")}" style="fill:#000"/></svg>`)).document.objects[0];
   const o = { ...outline, id: "L-contorno", thread: "k1", paths: outline.paths.map((sp) => ({ ...sp, nodes: sp.nodes.map((n) => ({ p: [n.p[0] - 1000, n.p[1] - 1000] as P })) })) };
   const L = FULL.lettere.L;
-  const byHand = planSplit(designOf(newFont(), [o]), { id: o.id, cuts: L.tagli.map((c) => [mm(c[0] as P), mm(c[1] as P)]), directions: L.direzioni.map((c) => [mm(c[0] as P), mm(c[1] as P)]), laps: [], start: mm(L.inizio as P), end: mm(L.fine as P), stitch: full.font.glyphs.L.objects[0].stitch as never })!;
+  // by hand in the letter's cell (keepJumps: a font's letter, B127, B194.1)
+  const byHand = planSplit(designOf(newFont(), [o]), { id: o.id, cuts: L.tagli.map((c) => [mm(c[0] as P), mm(c[1] as P)]), directions: L.direzioni.map((c) => [mm(c[0] as P), mm(c[1] as P)]), laps: [], start: mm(L.inizio as P), end: mm(L.fine as P), stitch: full.font.glyphs.L.objects[0].stitch as never, keepJumps: true })!;
   const shape = (objs: { stitch: { type: string }; paths: { nodes: { p: P }[] }[] }[]) => JSON.stringify(objs.map((x) => [x.stitch.type, x.paths.map((sp) => sp.nodes.map((n) => n.p.map((v) => Math.round(v * 1000) / 1000)))]));
   check(shape(byHand.doc.objects.filter((x) => x.id !== o.id) as never) === shape(full.font.glyphs.L.objects as never), "k.50 the L: the same columns and links as «Dividi e dirigi» by hand with the same cuts, lines, S and E");
   const first = full.font.glyphs.I.objects[0];
   const p0 = first.start ?? first.paths[0].nodes[0].p;
-  // module m, B189.1 (the human decision-maker): an S on the middle of a column's testata is sewn from a corner of it
-  const at = cornersOf(full.font.glyphs.I.objects as never, [130 * s, 0]) ?? [[130 * s, 0] as P];
-  check(at.some((c) => Math.abs(p0[0] - c[0]) < 0.3 && Math.abs(p0[1] - c[1]) < 0.3) && Math.abs(p0[1]) < 0.3, `k.50 S given in font units (y up) lands at the baseline in mm (y down), on the corner of the testata (${p0}; ${at.map((c) => c.join(",")).join(" ")})`);
+  // module m, B194.1 (the human decision-maker): in a font's letter an S on the middle of a testata stays there, when
+  // from there no thread stays in sight (B189.1's corner only where it does)
+  check(Math.abs(p0[0] - 130 * s) < 0.3 && Math.abs(p0[1]) < 0.3, `k.50 S given in font units (y up) lands at the baseline in mm (y down), on the middle of the testata as given (${p0})`);
 
   // --- k.51
   const bare = await crea(ttf(), undefined, wasmEngine);

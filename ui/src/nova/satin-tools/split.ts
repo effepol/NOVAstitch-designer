@@ -88,6 +88,12 @@ export interface SplitParams {
    */
   keepJumps?: boolean;
   /**
+   * NOVAstitch (module m, B189.1, B194.1): an S or an E set on the middle of a column's testata goes to a corner of it.
+   * None: yes, but in a font's letter (keepJumps, else letterCellOpen) no: there it stays, and the brother takes the
+   * corner only where from the middle thread stays in sight (fratello.ts). A parameter of the call, not in the record.
+   */
+  cornerEnds?: boolean;
+  /**
    * Overlap corners (the human decision-maker, 03/12): each a line from a corner's inner vertex
    * to its outer one. No cut: each arm goes on to the corner's outer tip, the two
    * overlapping in the corner.
@@ -2697,7 +2703,9 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
   // is that testata's nearest corner, where a column's rows end (the rule of the exact end stays); at the same distance
   // from both the first rail's here, and the brother takes the corner whose route is better (fratello.ts; B190.2: the
   // other corner of the same testata too, where the nearer leaves thread in sight). The group keeps the point as set
-  const atCorner = (q: Vec2 | null | undefined) => (q ? (testataCorners(pieces, q)?.near ?? q) : q);
+  // B194.1 (the human decision-maker): in a font's letter it stays, unless the brother finds thread in sight from there
+  const toCorner = params.cornerEnds ?? !(params.keepJumps ?? letterCellOpen());
+  const atCorner = (q: Vec2 | null | undefined) => (q && toCorner ? (testataCorners(pieces, q)?.near ?? q) : q);
   const S = atCorner(params.start) ?? auto.start;
   const E = atCorner(params.end) ?? auto.end;
   // first the contour underlay of the whole shape, from the outline's point nearest the start
