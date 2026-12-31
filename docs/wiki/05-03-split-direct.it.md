@@ -54,7 +54,7 @@ Prima di colorarlo, il programma prova a salvarlo da solo, usando come binari an
 
 ## Il triangolo in cima a un tronco
 
-Dove due tagli si incontrano a punta sopra un tronco, il triangolo fra loro può diventare un pezzo a sé: il tronco si ferma dritto sotto, e il triangolo si cuce da lì fino alla punta. Succede dove senza quel pezzo resterebbe un buco, e dove tutti e due i tagli girano meno di 30 gradi dai fianchi del tronco, come in una T o in una Y piegata. Nella «k» non cambia niente. In un incrocio qualche striscia corta può restare con le file per il lungo: se la vuoi diversa, metti una linea di direzione.
+Dove due tagli si incontrano a punta sopra un tronco, il triangolo fra loro può diventare un pezzo a sé: il tronco si ferma dritto sotto, e il triangolo si cuce da lì fino alla punta. Succede dove senza quel pezzo resterebbe un buco, e dove tutti e due i tagli girano meno di 30 gradi dai fianchi del tronco, come in una T o in una Y piegata. In un incrocio qualche striscia corta può restare con le file per il lungo: se la vuoi diversa, metti una linea di direzione.
 
 ## Il risultato
 

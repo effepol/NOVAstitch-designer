@@ -54,7 +54,7 @@ Before colouring it, the program tries to save it by itself, using some sides ma
 
 ## The triangle on top of a trunk
 
-Where two cuts meet in a point on top of a trunk, the triangle between them can become a piece of its own: the trunk stops straight below it, and the triangle is sewn from there to the point. This happens where without that piece a hole would be left, and where both cuts turn less than 30 degrees from the trunk's flanks, as in a T or a bent Y. In the «k» nothing changes. In a crossing some short strip may keep its rows running lengthwise: if you want it different, add a direction line.
+Where two cuts meet in a point on top of a trunk, the triangle between them can become a piece of its own: the trunk stops straight below it, and the triangle is sewn from there to the point. This happens where without that piece a hole would be left, and where both cuts turn less than 30 degrees from the trunk's flanks, as in a T or a bent Y. In a crossing some short strip may keep its rows running lengthwise: if you want it different, add a direction line.
 
 ## The result
 
