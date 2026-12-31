@@ -18,11 +18,13 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { lighter } from "./peso.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const WIKI = join(ROOT, "docs", "wiki");
 const UI = join(ROOT, "ui");
 const uiRequire = createRequire(join(UI, "package.json"));
+const UPNG = uiRequire("@pdf-lib/upng").default ?? uiRequire("@pdf-lib/upng");
 
 export const LANGS = ["it", "en"];
 
@@ -177,6 +179,7 @@ async function layout(lang) {
   const pages = [];
   /** I byte di ogni PNG, letti una volta: pagesPdf incorpora una volta sola gli stessi byte. */
   const png = new Map();
+  const light = new Map();
   const toc = [];
   const TOP = MARGIN + 14;
   const BOTTOM = A4.h - MARGIN - 6;
@@ -357,7 +360,11 @@ async function layout(lang) {
     y += 2;
     const x = MARGIN + (WIDTH - iw) / 2;
     items.push({ k: "rect", x: x - 0.3, y: y - 0.3, w: iw + 0.6, h: ih + 0.6, stroke: "#BBBBBB", lw: 0.4 });
-    items.push({ k: "image", x, y, w: iw, h: ih, bytes, type: "png" });
+    // B115: stessa misura in pagina, byte più leggeri (scripts/wiki/peso.mjs)
+    const key = `${file}|${iw.toFixed(3)}`;
+    if (!light.has(key)) light.set(key, lighter(UPNG, src, bytes, iw));
+    const pic = light.get(key);
+    items.push({ k: "image", x, y, w: iw, h: ih, bytes: pic.bytes, type: pic.type });
     y += ih + 1;
     if (alt) {
       const capChars = Math.floor(WIDTH / charMm(SMALL));
