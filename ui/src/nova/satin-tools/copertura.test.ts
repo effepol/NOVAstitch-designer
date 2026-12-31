@@ -7,6 +7,9 @@
 //   cy.3 a zone left bare is said (the warning) and is in the plan, marked;
 //   cy.5 B213 (the human decision-maker, «è il modo corretto»): the Y's trunk ends at the mouth, straight; the triangle
 //        is a piece of its own, to the point; a shape with no hole (the «k» of asFill.test) is sewn as before;
+//   cy.6 B219 (the human decision-maker, 31/12, the photos approved): two cuts meeting at a point on top of a trunk are
+//        a triangle of its own even where nothing is bare and they turn less than 30° from the trunk's flanks: the T
+//        and a bent Y, their trunks end at the mouth, straight, rows across;
 //   cy.4 B208 (the human decision-maker): a zone of 1.5 mm² or more is said, below not; each zone on its own, not the sum.
 
 import { check, done } from "../core/testkit";
@@ -74,5 +77,25 @@ void (async () => {
   const tri = ys.find((o) => ends(o).some((q) => Math.hypot(q[0] - 50, q[1] - 42) < 0.6) && ends(o).some((q) => Math.abs(q[1] - 55) < 0.6) && !ends(o).some((q) => q[1] > 84 || q[1] < 30));
   check(!!tri, "cy.5 the triangle between the mouth and the point is a column of its own");
   check(ys.length === 4, `cy.5 the Y: two arms, the trunk, the triangle (${ys.length} satins)`);
+  // --- cy.6 the trunk stops at the mouth, also where the cuts turn little -------------------------------------------
+  const nearLine = (q: Vec2, a: Vec2, b: Vec2) => {
+    const e: Vec2 = [b[0] - a[0], b[1] - a[1]];
+    const t = Math.max(0, Math.min(1, ((q[0] - a[0]) * e[0] + (q[1] - a[1]) * e[1]) / (e[0] * e[0] + e[1] * e[1])));
+    return Math.hypot(q[0] - a[0] - e[0] * t, q[1] - a[1] - e[1] * t) < 0.6;
+  };
+  for (const [label, rings, cuts, foot, mouth] of [
+    ["the T", [[[10, 10], [70, 10], [70, 20], [45, 20], [45, 80], [35, 80], [35, 20], [10, 20]]], [[[35, 20], [40, 10]], [[45, 20], [40, 10]]], 79, [[35, 20], [45, 20]]],
+    ["the bent Y", [[[45.58885969355321, 85.86642435001225], [54.89517945023551, 85.10581104408793], [54.255923600103166, 54.329771922899305], [79.78179761615984, 20.923845569882037], [74.05106071507025, 15.841308051727967], [49.891702885199045, 41.058224328210706], [26.312095866337508, 15.050149761664418], [19.986314172573323, 20.431225437336426], [46.60854808223438, 55.092372010946995]]], [[[49.891702885199045, 41.058224328210706], [46.60854808223438, 55.092372010946995]], [[49.891702885199045, 41.058224328210706], [54.255923600103166, 54.329771922899305]]], 84, [[46.60854808223438, 55.092372010946995], [54.255923600103166, 54.329771922899305]]],
+  ] as [string, Vec2[][], Line[], number, [Vec2, Vec2]][]) {
+    const td = applySplit(made(rings), { id: "forma", cuts, directions: [] } as never);
+    const tg = td.nova!.splitGroups![0];
+    const tz = bareZones(rings, td.objects.filter((o) => o.group === tg.id));
+    check(tz.filter((x) => x.area >= 1).length === 0, `cy.6 ${label}: nothing bare (${tz.reduce((a, b) => a + b.area, 0).toFixed(1)} mm²)`);
+    const sat = td.objects.filter((o) => o.group === tg.id && o.stitch.type === "satin");
+    const tr = sat.find((o) => ends(o).some((q) => q[1] > foot));
+    const top = tr ? ends(tr).filter((q) => q[1] < foot - 10) : [];
+    const wide = Math.hypot(mouth[1][0] - mouth[0][0], mouth[1][1] - mouth[0][1]);
+    check(top.length === 2 && top.every((q) => nearLine(q, mouth[0], mouth[1])) && Math.hypot(top[0][0] - top[1][0], top[0][1] - top[1][1]) > 0.8 * wide, `cy.6 ${label}: the trunk ends at the mouth, straight (${JSON.stringify(top.map((q) => q.map((v) => +v.toFixed(1))))})`);
+  }
   done("Le parti coprono tutta la forma: niente buchi in silenzio (B205)");
 })();
