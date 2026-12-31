@@ -99,14 +99,14 @@ Il programma può far passare un collegamento a punto dritto sotto un riempiment
 
 ### Pezzi sopra il cucito ammessi fino a
 
-Un passaggio che corre sopra colonne già cucite si conta pezzo per pezzo: ogni pezzo di fila sopra il cucito deve stare entro questa lunghezza. Le fermature non contano ([8.7](08-07-optimise-design.it.md#sopra-il-cucito-ammesso-e-non-ammesso)).
+Un passaggio che corre sopra colonne già cucite si conta pezzo per pezzo: ogni pezzo di fila sopra il cucito deve stare entro questa lunghezza. Fa eccezione il punto che unisce due parti della stessa colonna: fino a 3 mm. Le fermature non contano ([8.7](08-07-optimise-design.it.md#sopra-il-cucito-ammesso-e-non-ammesso)).
 
 - Più alto: più collegamenti ammessi, ma un filo sopra il satin si vede.
 - Più basso: collegamenti più puliti, qualche rasafilo in più.
 
 ### Distanza fra i punti di sosta
 
-Ottimizza può cucire una colonna in più parti ([8.7](08-07-optimise-design.it.md#colonne-cucite-in-più-parti)). Questa riga dice ogni quanti millimetri, lungo la colonna, può fermarsi. Il programma consiglia: «La base è 1 mm. Su forme grandi e lunghe prova circa 3 mm: di solito meno filo in vista e meno tempo. Nelle scritte cambia poco.»
+Ottimizza può cucire una colonna in più parti ([8.7](08-07-optimise-design.it.md#colonne-cucite-in-più-parti)). Questa riga dice quanti millimetri deve fare almeno lungo la colonna prima di potersi fermare di nuovo. Si ferma solo dove la linea di mezzo piega, e anche prima dove un'altra colonna è vicina. Il programma consiglia: «La base è 1 mm. Su forme grandi e lunghe prova circa 3 mm: di solito meno filo in vista e meno tempo. Nelle scritte cambia poco.»
 
 ## Fuori dall'intervallo consigliato
 

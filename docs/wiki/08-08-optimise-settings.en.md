@@ -99,14 +99,14 @@ The program can run a straight-stitch connection under a fill that is sewn later
 
 ### Pieces over the sewing allowed up to
 
-A passage that runs over columns already sewn is counted piece by piece: each piece in one go over the sewing must stay within this length. Locks do not count ([8.7](08-07-optimise-design.en.md#over-the-sewing-allowed-and-not-allowed)).
+A passage that runs over columns already sewn is counted piece by piece: each piece in one go over the sewing must stay within this length. The exception is the stitch that joins two parts of the same column: up to 3 mm. Locks do not count ([8.7](08-07-optimise-design.en.md#over-the-sewing-allowed-and-not-allowed)).
 
 - Higher: more connections allowed, but a thread over a satin shows.
 - Lower: cleaner connections, a few more trims.
 
 ### Distance between stops
 
-Optimise may sew a column in parts ([8.7](08-07-optimise-design.en.md#columns-sewn-in-parts)). This row says every how many millimetres, along the column, it may stop. The program advises: «The base is 1 mm. For large, long shapes try about 3 mm: usually less thread in sight and less time. In letterings little changes.»
+Optimise may sew a column in parts ([8.7](08-07-optimise-design.en.md#columns-sewn-in-parts)). This row says how many millimetres it must go at least along the column before it may stop again. It stops only where the centre line bends, and sooner where another column is near. The program advises: «The base is 1 mm. For large, long shapes try about 3 mm: usually less thread in sight and less time. In letterings little changes.»
 
 ## Outside the recommended range
 
