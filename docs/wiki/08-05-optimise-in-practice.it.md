@@ -6,7 +6,7 @@ I sei esempi di questa pagina si aprono dal menu **File ▸ Apri un esempio…**
 
 ## GRAND HOTEL
 
-«GRAND HOTEL DE LA LUNEL» su quattro righe, in **Mattone**, lettere di 7,6 mm, un filo solo. **Rasafili da 17 a 1**: prima quasi ogni lettera finisce con un taglio; dopo, l'unico rasafilo è quello finale, alla fine della E di LUNEL.
+«GRAND HOTEL DE LA LUNEL» su quattro righe, in **Mattone**, lettere di 7,6 mm, un filo solo. **Rasafili da 17 a 1**: prima quasi ogni lettera finisce con un taglio; dopo, l'unico rasafilo è quello finale, alla fine della N di LUNEL.
 
 ![GRAND HOTEL prima e dopo Ottimizza: 17 rasafili e 2,2 mm di filo in vista prima, 1 rasafilo e 14,8 mm dopo](images/08-05-grand-hotel-coppia.it.png)
 
@@ -26,7 +26,7 @@ Cinque fili: righe bianche, righe rosse, campo blu, stelle bianche, bordo oro. *
 
 ![La bandiera prima e dopo Ottimizza: 29 rasafili e 3,9 mm di filo in vista prima, 1 rasafilo e 77,8 mm dopo](images/08-05-bandiera-coppia.it.png)
 
-Il prezzo dei 28 rasafili in meno è il **filo bianco fra stella e stella, che si vede** sul blu: 77,8 mm in tutto, in tratti più corti di **Cucitura dritta fino a** (3 mm). Chi non lo vuole abbassa quel valore: a 1,5 mm il filo in vista scende a 1,2 mm, con 28 rasafili.
+Il prezzo dei 28 rasafili in meno è il **filo bianco fra stella e stella, che si vede** sul blu: 77,8 mm in tutto, in tratti più corti di **Cucitura dritta fino a** (3 mm). Chi non lo vuole abbassa quel valore: a 1,5 mm il filo in vista scende a 2,5 mm, con 28 rasafili.
 
 ![La strada dell'ago nella bandiera, un pannello per filo](images/08-05-bandiera-percorso.it.png)
 
@@ -36,7 +36,7 @@ Dieci cornici satin, ognuna con una stella in tatami, un filo solo, disegnate un
 
 ![Le dieci patch prima e dopo Ottimizza (50 rasafili prima, 10 dopo) e la strada dell'ago](images/08-05-dieci-patch-coppia.it.png)
 
-Fra una patch e l'altra ci sono 11 mm o più, oltre i 3 mm di **Cucitura dritta fino a**: lì si taglia, ed è giusto così. Dentro ogni patch, fra la stella e la cornice, si vedono circa 2,7 mm di punto dritto (26,8 mm in tutto) invece di un rasafilo.
+Fra una patch e l'altra ci sono 11 mm o più, oltre i 3 mm di **Cucitura dritta fino a**: lì si taglia, ed è giusto così. Dentro ogni patch, fra la stella e la cornice, si vedono circa 2,6 mm di punto dritto (26,0 mm in tutto) invece di un rasafilo.
 
 ## Un disegno già a posto
 

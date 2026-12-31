@@ -6,7 +6,7 @@ The six examples on this page open from the menu **File ▸ Open an example…**
 
 ## GRAND HOTEL
 
-«GRAND HOTEL DE LA LUNEL» on four lines, in **Mattone**, letters 7.6 mm high, one thread. **Trims from 17 to 1**: before, almost every letter ends with a trim; after, the only trim is the final one, at the end of the E of LUNEL.
+«GRAND HOTEL DE LA LUNEL» on four lines, in **Mattone**, letters 7.6 mm high, one thread. **Trims from 17 to 1**: before, almost every letter ends with a trim; after, the only trim is the final one, at the end of the N of LUNEL.
 
 ![GRAND HOTEL before and after Optimise: 17 trims and 2.2 mm of thread in sight before, 1 trim and 14.8 mm after](images/08-05-grand-hotel-coppia.en.png)
 
@@ -26,7 +26,7 @@ Five threads: white stripes, red stripes, blue field, white stars, gold border. 
 
 ![The flag before and after Optimise: 29 trims and 3.9 mm of thread in sight before, 1 trim and 77.8 mm after](images/08-05-bandiera-coppia.en.png)
 
-The price of the 28 trims saved is the **white thread between star and star, which shows** on the blue: 77.8 mm in all, in pieces shorter than **Sew through up to** (3 mm). If you do not want it, lower that value: at 1.5 mm the thread in sight drops to 1.2 mm, with 28 trims.
+The price of the 28 trims saved is the **white thread between star and star, which shows** on the blue: 77.8 mm in all, in pieces shorter than **Sew through up to** (3 mm). If you do not want it, lower that value: at 1.5 mm the thread in sight drops to 2.5 mm, with 28 trims.
 
 ![The route of the needle in the flag, one panel per thread](images/08-05-bandiera-percorso.en.png)
 
@@ -36,7 +36,7 @@ Ten satin frames, each with a tatami star, one thread, drawn one object after an
 
 ![The ten patches before and after Optimise (50 trims before, 10 after) and the route of the needle](images/08-05-dieci-patch-coppia.en.png)
 
-Between one patch and the next there are 11 mm or more, beyond the 3 mm of **Sew through up to**: there it cuts, and rightly so. Inside each patch, between the star and the frame, about 2.7 mm of running stitch shows (26.8 mm in all) instead of a trim.
+Between one patch and the next there are 11 mm or more, beyond the 3 mm of **Sew through up to**: there it cuts, and rightly so. Inside each patch, between the star and the frame, about 2.6 mm of running stitch shows (26.0 mm in all) instead of a trim.
 
 ## A design already right
 
