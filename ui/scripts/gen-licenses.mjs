@@ -209,6 +209,39 @@ const ported = [
   },
 ];
 
+// NOVAstitch (Architect's board, B337): code of others ported by NOVAstitch's own modules. The licence texts are the
+// originals at the version ported, kept in ui/scripts/licences (no download: a text that is missing stops here).
+const portedText = (file) => ({ file: "LICENSE", text: addText(read(path.join(here, "licences", file))) });
+ported.push(
+  {
+    name: "Pillow",
+    version: "13.0.0",
+    license: "MIT-CMU",
+    author: "Secret Labs AB; Fredrik Lundh and contributors; Jeffrey 'Alex' Clark and contributors",
+    url: "https://github.com/python-pillow/Pillow",
+    note: "The drawing of the shapes in the Font Creator's exit check (ui/src/nova/font-creator/uscita.ts) is ported to TypeScript from Pillow's libImaging/Draw.c.",
+    files: [portedText("pillow-13.0.0.txt")],
+  },
+  {
+    name: "kurbo",
+    version: "0.13.1",
+    license: "Apache-2.0 OR MIT",
+    author: "Raph Levien",
+    url: "https://github.com/linebender/kurbo",
+    note: "The flattening of the curves in Optimise design (ui/src/nova/optimizer/outline.ts) is ported to TypeScript from kurbo (bezpath.rs, cubicbez.rs, quadbez.rs). The engine also uses kurbo as a library (see Rust crates).",
+    files: [portedText("kurbo-0.13.1-MIT.txt")],
+  },
+  {
+    name: "NetworkX",
+    version: "3.7",
+    license: "BSD-3-Clause",
+    author: "NetworkX Developers",
+    url: "https://github.com/networkx/networkx",
+    note: "The maximum-weight matching (Edmonds' blossom method) in Optimise design (ui/src/nova/optimizer/blossom.ts) is ported to TypeScript from networkx/algorithms/matching.py. The Eulerian circuit of the fills (crates/core/src/stitches/travel.rs) and the depth-first walk of the auto satin (ui/src/lib/autoSatin.ts), already in Filum, are adapted from its algorithms/euler.py and algorithms/traversal/depth_first_search.py.",
+    files: [portedText("networkx-3.7.txt")],
+  },
+);
+
 const npm = npmPackages();
 const cargo = cargoPackages();
 
