@@ -55,6 +55,8 @@ export const COLORS = {
   corner: "#ffd600",
   /** A piece that is no column (rails rule, 02/12): nothing is sewn until it is cut. */
   blocked: "#e5383b",
+  /** B205: a zone of the shape no column covers. */
+  bare: "#c026d3",
 } as const;
 
 const toast = (key: string, kind: "info" | "error" = "info") => useStore.getState().toast(t(key), kind);
@@ -960,6 +962,22 @@ function splitPreview(ctx: CanvasRenderingContext2D, info: LayerInfo): void {
       ctx.fill();
       ctx.restore();
       if (b.cut) offers.push(b.cut);
+    }
+  // B205: a zone of the shape no column covers: marked (purple, dashed), never a hole in silence
+  if (!pending && !dragging)
+    for (const z of blockedPlan()?.bare ?? []) {
+      const [x0, y0, x1, y1] = z.box;
+      const m = 1.5 * px;
+      ctx.save();
+      ctx.globalAlpha = 0.3;
+      ctx.fillStyle = COLORS.bare;
+      ctx.fillRect(x0 - m, y0 - m, x1 - x0 + 2 * m, y1 - y0 + 2 * m);
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = COLORS.bare;
+      ctx.lineWidth = 2 * px;
+      ctx.setLineDash([4 * px, 3 * px]);
+      ctx.strokeRect(x0 - m, y0 - m, x1 - x0 + 2 * m, y1 - y0 + 2 * m);
+      ctx.restore();
     }
   ctx.setLineDash([]);
   // NOVAstitch (module m, B57): the chosen line is seen, a white line under it

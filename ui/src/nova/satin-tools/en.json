@@ -30,6 +30,7 @@
   "m.hint.split.group": "Split and direct · an end: click the line, then drag its dot · drag the start (○) and end (□) · Del deletes · Backspace takes the last one away",
   "m.split.uncovered": "With this start and end a link is left uncovered (stitched over a satin already made). The dashed yellow T cut solves it: click its «+» to add it, or move the start or the end.",
   "m.split.counterLeft": "The contour underlay cannot reach a counter of the shape: that counter stays without underlay. Check the shape or the cut lines.",
+  "m.split.bare": "Part of the shape stays without stitches (marked in purple): no column covers it. Move or add a cut line.",
   "m.split.greyDirection": "1 grey direction line does not count: it leaves its piece.",
   "m.split.greyDirections": "{n} grey direction lines do not count: they leave their piece.",
   "m.corners.normal": "Normal",
