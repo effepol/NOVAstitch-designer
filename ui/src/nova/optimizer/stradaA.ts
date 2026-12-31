@@ -3735,7 +3735,7 @@ function designOnce(
       }
     : undefined;
   // per thread: the objects that stay, and the route's candidates (made into visits and passages when asked)
-  const parts: { fixed: DesignObject[]; r: StradaAResult | null; satins: DesignObject[]; fills: DesignObject[]; lines: DesignObject[]; th: string; block: number; made: Map<number, DesignObject[]>; pick: number; sibling?: number; cut?: number; again0?: boolean; to?: Vec2[][]; begins?: boolean; first?: number; seen?: { i: number; s: number[] }[]; exact?: () => StradaAResult | null; again?: () => StradaAResult | null; cloth?: () => StradaAResult | null }[] = [];
+  const parts: { fixed: DesignObject[]; r: StradaAResult | null; satins: DesignObject[]; fills: DesignObject[]; lines: DesignObject[]; th: string; block: number; made: Map<number, DesignObject[]>; pick: number; sibling?: number; cut?: number; turned?: (S: Vec2, E: Vec2) => StradaAResult | null; again0?: boolean; to?: Vec2[][]; begins?: boolean; first?: number; seen?: { i: number; s: number[] }[]; exact?: () => StradaAResult | null; again?: () => StradaAResult | null; cloth?: () => StradaAResult | null }[] = [];
   // the lines of a held lettering with a filled letter: covers only. As ways, every pair of nodes near a row was a way of
   // its own along metres of to and fro (400 nodes on a line of 12 m: Optimize did not end)
   const held = doc.objects.filter((o) => heldByOptimize(o) && o.text?.group !== undefined), rows = held.length ? filledLetterings({ ...doc, objects: held }) : new Set<string>();
@@ -3996,7 +3996,7 @@ function designOnce(
       const r = sSat.length || sFill.length || sLine.length ? (together ?? route({})) : null, from = needle;
       // the same search with the joints as the engine sews them (needles): only where the real plan shows it is needed
       const exact = r && needles ? () => ((needle = from), route({ needles, roundsDone: undefined })) : undefined;
-      parts.push({ ...(set ? { sibling, cut: chain![n].gap, again0: n > 0, to: chain![n].to, begins: !n && (!!st0 || !!fixedHere.length) } : {}), fixed: fixedHere, r, satins: sSat, fills: sFill, lines: sLine, th, block: ti, made: new Map(), pick: 0, ...(exact ? { exact } : {}), ...(r ? { again: () => ((needle = from), route({ roundsDone: undefined })), cloth: () => ((needle = from), route({ cloth: true, roundsDone: undefined })) } : {}) });
+      parts.push({ ...(set ? { sibling, cut: chain![n].gap, again0: n > 0, to: chain![n].to, begins: !n && (!!st0 || !!fixedHere.length) } : {}), fixed: fixedHere, r, satins: sSat, fills: sFill, lines: sLine, th, block: ti, made: new Map(), pick: 0, ...(exact ? { exact } : {}), ...(set && ownNow.length === 1 ? { turned: (S: Vec2, E: Vec2) => ((needle = from), route({ from: E, to: [[S, S]], roundsDone: undefined })) } : {}), ...(r ? { again: () => ((needle = from), route({ roundsDone: undefined })), cloth: () => ((needle = from), route({ cloth: true, roundsDone: undefined })) } : {}) });
       });
     });
   }
@@ -4179,6 +4179,25 @@ function designOnce(
     // walk chosen and those as good in everything but the trims' length, each with where the engine begins and ends it
     for (const s of new Set(parts.flatMap((q) => q.sibling ?? []))) {
       const at = parts.findIndex((q) => q.sibling === s), line = parts.filter((q) => q.sibling === s), T = NET_KEYS.findIndex((k) => k.key === "cutTravel");
+      // rev 2443: a piece sewn alone between two trims may be sewn the other way round, and a column begun on either rail of the
+      // end it begins at. The search gives one of these ways, by itself: here they are all told, each on the engine's plan
+      for (const q of line) {
+        const now = q.pick, e = q.turned && q.r && !q.begins ? endsOfPart(q, now) : undefined;
+        if (!e || d2(e.S, e.E) <= SAME_END) continue;
+        const r = q.satins.length ? rails(q.satins[0]) : null, heads = r ? [0, 1].map((k) => r.map((l) => l[k ? l.length - 1 : 0])) : [];
+        const other = q.turned!(e.S, e.E)?.candidates[0], ways = [q.r!.candidates[now], ...(other ? [other] : [])];
+        const more = [...(other ? [other] : []), ...ways.flatMap((c) => {
+          const i = c.route.route.findIndex((x) => x.kind === "satin"), at = heads.find((h) => h.some((p) => d2(p, c.route.S) <= Math.min(...heads.flat().map((z) => d2(z, c.route.S))) + 1e-6));
+          return i < 0 || !at ? [] : at.map((S) => ({ ...c, route: { ...c.route, route: c.route.route.map((x, k) => (k === i ? { ...x, whole: S } : x)) } }) as typeof c);
+        })];
+        if (!q.seen?.some((x) => x.i === now)) (q.seen ??= []).push({ i: now, s: score(docOf(q), q) });
+        for (const c of more) {
+          q.r = { ...q.r!, candidates: [...q.r!.candidates, c] };
+          q.pick = q.r.candidates.length - 1;
+          q.seen!.push({ i: q.pick, s: score(docOf(q), q) });
+        }
+        q.pick = now;
+      }
       const flat = (v: readonly number[]) => v.map((x, i) => (i === T ? 0 : x));
       const ways = line.map((q) => {
         const own = q.seen?.find((x) => x.i === q.pick), out: PartWay[] = [];
