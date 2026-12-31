@@ -85,8 +85,13 @@ function drawStitches(page: PDFPage, plan: PlanData, it: Extract<Item, { k: "sti
   }
   if (open) ops.push(stroke());
   ops.push(popGraphicsState());
-  page.pushOperators(...ops);
+  // NOVAstitch (module p, P40): in groups. pushOperators(...ops) passes one argument per stitch, and pdf-lib passes
+  // them again inside: past some 41 000 the stack was full («Maximum call stack size exceeded»), as in rev 1980.
+  for (let i = 0; i < ops.length; i += OPS_AT_ONCE) page.pushOperators(...ops.slice(i, i + OPS_AT_ONCE));
 }
+
+/** How many PDF operators go to pdf-lib in one call (P40): well below where the stack is full. */
+const OPS_AT_ONCE = 5000;
 
 /** What a picture's bytes are, from their first bytes. */
 function pictureFormat(b: Uint8Array): string {
