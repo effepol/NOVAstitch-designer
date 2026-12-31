@@ -20,7 +20,7 @@ import { measurePlan } from "./planMeasure";
 import { netSide, neverWorse, type NetSide } from "./maiPeggio";
 import { drawnLines, noLetterPiece, overMaxOf } from "./doc";
 import { limitOf, tooFar } from "../core/trattoScoperto";
-import { passageStitch, rails } from "./postman";
+import { engineCentres, passageStitch, rails } from "./postman";
 import { engineCalls, planWith, type StradaAEngine } from "./stradaAEngine";
 import { ZERO_TOL } from "./pezziInteri";
 // r's texts as `text` (here `t` is a local name in places, which would hide the import)
@@ -56,6 +56,9 @@ export interface GroupRouteParams {
   /** `end` set by the user (m's g.end): the needle's last point there within 0.05 mm, with a last passage when the
    *  route's last visit does not end there (f.10). Absent: the route ends at the node nearest `end`. */
   endExact?: boolean;
+  /** With `endExact`, board m B200: where to end and from which side the last visit comes are looked for (an E the user set).
+   *  «Ottimizza disegno», which tries many ends of its own and keeps the best, does without. */
+  aimed?: boolean;
   /** Rev 2229 (m): the objects sewn just before a part of the group (its contour underlay): `part` the id of one of its
    *  columns. They go right before the first visit of that part (`objects` holds them there; `GroupVisit.before`
    *  names them); `fixed` stays the first part's only. */
@@ -203,7 +206,14 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
     return r.measure;
   };
   let before: GroupMeasure | null = p.beforeMeasure ?? null;
-  const beforeOf = () => (before ??= measureOf(p.before ?? [...fixed, ...partFixed.flatMap((x) => x.objects), ...pieces]));
+  const beforeOf = () => {
+    if (before) return before;
+    // the plan last read stays the route's
+    const kept = lastPlan;
+    before = measureOf(p.before ?? [...fixed, ...partFixed.flatMap((x) => x.objects), ...pieces]);
+    lastPlan = kept;
+    return before;
+  };
   // the map reduced first (rev 2222); a route not at zero there, the full map (a node every STEP: the hidden ways
   // between a column's end and a neighbour's middle the reduced map has not), at most `passes` visits all the same
   type Try = { objects: DesignObject[]; measure: GroupMeasure; zero: boolean; key: number[]; spare: SpareTrim[]; jumps: number };
@@ -218,12 +228,16 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
   // of a visit crossed the piece sewn before) is the big groups' map, and the small groups' third try
   const maps: { reduced: boolean; step?: number }[] = p.reduced !== undefined ? [{ reduced: p.reduced, step: p.step }]
     : satins > BIG ? [{ reduced: false, step: p.step ?? BIG_STEP }, { reduced: false, step: BIG_STEP - 1 }] : [{ reduced: true }, { reduced: false, step: p.step }, { reduced: false, step: BIG_STEP }];
-  for (const { reduced, step } of maps) {
+  // board m B200: with an E the user set, where to end and from which side the last visit comes are tried on the real plan
+  const endAt: Vec2 | null = (p.endExact && p.end) || null, exact = p.aimed ? endAt : null;
+  const goals: Aim[] = exact ? endPlaces(pieces, exact, eng, gd) : [{ goal: p.end, from: p.end, again: 0 }];
+  search: for (const { reduced, step } of maps) for (let a = 0, aims = [...goals]; a < aims.length; a++) {
+    const { goal, from, again } = aims[a];
     // NOVAstitch (module m, B27–B29, rev 2437): every map until one is at zero, a big group's too; no stop on the time
     // taken (it skipped the second map on a slow computer: the route depended on its speed). The limit is the maps' number
     const r = optimizeDesignA(gd, {
       ...engineCalls(eng), sparse: false, reduced, passes, rowEnds: true, parts: part, ...(step ? { step } : {}),
-      start: p.start, end: p.end, ...(p.realCover ? { realCover: true } : {}), ...(p.overMax !== undefined ? { over: p.overMax } : {}),
+      start: p.start, end: goal, ...(p.realCover ? { realCover: true } : {}), ...(p.overMax !== undefined ? { over: p.overMax } : {}),
       rounds: p.rounds ?? ROUNDS_BASE, tries: p.tries ?? TRIES_BASE, candidates: p.candidates ?? CANDIDATES_BASE,
     });
     let objects = withPartFixed(r.doc.objects.filter((o) => !fixedIds.has(o.id)), partFixed, part);
@@ -231,45 +245,87 @@ export function groupRoute(doc: StitchDocument, ids: readonly string[], eng: Str
     // (rev 2231: no spare trim unless asked)
     const jumped = p.spare ? { objects, n: 0 } : partJumps(objects, part, limitOf(doc));
     objects = jumped.objects;
-    let measure = measureOf([...fixed, ...objects]);
-    // f.10 (m): an E the user set where the route's last visit does not end (the node nearest it, on the
-    // centre; E on the outline): a passage on to E, as today's last link
-    const toEnd = p.end && p.endExact ? endPassage(objects, lastPlan!.plan, p.end, doc) : null;
-    if (toEnd) (objects = toEnd), (measure = measureOf([...fixed, ...objects]));
-    // rev 2226: a passage's end at a column's pointed end, the column's first row a little in (or the other way out):
-    // the stitch between in sight, the passage ends (starts) on the row instead, when the plan says so
-    const tipped = tipJoins(fixed.length, objects, lastPlan!);
-    if (tipped) { const m2 = measureOf([...fixed, ...tipped]); if (keyOf(m2) < keyOf(measure)) (objects = tipped), (measure = m2); }
-    const per = new Map<string, number>();
-    for (const o of objects) if (isVisit(o)) per.set(o.visitOf, (per.get(o.visitOf) ?? 0) + 1);
-    const extra = [...per.values()].reduce((x, v) => x + Math.max(0, v - passes), 0);
-    const trims = routeTrims(objects.map((o) => (o.link === "jump" ? { ...o, link: "join" as const } : o))), spare = !p.spare ? [] : trims.filter((t) => part.has(t.from) && part.has(t.to) && part.get(t.from) !== part.get(t.to));
-    // every trim but the last a spare one; the judge's trims less the spare ones (the reference has none)
-    // the reference measured only for a route that keeps the rule (rev 2227: 2 s on a tribal's today)
-    // rev 2233: trims and jumps never more than today's
-    const notWorse = () => {
-      const b = beforeOf();
-      // no stretch over the limit first, then the trims (LEGGIMI, rev 2898)
-      if (b.tooLong && !measure.tooLong) return true;
-      return measure.trims - spare.length <= b.trims && measure.jumps <= b.jumps && neverWorse(b, { ...measure, trims: measure.trims - spare.length }).why !== "worse";
-    };
-    const nj = jumped.n;
-    const ruled = !extra && spare.length === trims.length;
-    const zero = ruled && zeroGroup(measure, spare.length, nj) && notWorse();
-    // rev 2226, the order of preference: hidden, over the sewing, only last a spare trim
-    // (the bare thread in sight before all of them)
-    const bare = Math.max(0, measure.sight - measure.other);
-    // rev 2233: a jump between parts apart, as a spare trim, after the bare thread; any other jump before it
-    const key = [extra, measure.trims - spare.length, Math.max(0, measure.jumps - nj), Math.round(bare * 10), Math.round(measure.across.reduce((x, l) => x + l, 0) * 10), spare.length + nj, Math.round(measure.other * 10), zero ? 0 : 1];
-    const i = best ? key.findIndex((v, k) => v !== best!.key[k]) : -1;
-    if (!best || (i >= 0 && key[i] < best.key[i])) best = { objects, measure, zero, key, spare, jumps: nj };
-    if (zero && !spare.length) break;
+    const own = objects, tail = !!exact && isPassage(own[own.length - 1]);
+    // the way to E from the needle's last place, not from the column's centre where the route ends
+    const ways: LastSide[] = !exact ? ["own"] : tail ? ["own", "asIs", "turned", "otherHalf"] : ["asIs", "turned", "otherHalf"];
+    let asIsEnd: Vec2 | null = null, miss: Vec2 | null = null, halved: DesignObject[] | null = null;
+    for (const way of ways) {
+      const cut = way === "own" ? own : withoutTail(own), sewn = way === "turned" ? lastTurned(cut) : way === "otherHalf" ? halved : cut;
+      if (!sewn) break;
+      objects = sewn;
+      let measure = measureOf([...fixed, ...objects]);
+      if (exact && way !== "own") {
+        const q = lastNeedle(lastPlan!.plan);
+        if (way === "asIs") asIsEnd = q;
+        // turned to no effect: the engine begins the column on the side the needle comes from
+        else if (way === "turned" && q && asIsEnd && dist(q, asIsEnd) <= SAME_PLACE) halved = fromOtherHalf(cut, lastPlan!.plan, fixed.length);
+        if (q && again && measure.trims <= beforeOf().trims && (!miss || dist(q, exact) < Math.hypot(miss[0], miss[1]))) miss = [exact[0] - q[0], exact[1] - q[1]];
+      }
+      // f.10 (m): an E the user set where the route's last visit does not end (the node nearest it, on the
+      // centre; E on the outline): a passage on to E, as today's last link
+      const toEnd = endAt ? endPassage(objects, lastPlan!.plan, endAt, doc) : null;
+      if (toEnd) {
+        (objects = toEnd), (measure = measureOf([...fixed, ...objects]));
+        // followed by a passage the column can end a half row before: the passage begins where the needle really is
+        const real = exact && fromNeedle(objects, lastPlan!.plan, fixed.length);
+        if (real) (objects = real), (measure = measureOf([...fixed, ...objects]));
+      }
+      // rev 2226: a passage's end at a column's pointed end, the column's first row a little in (or the other way out):
+      // the stitch between in sight, the passage ends (starts) on the row instead, when the plan says so
+      const tipped = tipJoins(fixed.length, objects, lastPlan!);
+      if (tipped) {
+        const kept: typeof lastPlan = lastPlan, m2 = measureOf([...fixed, ...tipped]);
+        if (keyOf(m2) < keyOf(measure)) (objects = tipped), (measure = m2);
+        else lastPlan = kept;
+      }
+      const per = new Map<string, number>();
+      for (const o of objects) if (isVisit(o)) per.set(o.visitOf, (per.get(o.visitOf) ?? 0) + 1);
+      const extra = [...per.values()].reduce((x, v) => x + Math.max(0, v - passes), 0);
+      const trims = routeTrims(objects.map((o) => (o.link === "jump" ? { ...o, link: "join" as const } : o))), spare = !p.spare ? [] : trims.filter((t) => part.has(t.from) && part.has(t.to) && part.get(t.from) !== part.get(t.to));
+      // every trim but the last a spare one; the judge's trims less the spare ones (the reference has none)
+      // the reference measured only for a route that keeps the rule (rev 2227: 2 s on a tribal's today)
+      // rev 2233: trims and jumps never more than today's
+      const notWorse = () => {
+        const b = beforeOf();
+        // no stretch over the limit first, then the trims (LEGGIMI, rev 2898)
+        if (b.tooLong && !measure.tooLong) return true;
+        return measure.trims - spare.length <= b.trims && measure.jumps <= b.jumps && neverWorse(b, { ...measure, trims: measure.trims - spare.length }).why !== "worse";
+      };
+      const nj = jumped.n;
+      const ruled = !extra && spare.length === trims.length;
+      const zero = ruled && zeroGroup(measure, spare.length, nj) && notWorse();
+      // rev 2226, the order of preference: hidden, over the sewing, only last a spare trim
+      // (the bare thread in sight before all of them)
+      const bare = Math.max(0, measure.sight - measure.other);
+      // rev 2233: a jump between parts apart, as a spare trim, after the bare thread; any other jump before it
+      // an E the user set stays where it is: a route that ends elsewhere only where there is no other
+      const last = exact && lastNeedle(lastPlan!.plan), atEnd = !exact || !last || dist(last, exact) <= AT_END;
+      const over = Math.round(measure.across.reduce((x, l) => x + l, 0) * 10);
+      // with an E the user set: no piece over the sewing beyond the limit, then the least thread in sight, all of it (LEGGIMI)
+      const inSight = exact ? [over, Math.round(measure.sight * 10)] : [Math.round(bare * 10), over];
+      const key = [atEnd ? 0 : 1, extra, measure.trims - spare.length, Math.max(0, measure.jumps - nj), ...inSight, spare.length + nj, Math.round(measure.other * 10), zero ? 0 : 1];
+      const i = best ? key.findIndex((v, k) => v !== best!.key[k]) : -1;
+      if (!best || (i >= 0 && key[i] < best.key[i])) best = { objects, measure, zero, key, spare, jumps: nj };
+      const good = zero || (exact && atEnd && ruled && !measure.across.length && !measure.tooLong && measure.trims <= 1 && !measure.jumps && measure.sight <= CLEAN && notWorse());
+      if (good && !spare.length) break search;
+    }
+    // where the rows cross the column aslant the last one ends beside E: aimed again, moved by what it missed
+    if (miss && from) {
+      const off = Math.hypot(miss[0], miss[1]), next: Vec2 = [from[0] + miss[0], from[1] + miss[1]];
+      if (off > SAME_PLACE && off <= NEAR_MISS) aims.push({ goal: next, from: next, again: again - 1 });
+    }
   }
   // rev 2226: the answer even when not at zero, with its measures (m takes it when better than today)
   if (!best) return null;
   // board B189: no passage of 0.00 mm, where taking it out moves no point
   const planOf = (objs: DesignObject[]) => planWith(eng, { ...doc, objects: [...fixed, ...objs] });
-  const objects = withoutEmptyPassages(best.objects, planOf(best.objects), planOf, fixed.length).objects;
+  const asFound = planOf(best.objects);
+  let objects = withoutEmptyPassages(best.objects, asFound, planOf, fixed.length).objects;
+  // with an E the user set, the last short passage is what brings the needle there: it stays
+  if (exact && objects !== best.objects) {
+    const a = lastNeedle(asFound), b = lastNeedle(planOf(objects));
+    if (a && b && dist(a, b) > 0.05) objects = best.objects;
+  }
   const { visits, links } = readVisits(objects);
   const out = { visits, links, objects, measure: best.measure, zero: best.zero, spareTrims: best.spare, partJumps: best.jumps, ms: Date.now() - t0 };
   return Object.defineProperty(out, "before", { get: beforeOf, enumerable: true }) as GroupRouteResult;
@@ -405,4 +461,108 @@ export function visitObjects(doc: StitchDocument, visits: readonly GroupVisit[],
   });
   if (out.length) out[out.length - 1] = { ...out[out.length - 1], link: undefined };
   return out;
+}
+
+// ---- an E the user set (board m B200) ----
+
+/** A place for the route to end: `from` what a missed aim is moved from (the column's centre), `again` how many times more. */
+type Aim = { goal: Vec2 | undefined; from: Vec2 | undefined; again: number };
+/** The last visit: the route's own with its way on; as it is; its rails turned; entered from the column's other half. */
+type LastSide = "own" | "asIs" | "turned" | "otherHalf";
+/** E is on a column within this (mm) of its outline. */
+const ON_COLUMN = 0.5;
+/** Two places nearer than this (mm) are one end for the search. */
+const SAME_PLACE = 0.3;
+/** Less thread in sight than this (mm): nothing better is looked for. */
+const CLEAN = 0.1;
+/** A last stitch farther than this (mm) from E ends on the column's other side: no aim to correct. */
+const NEAR_MISS = 3;
+/** How many times an aim is corrected. */
+const AIMS = 2;
+/** The needle is at E within this (mm): the engine sews no stitch of 0.1 or less (assemble.rs, DUPLICATE_STITCH). */
+const AT_END = 0.11;
+
+const dist = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+/** The point of `a`–`b` nearest `q`, and how far it is. */
+function nearestOn(q: Vec2, a: Vec2, b: Vec2): { at: Vec2; d: number } {
+  const dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy;
+  const u = l ? Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / l)) : 0, at: Vec2 = [a[0] + u * dx, a[1] + u * dy];
+  return { at, d: dist(at, q) };
+}
+
+/**
+ * Where the route may end for the E `end`: E itself (the search ends on the column nearest it), then every other column E
+ * lies on, at the place of its centre line nearest E, and a column's end where E is on (or by) its testata.
+ */
+function endPlaces(pieces: readonly DesignObject[], end: Vec2, eng: StradaAEngine, doc: StitchDocument): Aim[] {
+  const found: { at: Vec2; d: number }[] = [], json = JSON.stringify(doc);
+  const centre = engineCalls(eng).centreOf;
+  if (!centre) return [{ goal: end, from: end, again: AIMS }];
+  const centreOf = engineCentres((id) => centre(json, id));
+  for (const o of pieces) {
+    const r = rails(o), c = r && centreOf(o);
+    if (!r || !c || c.length < 2) continue;
+    const ring = [...r[0], ...[...r[1]].reverse(), r[0][0]] as Vec2[];
+    if (!ring.some((q, i) => i > 0 && nearestOn(end, ring[i - 1], q).d <= ON_COLUMN)) continue;
+    let near = { at: c[0], d: Infinity };
+    for (let i = 1; i < c.length; i++) {
+      const x = nearestOn(end, c[i - 1], c[i]);
+      if (x.d < near.d) near = x;
+    }
+    found.push(near);
+    const last = (l: readonly Vec2[]) => l[l.length - 1];
+    for (const [a, b, at] of [[r[0][0], r[1][0], c[0]], [last(r[0]), last(r[1]), last(c)]] as [Vec2, Vec2, Vec2][])
+      if (nearestOn(end, a, b).d <= overMaxOf(doc)) found.push({ at, d: dist(at, end) });
+  }
+  const places: Vec2[] = [];
+  for (const { at } of found.sort((a, b) => a.d - b.d)) if (!places.some((q) => dist(at, q) <= SAME_PLACE)) places.push(at);
+  const [first, ...others] = places;
+  return [{ goal: end, from: first ?? end, again: AIMS }, ...others.map((q) => ({ goal: q, from: q, again: AIMS }))];
+}
+
+/** The last place the needle sews at, the ties apart. */
+function lastNeedle(plan: ReturnType<typeof planWith>): Vec2 | null {
+  for (let i = plan.flags.length - 1; i >= 0; i--) if (!(plan.flags[i] & (FLAG.COMMANDS | FLAG.TIE))) return [plan.coords[2 * i], plan.coords[2 * i + 1]];
+  return null;
+}
+
+/** `objects` without the passages after the last visit; what follows the route (trim, stop, ties) stays on the visit. */
+function withoutTail(objects: DesignObject[]): DesignObject[] {
+  let n = objects.length;
+  while (n > 0 && isPassage(objects[n - 1])) n--;
+  if (!n || n === objects.length) return objects;
+  const { trimAfter, stopAfter, ties } = objects[objects.length - 1], { link: _l, ...last } = objects[n - 1];
+  void _l;
+  return [...objects.slice(0, n - 1), { ...last, trimAfter, stopAfter, ties }];
+}
+
+/** `objects` with the last visit's rails turned: the same rows, from the other side; null: not a column. */
+function lastTurned(objects: DesignObject[]): DesignObject[] | null {
+  const k = objects.length - 1, o = objects[k];
+  return o?.stitch.type === "satin" ? [...objects.slice(0, k), { ...o, stitch: { ...o.stitch, swapRails: !o.stitch.swapRails } }] : null;
+}
+
+/** `objects` with the passage before the last visit ending on the other half of its column; null: no passage there. */
+function fromOtherHalf(objects: DesignObject[], plan: ReturnType<typeof planWith>, before: number): DesignObject[] | null {
+  const k = objects.length - 1, pass = objects[k - 1];
+  if (k < 1 || !isPassage(pass)) return null;
+  let i = 0;
+  while (i < plan.objects.length && (plan.objects[i] !== before + k || plan.flags[i] & FLAG.COMMANDS)) i++;
+  if (i >= plan.objects.length) return null;
+  const nodes = pass.paths[0].nodes, c = nodes[nodes.length - 1].p as Vec2;
+  const far: Vec2 = [c[0] - (plan.coords[2 * i] - c[0]) / 2, c[1] - (plan.coords[2 * i + 1] - c[1]) / 2];
+  const moved: DesignObject = { ...pass, paths: [{ ...pass.paths[0], nodes: [...nodes.slice(0, -1), { ...nodes[nodes.length - 1], p: far }] }, ...pass.paths.slice(1)] };
+  return [...objects.slice(0, k - 1), moved, objects[k]];
+}
+
+/** `objects` with the last passage beginning at the needle's last place before it; null: it does already. */
+function fromNeedle(objects: DesignObject[], plan: ReturnType<typeof planWith>, before: number): DesignObject[] | null {
+  const k = objects.length - 1, pass = objects[k], nodes = pass.paths[0].nodes;
+  let i = plan.objects.length - 1;
+  while (i >= 0 && (plan.objects[i] >= before + k || plan.flags[i] & FLAG.COMMANDS)) i--;
+  if (i < 0) return null;
+  const q: Vec2 = [plan.coords[2 * i], plan.coords[2 * i + 1]];
+  if (dist(q, nodes[0].p as Vec2) <= 0.05) return null;
+  return [...objects.slice(0, k), { ...pass, paths: [{ ...pass.paths[0], nodes: [{ ...nodes[0], p: q }, ...nodes.slice(1)] }] }];
 }

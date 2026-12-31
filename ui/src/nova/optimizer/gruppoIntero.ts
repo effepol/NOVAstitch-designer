@@ -11,7 +11,7 @@ import { heldByOptimize } from "../core/noOptimize";
 import { defaultStitch } from "../../lib/geometry";
 import type { DesignObject, PlanData, SplitGroup, StitchDocument, Vec2 } from "../../types";
 import { FLAG } from "../../types";
-import { brotherDoc } from "../satin-tools/fratello";
+import { BROTHER_SEARCH, brotherDoc } from "../satin-tools/fratello";
 import { columnsOf, groupPlan, splitGroupState } from "../satin-tools/group";
 import { drawnLines, overMaxOf } from "./doc";
 import { isOver, limitOf, tooFar } from "../core/trattoScoperto";
@@ -116,7 +116,8 @@ function wholeOf(doc: StitchDocument, g: SplitGroup, id: string, held: boolean, 
     if (!plan || plan.blocked.length || !rec) return null;
     // the exit first where it was asked, else where the brother finds one
     const loose = { ...plan.doc, nova: { ...plan.doc.nova!, splitGroups: plan.doc.nova!.splitGroups!.map((x) => (x.id === g.id ? { ...x, start: null, end: null } : x)) } };
-    const d = brotherDoc(plan.doc, g.id, eng) ?? (e ? brotherDoc(loose, g.id, eng) : null);
+    const search = { ...BROTHER_SEARCH, aimed: false };
+    const d = brotherDoc(plan.doc, g.id, eng, search) ?? (e ? brotherDoc(loose, g.id, eng, search) : null);
     const group = d?.nova?.splitGroups?.find((x) => x.id === g.id);
     if (!d || !group) return null;
     const objects = d.objects.filter((o) => o.group === g.id), before = plan.doc.objects.filter((o) => o.group === g.id);
