@@ -204,7 +204,9 @@ function brotherOnce(doc: StitchDocument, groupId: string, eng: StradaAEngine, s
     const rec = plain?.doc.nova?.splitGroups?.find((x) => x.id === g.id);
     // the net changes the links only: the same columns and contour underlays, in the same order, keep today's ids
     const unders = (x: SplitGroup) => x.contourUnderlayIds ?? (x.contourUnderlayId ? [x.contourUnderlayId] : []);
-    if (!plain || !rec || rec.pieceIds.length !== g.pieceIds.length || unders(rec).length !== unders(g).length) return null;
+    if (!plain || !rec || unders(rec).length !== unders(g).length) return null;
+    // the net can sew a column in two visits (one column more): the group made again keeps its own ids, and is searched all the same
+    if (rec.pieceIds.length !== g.pieceIds.length) return brotherOnce(withGroup(doc, rec, objectsOf(plain.doc, rec)), groupId, eng, search, false, bothCorners, asSet);
     const ids = new Map([...rec.pieceIds.map((id, k) => [id, g.pieceIds[k]] as const), ...unders(rec).map((id, k) => [id, unders(g)[k]] as const)]);
     const objects = objectsOf(plain.doc, rec).map((o) => (ids.has(o.id) ? { ...o, id: ids.get(o.id)! } : o));
     const same = { ...rec, pieceIds: g.pieceIds, ...(g.contourUnderlayIds ? { contourUnderlayIds: g.contourUnderlayIds } : {}), ...(g.contourUnderlayId ? { contourUnderlayId: g.contourUnderlayId } : {}) };
