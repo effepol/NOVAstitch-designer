@@ -1,6 +1,6 @@
 {
 "version": 1, "content": "presets", "name": "Preset: filati Madeira Cotona 50", "threads": [], "objects": [],
-"nova": {"schemaVersion":1,"app":{"name":"NOVAstitch Designer","version":"0.7.0-ottimizza.2"}},
+"nova": {"schemaVersion":1,"app":{"name":"NOVAstitch Designer","version":"1.0.0"}},
 "presets": [{"type": "threadChart", "id": "app.novastitch.designer.threads.madeira-cotona-50", "rev": 1, "name": "Madeira Cotona 50",
 "license": {"text":"Colours sampled from the maker's published colour card; no licence stated.","url":"https://garne.madeira.de/fileadmin/user_upload/home/Farbkarten_2024/Colour_Card_COTONA.pdf"},
 "origin": "https://garne.madeira.de/fileadmin/user_upload/home/Farbkarten_2024/Colour_Card_COTONA.pdf",
