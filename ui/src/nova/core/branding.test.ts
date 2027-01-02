@@ -12,7 +12,10 @@ const NAME = "NOVAstitch Designer";
 
 // README and NOTICE
 const readme = read("README.md");
-check(readme.startsWith(`# ${NAME}`) && readme.includes("**Stato / Status.**") && readme.includes("Vedi `LICENSE`. Basato su Filum: vedi `NOTICE`."), "README is NOVAstitch Designer's");
+// 1.0: one file per language, no HTML comments (internal notes) in either
+const readmeIt = read("README.it.md");
+check(readme.startsWith(`# ${NAME}`) && readme.includes("**Version 1.0**") && readme.includes("See `LICENSE`. Based on Filum: see `NOTICE`.") && readme.includes('href="README.it.md"') && !readme.includes("<!--"), "README is NOVAstitch Designer's");
+check(readmeIt.startsWith(`# ${NAME}`) && readmeIt.includes("**Versione 1.0**") && readmeIt.includes("Vedi `LICENSE`. Basato su Filum: vedi `NOTICE`.") && readmeIt.includes('href="README.md"') && !readmeIt.includes("<!--"), "README.it is NOVAstitch Designer's, in Italian");
 check(existsSync(path.join(root, "NOTICE")), "there is a NOTICE file");
 const notice = existsSync(path.join(root, "NOTICE")) ? read("NOTICE") : "";
 check(notice.includes("Copyright (c) 2026 Poletti Centro Cucito") && notice.includes("versione modificata di Filum") && notice.includes("modified version of Filum"), "NOTICE says who modified Filum, in Italian and English");
