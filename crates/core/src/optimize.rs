@@ -183,13 +183,14 @@ mod tests {
             min_stitch: None,
             min_jump: None,
             clone: None,
-            hidden: None,
             patterns: vec![],
             start: None,
             end: None,
             lock: None,
-            color_sort_index: None,
+            color_sort_index: None, lettering: None, sewn_for: None,
             link: None,
+            span: None, along: None,
+            visit_of: None,
         }
     }
 

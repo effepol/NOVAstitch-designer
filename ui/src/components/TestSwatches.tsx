@@ -8,6 +8,7 @@ import { useStore } from "../store";
 import type { DesignObject } from "../types";
 import { Dialog, Num, Row } from "./ui";
 import { t, useLanguage } from "../nova/i18n/filum";
+import { derivedName } from "../lib/objectName"; // NOVAstitch (module m, B14): a name made from an object with no name stays none (rev 2385)
 
 /**
  * Numeric stitch settings worth stepping, by stitch type. `scale`: shown
@@ -63,7 +64,7 @@ export function TestSwatchesDialog({ onClose }: { onClose: () => void }) {
       const dx = (i % cols) * (b.w + gap);
       const dy = Math.floor(i / cols) * (b.h + gap);
       const moved = transformObject(o, translateMat(dx, dy));
-      return { ...moved, id: uid(), name: `${o.name} · ${p.label.toLowerCase()} ${v}${p.unit}`, stitch: { ...o.stitch, [p.key]: +(v / scale).toFixed(6) } as DesignObject["stitch"] };
+      return { ...moved, id: uid(), name: derivedName(o.name, `${o.name} · ${p.label.toLowerCase()} ${v}${p.unit}`), stitch: { ...o.stitch, [p.key]: +(v / scale).toFixed(6) } as DesignObject["stitch"] };
     });
     const s = useStore.getState();
     // the swatches take the original's place in the sewing order

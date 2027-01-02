@@ -23,7 +23,7 @@ const nsd = json(path.join(schemaDir, "nsd.schema.json"));
 
 check(core.$schema === "https://json-schema.org/draft/2020-12/schema" && nsd.$schema === core.$schema, "a.8 both parts are JSON Schema 2020-12");
 check(core.$id === "urn:nsd:schema:core" && nsd.$id === "urn:nsd:schema:nsd", `a.8 the identifiers of the NSD standard (${core.$id}, ${nsd.$id})`);
-check(JSON.stringify(nsd.allOf) === JSON.stringify([{ $ref: "urn:nsd:schema:core" }]), "a.8 nsd.schema.json builds on urn:nsd:schema:core");
+check(JSON.stringify(nsd.allOf?.[0]) === JSON.stringify({ $ref: "urn:nsd:schema:core" }), "a.8 nsd.schema.json builds on urn:nsd:schema:core");
 
 // the number formats schemars writes (Rust's types), checked for what they mean
 const ajv = new Ajv2020({ allErrors: true, strict: true });
@@ -110,6 +110,15 @@ for (const [what, spoil] of refuse) {
   const d = JSON.parse(JSON.stringify(written));
   spoil(d);
   check(!validate(d), `a.8 the schema refuses ${what}`);
+}
+
+// preset files (SPEC §15): content "presets" needs the presets; a design needs neither
+{
+  const file = (over: Record<string, unknown>) => ({ version: 1, content: "presets", threads: [], objects: [], presets: [{ type: "hoop", id: "org.example.hoop", rev: 1, name: "Hoop", data: { name: "Hoop", width: 130, height: 180 } }], nova: { schemaVersion: 1 }, ...over });
+  check(!!validate(file({})), `a.8 a preset file is valid${validate(file({})) ? "" : `: ${errors()}`}`);
+  check(!validate(file({ presets: undefined })) && !validate(file({ presets: [] })), "a.8 the schema refuses content presets without presets");
+  check(!validate(file({ content: "font" })), "a.8 the schema refuses a content the standard does not have");
+  check(!validate(file({ presets: [{ type: "hoop", id: "x", rev: 1, name: "Hoop", data: { name: "Hoop", height: 180 } }] })), "a.8 the schema refuses a hoop preset without width");
 }
 
 // unknown fields stay allowed (a.4): "foo" at the top, in nova, in an object

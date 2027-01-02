@@ -1,4 +1,4 @@
-// Module m, part 3 — after an SVG import (Signor Poletti, 02/12, point 7): each
+// Module m, part 3 — after an SVG import (the human decision-maker, 02/12, point 7): each
 // outline of an imported shape, with the counters inside it, becomes an object of
 // its own («ciao»: c, i, the dot of the i, a, o), so «Dividi e dirigi» works on one
 // letter at a time. A pure pass, run by module 0's «dopo l'import» hook
@@ -6,6 +6,7 @@
 
 import type { DesignObject, StitchDocument, SubPath, Vec2 } from "../../types";
 import { flatten, uid } from "../../lib/geometry";
+import { derivedName } from "../../lib/objectName";
 
 function area(r: Vec2[]): number {
   let s = 0;
@@ -65,7 +66,7 @@ export function separateParts(doc: StitchDocument, ids?: string[]): StitchDocume
     const parts = partsOf(o);
     if (!parts) return [o];
     changed = true;
-    return parts.map((paths, k): DesignObject => ({ ...o, id: k ? uid() : o.id, name: k ? `${o.name} ${k + 1}` : o.name, paths }));
+    return parts.map((paths, k): DesignObject => ({ ...o, id: k ? uid() : o.id, name: k ? derivedName(o.name, `${o.name} ${k + 1}`) : o.name, paths }));
   });
   return changed ? { ...doc, objects } : doc;
 }

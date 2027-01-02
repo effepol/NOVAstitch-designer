@@ -7,8 +7,7 @@
 // Also: the engine never changes the user's objects; progress goes to lesson-progress.json.
 
 import { check, done } from "../core/testkit";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { emptyDoc, useStore } from "../../store";
 import { installBridge } from "../core/bridge";
@@ -23,6 +22,8 @@ import { allLessons, availableLessons, currentHighlight, currentStep, nextStep, 
 import { installLessons, reloadLessons } from "./install";
 import { LESSON_PROGRESS_FILE } from "./progress";
 import type { FolderReader } from "./sources";
+// the folder is removed when the test ends, passed or failed (temp-dir.mjs; before, one left at every run)
+import { tempDir } from "../../../scripts/temp-dir.mjs";
 
 installBridge();
 const st = () => useStore.getState();
@@ -31,7 +32,7 @@ const anchors = new Set(["b.panel", "c.target"]);
 const yes = () => true;
 
 // ---- a lesson folder on disk (g.4: the app's «lessons» folder)
-const root = mkdtempSync(path.join(tmpdir(), "nova-lessons-"));
+const root = tempDir("nova-lessons-");
 const startDoc: StitchDocument = { ...emptyDoc(), name: "Partenza", objects: [] };
 const lessonJson = {
   id: "prova-satin",

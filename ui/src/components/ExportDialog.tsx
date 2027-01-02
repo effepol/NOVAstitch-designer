@@ -4,6 +4,7 @@
 // (Ink/Stitch zip.py: formats, thread list, pictures, repeats).
 
 import { t, tData, tn } from "../nova/i18n/filum";
+import "../nova/assistente/texts";
 import { AlertTriangle, CheckCircle2, XCircle } from "lucide-react";
 import { exportTarget, exportZip, isPicture, PICTURE_SETTINGS, PNG_TARGETS, targetExtension, type PictureSettings } from "../lib/exportFiles";
 import { PicturePreview, PictureOptionsPanel, RepeatOptions, StopPositionChoice, ZipFileList } from "./ExportExtras";
@@ -18,6 +19,7 @@ import { FLAG, type ExportOptions, type FormatInfo, type MachineColorInfo, type 
 import { Dialog, fmtTime, Num } from "./ui";
 import { FrameButtons, MachineOptions } from "./MachineOptions";
 import { NovaSlot } from "../nova/core/Slot";
+import { cornerExportChecks } from "../nova/frame-creator/issues";
 import { cutterOf, DEFAULT_CUT_OVER, uncutTrims } from "../lib/cuts";
 import { safeSetItem } from "../lib/storage";
 
@@ -109,7 +111,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
   }, [plan]);
   const [formats, setFormats] = useState<FormatInfo[]>([]);
   const [fmt, setFmt] = useState(() => writtenFormat(localStorage.getItem("filum.format")));
-  const [pesVersion, setPesVersion] = useState<1 | 6>(() => (localStorage.getItem("filum.pesVersion") === "6" ? 6 : 1));
+  const [pesVersion, setPesVersion] = useState<1 | 6>(() => (localStorage.getItem("filum.pesVersion") === "1" ? 1 : 6)); // NOVAstitch P10: PES 6 by default, 1 only if chosen by hand
   // the design's machine and hoop (Design ▸ Machine): one value, changed here or there
   const machine = machineById(MACHINES.some((m) => m.id === doc.machine.profile) ? doc.machine.profile! : "doc");
   const sameHoop = (f: { width: number; height: number; shape?: string }) => doc.hoop.width === f.width && doc.hoop.height === f.height && (doc.hoop.shape ?? "rect") === (f.shape ?? "rect");
@@ -167,6 +169,8 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
         for (let i = 0; i < flags.length; i++) if (!(flags[i] & (FLAG.COLOR_CHANGE | FLAG.TRIM | FLAG.STOP | FLAG.END)) && !inHoop(doc.hoop, coords[2 * i], coords[2 * i + 1], 0.5)) return true;
         return false;
       })()));
+  // NOVAstitch (module q, B10): the hoop's rounded corners, by the rule of the Issues list
+  const corners = useMemo(() => cornerExportChecks(doc, plan), [doc, plan]);
   const fileName = cleanFileName(name, machineFormat ? machine.fileNames : undefined);
   const distinct = useMemo(() => new Set((colours ?? []).map((c) => `${c.color}|${c.code}|${c.brand}`)).size, [colours]);
   // the plan as it goes into the file (long stitches split at the machine's
@@ -231,6 +235,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
           }
         : undefined,
   });
+  if (machineFormat && copies === 1) checks.push(...corners);
   // colours the machine screen shows quite differently (the order is right)
   const far = (colours ?? []).filter((c) => c.shown && !c.exact && (c.deltaE ?? 0) > 10).length;
   if (far && checkFmt === "pes")
@@ -240,6 +245,9 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
       title: tn("filum.esportazione.n_colours_look_different", far),
       detail: t("filum.esportazione.nearest_brother_far") + (pesVersion === 1 ? t("filum.esportazione.pes_v6_also_stores_the") : ""),
     });
+  // NOVAstitch (module p, P7): VP3 and SEW have no stop: the file turns each into a colour change
+  const stopsAsColours = machineFormat && (checkFmt === "vp3" || checkFmt === "sew") ? (fileStats?.stops ?? 0) : 0;
+  if (stopsAsColours) checks.push({ id: "p.stops", level: "ok", title: tn("p.export.stops_as_colours", stopsAsColours), detail: t("p.export.stops_as_colours.detail") });
   const blocks = stats?.stitches ? stats.colorChanges + 1 : 0;
   if (checkFmt === "sew" && blocks > SEW_MAX_COLOURS)
     checks.push({

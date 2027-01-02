@@ -3,7 +3,9 @@
 // properties, select similar, colour blending, appliqué and outlines.
 // A lettering (objects sharing a text group) always acts as one unit.
 
+import { copiesOf } from "../nova/core/optimizedLock";
 import { t, tn } from "../nova/i18n/filum";
+import { shapeBoolean, shapeBooleanLook } from "../nova/core/registry";
 import { engine } from "../engine/client";
 import { useStore } from "../store";
 import type { DesignObject, StitchDocument, StitchParams, SubPath, Vec2 } from "../types";
@@ -11,7 +13,11 @@ import { gatherAtTop, groupInfo, isFixedMember, nextGroupName, pruneGroups } fro
 import { chainOf, commonGroup, groupsOf, objectsIn, parentOf, parentsOf, selectedUnits, topGroupOf, withParent } from "./groups";
 import { defaultApplique, defaultFill, defaultRunning, defaultSatin, normAngle, objectBounds, rotateAbout, satinRailIndices, scaleAbout, transformObject, translateMat, uid, unionBoxes, type Box } from "./geometry";
 import { freshCopies, placeCopies, threadsOf } from "./copies";
-import { layerSetOf, oneLayerEach, pastedStitchDoc, plainGroupOf, plainLayerStitch } from "./fillLayers";
+import { pastedStitchDoc } from "./fillLayers";
+// NOVAstitch (module m, B18): the Sequence's two refusals for a new order (locked objects, Ottimizza's order)
+import { optimizedIds } from "../nova/core/optimizedRows";
+import { tellOrderLocked } from "../nova/core/orderLocked";
+import { userCount } from "../nova/satin-tools/userCount"; // NOVAstitch (module m, B117 point 2)
 
 type Mat = [number, number, number, number, number, number];
 
@@ -140,14 +146,20 @@ function transformedCopy(o: DesignObject, m: Mat, rotationDeg: number, axisDeg =
 /** Mirror the selection in place. */
 export function mirrorSelection(axis: "h" | "v") {
   const s = store();
-  const sel = s.doc.objects.filter((o) => s.selection.includes(o.id) && !o.locked);
+  if (!boxOf(s.doc.objects.filter((o) => s.selection.includes(o.id) && !o.locked))) return;
+  s.commit((d) => mirrorObjects(d, s.selection, axis));
+}
+
+/** Objects mirrored about the middle of their box; locked ones stay. NOVAstitch (05/12): for the named commands too. */
+export function mirrorObjects(d: StitchDocument, ids: readonly string[], axis: "h" | "v"): StitchDocument {
+  const sel = d.objects.filter((o) => ids.includes(o.id) && !o.locked);
   const b = boxOf(sel);
-  if (!b) return;
+  if (!b) return d;
   const m = (axis === "h" ? scaleAbout(-1, 1, b.x + b.w / 2, b.y + b.h / 2) : scaleAbout(1, -1, b.x + b.w / 2, b.y + b.h / 2)) as Mat;
-  s.commit((d) => ({
+  return {
     ...d,
     objects: d.objects.map((o) => (sel.includes(o) ? transformedCopy(o, m, 0, axis === "h" ? 90 : 0) : o)),
-  }));
+  };
 }
 
 export type RepeatMode = "wreath" | "kaleidoscope" | "mirrorH" | "mirrorV" | "mirrorHV";
@@ -157,6 +169,22 @@ export interface RepeatOptions {
   copies: number;
   /** Centre of the arrangement. */
   center: Vec2;
+}
+
+/**
+ * The centre of a repeat (the dialog's «Centro»): the hoop's, or the selection's. Beside the selection: a wreath or a
+ * kaleidoscope turns round a point below it by the radius; a mirror's lines pass beside it, a fifth of the radius
+ * away. NOVAstitch (module m, B68): the vertical line of ↔ (and of 4×) went through the selection's middle, the copy
+ * on the original; now to its right, as the horizontal one of ↕ is below it.
+ */
+export function repeatCenter(p: { mode: RepeatMode; around: "hoop" | "radius"; box: { x: number; y: number; w: number; h: number } | null; hoop: { width: number; height: number }; radius: number }): Vec2 {
+  const { mode, box, radius } = p;
+  if (p.around === "hoop" || !box) return [p.hoop.width / 2, p.hoop.height / 2];
+  const cx = box.x + box.w / 2, cy = box.y + box.h / 2;
+  if (!mode.startsWith("mirror")) return [cx, cy + radius];
+  const off = radius / 5;
+  const across = mode === "mirrorH" || mode === "mirrorHV", down = mode === "mirrorV" || mode === "mirrorHV";
+  return [cx + (across ? box.w / 2 + off : 0), cy + (down ? box.h / 2 + off : 0)];
 }
 
 /** The transforms (besides the identity) a repeat creates. */
@@ -187,7 +215,7 @@ export function repeatSelection(opt: RepeatOptions): number {
   const names: Record<string, string> = {};
   for (const { m, rot, axis } of repeatTransforms(opt)) {
     // every repeat is a copy of its own: its groups, letterings, gradients and blends
-    const fresh = freshCopies(s.doc, sel, { inPlace: true });
+    const fresh = freshCopies(s.doc, copiesOf(s.doc, sel), { inPlace: true }); // NOVAstitch (B140)
     Object.assign(parents, fresh.parents);
     Object.assign(names, fresh.names);
     created.push(...placeCopies(fresh.objects, m, rot, (o, mm, r) => transformedCopy(o, mm, r, axis)));
@@ -242,7 +270,7 @@ export function selectSimilar(by: "color" | "type" | "both") {
     .filter((o) => (by !== "type" ? o.thread === ref.thread : true) && (by !== "color" ? o.stitch.type === ref.stitch.type : true))
     .map((o) => o.id);
   s.select(ids);
-  s.toast(tn("filum.messaggi.n_objects_selected", ids.length));
+  s.toast(tn("filum.messaggi.n_objects_selected", userCount(s.doc, ids))); // NOVAstitch (module m, B117 point 2)
 }
 
 // ---------------------------------------------------------------------------
@@ -336,13 +364,7 @@ export async function createOutline(opt: OutlineOptions): Promise<number> {
   return o.paths.length;
 }
 
-/** Stitch counts with and without hidden-stitch removal (for the savings readout). */
-export async function overlapSavings(doc: StitchDocument): Promise<{ before: number; after: number }> {
-  const on = { ...doc, options: { ...(doc.options ?? {}), removeOverlaps: true } } as StitchDocument;
-  const off = { ...doc, options: { ...(doc.options ?? {}), removeOverlaps: false } } as StitchDocument;
-  const [a, b] = await Promise.all([engine.planDetached(off), engine.planDetached(on)]);
-  return { before: a.stats.stitches, after: b.stats.stitches };
-}
+// NOVAstitch (module 0, contract rev 2050): overlapSavings is gone with «Remove hidden stitching»
 
 // ---------------------------------------------------------------------------
 // Groups and shape booleans
@@ -359,6 +381,8 @@ export function groupSelection() {
   for (const o of s.doc.objects) if (sel.has(o.id) && isFixedMember(o)) for (const x of objectsIn(s.doc, o.group!)) sel.add(x.id);
   const { groups, objects: loose } = selectedUnits(s.doc, sel);
   if (groups.length + loose.length < 2) return s.toast(t("filum.messaggi.select_two_or_more_objects"));
+  // NOVAstitch (module m, B18): bringing them together is a new order, refused as the Sequence refuses it
+  if (orderRefused(s.doc, sel, gatherAtTop(s.doc.objects, sel))) return;
   const g = uid("g");
   s.commit((d) => {
     // the new group sits in the deepest group that holds everything selected
@@ -406,63 +430,49 @@ export function ungroupSelection() {
 export type ShapeBooleanOp = "unite" | "minusFront" | "intersect" | "exclude";
 
 /**
- * Shape booleans on the selected objects (their stitched areas).
- * The result replaces them; Minus front keeps the bottom object's style,
- * the others keep the top object's. A gradient, tartan or colour blend
- * takes part as one shape (its layers share it) and goes whole; the result
- * is a plain fill in the colour of the layer it is styled on.
+ * Unite, minus front, intersect or exclude the selected shapes.
+ * NOVAstitch (module m, rev 2332): module m's shape operations (nova/core/registry registerShapeBoolean), the same as
+ * the selection bar's buttons; Filum's own booleans are gone. Nothing done: the reason, as a message.
  */
 export async function combineShapes(op: ShapeBooleanOp) {
-  const s = store();
-  const doc = s.doc;
-  const picked = doc.objects.filter((o) => s.selection.includes(o.id) && !o.locked);
-  // identical layers would cancel out (Minus front, Exclude): one shape per set
-  const sel = oneLayerEach(picked);
-  if (sel.length < 2) return s.toast(t("filum.messaggi.select_two_or_more_shapes"));
-  const shapes = await engine.booleanShapes(doc, sel.map((o) => o.id), op);
-  if (!shapes.length) return s.toast(t("filum.messaggi.the_result_is_empty"), "error");
-  const style = op === "minusFront" ? sel[0] : sel[sel.length - 1];
-  const stitch: StitchParams =
-    style.stitch.type === "fill" ? plainLayerStitch(style.stitch) : style.stitch.type === "applique" ? style.stitch : { type: "fill", ...defaultFill() };
-  const label = { unite: t("filum.messaggi.op_unite"), minusFront: t("filum.messaggi.op_minus_front"), intersect: t("filum.messaggi.op_intersect"), exclude: t("filum.messaggi.op_exclude") }[op];
-  const result: DesignObject = {
-    id: uid(),
-    name: `${style.name.replace(/ · colour \d+$/, "")} (${label.toLowerCase()})`,
-    thread: style.thread,
-    visible: true,
-    locked: false,
-    paths: shapes,
-    stitch,
-    trimAfter: false,
-    stopAfter: false,
-  };
-  // it stays in the group its style object was in (a layer's own gradient / tartan group: the one around it)
-  const group = plainGroupOf(doc, style);
-  if (group) result.group = group;
-  const sets = new Set(picked.map(layerSetOf).filter(Boolean));
-  const st = store();
-  st.commit((d) => {
-    const ids = new Set([...picked.map((o) => o.id), ...d.objects.filter((o) => !o.clone && sets.has(layerSetOf(o))).map((o) => o.id)]);
-    const at = d.objects.findIndex((o) => ids.has(o.id));
-    const rest = d.objects.filter((o) => !ids.has(o.id));
-    return pruneGroups({ ...d, objects: [...rest.slice(0, at), result, ...rest.slice(at)] });
-  });
-  st.select([result.id]);
-  st.toast(t("filum.messaggi.label_parts", { label, parts: tn("filum.messaggi.n_parts", shapes.length) }), "success");
+  if (await shapeBoolean(op)) return;
+  store().toast(shapeBooleanLook(op)?.off || t("filum.messaggi.select_two_or_more_shapes"));
 }
 
 // ---- stitch order, rotation, visibility, clipboard -------------------------
 
-/** Move the selection in the stitch order: front = sewn last (on top). */
-export function orderSelection(kind: "front" | "forward" | "backward" | "back") {
-  const s = store();
-  const sel = new Set(s.selection);
-  if (!sel.size) return;
-  s.commit((d) => {
+/**
+ * NOVAstitch (module m, B18, decision rev 2397): a new order for `moved` (the selection) refused as b.reorder refuses it
+ * (nova/sequence/commands.ts): a locked object among them that changes place, or, on an optimized design, one of
+ * Ottimizza's objects among them, or one put between two of them. Refused: the Sequence's message (the locked one) or
+ * its notice «De-ottimizza prima», and true.
+ */
+function orderRefused(d: StitchDocument, moved: ReadonlySet<string>, objects: readonly DesignObject[]): boolean {
+  if (objects.every((o, i) => o.id === d.objects[i]?.id)) return false;
+  const at = new Map(d.objects.map((o, i) => [o.id, i]));
+  if (objects.some((o, i) => moved.has(o.id) && o.locked && at.get(o.id) !== i)) {
+    store().toast(t("core.lock.title"));
+    return true;
+  }
+  const kept = optimizedIds(d);
+  if (!kept.size) return false;
+  const first = objects.findIndex((o) => kept.has(o.id));
+  let last = -1;
+  objects.forEach((o, i) => kept.has(o.id) && (last = i));
+  if ([...moved].some((id) => kept.has(id)) || objects.some((o, i) => moved.has(o.id) && i > first && i < last)) {
+    void tellOrderLocked();
+    return true;
+  }
+  return false;
+}
+
+/** The new order of orderSelection (the arithmetic only). */
+function orderedFor(d: StitchDocument, sel: ReadonlySet<string>, kind: "front" | "forward" | "backward" | "back"): DesignObject[] {
+  {
     const picked = d.objects.filter((o) => sel.has(o.id));
     const rest = d.objects.filter((o) => !sel.has(o.id));
-    if (kind === "front") return { ...d, objects: [...rest, ...picked] };
-    if (kind === "back") return { ...d, objects: [...picked, ...rest] };
+    if (kind === "front") return [...rest, ...picked];
+    if (kind === "back") return [...picked, ...rest];
     // one place: each selected object past its unselected neighbour
     const objs = d.objects.slice();
     if (kind === "forward") {
@@ -470,8 +480,18 @@ export function orderSelection(kind: "front" | "forward" | "backward" | "back") 
     } else {
       for (let i = 1; i < objs.length; i++) if (sel.has(objs[i].id) && !sel.has(objs[i - 1].id)) [objs[i], objs[i - 1]] = [objs[i - 1], objs[i]];
     }
-    return { ...d, objects: objs };
-  });
+    return objs;
+  }
+}
+
+/** Move the selection in the stitch order: front = sewn last (on top). */
+export function orderSelection(kind: "front" | "forward" | "backward" | "back") {
+  const s = store();
+  const sel = new Set(s.selection);
+  if (!sel.size) return;
+  // NOVAstitch (module m, B18): refused as the Sequence refuses it
+  if (orderRefused(s.doc, sel, orderedFor(s.doc, sel, kind))) return;
+  s.commit((d) => ({ ...d, objects: orderedFor(d, sel, kind) }));
 }
 
 /** Rotate the selection about its centre (90° steps keep satins and fills crisp). */
@@ -525,7 +545,8 @@ let pastes = 0;
 /** The selection as clipboard text (and remembered for Paste). */
 export function copySelection(cut = false): string | null {
   const s = store();
-  const objects = s.doc.objects.filter((o) => s.selection.includes(o.id));
+  // NOVAstitch (B140): a piece Ottimizza holds is copied as the design before had it
+  const objects = copiesOf(s.doc, s.doc.objects.filter((o) => s.selection.includes(o.id)));
   if (!objects.length) return null;
   const used = new Set(objects.flatMap(threadsOf));
   const groups = new Set(objects.flatMap((o) => groupsOf(s.doc, o)));
@@ -539,9 +560,15 @@ export function copySelection(cut = false): string | null {
   return CLIP_TAG + JSON.stringify(objectClip);
 }
 
+/** NOVAstitch (module q, data, Architect, B69): the clipboard's text while a copy waits for a lettering to be finished: Paste
+ *  in this window takes what was copied, any other window nothing. */
+let later: string | null = null;
+export const clipLater = (): string => (later = `${CLIP_TAG}${uid("later")}`);
+
 /** Read clipboard text written by copySelection (another window, another design). */
 export function clipFromText(text: string | undefined | null): boolean {
   if (!text?.startsWith(CLIP_TAG)) return false;
+  if (text === later) return hasClipboard();
   try {
     const c = JSON.parse(text.slice(CLIP_TAG.length));
     if (!Array.isArray(c.objects)) return false;

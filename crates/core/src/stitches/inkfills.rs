@@ -634,8 +634,8 @@ pub fn default_guide(b: Rect) -> SubPath {
     SubPath {
         closed: false,
         nodes: vec![
-            crate::model::Node { p: [x0, y], i: None, o: Some([x0 + w * 0.33, y - h]) },
-            crate::model::Node { p: [x1, y], i: Some([x1 - w * 0.33, y + h]), o: None },
+            crate::model::Node { p: [x0, y], i: None, o: Some([x0 + w * 0.33, y - h]), corner: None },
+            crate::model::Node { p: [x1, y], i: Some([x1 - w * 0.33, y + h]), o: None, corner: None },
         ],
     }
 }
@@ -788,7 +788,7 @@ pub fn circular(
         return vec![pieces[0].iter().map(|&q| (q, f)).collect()];
     }
     let ends: Vec<(Point, Point)> = pieces.iter().map(|p| (p[0], p[p.len() - 1])).collect();
-    let path = find_stitch_path(rings, &ends, start, end, 0);
+    let path = find_stitch_path(rings, &ends, start, end, 0, false);
     let mut travel = PathTravel::new(rings, angle, &path);
     if !underpath {
         travel.graph.forbid(&|_| false);

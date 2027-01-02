@@ -46,6 +46,8 @@ Lo strumento non ha opzioni nella barra contestuale. Il satin nuovo ha le impost
 
 ## Esempio: una virgola
 
+![La virgola in vista punti e cucita](images/05-02-esempio-virgola.it.png)
+
 1. Premi `W`.
 2. Clic sinistro sulla testa della virgola, a sinistra; clic sinistro di fronte, a destra: la prima coppia.
 3. Più in basso, clic destro sul bordo sinistro e clic destro sul bordo destro, un po' più vicini tra loro: la colonna si stringe e curva.

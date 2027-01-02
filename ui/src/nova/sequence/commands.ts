@@ -13,6 +13,12 @@ import { useStore } from "../../store";
 import { t } from "../core/i18n";
 import { refreshAutoEnds, remadeOldGroups } from "../satin-tools/group";
 import "../satin-tools/texts";
+// NOVAstitch (module 0, PR 4, 16/12): Ottimizza's order is kept until «De-ottimizza»
+import { reorderRefused } from "../core/optimizedRows";
+import { lockedMoved, refuseLocked } from "../core/lockedObjects";
+import { withOptimize, type OptimizeState } from "../core/noOptimize";
+import { personsTrim } from "../core/letteringTrims"; // NOVAstitch (module q, 31/12, Architect, rev 3102)
+import { refuseReorder } from "../core/orderLocked";
 
 export type Ties = "both" | "start" | "end" | "none";
 export const TIES: Ties[] = ["both", "start", "end", "none"];
@@ -68,6 +74,10 @@ export function reorder(doc: StitchDocument, p: { ids: string[]; toIndex: number
   const ids = new Set(p.ids);
   const moving = doc.objects.filter((o) => ids.has(o.id));
   if (!moving.length) return doc;
+  // NOVAstitch (module 0, PR 4): a piece of Ottimizza moved, or an object put between two: refused, with the notice
+  if (reorderRefused(doc, p.ids, p.toIndex)) throw refuseReorder();
+  // NOVAstitch (module 0, PR 5): a locked object is not moved
+  if (lockedMoved(doc, p.ids, p.toIndex)) throw refuseLocked();
   const rest = doc.objects.filter((o) => !ids.has(o.id));
   const at = Math.max(0, Math.min(rest.length, Math.round(p.toIndex)));
   const objects = [...rest.slice(0, at), ...moving, ...rest.slice(at)];
@@ -109,7 +119,7 @@ export function setLock(doc: StitchDocument, p: { id: string; start?: LockStyle 
 }
 
 export function setTrimAfter(doc: StitchDocument, p: { id: string; value: boolean }): StitchDocument {
-  return patchObject(doc, p.id, (o) => (o.trimAfter === !!p.value ? o : { ...o, trimAfter: !!p.value }));
+  return patchObject(doc, p.id, (o) => (o.trimAfter === !!p.value ? o : { ...personsTrim(o), trimAfter: !!p.value }));
 }
 
 export function setStopAfter(doc: StitchDocument, p: { id: string; value: boolean }): StitchDocument {
@@ -149,7 +159,7 @@ export function setLink(doc: StitchDocument, p: { id: string; link: LinkChoice }
   return patchObject(doc, p.id, (o) => {
     const want = p.link === "trim" || p.link === "auto" ? undefined : p.link;
     if (o.trimAfter === (p.link === "trim") && o.link === want) return o;
-    const base = without(o, "link");
+    const base = personsTrim(without(o, "link"));
     if (p.link === "trim") return { ...base, trimAfter: true };
     if (p.link === "auto") return { ...base, trimAfter: false };
     return { ...base, trimAfter: false, link: p.link };
@@ -183,6 +193,19 @@ export function showOnly(doc: StitchDocument, p: { ids: string[] }): StitchDocum
 
 /** Lock or unlock objects. */
 export const setLocked = (doc: StitchDocument, p: { ids: string[]; locked: boolean }) => patchAll(doc, p.ids, () => ({ locked: !!p.locked }));
+/** NOVAstitch (module m, B96): the lock's three states, Libero, Bloccato, «Non ottimizzare» (core/noOptimize.ts). */
+export function setOptimize(doc: StitchDocument, p: { ids: string[]; state: OptimizeState }): StitchDocument {
+  const set = new Set(p.ids);
+  let changed = false;
+  const objects = doc.objects.map((o) => {
+    if (!set.has(o.id)) return o;
+    const n = withOptimize(o, p.state);
+    if (JSON.stringify(n) === JSON.stringify(o)) return o;
+    changed = true;
+    return n;
+  });
+  return changed ? { ...doc, objects } : doc;
+}
 
 /** A group's name; empty, or the name the group would get anyway: its own name goes (as in Filum's Layers). */
 export function renameGroup(doc: StitchDocument, p: { group: string; name: string }): StitchDocument {
@@ -207,6 +230,7 @@ export const COMMANDS: Command<never>[] = [
   { id: "b.setVisible", label: { it: "Mostra o nascondi", en: "Show or hide" }, apply: setVisible },
   { id: "b.showOnly", label: { it: "Mostra solo questo", en: "Show only this" }, apply: showOnly },
   { id: "b.setLocked", label: { it: "Blocca o sblocca", en: "Lock or unlock" }, apply: setLocked },
+  { id: "b.setOptimize", label: { it: "Libero, bloccato o non ottimizzare", en: "Free, locked or do not optimise" }, apply: setOptimize },
   { id: "b.renameGroup", label: { it: "Rinomina il gruppo", en: "Rename the group" }, apply: renameGroup },
   { id: "b.setLink", label: { it: "Collegamento al successivo", en: "Connection to the next" }, apply: setLink },
   { id: "b.setStart", label: { it: "Partenza", en: "Start point" }, apply: setStart },

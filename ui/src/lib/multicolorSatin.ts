@@ -5,8 +5,9 @@
 
 import type { DesignObject, SatinParams, SubPath, Vec2 } from "../types";
 import { flattenSubPath } from "./bezier";
-import { satinRailIndices, uid } from "./geometry";
+import { railsAgainst, satinRailIndices, uid } from "./geometry";
 import { keepEnds } from "../nova/sequence/keepEnds";
+import { derivedName } from "./objectName"; // NOVAstitch (module m, B14): a name made from an object with no name stays none (rev 2385)
 
 const lerp = (a: Vec2, b: Vec2, t: number): Vec2 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 
@@ -51,8 +52,7 @@ export function satinRails(o: DesignObject): [Vec2[], Vec2[]] | null {
   const sorted = [o.paths[ri[0]], o.paths[ri[1]]];
   const r0 = resample(flattenSubPath(sorted[0], 0.1), N);
   let r1 = resample(flattenSubPath(sorted[1], 0.1), N);
-  const d = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-  if (d(r0[0], r1[0]) + d(r0[N - 1], r1[N - 1]) > d(r0[0], r1[N - 1]) + d(r0[N - 1], r1[0])) r1 = [...r1].reverse();
+  if (railsAgainst(r0, r1, st.reverseRails)) r1 = [...r1].reverse();
   return st.swapRails ? [r1, r0] : [r0, r1];
 }
 
@@ -87,7 +87,7 @@ export function splitSatin(o: DesignObject, stripes: Stripe[], overlap = 0.2): D
     return {
       ...o,
       id: uid(),
-      name: `${o.name} · stripe ${k + 1}`,
+      name: derivedName(o.name, `${o.name} · stripe ${k + 1}`),
       thread: s.thread,
       paths: [rail(a), rail(b)],
       // the first stripe carries the underlay for the whole column

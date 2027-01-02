@@ -11,13 +11,10 @@ The **Export** window does it all in one place: you choose the machine and the f
 
 ## Step by step
 
-1. Open the window with `Ctrl+E`.
-2. In **Machine** choose your machine. Its hoops appear underneath: click the one you will use.
-3. In **Format** leave **One file** and click the format, for example **.PES**.
-4. In **File** type the file name, without extension.
-5. Read the right-hand column: the figures of the embroidery, the checks and the **Colour sequence on the machine**.
-6. At the bottom the program gives its verdict: «Ready for the machine», or how many notes or problems there are.
-7. Click **Export name.pes** and choose where to save. The program says «Exported name.pes».
+1. Open the window with `Ctrl+E`. In **Machine** choose your machine and click the hoop you will use.
+2. In **Format** leave **One file** and click the format, for example **.PES**; in **File** type the name, without extension.
+3. Read the right-hand column and the verdict at the bottom left: «Ready for the machine», or how many notes or problems there are.
+4. Click **Export name.pes** and choose where to save.
 
 ## Keys
 
@@ -27,13 +24,9 @@ The **Export** window does it all in one place: you choose the machine and the f
 
 ## The machine
 
-The **Machine** list holds first **Design hoop** («Checks against the hoop set in the document»), then the machines grouped by brand: Brother, Baby Lock, Janome, Bernina, Pfaff / Viking, Singer, Commercial. Under the list the program writes the models of the chosen machine.
+The **Machine** list holds **Design hoop** («Checks against the hoop set in the document») and the machines grouped by brand. The machine chosen here is **the design's machine**, the same as in the **Design** tab, with its values (speed, thread cutter, longest stitch); the one new designs start with is chosen in the preferences ([1.3](01-03-new-design.en.md#the-machine-for-new-designs)). If the machine does not read the chosen format, the program switches to the first one it reads.
 
-The machine chosen here is **the design's machine**: it is the same as in the **Machine** section of the **Design** tab, and changing it here changes it there too. With the machine, the design's machine values change as well, for example the speed, the thread cutter and the longest stitch. The machine new designs start with is chosen in the preferences ([1.3](01-03-new-design.en.md#the-machine-for-new-designs)).
-
-If the machine does not read the chosen format, the program switches to the first format the machine reads.
-
-**The hoops.** Under the machine are its hoops, as buttons. A click on a hoop makes it the design's hoop. Hoops for special uses (caps, cylinders…) are gathered under **Special frames**. If the design's hoop is not one of the machine's hoops, the checks use a hoop of the machine that the embroidery fits.
+**The machine's hoops** are buttons: a click makes that hoop the design's hoop. Caps, cylinders and the like are under **Special frames**.
 
 ## The format
 
@@ -55,11 +48,9 @@ At the top, two buttons: **One file** («Save one file») and **Several · ZIP**
 | **.SEW** | Janome (older machines) |
 | **.GCODE** | DIY machines (G-code) |
 
-If you hover over a format the chosen machine does not read, the program says so: «… — not read by … machines».
+After the machine formats comes one button for projects:
 
-After the machine formats come two buttons for projects:
-
-- **.SVG** — «Ink/Stitch, editable»: an SVG with Ink/Stitch parameters, to open in Inkscape with Ink/Stitch. **File ▸ Export Ink/Stitch SVG** makes the same file;
+- **.SVG** — «Ink/Stitch, editable»: an SVG with Ink/Stitch parameters, to open in Inkscape with Ink/Stitch. **File ▸ Export Ink/Stitch SVG** makes the same file.
 
 The thread lists and the stitch data (TXT, COL, EDR, INF, CSV) are explained in [11.3](11-03-print-threadlist.en.md); the PNG pictures further down this page.
 
@@ -73,39 +64,26 @@ In the archive the files are named as in Ink/Stitch: `name.pes`, `name_threadlis
 
 In the **File** section:
 
-| Option | What it does | At the start | Values |
-|---|---|---|---|
-| File name | The name of the file, without extension | the design's name | |
-| **PES version** | Only with PES. **v1 · Brother colours**: «Most compatible — Brother thread colours». **v6 · exact threads**: adds the exact thread list (brand, code, name, colour); older machines may not read it | v1 | v1, v6 |
-| **Origin** | **Centre**: the design is centred on the needle position. **Point**: a fixed point becomes the needle position; at the start it is the top-left corner of the design, and it is changed with **X** and **Y** | Centre | |
-| **Frame out on stops** | **Stay**: the frame stays where the stop happens. **Move to point**: before every stop the needle goes to point **X**, **Y** of the hoop, so you can place appliqué fabric or foam | Stay | **Move to point** starts from the top centre of the hoop |
-| **Repeats** | The design several times in the same file: **↔** copies side by side, **↕** copies below each other, each with its distance in mm, edge to edge | 1 × 1 | 1 to 20 copies; distance −1000 to 1000 mm |
+| Option | What it does | At the start |
+|---|---|---|
+| **PES version** | **v6 · exact threads** adds the exact thread list; «older machines may not read v6». **v1 · Brother colours** is for very old machines | v6 |
+| **Origin** | **Centre**: the design is centred on the needle position. **Point**: point **X**, **Y** becomes the needle position | Centre |
+| **Frame out on stops** | **Stay**, or **Move to point**: before every stop the needle goes to point **X**, **Y** of the hoop, to place appliqué fabric or foam | Stay |
+| **Repeats** | The design several times in the same file, **↔** side by side and **↕** below each other, 1 to 20 copies, with the distance edge to edge; each colour sews all copies before the next | 1 × 1 |
 
-The program cleans the file name of characters that cannot go in file names. For Brother machines it keeps only letters without accents, digits, `_` and `-`, and puts `_` in place of spaces. When the name changes, it writes it underneath: «Saved as “…”».
-
-With **Repeats** the distance starts from the size of the embroidery plus 5 mm, and the program writes: «… copies · each colour sews all copies before the next colour». If the distance is smaller than the embroidery, it warns that the copies overlap. **Reset** goes back to a single copy.
-
-**Origin** and **Frame out on stops** are saved in the design. The program remembers the format, the PES version, the choice between one file and ZIP and the picture settings, when you export.
+The program cleans the file name of characters that cannot go in it; for Brother machines it keeps only letters without accents, digits, `_` and `-`, and writes it underneath: «Saved as “…”». **Origin** and **Frame out on stops** are saved in the design.
 
 ## The right-hand column
 
-**The figures.** Four boxes: the stitches, the colours with the trims, the size in millimetres, the sewing time at the machine's speed («at … spm»). They are the file's figures: with repeats they count every copy.
+![The right-hand column of the Export window, with its parts numbered](images/11-01-colonna-destra.en.png)
 
-**The checks.** With a machine file the program compares the embroidery with the machine and the hoop. Each check has a green mark (fine), yellow (note) or red (problem). For example:
-
-- «Fits the …», «Fits only turned by 90°», «Outside the …», «Larger than the machine's field»;
-- jumps the machine won't cut, to snip by hand;
-- «Outside the design hoop», when part of the design is outside the hoop in the editor;
-- the machine's limits on stitches and colour changes;
-- with SEW, more than 12 colours: «… colours — SEW holds at most 12».
-
-If there is a problem, the button turns red and says **Export anyway**: «The machine will probably reject this file».
-
-**The colour sequence on the machine.** One line for each colour block, in sewing order, with the thread to load. It depends on the format:
-
-- DST and EXP store no colours: «This format stores no colours: the machine stops at every change — load the threads in this order.»;
-- PES (v1) and PEC store colours of Brother's thread table, JEF and SEW those of Janome's: next to your thread is the colour the machine shows, with the difference **ΔE**. With PES, if the nearest colour is more than ΔE 10 away, the program warns: «… colours look different on the machine screen»;
-- if the file stores the exact threads, each line says **exact**.
+1. Stitches, colours and trims, size and time at the machine's speed: the file's figures (with repeats they count every copy).
+2. The checks against the machine and the hoop, green, yellow or red: whether it fits the hoop, the jumps to snip by hand, the parts outside the hoop or its rounded corners ([1.5](01-05-frame-creator.en.md#rounded-corners-in-the-design)), the limits on stitches and colour changes, SEW over 12 colours. With a problem the button turns red, **Export anyway**: «The machine will probably reject this file».
+3. The colour sequence on the machine, with the thread to load for each block:
+   - DST and EXP store no colours: the machine stops at every change;
+   - PES (v1) and PEC use Brother's table, JEF and SEW Janome's: next to the thread is the machine's colour with its ΔE; with PES above ΔE 10 the program warns;
+   - **exact** if the file stores the exact threads;
+   - VP3 and SEW have no stops: each one becomes a colour change to a thread that is almost the same, and the summary says so.
 
 ## Before you sew
 
@@ -117,18 +95,7 @@ Below is the box **Also save the work sheet (PDF) beside the file**: the work sh
 
 ## Pictures
 
-In the **Pictures** section there are two PNGs:
-
-- **Realistic picture**: the design as it will look sewn, for mock-ups, shops and customers;
-- **Simple picture (lines)**: every stitch as a line in its thread colour, clear for checking.
-
-With a picture chosen, the preview with the size in pixels is on the right, and the options on the left:
-
-| Option | What it does | At the start | Values |
-|---|---|---|---|
-| **Resolution** (with both pictures: **Realistic** and **Simple**) | Pixels per inch: 300 prints sharp at the real size; 150 for screens and e-mail | 300 dpi | 150, 300, 600, or 100 to 2000 |
-| **Line width** | Only for the simple picture: the width of the stitch lines | 0.3 mm | 0.01 to 5 mm |
-| Background | **Transparent**, **White** or **Fabric** (the fabric colour of the realistic view) | Transparent | |
+In the **Pictures** section there are two PNGs: **Realistic picture**, the design as it will look sewn, and **Simple picture (lines)**, each stitch as a line in its thread's colour. The options: **Resolution** (300 dpi at the start; 150 for screens and e-mail; 100 to 2000), **Line width** of the simple picture (0.3 mm) and the background **Transparent**, **White** or **Fabric**.
 
 ## The default format
 
@@ -139,16 +106,23 @@ In **Edit ▸ Preferences…**, **Export** tab, choose the **Format** and the **
 1. Press `Ctrl+E`.
 2. In **Machine** choose **Brother 10 × 10 cm**.
 3. Click the hoop **M frame 10 × 10 cm**.
-4. Click **.PES** and leave **PES version** on **v1 · Brother colours**.
+4. Click **.PES** and leave **PES version** on **v6 · exact threads**. For a very old machine choose **v1 · Brother colours**.
 5. Type the name `School crest`: the program writes «Saved as “School_crest.pes”».
 6. Check that the checks are green and read the **Colour sequence on the machine**.
 7. Click **Export School_crest.pes** and save the file on the USB stick.
 
+## One file for each fabric: Export for fabrics
+
+**File ▸ Export for fabrics…** makes, from one design, a file for each fabric you choose, each with its preset. The open design does not change: the program works on a copy for each fabric.
+
+1. Tick the **Fabrics** and the **Formats** (DST, PES, JEF, EXP, VP3, PEC, XXX, U01, TBF, SEW).
+2. **Optimise every fabric**: on, each copy goes through **Optimise design** after the preset, and the result is kept only if it is better; off, the preset and the saving only.
+3. In **Folder** press **Choose…**: the files are named design, hyphen, fabric, for example `fiore-cotton.pes`. Press **Export**.
+
+**Locked**, **Don't optimise** and changes made by hand hold as in Optimise. **Stop** keeps the files already made; at the end a table gives the **Stitches** and **Trims** of each fabric. It is only in the desktop program.
+
 ## Common mistakes
 
-- **«The Export button is grey».** The design has no stitches yet. With **Several · ZIP** at least one file is also needed in the list.
-- **«The machine does not see the file».** Look at the checks: an embroidery larger than the field, even slightly, or a name with odd characters. For Brother machines choose the machine in **Machine**: the program cleans the name by itself.
+- **«The machine does not see the file».** Look at the checks: an embroidery larger than the field, even slightly, or a name with odd characters.
 - **«The DST lost its colours».** DST stores no colours. Load the threads in the order of the **Colour sequence on the machine**, or save the thread list beside it ([11.3](11-03-print-threadlist.en.md)).
-- **«The colours are different on the machine».** PES v1 stores the colours of Brother's table: the order is right, the colour on screen is the nearest one. Export **v6 · exact threads** if your machine reads it.
-- **«I changed the machine in the window and the design has another hoop».** The machine and hoop chosen here are the design's.
 - **«I exported the file and closed without saving».** The machine file is not enough to edit the design: always save the `.nsd` too with `Ctrl+S`.

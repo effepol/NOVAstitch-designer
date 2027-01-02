@@ -1,16 +1,17 @@
-import { MoveHorizontal, Route, SlidersHorizontal } from "lucide-react";
-import { Digitize, Fabric as FabricIcon, Hoop, PullCompensation, RowSpacing, SewOrder, Spool, StitchAngle, StitchFill, StitchLength, StitchRunning, StitchSatin, Underlay } from "../icons/stitch";
+import { FixedBar } from "../nova/satin-tools/FixedBar"; // NOVAstitch (module m, rev 2338)
+import { MoveHorizontal } from "lucide-react";
+import { Fabric as FabricIcon, Hoop, PullCompensation, RowSpacing, SewOrder, Spool, StitchAngle, StitchFill, StitchLength, StitchRunning, StitchSatin, Underlay } from "../icons/stitch";
 import { TOOL_ICONS } from "../icons/toolIcons";
-import { autoRouteSatins, autoRouteSelection } from "../lib/autoRoute";
-import { openRoute } from "./RouteDialog";
 import { textOnPath } from "../lib/textOps";
 import { GradientToolBar, ShapeToolBar } from "./ToolOptions";
-import { ArrangeButtons } from "./ArrangeTools";
 import { BuilderToolBar, GuidesToolBar, NodeToolBar, ToolOptionsBar } from "./ToolOptions";
 import { TextBar, useSelectedTextGroup } from "./Lettering";
 import { ConvertMenuButton } from "./ConvertTools";
-import { ArrowLeftRight, Circle, CircleCheck, Import, Layers3 } from "lucide-react";
+import { ArrowLeftRight, Circle, CircleCheck, ImagePlus, Import, Layers3 } from "lucide-react";
+import { addReferencePicture } from "./menuModel";
+import { t as coreT } from "../nova/core/i18n";
 import { importFile, optimizeOrder } from "../lib/actions";
+import { OptimiseBarButton } from "../nova/core/OptimiseBarButton";
 import { normAngle } from "../lib/geometry";
 import { FABRICS } from "../lib/materials";
 import { HOOP_GROUPS, HOOPS, hoopIndex, hoopOf } from "../lib/hoops";
@@ -18,10 +19,13 @@ import { chooseHoop, hoopGroups, hoopRefListed, useHoopGroups } from "../nova/co
 import type { Hoop as DocHoop } from "../types";
 import { useStore } from "../store";
 import type { Fabric, StitchType, Tool } from "../types";
-import { isReplaced, railCorner, railTools, topBarButtons, useRegistry, type DrawingToolEntry } from "../nova/core/registry";
+import { isReplaced, railCorner, railTools, useRegistry, type DrawingToolEntry } from "../nova/core/registry";
 import { Fragment } from "react";
 import { Num } from "./ui";
-import { t } from "../nova/i18n/filum";
+import { t, tn } from "../nova/i18n/filum";
+import { TopBarButtons } from "../nova/satin-tools/TopBarButtons"; // NOVAstitch (module m, rev 2344)
+import { objectName } from "../lib/objectName"; // NOVAstitch (module m, B11): an object with no name shows its type and number (lib/objectName.ts)
+import { userCount, oneGroup } from "../nova/satin-tools/userCount"; // NOVAstitch (module m, B117 point 2)
 
 /** NOVAstitch: the value a hoop picker shows: a module's hoop ("user:<id>", nova.hoopRef), a preset index, or -1 (custom). */
 export function hoopValue(hoop: DocHoop, ref: { id: string } | null | undefined): string {
@@ -80,9 +84,9 @@ export function TitleBar() {
   const setDialog = useStore((s) => s.setDialog);
   const hoopVal = hoopValue(doc.hoop, doc.nova?.hoopRef);
   return (
-    <div className="titlebar">
+    <div className="titlebar docbar" /* NOVAstitch (module m, B117, rev 2860): docbar, the design's bar only (styles.css) — the menu bar is a titlebar too */>
       <input className="docname" value={doc.name} onChange={(e) => useStore.getState().liveUpdate((d) => ({ ...d, name: e.target.value }))} spellCheck={false} aria-label={t("filum.barre.design_name")} />
-      <span className={`saved ${saved ? "" : "dirty"}`}>
+      <span className={`saved ${saved ? "" : "dirty"}`} title={saved ? t("filum.barre.saved") : t("filum.barre.edited") /* NOVAstitch (module 0): in a narrow window only the icon shows */}>
         {saved ? <CircleCheck size={13} /> : <Circle size={11} />}
         {saved ? t("filum.barre.saved") : t("filum.barre.edited")}
       </span>
@@ -116,15 +120,15 @@ export function TitleBar() {
         </select>
       </label>
       <div className="spacer" />
-      {/* NOVAstitch (02/12, i3.5): the buttons registered by the modules, left of Optimise and Export */}
-      {topBarButtons().map((b) => (
-        <button key={b.id} data-nova={b.module} data-nova-anchor={b.anchor} className="btn sm ghost" title={b.title ? t(b.title) : undefined} onClick={b.run} style={b.active?.() ? { color: "var(--accent-text)", fontWeight: "var(--fw-semibold)" } : undefined}>
-          {t(b.label)}
+      {/* NOVAstitch (02/12, i3.5): the buttons registered by the modules, left of Optimise and Export; module m, rev 2344:
+          small icons with the name in the tooltip, another colour when on, the snaps after a magnet */}
+      <TopBarButtons />
+      {/* NOVAstitch (rev 2034): «De-optimise» in another colour on an optimised design, otherwise Filum's button */}
+      <OptimiseBarButton>
+        <button className="btn ghost" onClick={optimizeOrder} title={t("filum.barre.reorder_to_minimise_colour_changes")}>
+          <SewOrder size={14} />{t("filum.barre.optimise")}
         </button>
-      ))}
-      <button className="btn ghost" onClick={optimizeOrder} title={t("filum.barre.reorder_to_minimise_colour_changes")}>
-        <SewOrder size={14} />{t("filum.barre.optimise")}
-      </button>
+      </OptimiseBarButton>
       <button className="btn primary" onClick={() => setDialog("export")}>
         {t("filum.barre.export")}
       </button>
@@ -138,7 +142,18 @@ const TYPES: { id: StitchType; icon: React.ReactNode; title: string }[] = [
   { id: "fill", icon: <StitchFill size={14} />, get title() { return t("filum.barre.fill"); } },
 ];
 
+/** NOVAstitch (module m, rev 2338): the two fixed rows: row 1 (align and shape operations, always there,
+ *  nova/satin-tools/FixedBar.tsx), then Filum's context bar (row 2). */
 export function ContextBar() {
+  return (
+    <>
+      <FixedBar />
+      <ContextRow />
+    </>
+  );
+}
+
+function ContextRow() {
   const doc = useStore((s) => s.doc);
   const selection = useStore((s) => s.selection);
   const updateStitch = useStore((s) => s.updateStitch);
@@ -146,6 +161,8 @@ export function ContextBar() {
   const tool = useStore((s) => s.tool);
   // the stitch count follows the plan as it is recomputed
   useStore((s) => s.plan);
+  // NOVAstitch (module m, rev 2276): the selection bar's registered buttons follow the registry
+  useRegistry();
   if (tool === "pen" || tool === "curve" || tool === "freehand" || tool === "satin") return <ToolOptionsBar tool={tool} />;
   if (tool === "gradient") return <GradientToolBar />;
   if (tool === "node") return <NodeToolBar />;
@@ -155,16 +172,29 @@ export function ContextBar() {
   if (textGroup) return <TextBar group={textGroup} />;
   const sel = doc.objects.filter((o) => selection.includes(o.id));
   if (!sel.length) return <div className="contextbar">{t("filum.barre.select_an_object_to_edit")}</div>;
+  // NOVAstitch (module m, B117 point 2, rev 2860): one «Dividi e dirigi» group is one object: its name and thread, as
+  // for one object; no type buttons (they would turn its pieces into something else; its settings are in the panel)
+  const group = oneGroup(doc, selection);
+  const groupRec = group ? doc.nova?.splitGroups?.find((g) => g.id === group) : undefined;
+  if (groupRec)
+    return (
+      <div className="contextbar">
+        <span className="obj-name">
+          <span className="swatch" style={{ background: doc.threads.find((x) => x.id === groupRec.source.thread)?.color }} />
+          <span>{groupRec.source.name || objectName(groupRec.source, doc.objects)}</span>
+        </span>
+      </div>
+    );
   if (sel.length > 1)
     return (
       <div className="contextbar">
         <span className="obj-name">
           <Layers3 size={14} />
-          <span>{t("filum.barre.sel_objects_selected", { sel: sel.length })}</span>
+          <span>{((n) => (n === 1 ? tn("filum.messaggi.n_objects_selected", 1) : t("filum.barre.sel_objects_selected", { sel: n })))(userCount(doc, selection)) /* NOVAstitch (module m, B117.2) */}</span>
         </span>
         <div className="vsep" />
-        <ArrangeButtons count={sel.length} />
-        <div className="vsep" />
+        {/* NOVAstitch (module m, rev 2338): align, distribute, mirror and the registered shape buttons are in the fixed
+            row above (nova/satin-tools/FixedBar.tsx), always there */}
         {sel.some((o) => o.text) && sel.some((o) => !o.text) && (
           <>
             <button
@@ -175,32 +205,6 @@ export function ContextBar() {
               }}
             >
               {t("filum.barre.text_on_path")}
-            </button>
-            <div className="vsep" />
-          </>
-        )}
-        {sel.some((o) => o.stitch.type === "satin") && sel.every((o) => o.stitch.type === "satin" || o.stitch.type === "running") && <AutoSatinBar />}
-        {sel.every((o) => o.stitch.type === "running") && (
-          <>
-            <button
-              className="btn sm"
-              title={t("filum.barre.auto_route_join_the_lines")}
-              onClick={() => {
-                const err = autoRouteSelection();
-                if (err) useStore.getState().toast(err, "error");
-              }}
-            >
-              <Route size={13} />{t("filum.barre.auto_route")}
-            </button>
-            <button
-              className="btn sm ghost"
-              title={t("filum.barre.redwork_every_line_sewn_exactly")}
-              onClick={() => {
-                const err = autoRouteSelection(true);
-                if (err) useStore.getState().toast(err, "error");
-              }}
-            >
-              {t("filum.barre.redwork")}
             </button>
             <div className="vsep" />
           </>
@@ -230,15 +234,18 @@ export function ContextBar() {
     <div className="contextbar">
       <span className="obj-name">
         <span className="swatch" style={{ background: thread?.color }} />
-        <span>{o.name}</span>
+        <span>{objectName(o, doc.objects)}</span>
       </span>
-      <div className="seg" role="group" aria-label={t("filum.barre.stitch_type")}>
-        {TYPES.map((t) => (
-          <button key={t.id} title={t.title} className={st.type === t.id ? "on" : ""} onClick={() => updateStitch(o.id, { type: t.id })}>
-            {t.icon}
-          </button>
-        ))}
-      </div>
+      {/* NOVAstitch (module m, B18): no type buttons for manual stitches (one click turned them into another type) */}
+      {st.type !== "manual" && (
+        <div className="seg" role="group" aria-label={t("filum.barre.stitch_type")}>
+          {TYPES.map((t) => (
+            <button key={t.id} title={t.title} className={st.type === t.id ? "on" : ""} onClick={() => updateStitch(o.id, { type: t.id })}>
+              {t.icon}
+            </button>
+          ))}
+        </div>
+      )}
       {st.type === "fill" && (
         <>
           <label className="ctx-field" title={t("filum.barre.fill_angle")}>
@@ -345,7 +352,6 @@ const RAIL: ({ tool: Tool; title: string } | "-")[] = [
   "-",
   { tool: "text", get title() { return t("filum.barre.lettering_t_click_to_place"); } },
   { tool: "gradient", get title() { return t("filum.barre.gradient_g_colour_gradients_density"); } },
-  { tool: "builder", get title() { return t("filum.barre.shape_builder_b_drag_across"); } },
 ];
 
 function RailButton({ tool, title, on, onClick }: { tool: Tool; title: string; on: boolean; onClick: () => void }) {
@@ -396,13 +402,14 @@ export function ToolRail() {
       <button className="icon-btn" title={t("filum.barre.import_artwork_or_embroidery_file")} onClick={importFile}>
         <Import size={17} />
       </button>
-      <button className="icon-btn" title={t("filum.barre.digitize_a_picture")} onClick={() => setDialog("digitize")}>
-        <Digitize size={17} />
+      {/* NOVAstitch (module 0, contract rev 2153/2208): no auto-digitizer: the picture button adds a reference picture */}
+      <button className="icon-btn" data-nova="core" title={coreT("core.raster.add")} onClick={() => void addReferencePicture()}>
+        <ImagePlus size={17} />
       </button>
       <button className="icon-btn" title={t("filum.barre.thread_colours")} onClick={() => setDialog("threads")}>
         <Spool size={17} />
       </button>
-      {/* NOVAstitch (Signor Poletti, 06/12): the corner at the foot of the rail, on the bottom bar, for buttons that open
+      {/* NOVAstitch (the human decision-maker, 06/12): the corner at the foot of the rail, on the bottom bar, for buttons that open
           a mode or a panel (nova/core/registry registerRailCorner); nothing registered, nothing here */}
       {corner.length > 0 && (
         <div className="rail-corner" data-nova="core">
@@ -417,6 +424,8 @@ export function ToolRail() {
   );
 }
 
+/* NOVAstitch (module m, rev 2338): the selection bar buttons are drawn in the fixed row (nova/satin-tools/FixedBar.tsx). */
+
 /** NOVAstitch: a corner button's «open» state; a module's error leaves it unpressed. */
 function isOn(active?: () => boolean): boolean {
   try {
@@ -427,24 +436,3 @@ function isOn(active?: () => boolean): boolean {
   }
 }
 
-/** Auto-route satin columns: the quick button (the options are in Path ▸ Route). */
-function AutoSatinBar() {
-  return (
-    <>
-      <button
-        className="btn sm"
-        title={t("filum.barre.auto_route_satins_one_sewing")}
-        onClick={() => {
-          const err = autoRouteSatins();
-          if (err) useStore.getState().toast(err, "error");
-        }}
-      >
-        <Route size={13} />{t("filum.barre.auto_route_satins")}
-      </button>
-      <button className="icon-btn" title={t("filum.barre.options_trim_keep_order_keep")} onClick={() => openRoute("satin")}>
-        <SlidersHorizontal size={14} />
-      </button>
-      <div className="vsep" />
-    </>
-  );
-}

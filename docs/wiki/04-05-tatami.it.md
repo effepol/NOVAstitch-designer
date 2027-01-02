@@ -46,6 +46,8 @@ Dove il riempimento comincia e finisce si sceglie nella sezione **Comandi**: **P
 
 ## Esempio: il fondo di una toppa
 
+![Il fondo della toppa, con le righe del pannello](images/04-05-esempio-toppa.it.png)
+
 1. Disegna un rettangolo di 70 × 50 mm ([3.3](03-03-shapes.it.md)).
 2. Nel pannello **Proprietà** controlla che sia scelta la scheda **Tatami**.
 3. **Densità**: **Normale**; **Angolo** `45`.

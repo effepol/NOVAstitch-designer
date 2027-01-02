@@ -28,6 +28,15 @@ export interface FileFilter {
   extensions: string[];
 }
 
+/** NOVAstitch (module q, data, Architect): as openFile, several files at once; empty when cancelled. */
+export async function openFiles(filters: FileFilter[]): Promise<OpenedFile[]> {
+  if (!isTauri) desktopOnly();
+  const { open } = await import("@tauri-apps/plugin-dialog");
+  const { readFile } = await import("@tauri-apps/plugin-fs");
+  const paths = (await open({ multiple: true, directory: false, filters })) ?? [];
+  return Promise.all(paths.map(async (path) => ({ name: path.split(/[\\/]/).pop() ?? path, path, bytes: await readFile(path) })));
+}
+
 export async function openFile(filters: FileFilter[]): Promise<OpenedFile | null> {
   if (!isTauri) desktopOnly();
   const { open } = await import("@tauri-apps/plugin-dialog");

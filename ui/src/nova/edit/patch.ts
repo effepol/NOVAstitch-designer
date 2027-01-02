@@ -9,6 +9,7 @@ import type { DesignObject, PatchGroup, StitchDocument, Vec2 } from "../../types
 import { objectBounds, translateMat, transformObject, uid, unionBoxes, type Box } from "../../lib/geometry";
 import { freshCopies, placeCopies } from "../../lib/copies";
 import { unlinkClone } from "../../lib/clones";
+import { derivedName } from "../../lib/objectName"; // NOVAstitch (module m, B14): a name made from an object with no name stays none (rev 2385)
 
 export type PatchOrder = PatchGroup["order"];
 export type ColorGrouping = PatchGroup["colorGrouping"];
@@ -25,6 +26,9 @@ export interface PatchParams {
 
 /** More pieces than this are refused (the machine could not sew them in one hoop anyway). */
 export const MAX_PIECES = 400;
+
+/** NOVAstitch (Architect, 11/12): the smallest gap between patches, X and Y (mm); less is refused, whoever asks. */
+export const MIN_PATCH_GAP = 2;
 
 export const ORDERS: PatchOrder[] = ["rows", "serpentine"];
 export const GROUPINGS: ColorGrouping[] = ["byColor", "byCopy"];
@@ -136,7 +140,7 @@ export function regroup(doc: StitchDocument, groupId: string, change: Partial<Pi
 /** f.patch.create: the copies and their PatchGroup; the same document when the request cannot be done. */
 export function createPatch(doc: StitchDocument, p: PatchParams): StitchDocument {
   if (!p || !whole(p.rows, 1, MAX_PIECES) || !whole(p.cols, 1, MAX_PIECES) || p.rows * p.cols < 2 || p.rows * p.cols > MAX_PIECES) return doc;
-  if (!finite(p.gap) || !ORDERS.includes(p.order) || !GROUPINGS.includes(p.colorGrouping)) return doc;
+  if (!finite(p.gap) || p.gap.some((g) => g < MIN_PATCH_GAP) || !ORDERS.includes(p.order) || !GROUPINGS.includes(p.colorGrouping)) return doc;
   const ids = new Set(p.sourceIds ?? []);
   // in the sewing order they have now
   const sources = doc.objects.filter((o) => ids.has(o.id));
@@ -159,7 +163,7 @@ export function createPatch(doc: StitchDocument, p: PatchParams): StitchDocument
       const fresh = freshCopies(doc, sources);
       const placed = placeCopies(fresh.objects, translateMat(col * px, row * py)).map((c) => {
         const plain = c.clone ? unlinkClone(c) : c;
-        return { ...plain, name: `${plain.name} ${row + 1}.${col + 1}` };
+        return { ...plain, name: derivedName(plain.name, `${plain.name} ${row + 1}.${col + 1}`) };
       });
       Object.assign(parents, fresh.parents);
       Object.assign(names, fresh.names);

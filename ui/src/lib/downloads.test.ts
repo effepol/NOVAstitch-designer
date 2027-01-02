@@ -1,5 +1,5 @@
 // Licensing-clean build and the optional downloads (npm run test:match):
-// nothing with a non-redistributable licence is bundled, every download is
+// nothing with a non-redistributable licence is bundled (the fonts: module w, B48), every download is
 // described by a pinned pack, and the chart converter matches the build's.
 
 import { corelEntries, corelTitle, gplText } from "./corelPalette.mjs";
@@ -14,6 +14,7 @@ const { existsSync, readdirSync, readFileSync } = require("node:fs") as {
   readFileSync(p: string, enc: "utf8"): string;
 };
 const path = require("node:path") as { resolve(...p: string[]): string; join(...p: string[]): string };
+const { createHash } = require("node:crypto") as { createHash(a: string): { update(s: string): { digest(e: "hex"): string } } };
 
 let failed = 0;
 const check = (ok: boolean, msg: string) => {
@@ -36,17 +37,17 @@ for (const p of packs) {
 }
 const byId = new Map(packs.map((p) => [p.id, p]));
 
-// --- fonts: non-commercial ones are listed, not bundled
-type Row = { id: string; license: string; download?: string };
-const fonts = json<{ fonts: Row[] }>("embroidery-fonts/index.json").fonts;
-const nc = (l: string) => /\bNC\b|non.?commercial/i.test(l);
-check(fonts.filter((f) => !f.download).every((f) => !nc(f.license)), "no bundled embroidery font has a non-commercial licence");
-check(fonts.filter((f) => nc(f.license)).every((f) => f.download === "nc-fonts"), "every non-commercial font is an optional download");
-const fontPack = byId.get("nc-fonts")!;
-check(fonts.filter((f) => f.download).every((f) => fontPack.items.some((i) => i.id === f.id)), "every downloadable font is in the font pack");
-check(fonts.filter((f) => f.download).every((f) => !existsSync(path.join(pub, "embroidery-fonts", f.id))), "downloadable fonts have no files in the app");
-check(fonts.filter((f) => !f.download).every((f) => existsSync(path.join(pub, "embroidery-fonts", f.id, "font.json.gz"))), "every bundled font has its files");
-check(fontPack.items.every((i) => i.files.some(([f]) => f.endsWith("/font.json")) && i.files.some(([f]) => f.endsWith(".svg"))), "font pack items have font.json and glyph files");
+// --- fonts: NOVAstitch (module w, B48): the program's own font files, each with a licence that lets them be shared, and
+// no font to download any more
+type Row = { key: string; name: string; file: string; license: string };
+const fonts = json<{ fonts: Row[] }>("nsd-fonts/index.json").fonts;
+const nc = (l: string) => /\bNC\b|non.?commercial|\bND\b|no.?deriv/i.test(l);
+check(fonts.length === 26 && fonts.every((f) => /SIL Open Font License|Apache License/.test(f.license) && !nc(f.license)), `the ${fonts.length} included fonts: open licences only (SIL OFL, Apache)`);
+check(fonts.every((f) => existsSync(path.join(pub, "nsd-fonts", f.file))) && new Set(fonts.map((f) => f.key)).size === fonts.length, "every included font has its file, and an id of its own");
+// NOVAstitch (module q, data, Architect; human decision-maker, rev 3082): and says what it is in English too
+const english = JSON.parse(readFileSync(path.join(pub, "../src/nova/font-creator/included.en.json"), "utf8")) as Record<string, { name: string; description: string }>;
+check(fonts.every((f) => english[f.key]?.name === f.name && english[f.key].description) && Object.keys(english).length === fonts.length, "every included font has its English description");
+check(!existsSync(path.join(pub, "embroidery-fonts")) && !PACK_IDS.some((id) => /font/.test(id)) && !existsSync(path.join(pub, "downloads", "nc-fonts.json")), "no Ink/Stitch font in the app, and none to download");
 
 // --- thread charts: Embroidery Nerds charts are listed, not bundled
 type Chart = { id: string; source: string; download?: string };
@@ -55,7 +56,12 @@ check(charts.filter((c) => c.source === "embroiderynerd").every((c) => c.downloa
 check(!existsSync(path.join(pub, "palettes", "en")) || readdirSync(path.join(pub, "palettes", "en")).length === 0, "no Embroidery Nerds chart files in the app");
 const chartPack = byId.get("embroiderynerd-charts")!;
 check(charts.filter((c) => c.download).every((c) => chartPack.items.some((i) => i.id === c.id)), "every downloadable chart is in the chart pack");
-check(charts.filter((c) => !c.download).every((c) => existsSync(path.join(pub, "palettes", `${c.id}.gpl`))), "every bundled chart has its file");
+// NOVAstitch (module q, 2026-12-23, Architect): the lists without the chart named after a commercial program
+check(chartPack.items.length === 163 && chartPack.items.every((i) => charts.some((c) => c.id === i.id && c.download === chartPack.id)), "the chart pack lists 163 charts, each in the chart index");
+const leftOut = "b7238f47d017fc12"; // the chart's file name, hashed
+const hash = (s: string) => createHash("sha256").update(s).digest("hex");
+check(![...charts, ...chartPack.items].some((c) => hash(c.id.replace("en/", "")).startsWith(leftOut)), "the chart named after a commercial program is in neither list");
+check(charts.filter((c) => !c.download).every((c) => existsSync(path.join(pub, "palettes", `${c.id}.nsd`))), "every bundled chart has its file");
 
 // --- chart conversion (the same code the build used for the bundled charts)
 const xml = `<?xml version="1.0"?><palette guid="x" name="Madeira - Polyneon &amp; Co">

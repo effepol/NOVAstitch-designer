@@ -1,11 +1,14 @@
+import { useCounting } from "./nova/core/writing";
 import { copyProperties, groupSelection, pasteProperties, ungroupSelection } from "./lib/arrange";
 import { zoomBy } from "./components/menuModel";
 import { hideSelection, lockSelection, orderSelection, showAll, unlockAll } from "./lib/arrange";
 import { DensityLegend } from "./components/DensityPanel";
 import { is2D, removeNodes, selectedGradient } from "./lib/gradient";
 import { TextEditorOverlay } from "./components/Lettering";
-import { Box, Mountain, Scissors, Spline, Type, Upload, XCircle } from "lucide-react";
-import { Digitize, StitchRunning } from "./icons/stitch";
+import { Box, ImagePlus, Scissors, Spline, Type, Upload, XCircle } from "lucide-react";
+import { addReferencePicture } from "./components/menuModel";
+import { t as coreT } from "./nova/core/i18n";
+import { StitchRunning } from "./icons/stitch";
 import { useEffect, useSyncExternalStore } from "react";
 import { Canvas } from "./canvas/Canvas";
 import { BottomBar } from "./components/BottomBar";
@@ -18,7 +21,6 @@ import { MenuBar } from "./components/MenuBar";
 import { fit, importFile, newDocument, nudge, openDocument, selectAll, cloneSelection } from "./lib/actions";
 import { saveKey } from "./nova/core/saveKey";
 import { CanvasStrip, ModeBarSlot, useCanvasStrips, useModeBar } from "./nova/core/ModeBar";
-import { loadSample } from "./sample";
 import { useStore } from "./store";
 import { nodeToolKey } from "./lib/nodeActions";
 import { referenceKey } from "./lib/references";
@@ -47,7 +49,6 @@ const TOOL_KEYS: Record<string, Tool> = {
   e: "ellipse",
   t: "text",
   g: "gradient",
-  b: "builder",
   d: "guides",
 };
 
@@ -223,17 +224,17 @@ function ViewModes() {
 
 function EmptyHint() {
   const n = useStore((s) => s.doc.objects.length);
-  const setDialog = useStore((s) => s.setDialog);
-  // NOVAstitch: the welcome page only in Assisted mode; in Studio the empty canvas stays empty (Signor Poletti, 01/12)
+  // NOVAstitch: the welcome page only in Assisted mode; in Studio the empty canvas stays empty (the human decision-maker, 01/12)
   if (!welcomePageShown(n)) return null;
   return (
     <div className="empty-hint">
       <div style={{ fontSize: "var(--fs-xl)", fontWeight: "var(--fw-semibold)", color: "var(--text)" }}>{t("filum.barre.start_a_design")}</div>
       <div>{t("filum.barre.draw_with_the_tools_on")}</div>
       <div className="cards">
-        <button className="card" onClick={() => setDialog("digitize")}>
-          <Digitize size={18} />
-          <b>{t("filum.barre.auto_digitize")}</b>{t("filum.barre.turn_a_logo_or_picture")}
+        {/* NOVAstitch (module 0, contract rev 2153/2208): no auto-digitizer: a reference picture to trace over */}
+        <button className="card" data-nova="core" onClick={() => void addReferencePicture()}>
+          <ImagePlus size={18} />
+          <b>{coreT("core.raster.card")}</b>{coreT("core.raster.cardHint")}
         </button>
         <button className="card" onClick={importFile}>
           <Upload size={18} />
@@ -243,17 +244,14 @@ function EmptyHint() {
           <Type size={18} />
           <b>{t("filum.barre.lettering")}</b>{t("filum.barre.click_to_type_stitched_embroidery")}
         </button>
-        <button className="card" onClick={loadSample}>
-          <Mountain size={18} />
-          <b>{t("filum.barre.sample")}</b>{t("filum.barre.open_the_mountain_badge_demo")}
-        </button>
+        {/* NOVAstitch (module 0, contract rev 2051): no «Sample» card (the Mountain badge demo is gone) */}
       </div>
     </div>
   );
 }
 
 function PlanningIndicator() {
-  const planning = useStore((s) => s.planning);
+  const planning = useCounting(); // NOVAstitch (module q, data, Architect, B69): a lettering being edited counts
   const err = useStore((s) => s.planError);
   if (err) return <div className="planning" style={{ color: "var(--accent)" }}>{t("filum.barre.engine_err", { err })}</div>;
   if (!planning) return null;

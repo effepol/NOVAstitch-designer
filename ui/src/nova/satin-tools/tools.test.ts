@@ -74,7 +74,7 @@ function fakeCtx() {
 
 // --- the tools are in the registry --------------------------------------------
 check(!!drawingTool("m.twoRails") && !!drawingTool("m.split"), "both tools are registered drawing tools");
-check(drawingTools().filter((x) => x.module === "m").length === 3 && drawingTool("m.directions")?.replaces === "guides", "module m adds three tools to the rail, «Direzioni» in the place of Filum's «Stitch direction»");
+check(drawingTools().filter((x) => x.module === "m").length === 5 && !!drawingTool("m.pen") && drawingTool("m.directions")?.replaces === "guides", "module m adds five tools to the rail («Angoli», rev 2267; the pen, B141), «Direzioni» in the place of Filum's «Stitch direction»");
 check(drawingTool("m.twoRails")?.crosshair !== false && drawingTool("m.split")?.crosshair !== false, "module c's cross will apply to both");
 
 // --- m.1 through the tool -------------------------------------------------------
@@ -212,7 +212,8 @@ drag("m.split", [6, 11], [6, 14], 2);
 const c4 = fakeCtx();
 drawCanvasLayers(c4.ctx, { scale: 4, ox: 0, oy: 0 }, "over");
 check(c4.log.some((x) => x.op === "fill" && x.color === COLORS.blocked), "a piece that is no column is red in the preview");
-check(c4.log.some((x) => x.op === "stroke" && x.color === COLORS.invalid && x.dash > 0), "…with the cut that would make it columns, grey and dashed");
+// B126 (rev 2886): yellow, dashed, over a dark edge
+check(c4.log.some((x) => x.op === "stroke" && x.color === COLORS.offer && x.dash > 0) && c4.log.some((x) => x.op === "stroke" && x.color === COLORS.offerEdge), "…with the cut that would make it columns, yellow and dashed over a dark edge");
 check(toolKey("m.split", "Enter") === true && doc().objects.length === 1 && doc().objects[0].id === "A", "Enter on it changes nothing");
 check(toasts().some((x) => x.startsWith("A piece is not a column")), "…and says why");
 toolKey("m.split", "Escape");
@@ -274,6 +275,7 @@ drawCanvasLayers(c5.ctx, { scale: 4, ox: 0, oy: 0 }, "over");
 check(c5.log.filter((x) => x.op === "stroke" && x.color === COLORS.direction).length === 2, "b: both are drawn red");
 drag("m.split", [15, 0.1], [15, 9.9], 2); // from edge to edge, far from the cut
 check(near(dirs()[2][0], [15, 0]) && near(dirs()[2][1], [15, 10]), "c: a direction from edge to edge goes onto the outline as before");
+click("m.split", [10, 6]); // NOVAstitch (module m, B57): an end moves only when its line is chosen first: a click on it
 drag("m.split", [10, 0], [12, 0]); // the cut's top end dragged
 const cut = splitLines().find((l) => l.kind === "cut")!.line;
 check(near(cut[0], [12, 0]), "d: the cut's end is dragged");

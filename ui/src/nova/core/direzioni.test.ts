@@ -1,4 +1,4 @@
-// «Dividi e dirigi» (Signor Poletti, 05/12): module m's «Direzioni» (key D) takes the place of Filum's «Stitch
+// «Dividi e dirigi» (the human decision-maker, 05/12): module m's «Direzioni» (key D) takes the place of Filum's «Stitch
 // direction» through `replaces: "guides"` in registerDrawingTool. 1: without it everything is as today; 2: with
 // it Filum's tool is gone from the rail, the menus, the shortcut list and the key D, the new tool stands in its
 // place and Filum's ways to the old tool open the new one; 3: the guides saved in designs stay; 4: only one tool
@@ -26,11 +26,11 @@ const Icon = () => null;
 const RAIL_TIP = t("filum.barre.stitch_direction_d_drag_across");
 const ROW = t("filum.finestre.stitch_direction_draw_guide_lines");
 const MENU = t("filum.menu.stitch_direction");
-// Filum's list as components/Dialogs.tsx gives it (its row D, between G and B; the window is not loaded here)
-check(/\["G", t\("filum\.finestre\.gradient_drag_across_a_shape"\)\],[\s\S]{0,120}\["D", t\("filum\.finestre\.stitch_direction_draw_guide_lines"\)\],\s*\n\s*\["B"/.test(src("components", "Dialogs.tsx")), "Filum's shortcut list has the row «D  Stitch direction»");
+// Filum's list as components/Dialogs.tsx gives it (its row D, between G and Esc; the window is not loaded here)
+check(/\["G", t\("filum\.finestre\.gradient_drag_across_a_shape"\)\],[\s\S]{0,120}\["D", t\("filum\.finestre\.stitch_direction_draw_guide_lines"\)\],\s*\n\s*\["Esc"/.test(src("components", "Dialogs.tsx")), "Filum's shortcut list has the row «D  Stitch direction»");
 setFilumShortcuts(() => [
   { group: "Everywhere", rows: [["?", "Keyboard shortcuts"]] },
-  { group: "Tools", rows: [["G", "Gradient"], ["D", ROW], ["B", "Shape builder"]] },
+  { group: "Tools", rows: [["G", "Gradient"], ["D", ROW], ["Esc", "Back to select"]] },
 ]);
 const rail = () => renderToStaticMarkup(createElement(ToolRail));
 const titles = (html: string) => [...html.matchAll(/<button[^>]*title="([^"]*)"/g)].map((m) => m[1].replace(/&#x27;/g, "'").replace(/&amp;/g, "&"));

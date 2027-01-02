@@ -15,7 +15,7 @@ use serde::{Deserialize, Serialize};
 use crate::geom::{Point, Rect};
 use crate::model::Thread;
 
-/// Thread metres (NOVAstitch, formula of Signor Poletti, contract module l;
+/// Thread metres (NOVAstitch, formula of the human decision-maker, contract module l;
 /// it replaces Filum's Madeira estimate in the whole program). Per colour
 /// block, L = the distances between consecutive needle penetrations (a jump
 /// after a trim does not count, an untrimmed one does) and T = its trims plus
@@ -266,7 +266,7 @@ impl StitchPlan {
     }
 
     /// Top and bobbin thread of the whole plan in metres: the same numbers as
-    /// `stats` (formula of Signor Poletti, see `TOP_PER_LENGTH`), for every
+    /// `stats` (formula of the human decision-maker, see `TOP_PER_LENGTH`), for every
     /// view that shows thread (NOVAstitch, module l: one formula in the program).
     pub fn thread_m(&self) -> (f64, f64) {
         let st = self.stats(1.0, 0.0, 0.0);
@@ -399,7 +399,7 @@ mod tests {
         assert_eq!(at.with_stop_position(Point { x: 5.0, y: 5.0 }).stitches, at.stitches);
     }
 
-    // NOVAstitch, module l: thread metres by the formula of Signor Poletti
+    // NOVAstitch, module l: thread metres by the formula of the human decision-maker
     // (contract tests l.3–l.6). Per colour block, L = the distances between
     // consecutive penetrations (trimmed jumps left out, untrimmed ones in),
     // T = its trims plus the cut at the colour change that ends it;

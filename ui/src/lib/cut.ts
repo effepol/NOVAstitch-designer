@@ -11,6 +11,7 @@ import { parentOf, withParent } from "./groups";
 import { pruneGroups } from "./layerRows";
 import { tartanLayers } from "./tartan";
 import { keepEnds } from "../nova/sequence/keepEnds";
+import { derivedName } from "./objectName"; // NOVAstitch (module m, B14): a name made from an object with no name stays none (rev 2385)
 
 type Hit = { sp: number; seg: number; t: number; p: Vec2; d: number };
 
@@ -146,7 +147,7 @@ export function cutSatinObject(o: DesignObject, q: Vec2): DesignObject[] | null 
     const keep = (p: Vec2) => (k === 0 ? inFirst(p) : !inFirst(p));
     const railsK = [pa2[k], pb2[k]];
     const st = { ...o.stitch, guides: guides.filter((g) => keep([(g[0][0] + g[1][0]) / 2, (g[0][1] + g[1][1]) / 2])) };
-    return { ...o, id: uid(), name: `${o.name} ${k ? "b" : "a"}`, paths: [...railsK, ...rungs.filter((r) => keep(mid(r)))], stitch: st };
+    return { ...o, id: uid(), name: derivedName(o.name, `${o.name} ${k ? "b" : "a"}`), paths: [...railsK, ...rungs.filter((r) => keep(mid(r)))], stitch: st };
   };
   // NOVAstitch («b parte 3»): the start and end go to the piece that holds them (or the nearest within 2 mm)
   return keepEnds(o, [half(0), half(1)]);
@@ -166,8 +167,8 @@ export function cutPathObject(o: DesignObject, q: Vec2): DesignObject[] | null {
   const before = o.paths.slice(0, hit.sp);
   const after = o.paths.slice(hit.sp + 1);
   return keepEnds(o, [
-    { ...o, id: uid(), name: `${o.name} a`, paths: [...before, parts[0]] },
-    { ...o, id: uid(), name: `${o.name} b`, paths: [parts[1], ...after] },
+    { ...o, id: uid(), name: derivedName(o.name, `${o.name} a`), paths: [...before, parts[0]] },
+    { ...o, id: uid(), name: derivedName(o.name, `${o.name} b`), paths: [parts[1], ...after] },
   ]);
 }
 
@@ -215,8 +216,8 @@ export function cutFillObject(o: DesignObject, a: Vec2, b: Vec2): DesignObject[]
   if (!left.length || !right.length) return null;
   // NOVAstitch («b parte 3»): the start and end go to the piece that holds them (or the nearest within 2 mm)
   return keepEnds(o, [
-    { ...o, id: uid(), name: `${o.name} a`, paths: left },
-    { ...o, id: uid(), name: `${o.name} b`, paths: right },
+    { ...o, id: uid(), name: derivedName(o.name, `${o.name} a`), paths: left },
+    { ...o, id: uid(), name: derivedName(o.name, `${o.name} b`), paths: right },
   ]);
 }
 

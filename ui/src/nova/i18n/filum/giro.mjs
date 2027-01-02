@@ -7,7 +7,7 @@
 // voci delle tendine) e fa una foto.
 //
 //   i.4  sistema in italiano, primo avvio (nessuna scelta salvata) → lingua italiana,
-//        e il disegno generato al primo avvio ha i nomi in italiano
+//        e il disegno del primo avvio (quello vuoto di «Nuovo», contratto rev 2051) ha il nome in italiano
 //   i.1  in italiano nessuna scritta inglese, nelle aree già tradotte (aree.json)
 //   i.3  in inglese ogni schermata ha le stesse scritte di Filum 0.2.1
 //        (riferimento-en-0.2.1.json, raccolto con --riferimento prima del modulo i);
@@ -41,7 +41,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { markedWithFilum, norm } from "./regola-i3.mjs";
-import { menuGaps, screenDiff, tabNumbers, withoutRemoved, withoutReplaced } from "./tolte.mjs";
+import { menuGaps, removedMenuGaps, screenDiff, tabNumbers, withoutRemoved, withoutReplaced } from "./tolte.mjs";
 import { collectTexts } from "./raccolta.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -215,8 +215,9 @@ async function tour(browser, url, locale, shots) {
     const labels = [];
     for (let i = 0; i < k; i++) {
       marks.push(await tabs.nth(i).getAttribute("data-nova"));
-      // il nome della scheda: il suo primo testo («Issues», senza il contatore)
-      labels.push(await tabs.nth(i).evaluate((el) => [...el.childNodes].find((c) => c.nodeType === Node.TEXT_NODE && c.textContent.trim())?.textContent.trim() ?? ""));
+      // il nome della scheda: il suo primo testo («Issues», senza il contatore); una scheda a icona: il suo aria-label
+      // (NOVAstitch, modulo m, rev 2332, punto 4: «Issues» è un'icona come «Sequence»)
+      labels.push(await tabs.nth(i).evaluate((el) => [...el.childNodes].find((c) => c.nodeType === Node.TEXT_NODE && c.textContent.trim())?.textContent.trim() || el.getAttribute("aria-label") || ""));
     }
     // le schede di Filum, numerate senza quelle marcate: i nomi restano quelli del riferimento; il posto di una
     // scheda tolta per decisione («tolte», { scheda, prima }; Architetto, 02/12) resta saltato
@@ -257,12 +258,16 @@ async function tour(browser, url, locale, shots) {
     }
   };
 
+  // NOVAstitch (module 0, contract rev 2051): no sample design; the first launch opens the empty design of «New»
+  // (i.4 reads it above, `sample`). Filum 0.2.1's screens were recorded with its sample open: from the first
+  // screen on, the giro opens its copy of it (giroEsempio.ts, with the names of each language)
+  await page.evaluate(async (lang) => (await import("/src/nova/i18n/filum/giroEsempio.ts")).loadGiroDesign(lang), locale.startsWith("it") ? "it" : "en");
+  await settle(1500);
+  // avvio: i.4
+  await record("avvio");
   const objects = await store((s) => s.doc.objects.map((o) => ({ id: o.id, type: o.stitch.type })));
   const firstOf = (type) => objects.find((o) => o.type === type)?.id;
   const fill = firstOf("fill");
-
-  // avvio: i.4
-  await record("avvio");
 
   // menu della barra, con un oggetto selezionato (voci attive); sottomenu ricorsivi
   const menuCount = await page.locator(".menu-btn").count();
@@ -288,6 +293,8 @@ async function tour(browser, url, locale, shots) {
       // le voci di Filum, numerate senza quelle dei moduli; un sottomenu di un modulo va a parte. Il posto della voce
       // di uno strumento sostituito («sostituiti», menuGaps) resta saltato davanti alla voce di Filum che la seguiva
       const gaps = menuGaps(json("eccezioni-i3.json").sostituiti, replaced, id).map((k) => json(lang === "it" ? "it.json" : "en.json")[k]);
+      // NOVAstitch (module m, rev 2336): anche il posto di una voce di Filum tolta ({ chiave, menu, prima } in «tolte»)
+      gaps.push(...removedMenuGaps(json("eccezioni-i3.json").tolte, id).map((k) => json(lang === "it" ? "it.json" : "en.json")[k]));
       let j = 0;
       for (let x = 0; x < k; x++) {
         const it = items.nth(x);
@@ -325,7 +332,8 @@ async function tour(browser, url, locale, shots) {
   }
 
   // strumenti
-  const tools = ["select", "node", "pan", "ruler", "pen", "curve", "freehand", "satin", "rect", "ellipse", "text", "cut", "gradient", "builder", "guides"];
+  // NOVAstitch (rev 3071): no «builder», removed from the program
+  const tools = ["select", "node", "pan", "ruler", "pen", "curve", "freehand", "satin", "rect", "ellipse", "text", "cut", "gradient", "guides"];
   for (const t of tools) {
     await store((s, t) => s.setTool(t), t);
     await settle();
@@ -358,14 +366,16 @@ async function tour(browser, url, locale, shots) {
     await settle(900);
     await recordWithTabs(id, DIALOG);
   };
-  for (const d of dialogs) await dialog(`finestra/${d}`, () => store((s, d) => s.setDialog(d), d));
+  // NOVAstitch (17/12): a whole screen removed («tolte», { schermata }: the «Digitizer» tab) is not visited
+  const goneScreens = new Set(json("eccezioni-i3.json").tolte.filter((t) => t.schermata).map((t) => t.schermata));
+  // NOVAstitch (rev 2303): nor a removed window (the Route window of the Ink/Stitch routing tools)
+  for (const d of dialogs) if (!goneScreens.has(`finestra/${d}`)) await dialog(`finestra/${d}`, () => store((s, d) => s.setDialog(d), d));
   for (const tab of ["appearance", "canvas", "export", "threads", "digitizer", "downloads", "files", "keys"])
-    await dialog(`finestra/settings/${tab}`, () => store((s, tab) => s.openSettings(tab), tab));
+    if (!goneScreens.has(`finestra/settings/${tab}`)) await dialog(`finestra/settings/${tab}`, () => store((s, tab) => s.openSettings(tab), tab));
   for (const id of ["fillToSatin", "fillToStroke", "satinToStroke", "satinToRails", "zigzagToSatin", "patternSatin", "breakApart", "dedupe", "connectLines"])
     await dialog(`finestra/convert/${id}`, () => call("/src/components/ConvertTools.tsx", "openConvert", id));
   for (const id of ["corners", "pucker", "zigzag", "roughen", "twist", "warp", "simplify", "smooth", "anchors"])
     await dialog(`finestra/effects/${id}`, () => call("/src/components/ShapeEffects.tsx", "openEffect", id));
-  for (const tab of ["running", "satin", "jumps"]) await dialog(`finestra/route/${tab}`, () => call("/src/components/RouteDialog.tsx", "openRoute", tab));
   await reset();
 
   await context.close();
@@ -476,7 +486,6 @@ try {
     const it = await tour(browser, url, "it-IT", itDir);
     if (it.lang !== "it") fail(`i.4 sistema in italiano, primo avvio: la lingua è "${it.lang}", non "it"`);
     else console.log("ok   i.4 sistema in italiano, primo avvio → lingua italiana");
-    const sampleDone = allAreas || aree.esempio?.fatta;
     const itBad = {};
     for (const [id, all] of Object.entries(textsOf(it.screens))) {
       if (id.startsWith("modulo/") || aParte(id) || !done(id) || !ref[id]) continue;
@@ -516,7 +525,7 @@ try {
     const eccezioni = Object.keys(json("eccezioni-i3.json").chiavi).filter((k) => k !== "filum.app.name");
     const prima = new Map(eccezioni.map((k) => [json("origine-0.2.1.json")[k].testo, `‹${k}›`]));
     const oggi = new Map(eccezioni.map((k) => [json("en.json")[k].replaceAll("{app}", appNow), `‹${k}›`]));
-    // una scritta intera, oppure (Signor Poletti, 02/12) la scritta di una chiave dentro una più lunga, come il
+    // una scritta intera, oppure (il decisore umano, 02/12) la scritta di una chiave dentro una più lunga, come il
     // suggerimento composto di un campione dei fili («… # m Click: select its objects · …»), letta come il giro la legge
     const clean = (x) => norm(x.replace(/\s+/g, " ").trim());
     const swap = (map) => {
@@ -550,6 +559,8 @@ try {
     Object.assign(ref, freed);
     // …e la schermata di una scheda tolta, al posto saltato (Architetto, 02/12)
     for (const id of en.goneTabs ?? []) delete ref[id];
+    // …e una schermata intera tolta («tolte», { schermata }; NOVAstitch, 17/12: la scheda «Digitalizzatore»)
+    for (const t of json("eccezioni-i3.json").tolte) if (t.schermata) delete ref[t.schermata];
     // le schermate modulo/… non sono di Filum: fuori da i.3 (contano per i.1 e i.4, qui sotto)
     const now = Object.fromEntries(Object.entries(textsOf(en.screens)).filter(([id]) => !id.startsWith("modulo/") && !aParte(id)).map(([id, l]) => [id, app(swap(oggi)(l))]));
     // …e sulle schermate di oggi: una scritta composta da una chiave tolta può mancare o esserci ancora
@@ -598,11 +609,12 @@ try {
     else console.log(`ok   i.1/i.4 l'interfaccia dei moduli e le schermate a parte sono in italiano (${modScreens.length}: ${modScreens.join(", ") || "nessuna"})`);
     for (const id of Object.keys(modBad)) itBad[id] = [...(itBad[id] ?? []), ...modBad[id]];
 
-    // i.4: il disegno generato al primo avvio ha i nomi in italiano
-    if (sampleDone) {
+    // i.4: il disegno del primo avvio (quello vuoto di «Nuovo», contratto rev 2051) ha il nome in italiano, e nessun oggetto
+    {
       const same = it.sample.filter((name, i) => !name?.trim() || (name === en.sample[i] && !allowed.has(norm(name))));
-      if (it.sample.length !== en.sample.length || same.length) fail(`i.4 nel disegno del primo avvio restano nomi non tradotti: ${same.join(" · ") || "(numero di nomi diverso)"}`);
-      else console.log(`ok   i.4 il disegno del primo avvio ha i nomi in italiano (${it.sample.slice(0, 4).join(", ")}, …)`);
+      if (it.sample.length !== 1 || en.sample.length !== 1) fail(`i.4 il primo avvio non apre il disegno vuoto: ${it.sample.length - 1} oggetti e fili`);
+      else if (same.length) fail(`i.4 nel disegno del primo avvio restano nomi non tradotti: ${same.join(" · ")}`);
+      else console.log(`ok   i.4 il primo avvio apre il disegno vuoto, con il nome in italiano («${it.sample[0]}»)`);
     }
 
     for (const r of [it, en]) for (const e of [...new Set(r.errors)]) console.log(`     errore nella pagina (${r.lang}): ${e}`);

@@ -48,19 +48,19 @@
     "dst": "1919:5ab138be"
   },
   "fill tartan": {
-    "plan": "1265:f7c84d18",
-    "dst": "4328:1a4fb99f"
+    "plan": "1264:bbb1e3fe",
+    "dst": "4325:fc67e329"
   },
   "fill tatami without underlay": {
     "plan": "1154:b115a07e",
     "dst": "3995:be726314"
   },
   "lines, satins, appliqué": {
-    "plan": "3468:cb6529fd",
-    "dst": "11078:d991f8fd"
+    "plan": "3468:afd243e2",
+    "dst": "11081:322d1e15"
   },
   "Stemma.filum": {
-    "plan": "12550:dfd93b25",
-    "dst": "38258:f567ab53"
+    "plan": "16852:4766638c",
+    "dst": "51161:ed4c0bed"
   }
 }

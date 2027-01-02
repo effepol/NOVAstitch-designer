@@ -1,7 +1,7 @@
 [package]
 name = "novastitch-designer"
 description = "NOVAstitch Designer — vector embroidery digitizing. Based on Filum."
-version = "0.6.0"
+version = "1.0.0"
 authors = ["Poletti Centro Cucito"]
 repository = "https://github.com/effepol/NOVAstitch-designer"
 edition.workspace = true
@@ -20,3 +20,19 @@ tauri-plugin-dialog = "2"
 tauri-plugin-fs = "2"
 tauri-plugin-opener = "2"
 tauri-plugin-single-instance = "2"
+# NOVAstitch module p (05/12): the assistant bridge (src/nova_ponte.rs)
+nova-ponte = { path = "../crates/nova-ponte" }
+serde_json.workspace = true
+# NOVAstitch module p, phase 4 (Architect, 07/12): the chat's calls to the models (crates/nova-chat) and
+# the key in the system's keychain (Windows: Credential Manager; macOS: Keychain; Linux: Secret Service)
+nova-chat = { path = "../crates/nova-chat" }
+keyring = { version = "3.6", default-features = false, features = ["windows-native", "apple-native", "sync-secret-service", "crypto-rust"] }
+# NOVAstitch (module 0, rev 2018): the technical report's computer (nova_machine.rs)
+serde = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+
+# NOVAstitch (module 0, rev 2018): the processor's model and the memory on Windows (nova_machine.rs)
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_System_Registry", "Win32_System_SystemInformation"] }

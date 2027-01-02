@@ -27,9 +27,9 @@ import {
   Waves,
   X,
   type LucideIcon,
-  Layers2,
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { TriangleAlert } from "lucide-react"; // NOVAstitch (module m, rev 2332)
 import { Applique, BatchLettering, EmbroideryMachine, Fabric as FabricIcon, Hoop, LockStitch, Spool, StitchFill, StitchProcessing, StitchRunning, StitchSatin, TextArc } from "../icons/stitch";
 import { clamp, DEFAULT_LAYOUT, LIMITS, type Layout } from "../lib/layout";
 import { useStore } from "../store";
@@ -42,6 +42,7 @@ import { tabsInMore } from "../nova/core/tabsOverflow";
 import { t as coreT, useLanguage } from "../nova/core/i18n";
 import { closePanel, openPanelIds, useOpenPanels } from "../nova/core/openPanels";
 import { t } from "../nova/i18n/filum";
+import { userCount } from "../nova/satin-tools/userCount"; // NOVAstitch (module m, B117 point 2)
 
 /* ---------------- layout ---------------- */
 
@@ -318,7 +319,8 @@ export function OutlinePanel({ side, mainRef }: { side: "left" | "right"; mainRe
         tabs={[
           // NOVAstitch (02/12, i3.3): no Layers tab; its functions are in module b's Sequence panel
           ...fixed.map((p) => (p.icon ? { id: p.id, label: <p.icon size={15} />, title: t(p.title), ariaLabel: t(p.title), nova: p.module } : { id: p.id, label: <>{t(p.title)}</>, nova: p.module })),
-          { id: "issues", label: <>{t("filum.pannelli.issues")}{issues > 0 && <span className="count">{issues}</span>}</>, title: t("filum.pannelli.problems_that_would_sew_badly") },
+          // NOVAstitch (module m, rev 2332, point 4: B, all icons): Issues as an icon like Sequence, its name as aria-label
+          { id: "issues", label: <><TriangleAlert size={15} />{issues > 0 && <span className="count">{issues}</span>}</>, title: t("filum.pannelli.problems_that_would_sew_badly"), ariaLabel: t("filum.pannelli.issues") },
           // NOVAstitch: panels registered by the modules (nova/core/registry)
           ...extra
             .filter((p) => !hidden.includes(p.id))
@@ -373,7 +375,6 @@ const SECTION_ICONS: [string, LucideIcon][] = [
   ["filum.pannelli.hoop", Hoop],
   ["filum.pannelli.fabric_thread", FabricIcon],
   ["filum.pannelli.stitch_processing", StitchProcessing],
-  ["filum.pannelli.hidden_stitching", Layers2],
   ["filum.pannelli.machine", EmbroideryMachine],
   ["filum.pannelli.stitch_out", LockStitch],
   ["filum.pannelli.time_estimates", Timer],
@@ -386,7 +387,7 @@ const TYPE_ICONS: Record<string, LucideIcon> = { running: StitchRunning, manual:
 function Inspector({ mainRef, stacked }: { mainRef: MainRef; stacked?: boolean }) {
   const tab = useStore((s) => s.inspectorTab);
   const set = useStore((s) => s.set);
-  const nSel = useStore((s) => s.selection.length);
+  const nSel = useStore((s) => userCount(s.doc, s.selection)); // NOVAstitch (module m, B117 point 2): a group is one
   const stitchType = useStore((s) => (s.selection.length ? s.doc.objects.find((o) => o.id === s.selection[0])?.stitch.type : undefined));
   const [query, setQuery] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
@@ -460,6 +461,7 @@ function Inspector({ mainRef, stacked }: { mainRef: MainRef; stacked?: boolean }
             return (
               <button
                 key={s.title}
+                data-nova={s.nova}
                 className={`sec-tab${sections.active === s.title ? " on" : ""}${s.dim ? " dim" : ""}`}
                 title={s.title}
                 aria-label={s.title}
@@ -501,7 +503,7 @@ function Inspector({ mainRef, stacked }: { mainRef: MainRef; stacked?: boolean }
  * title matches stay whole, the rest hide.
  */
 function useSections(bodyRef: React.RefObject<HTMLDivElement | null>, query: string, tab: string) {
-  const [state, setState] = useState<{ list: { title: string; dim: boolean }[]; active: string | null; none: boolean }>({ list: [], active: null, none: false });
+  const [state, setState] = useState<{ list: { title: string; dim: boolean; nova?: string }[]; active: string | null; none: boolean }>({ list: [], active: null, none: false });
   const q = query.trim().toLowerCase();
   // a section picked on the rail stays lit while the panel scrolls to it
   const pin = useRef<{ title: string; until: number } | null>(null);
@@ -533,7 +535,8 @@ function useSections(bodyRef: React.RefObject<HTMLDivElement | null>, query: str
       raf = 0;
       filter(body, q);
       const tops = [...body.querySelectorAll<HTMLElement>('.section[data-depth="0"]')];
-      const list = tops.map((el) => ({ title: el.dataset.section ?? "", dim: el.hasAttribute("data-filtered") }));
+      // NOVAstitch: a module's section (inside data-nova) gives its mark to its button on the rail (rule i.3)
+      const list = tops.map((el) => ({ title: el.dataset.section ?? "", dim: el.hasAttribute("data-filtered"), nova: el.closest<HTMLElement>("[data-nova]")?.dataset.nova }));
       const none = !!q && list.every((x) => x.dim);
       setState((s) => (JSON.stringify(s.list) === JSON.stringify(list) && s.none === none ? s : { ...s, list, none }));
       spy();

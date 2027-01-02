@@ -35,8 +35,8 @@ If the grid goes beyond the hoop, the panel shows: «The patch goes … mm beyon
 |---|---|---|---|
 | **Rows** | How many pieces up and down, the original included | 2 | 1 to 20 |
 | **Columns** | How many pieces across, the original included | 2 | 1 to 20 |
-| **Horizontal gap** | The space between the right edge of a piece and the left edge of the next | 5 mm | |
-| **Vertical gap** | The space between the bottom edge of a piece and the top edge of the one below | 5 mm | |
+| **Horizontal gap** | The space between the right edge of a piece and the left edge of the next | 5 mm | 2 mm or more |
+| **Vertical gap** | The space between the bottom edge of a piece and the top edge of the one below | 5 mm | 2 mm or more |
 | **Order of the pieces** | In what order the machine goes from one piece to the next | **Row by row** | **Row by row**, **Serpentine** |
 | **Colours** | How the colours are grouped | **One colour at a time across all pieces** | **One colour at a time across all pieces**, **One whole piece at a time** |
 
@@ -76,7 +76,9 @@ The rows, columns and gaps of a grid already made cannot be changed: undo with `
 
 ## Example: six round patches
 
-1. Draw a 30 mm circle with a satin border, or take the **Circle** from the **Base shapes** ([3.7](03-07-library.en.md)). Choose a hoop big enough for six circles ([1.3](01-03-new-design.en.md#the-hoop)).
+![Six round patches in the centre of the hoop](images/10-03-esempio-sei-toppe.en.png)
+
+1. Draw a 30 mm circle with a satin border, or take the **Circle** from the **Base shapes** with **Width** and **Height** `30` ([3.7](03-07-library.en.md)). Choose a hoop big enough for six circles ([1.3](01-03-new-design.en.md#the-hoop)).
 2. Select the background and the border.
 3. Open **View ▸ Patch**. In **Grid of patches** write **Rows** `2`, **Columns** `3`: «6 pieces in all, the original included».
 4. Leave the gaps at 5 mm, **Row by row** and **One colour at a time across all pieces**.

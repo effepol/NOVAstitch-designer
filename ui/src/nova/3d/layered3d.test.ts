@@ -38,10 +38,11 @@ const threads: Thread[] = [
 ];
 const html = (st: unknown) => renderToStaticMarkup(createElement(entry!.Section as never, { o: obj(st), targets: ["l"], up: () => {}, live: () => {}, begin: () => {}, threads }));
 const h = html(l);
-for (const k of ["j.layered3d.layers", "j.layered3d.underlayZigzagSpacing", "j.layered3d.shrinkPerLayer", "j.layered3d.baseThread"]) check(h.includes(t(k).replace(/'/g, "&#x27;")), `nel pannello: ${t(k)}`);
-for (const a of ["j.layered3d.section", "j.layered3d.layers", "j.layered3d.baseThread"]) check(h.includes(`data-nova-anchor="${a}"`) && a in anchors, `ancora ${a}`);
-check(h.includes(">Giallo · Madeira · 2<") && !h.includes(">Oro"), "j.8 il filo degli strati interni si sceglie tra gli altri fili del disegno");
-check(/<option value="poli" selected="">/.test(html({ ...l, baseThread: "poli" })), "j.8 il filo scelto resta scelto");
+for (const k of ["j.layered3d.layers", "j.layered3d.underlayZigzagSpacing", "j.layered3d.shrinkPerLayer"]) check(h.includes(t(k).replace(/'/g, "&#x27;")), `nel pannello: ${t(k)}`);
+for (const a of ["j.layered3d.section", "j.layered3d.layers"]) check(h.includes(`data-nova-anchor="${a}"`) && a in anchors, `ancora ${a}`);
+// NOVAstitch (module 0, contract rev 2166–2167): the inner layers' thread is gone, from the panel and its texts
+check(!h.includes("j.layered3d.baseThread") && !h.includes("<select") && !h.includes(">Giallo") && !("j.layered3d.baseThread" in anchors), "j.8 tolto: niente scelta del filo degli strati interni");
+check(!/Filo degli strati interni|<select/.test(html({ ...l, baseThread: "poli" })), "j.8 tolto: un file con baseThread non mostra nessun filo degli strati interni");
 
 // module l's work sheet: the 3D A STRATI box
 const doc = { ...emptyDoc(), objects: [obj(l)], threads };

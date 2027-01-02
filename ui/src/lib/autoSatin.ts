@@ -7,12 +7,12 @@
 // Consecutive pieces of one satin are merged again, so the result is a few
 // satins cut where the route turns, with running-stitch underpaths between.
 //
-// Shared: plain functions on objects, so lettering and the digitizer can
+// Shared: plain functions on objects, so lettering and other tools can
 // route their satins too.
 
 import type { DesignObject, PathNode, SubPath, Vec2 } from "../types";
 import { cubicAt, flattenSubPath, isCurved, segmentOf, splitCubic } from "./bezier";
-import { satinRailIndices, uid } from "./geometry";
+import { railsAgainst, satinRailIndices, uid } from "./geometry";
 import { keepEnds } from "../nova/sequence/keepEnds";
 
 export interface AutoSatinOptions {
@@ -239,9 +239,7 @@ function shapeOf(o: DesignObject): SatinShape | null {
   if (st.swapRails) [sp0, sp1] = [sp1, sp0];
   const r0 = railOf(sp0, false);
   // the second rail runs like the first (as the engine orients it)
-  const f1 = railOf(sp1, false).pts;
-  const [a0, b0, a1, b1] = [r0.pts[0], r0.pts[r0.pts.length - 1], f1[0], f1[f1.length - 1]];
-  const r1 = railOf(sp1, dist(a0, a1) + dist(b0, b1) > dist(a0, b1) + dist(b0, a1));
+  const r1 = railOf(sp1, railsAgainst(r0.pts, railOf(sp1, false).pts, st.reverseRails));
   if (r0.pts.length < 2 || r1.pts.length < 2) return null;
   const [l0, l1] = [r0.cum[r0.cum.length - 1], r1.cum[r1.cum.length - 1]];
   // sections: between rungs, or between corresponding nodes (the engine's rules)

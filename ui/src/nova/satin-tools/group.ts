@@ -6,7 +6,11 @@
 // (m.split.unlink: plain satins). Each is one command, one undo step.
 
 import type { DesignObject, SatinParams, SplitGroup, StitchDocument, StitchParams } from "../../types";
-import { planSplit, UNDERLAY_PARAMS, type GroupUnderlay, type Line, type SplitPlan } from "./split";
+import { contourWidth, groupIds, isContourOf, partAt, planSplit, UNDERLAY_PARAMS, type GroupUnderlay, type Line, type SplitPlan } from "./split";
+import { pieceGraph, type Step } from "./sequence";
+import type { GroupGraph } from "./pieceGraph";
+import { defaultStitch } from "../../lib/geometry";
+import { newObjectDefaults } from "../presets/apply";
 import { tidyNumber } from "../format/numbers";
 import type { Vec2 } from "../../types";
 
@@ -16,7 +20,7 @@ const groupsOf = (doc: StitchDocument): SplitGroup[] => doc.nova?.splitGroups ??
 export const underlayOf = (g: SplitGroup): GroupUnderlay | undefined => (g as SplitGroup & { underlay?: GroupUnderlay }).underlay;
 
 /**
- * The groups that ask for all their underlays first (Signor Poletti, 06/12, «RD8, seguito»): not
+ * The groups that ask for all their underlays first (the human decision-maker, 06/12, «RD8, seguito»): not
  * sewn so yet, they are sewn piece by piece and the user is told once. Those not in `told`, which
  * gets them.
  */
@@ -28,7 +32,7 @@ export function newFirstUnderlay(doc: StitchDocument, told: Set<string>): string
 
 /** The «Dividi e dirigi» group an object (a piece or a link) belongs to. */
 export function splitGroupOf(doc: StitchDocument, objectId: string): SplitGroup | undefined {
-  return groupsOf(doc).find((g) => g.pieceIds.includes(objectId) || g.linkIds.includes(objectId));
+  return groupsOf(doc).find((g) => groupIds(g).includes(objectId));
 }
 
 /** A piece's satin settings without its own way (the group sews it either way). */
@@ -50,7 +54,7 @@ function commonSettings(doc: StitchDocument, g: SplitGroup): SatinParams | null 
 }
 
 /**
- * The group's thread, taken from its pieces like the settings (Signor Poletti,
+ * The group's thread, taken from its pieces like the settings (the human decision-maker,
  * 04/12): the one most pieces have; on a tie, the first piece sewn's.
  */
 export function groupThread(doc: StitchDocument, g: SplitGroup): DesignObject["thread"] {
@@ -65,7 +69,7 @@ export function groupThread(doc: StitchDocument, g: SplitGroup): DesignObject["t
 
 /** The design with the group's pieces and links back to the shape they were made from, in the pieces' thread. */
 function withSource(doc: StitchDocument, g: SplitGroup): StitchDocument | null {
-  const ids = new Set([...g.pieceIds, ...g.linkIds]);
+  const ids = new Set(groupIds(g));
   const at = doc.objects.findIndex((o) => ids.has(o.id));
   if (at < 0) return null;
   const objects = doc.objects.filter((o) => !ids.has(o.id));
@@ -75,13 +79,13 @@ function withSource(doc: StitchDocument, g: SplitGroup): StitchDocument | null {
 }
 
 /**
- * A group made before the rails rule (Signor Poletti, 02/12): it has no overlap
+ * A group made before the rails rule (the human decision-maker, 02/12): it has no overlap
  * of its own. It opens as it is; its first change makes it again with the rule
  * (and the fabric's overlap), and the user is told once.
  */
 export const isOldGroup = (g: SplitGroup): boolean => g.overlap === undefined;
 
-type Over = { cuts?: Line[]; rungs?: Line[]; laps?: Line[]; start?: Vec2 | null; end?: Vec2 | null; overlap?: number; offers?: boolean; piecesOnly?: boolean };
+type Over = { cuts?: Line[]; rungs?: Line[]; laps?: Line[]; start?: Vec2 | null; end?: Vec2 | null; overlap?: number; offers?: boolean; piecesOnly?: boolean; keepJumps?: boolean; net?: boolean; cornerEnds?: boolean };
 
 /** The underlay settings changed by hand on the group's pieces (their nova.edited). */
 function handUnderlayOf(doc: StitchDocument, g: SplitGroup): { handUnderlay?: string[] } {
@@ -107,6 +111,9 @@ export function groupPlan(doc: StitchDocument, g: SplitGroup, over: Over = {}): 
     overlap: over.overlap ?? g.overlap,
     ...(over.offers === false ? { offers: false } : {}),
     ...(over.piecesOnly ? { piecesOnly: true } : {}),
+    ...(over.keepJumps !== undefined ? { keepJumps: over.keepJumps } : {}),
+    ...(over.cornerEnds !== undefined ? { cornerEnds: over.cornerEnds } : {}),
+    ...(over.net === false ? { net: false } : {}),
     // kept as it was
     ...(underlayOf(g) ? { underlay: underlayOf(g) } : {}),
     // the underlay chosen by hand on the pieces wins (rev 1914)
@@ -140,10 +147,19 @@ export function editGroup(doc: StitchDocument, p: { group: string; cuts: Line[];
   return g ? remake(doc, g, { cuts: p.cuts, rungs: p.rungs, ...(p.laps ? { laps: p.laps } : {}) }) : doc;
 }
 
+/** NOVAstitch (module m, B83): a change of a group's start and end, or of its overlap (m.split.setEnds, m.split.setOverlap). */
+export type GroupChange = { start: Vec2 | null; end: Vec2 | null } | { overlap: number };
+
+/** What the group is made again with for `c` (null: nothing to make: an overlap that is no number). */
+export function changeOver(c: GroupChange): Over | null {
+  if ("overlap" in c) return Number.isFinite(c.overlap) ? { overlap: tidyNumber(Math.max(0, c.overlap)) } : null;
+  return { start: c.start, end: c.end };
+}
+
 /** m.split.setEnds: start and end moved; cuts and rungs stay, so only order, ways and links change. */
 export function setGroupEnds(doc: StitchDocument, p: { group: string; start: Vec2 | null; end: Vec2 | null }): StitchDocument {
   const g = recordOf(doc, p.group);
-  return g ? remake(doc, g, { start: p.start, end: p.end }) : doc;
+  return g ? remake(doc, g, changeOver({ start: p.start, end: p.end })!) : doc;
 }
 
 /**
@@ -153,8 +169,9 @@ export function setGroupEnds(doc: StitchDocument, p: { group: string; start: Vec
  */
 export function setGroupOverlap(doc: StitchDocument, p: { group: string; overlap: number }): StitchDocument {
   const g = recordOf(doc, p.group);
-  if (!g || !Number.isFinite(p.overlap)) return doc;
-  return remake(doc, g, { overlap: tidyNumber(Math.max(0, p.overlap)) });
+  const over = changeOver({ overlap: p.overlap });
+  if (!g || !over) return doc;
+  return remake(doc, g, over);
 }
 
 /** Whether `after` made again, with the rails rule, a group `before` kept from an older version (the one-time notice). */
@@ -163,25 +180,40 @@ export function remadeOldGroups(before: StitchDocument, after: StitchDocument): 
   return groupsOf(before).some((g) => isOldGroup(g) && now.has(g.id) && !isOldGroup(now.get(g.id)!));
 }
 
+/** A group «Ottimizza disegno» (strada A, «r/A») has sewn: a live entry of it names one of its objects. */
+const optimizedGroup = (doc: StitchDocument, g: SplitGroup): boolean => {
+  const mine = groupIds(g);
+  // read here, not through optimizer/doc.ts (which imports this file): the standard's nova.optimizations[]
+  const entries = (doc.nova as { optimizations?: { algorithm: string; objectIds: string[] }[] } | undefined)?.optimizations ?? [];
+  return entries.some((x) => x.algorithm === "r/A" && mine.some((id) => x.objectIds.includes(id)));
+};
+
 /**
  * The groups whose start or end the program chose, made again where their
- * neighbours in the sewing order changed (Signor Poletti, 02/12, point 10):
+ * neighbours in the sewing order changed (the human decision-maker, 02/12, point 10):
  * order, ways and links (the satins stay as they are cut). Groups with the
  * user's start and end are left alone; a group from an older version made
  * again here takes the rails rule. Called inside module b's reorder and after
  * a change of the design (module 0), in the same undo step.
  */
-export function refreshAutoEnds(doc: StitchDocument): StitchDocument {
+export function refreshAutoEnds(doc: StitchDocument, leave?: string | null): StitchDocument {
   let out = doc;
   for (const g0 of groupsOf(doc)) {
     if (g0.start && g0.end) continue;
+    // a group «Ottimizza disegno» sewed (a live entry of strada A names one of its objects): its pieces are no longer
+    // in its plan's order, and making it again would leave the entry with no live object, the optimization lost
+    // without a word; left as it is (r's cause, b's bench, 27/12)
+    if (optimizedGroup(doc, g0)) continue;
+    // B40: the group Enter just made, on the design as it was at Enter: its plan chose its start and end (the same
+    // plan again gives the same sequence: checked on the bench's 18 groups, invio-libero.test il.8)
+    if (g0.id === leave) continue;
     const g = recordOf(out, g0.id);
     if (!g || splitGroupState(out, g).state !== "ok") continue;
     const plan = groupPlan(out, g);
     if (!plan || plan.blocked.length) continue;
-    const ids = new Set([...g.pieceIds, ...g.linkIds]);
+    const ids = new Set(groupIds(g));
     const made = plan.doc.nova?.splitGroups?.find((x) => x.id === g.id);
-    const mine = new Set([...(made?.pieceIds ?? []), ...(made?.linkIds ?? [])]);
+    const mine = new Set(made ? groupIds(made) : []);
     const have = out.objects.filter((o) => ids.has(o.id));
     const want = plan.doc.objects.filter((o) => mine.has(o.id));
     if (isOldGroup(g)) {
@@ -242,12 +274,13 @@ export function unlinkGroup(doc: StitchDocument, p: { group: string }): StitchDo
  * a link deleted by hand: it unlinks), else "ok"; `pieceEdited`: a single piece's
  * settings differ from the others' (lost at the next change: the panel says so).
  * A piece or a link changed by hand unlinks the group when it happens (followHandEdits);
- * nothing the program works out again ever breaks it (Signor Poletti, 04/12).
+ * nothing the program works out again ever breaks it (the human decision-maker, 04/12).
  */
 export function splitGroupState(doc: StitchDocument, g: SplitGroup): { state: "ok" | "broken" | "gone"; pieceEdited: boolean } {
   const byId = new Map(doc.objects.map((o) => [o.id, o]));
   const pieces = g.pieceIds.map((id) => byId.get(id));
-  const links = g.linkIds.map((id) => byId.get(id));
+  // the links and the contour underlays, each once (an underlay is in linkIds too during the passage, rev 2188)
+  const links = groupIds(g).filter((id) => !g.pieceIds.includes(id)).map((id) => byId.get(id));
   if (!pieces.some(Boolean)) return { state: "gone", pieceEdited: false };
   const present = pieces.filter((x): x is DesignObject => !!x);
   const pieceEdited = new Set(present.map(settingsOf)).size > 1;
@@ -275,7 +308,7 @@ export function followHandEdits(change: { before: StitchDocument; after: StitchD
   for (const g of groupsOf(after)) {
     // made (again) by the program in this step: not the user's hand
     if (was.get(g.id) !== g) continue;
-    const ids = [...g.pieceIds, ...g.linkIds];
+    const ids = groupIds(g);
     if (!ids.some((id) => removed.has(id) || moved.has(id))) continue;
     if (!ids.some((id) => removed.has(id)) && ids.every((id) => moved.has(id))) {
       const m = wholeMove(before, after, ids);
@@ -374,6 +407,25 @@ function movedGroup(g: SplitGroup, m: Affine): SplitGroup {
 
 const offered = new WeakMap<SplitGroup, { proposals: Line[]; uncovered: number }>();
 /**
+ * B64: the brother's route took the group's place (fratelloWatch): the same record but for its objects' ids, so the
+ * same plan (fratello.ts, brotherDoc). What the preview knew of `from` in `fromDoc` it knows of `to` in `toDoc`.
+ */
+const carriers: ((fromDoc: StitchDocument, from: SplitGroup, toDoc: StitchDocument, to: SplitGroup) => void)[] = [];
+export function carryGroupPreview(fromDoc: StitchDocument, from: SplitGroup, toDoc: StitchDocument, to: SplitGroup): void {
+  const known = offered.get(from);
+  if (known && !offered.has(to)) offered.set(to, known);
+  for (const f of carriers) f(fromDoc, from, toDoc, to);
+}
+/** The tool's own caches of the preview (its start and end, its red pieces), carried the same way. */
+export function onGroupPreviewCarried(f: (typeof carriers)[number]): void {
+  carriers.push(f);
+}
+
+/** B40: the T's the plan that just made `g` offered (the same as worked out again: invio-libero.test il.8). */
+export function seedGroupOffers(g: SplitGroup, v: { proposals: Line[]; uncovered: number }): void {
+  offered.set(g, v);
+}
+/**
  * Where, with the group's start and end, a link stays uncovered: how many
  * stretches (the warning) and the T cuts offered in grey to solve them (01/12).
  */
@@ -387,4 +439,199 @@ export function groupOffers(doc: StitchDocument, g: SplitGroup): { proposals: Li
   const out = { proposals: plan?.proposals ?? [], uncovered: plan?.uncovered ?? 0 };
   offered.set(g, out);
   return out;
+}
+
+// ---- the group's graph, for module r (contract rev 1888) ----
+
+const middleOf = (a: Vec2, b: Vec2): Vec2 => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+const railsOf = (o: DesignObject): [Vec2[], Vec2[]] => [o.paths[0].nodes.map((n) => n.p), o.paths[1].nodes.map((n) => n.p)];
+/** Where an object of the group starts and ends being sewn. */
+function endsOf(o: DesignObject): [Vec2, Vec2] {
+  if (o.stitch.type === "satin" && o.paths.length >= 2) {
+    const [a, b] = railsOf(o);
+    const k = Math.min(a.length, b.length) - 1;
+    const e: [Vec2, Vec2] = [middleOf(a[0], b[0]), middleOf(a[k], b[k])];
+    return (o.stitch as SatinParams).reverse ? [e[1], e[0]] : e;
+  }
+  const n = o.paths[0]?.nodes ?? [];
+  const x = o as DesignObject & { start?: Vec2; end?: Vec2 };
+  return [x.start ?? n[0]?.p ?? [0, 0], x.end ?? n[n.length - 1]?.p ?? [0, 0]];
+}
+
+/**
+ * Whether `first`, the group's first object in the design's order, is its contour underlay. A group
+ * that names it (contourUnderlayId, rev 2150-2151): that object, and only while it is the first; an
+ * id no object has: none, its shape is not looked at. A group from before: by its shape, as before:
+ * the contour made with the fabric's threshold (#329 of m), and the whole contour (W = 0) of a group
+ * made before #329, tried when the first does not match.
+ */
+function isGroupContour(doc: StitchDocument, g: SplitGroup, first: DesignObject): boolean {
+  // the list wins over the old field (standard ac0f14a); the old field alone counts as a list of one
+  if (g.contourUnderlayIds?.length) return first.id === g.contourUnderlayIds[0];
+  if (g.contourUnderlayId !== undefined) return first.id === g.contourUnderlayId;
+  const base = { ...defaultStitch("satin"), ...newObjectDefaults(doc).satin, ...(commonSettings(doc, g) ?? g.stitch) } as SatinParams;
+  const W = contourWidth(base, handUnderlayOf(doc, g).handUnderlay, doc.fabric);
+  const path = first.paths[0]?.nodes.map((n) => n.p) ?? [];
+  return isContourOf(g.source, path, W) || (W !== 0 && isContourOf(g.source, path, 0));
+}
+
+/**
+ * The columns of a «Dividi e dirigi» group as Enter made them (contract rev 2251, strada R: nothing saved, the recipe
+ * makes them again): for module r's «Ottimizza», which sews columns, not the brother's visits. A group whose pieces are
+ * its columns: those, as they are. A group sewn by the brother (visits, visitOf): the group made again from its
+ * recipe (groupPlan: shape, lines, start, end, settings), each column with the id its visits name (by the same
+ * rails, else by name, else by the visits nearest it). The design is not touched; a tribal takes about 1 s. Null: no such group, a group no longer
+ * whole (unlinked: no recipe), or one its recipe no longer makes.
+ */
+export function columnsOf(doc: StitchDocument, groupId: string): DesignObject[] | null {
+  const r = enterColumns(doc, groupId);
+  if (!r) return null;
+  if ("asIs" in r) return r.asIs;
+  return r.made.map((o) => ({ ...o, id: r.ids.get(o.id)! }));
+}
+
+/** The group as Enter made it (columnsOf): its pieces as they are, or its recipe's plan with each column's Enter id. */
+function enterColumns(doc: StitchDocument, groupId: string): { asIs: DesignObject[] } | { g: SplitGroup; plan: SplitPlan; made: DesignObject[]; ids: Map<string, string> } | null {
+  const g = recordOf(doc, groupId);
+  if (!g || splitGroupState(doc, g).state !== "ok") return null;
+  const byId = new Map(doc.objects.map((o) => [o.id, o]));
+  const pieces = g.pieceIds.map((id) => byId.get(id)!).filter((o) => o.stitch.type === "satin");
+  const visits = pieces.filter((o) => o.visitOf);
+  if (!visits.length) return { asIs: pieces };
+  // rev 2322: the program's start and end follow the group's neighbours (autoEnds), and with them the order and the
+  // T's at the branches, so the pieces themselves: an object drawn before or after the group since Enter makes other
+  // columns. The recipe is tried in the design as it is (the group made again where it stands), then in the group
+  // alone (as Enter made it with no neighbours, the brother's case); the first whose columns are the visits' wins.
+  const ids = new Set(groupIds(g));
+  const alone: StitchDocument = { ...doc, objects: doc.objects.filter((o) => ids.has(o.id)) };
+  for (const where of [doc, alone]) {
+    const p = groupPlan(where, g);
+    if (!p || p.blocked.length) continue;
+    const found = enterIds(p, g, visits);
+    if (!found) continue;
+    return { g, plan: where === doc ? p : { ...p, doc: inPlace(doc, g, p.doc) }, made: found.made, ids: found.ids };
+  }
+  return null;
+}
+
+/** The plan's columns with Enter's ids, from the visits (columnsOf), or null when they are not the visits' columns. */
+function enterIds(p: SplitPlan, g: SplitGroup, visits: DesignObject[]): { made: DesignObject[]; ids: Map<string, string> } | null {
+  const made = p.doc.objects.filter((o) => o.stitch.type === "satin" && (p.doc.nova?.splitGroups ?? []).some((x) => x.id === g.id && x.pieceIds.includes(o.id)));
+  // the id of each column at Enter, from its visits (each carries its column's rails, rev 1908-1911): by the same
+  // rails; else by the column's name (the recipe's own); else by place (the visit whose rails lie nearest)
+  const rails = (o: DesignObject) => JSON.stringify(o.paths);
+  const ofRails = new Map(visits.map((v) => [rails(v), v.visitOf!]));
+  const ofName = new Map<string, string>();
+  for (const v of visits) if (!ofName.has(v.name)) ofName.set(v.name, v.visitOf!);
+  // by place: the visit whose rails lie nearest the column's (the mean distance of its rails' nodes to the column's)
+  const nodes = (o: DesignObject) => o.paths.flatMap((pt) => pt.nodes.map((n) => n.p as Vec2));
+  const far = (a: Vec2[], b: Vec2[]) => a.reduce((t, q) => t + Math.min(...b.map((r) => Math.hypot(r[0] - q[0], r[1] - q[1]))), 0) / Math.max(1, a.length);
+  const byPlace = (o: DesignObject): string | undefined => {
+    const mine = nodes(o);
+    let best: [number, string | undefined] = [Infinity, undefined];
+    for (const v of visits) {
+      const d = far(nodes(v), mine);
+      if (d < best[0]) best = [d, v.visitOf!];
+    }
+    return best[1];
+  };
+  const tries: ((o: DesignObject) => string | undefined)[] = [(o) => ofRails.get(rails(o)), (o) => ofName.get(o.name), byPlace];
+  const want = new Set(visits.map((v) => v.visitOf!));
+  const idOf = ((): ((o: DesignObject) => string | undefined) => {
+    for (const t of tries) {
+      const got = made.map(t);
+      if (got.every((id) => id && want.has(id)) && new Set(got).size === made.length) return t;
+    }
+    return () => undefined;
+  })();
+  const ids = made.map(idOf);
+  if (ids.some((id) => !id) || new Set(ids).size !== ids.length || new Set(visits.map((v) => v.visitOf)).size !== ids.length) return null;
+  return { made, ids: new Map(made.map((o, k) => [o.id, ids[k]!])) };
+}
+
+/** `doc` with the group's objects and record as `made` (a plan of the group alone) has them, in the group's place. */
+function inPlace(doc: StitchDocument, g: SplitGroup, made: StitchDocument): StitchDocument {
+  const ids = new Set(groupIds(g));
+  const at = doc.objects.findIndex((o) => ids.has(o.id));
+  const before = doc.objects.slice(0, at).filter((o) => !ids.has(o.id));
+  const after = doc.objects.slice(at).filter((o) => !ids.has(o.id));
+  return { ...doc, objects: [...before, ...made.objects, ...after], nova: { ...doc.nova!, splitGroups: made.nova?.splitGroups ?? [] } };
+}
+
+/**
+ * The design with a «Dividi e dirigi» group made again from its recipe (groupPlan), with ids that do not change from
+ * call to call (rev 2310, for module r's strada R, rev 2251): the columns with Enter's ids (columnsOf), the links
+ * «<group>-l1», «-l2»… in the plan's order, the contour underlays with the record's ids when they are as many (else
+ * «<group>-u1»…); the group's record names them. The same plan as groupPlan, only the ids differ. A group the brother
+ * left as made: the design as it is. Null as columnsOf. The design is not touched.
+ */
+export function recipeDoc(doc: StitchDocument, groupId: string): StitchDocument | null {
+  const r = enterColumns(doc, groupId);
+  if (!r) return null;
+  if ("asIs" in r) return doc;
+  const { g, plan, ids } = r;
+  const pg = recordOf(plan.doc, g.id)!;
+  const under = pg.contourUnderlayIds ?? (pg.contourUnderlayId !== undefined ? [pg.contourUnderlayId] : []);
+  const had = g.contourUnderlayIds ?? (g.contourUnderlayId !== undefined ? [g.contourUnderlayId] : []);
+  under.forEach((id, k) => ids.set(id, had.length === under.length ? had[k] : `${g.id}-u${k + 1}`));
+  let n = 0;
+  for (const id of pg.linkIds ?? []) if (!ids.has(id)) ids.set(id, `${g.id}-l${++n}`);
+  const to = (id: string) => ids.get(id) ?? id;
+  const splitGroups = (plan.doc.nova?.splitGroups ?? []).map((x) =>
+    x.id !== g.id
+      ? x
+      : {
+          ...x,
+          pieceIds: x.pieceIds.map(to),
+          linkIds: (x.linkIds ?? []).map(to),
+          ...(x.contourUnderlayIds ? { contourUnderlayIds: x.contourUnderlayIds.map(to) } : {}),
+          ...(x.contourUnderlayId !== undefined ? { contourUnderlayId: to(x.contourUnderlayId) } : {}),
+        },
+  );
+  return { ...plan.doc, objects: plan.doc.objects.map((o) => (ids.has(o.id) ? { ...o, id: to(o.id) } : o)), nova: { ...plan.doc.nova!, splitGroups } };
+}
+
+/**
+ * The graph of a «Dividi e dirigi» group as it is in the design (for module r): its pieces
+ * (the satins, in the design's order), the joints and the parts standing apart as sequence()
+ * sees them, its start and end, the contour underlay sewn first, and how it is sewn today
+ * object by object. Null: no such group, or a group no longer whole.
+ */
+export function groupGraph(doc: StitchDocument, groupId: string): GroupGraph | null {
+  const g = recordOf(doc, groupId);
+  if (!g || splitGroupState(doc, g).state !== "ok") return null;
+  const ids = new Set(groupIds(g));
+  const objects = doc.objects.filter((o) => ids.has(o.id));
+  const satins = objects.filter((o) => o.stitch.type === "satin" && o.paths.length >= 2);
+  if (!satins.length) return null;
+  const graph = pieceGraph(satins.map((o) => ({ id: o.id, rails: railsOf(o) })));
+  const first = objects[0];
+  const contour = first.stitch.type !== "satin" && isGroupContour(doc, g, first);
+  const steps: Step[] = [];
+  objects.forEach((o, k) => {
+    if (o.stitch.type === "satin") steps.push({ kind: "satin", id: o.id, reverse: !!(o.stitch as SatinParams).reverse });
+    else steps.push({ kind: "run", path: o.paths[0]?.nodes.map((n) => n.p) ?? [] });
+    // (B127: a jump beyond «Cucitura dritta fino a» is a trim, the thread cut: the same step)
+    if ((o.link === "jump" || o.trimAfter) && k < objects.length - 1) steps.push({ kind: "jump", to: endsOf(objects[k + 1])[0] });
+  });
+  // the contour underlays of the parts standing apart (rev 2187-2188): each with the part it is in, found from the
+  // shape (the part of the source holding its path), as the index in graph.parts
+  const partOfPiece = graph.parts.map((ps) => ps.map((id) => satins.find((o) => o.id === id)!).map((o) => partAt(g.source, railsOf(o)[0][Math.floor(railsOf(o)[0].length / 2)])));
+  const partUnderlays = contour
+    ? (g.contourUnderlayIds ?? []).slice(1).flatMap((id) => {
+        const o = objects.find((x) => x.id === id);
+        const path = o?.paths[0]?.nodes.map((n) => n.p) ?? [];
+        if (!o || o.stitch.type === "satin" || path.length < 2) return [];
+        const r = partAt(g.source, path[0]);
+        return [{ id, path, part: partOfPiece.findIndex((rs) => rs.includes(r)) }];
+      })
+    : [];
+  return {
+    ...graph,
+    start: g.start ?? endsOf(first)[0],
+    end: g.end ?? endsOf(objects[objects.length - 1])[1],
+    ...(contour ? { underlay: { path: first.paths[0].nodes.map((n) => n.p), id: first.id } } : {}),
+    ...(partUnderlays.length ? { partUnderlays } : {}),
+    steps,
+  };
 }

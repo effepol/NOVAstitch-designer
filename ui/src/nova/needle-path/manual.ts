@@ -1,4 +1,4 @@
-// Module d — «Manual» (Signor Poletti, 02/12): every click is a needle
+// Module d — «Manual» (the human decision-maker, 02/12): every click is a needle
 // penetration. The pure part: the command that makes the object and the check
 // of stitches longer than a DST can hold.
 
@@ -83,7 +83,8 @@ export function manualFromClicks(doc: StitchDocument, params: ManualParams): Sti
 export function manualIssues(doc: StitchDocument): Issue[] {
   const out: Issue[] = [];
   for (const o of doc.objects) {
-    if (o.stitch.type !== "manual") continue;
+    // NOVAstitch (module m, B18): a hidden object is not sewn nor exported, so not checked, as every other check
+    if (o.stitch.type !== "manual" || o.visible === false) continue;
     o.paths.forEach((sp, k) => {
       for (const l of longSegments(sp.nodes.map((n) => n.p)))
         out.push({

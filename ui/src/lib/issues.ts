@@ -12,6 +12,8 @@ import { weightOfObject } from "../nova/core/threadWeight";
 import { shapeProblems } from "./shapeCheck";
 import { lineOverlaps } from "./lineOverlaps";
 import { issueChecksVersion, moduleIssues } from "../nova/core/issueChecks";
+import { shortPassage } from "../nova/core/shortPieces";
+import { isSet } from "../nova/varieties/absent";
 
 export interface Issue {
   id: string;
@@ -35,7 +37,18 @@ interface PlanStats {
   longest: Float32Array;
   /** Middle of each object's longest stitch (x, y). */
   longestAt: Float32Array;
+  // NOVAstitch (module q, data, Architect): for the satins split by a variety (B50)
+  /** Each object's longest stitch of the cover: without the underlay and the travels. */
+  cover: Float32Array;
 }
+// NOVAstitch (module q, data, Architect): a stitch of the cover this long can snag (mm), as «Satin too wide» has it for the width
+const SATIN_LONG = 9;
+/** The satin's stitches are shorter than its width: split by a variety or by «Casuale», or a bisatin's two halves (B51); `lengths`: with lengths of its own, so the longest stitch set for the satin counts for nothing. */
+const varietyOf = (st: object): { any: boolean; lengths: boolean } => {
+  const has = (k: string) => isSet((st as Record<string, unknown>)[k]);
+  const lengths = has("splitLengthPattern") || has("splitLengthRange");
+  return { any: lengths || has("splitOffsetPattern") || has("splitOffsetRange") || (st as Record<string, unknown>).bisatin === true, lengths };
+};
 const planStats = new WeakMap<PlanData, { key: string; stats: PlanStats }>();
 
 /** The plan's per-object statistics: once per plan (a move only changes the document). */
@@ -46,7 +59,7 @@ function statsOf(plan: PlanData, n: number, hw: number, hh: number, oval: boolea
   const { coords, flags, objects } = plan;
   let size = n;
   for (let i = 0; i < objects.length; i++) if (objects[i] !== 0xffffffff && objects[i] >= size) size = objects[i] + 1;
-  const st: PlanStats = { stitches: new Uint32Array(size), reach: new Float32Array(oval ? size : 0), longest: new Float32Array(size), longestAt: new Float32Array(size * 2) };
+  const st: PlanStats = { stitches: new Uint32Array(size), reach: new Float32Array(oval ? size : 0), longest: new Float32Array(size), longestAt: new Float32Array(size * 2), cover: new Float32Array(size) };
   let pen = false;
   let px = 0;
   let py = 0;
@@ -75,6 +88,7 @@ function statsOf(plan: PlanData, n: number, hw: number, hh: number, oval: boolea
           st.longestAt[2 * o] = (x + px) / 2;
           st.longestAt[2 * o + 1] = (y + py) / 2;
         }
+        if (objects[i - 1] === o && !((f | flags[i - 1]) & (FLAG.UNDERLAY | FLAG.TRAVEL)) && l > st.cover[o]) st.cover[o] = l;
       }
     }
     pen = true;
@@ -125,12 +139,14 @@ export function computeIssues(doc: StitchDocument, plan: PlanData | null): Issue
     const add = (i: Omit<Issue, "id" | "objId">) => out.push({ ...i, id: `${o.id}:${out.length}`, objId: o.id });
     const st = o.stitch;
 
+    // NOVAstitch (module m, rev 2338, list approved by the decisore): a line drawn on top of another is often on purpose,
+    // so it is a note (info, out of the tab's count), same words; a line running over itself is no message any more
     const ov = overlaps.get(o.id);
-    if (ov) {
+    if (ov?.other) {
       const mm = ov.length.toFixed(ov.length < 10 ? 1 : 0);
-      if (ov.other && ov.share >= 0.95)
+      if (ov.share >= 0.95)
         add({
-          level: "warning",
+          level: "info",
           title: t("filum.messaggi.line_on_top_of_another"),
           detail: t("filum.messaggi.it_lies_on_v1_the", { v1: nameOf(ov.other), mm }),
           at: ov.at,
@@ -138,11 +154,9 @@ export function computeIssues(doc: StitchDocument, plan: PlanData | null): Issue
         });
       else
         add({
-          level: ov.other ? "warning" : "info",
-          title: ov.other ? t("filum.messaggi.lines_on_top_of_each") : t("filum.messaggi.line_runs_over_itself"),
-          detail: ov.other
-            ? t("filum.messaggi.mm_mm_of_it_lies", { mm, v2: nameOf(ov.other) })
-            : t("filum.messaggi.mm_mm_of_it_goes", { mm }),
+          level: "info",
+          title: t("filum.messaggi.lines_on_top_of_each"),
+          detail: t("filum.messaggi.mm_mm_of_it_lies", { mm, v2: nameOf(ov.other) }),
           at: ov.at,
           fix: { label: t("filum.messaggi.cut_out_the_doubled_part"), apply: () => ov.cut() },
         });
@@ -185,18 +199,24 @@ export function computeIssues(doc: StitchDocument, plan: PlanData | null): Issue
         at: c,
       });
     }
-    if (plan && st.type !== "none" && !stitchesOf(index)) {
+    // NOVAstitch (module 0, B311): not for a passage the program put, shorter than the minimum stitch
+    if (plan && st.type !== "none" && !stitchesOf(index) && !shortPassage(doc, o)) {
       add({ level: "warning", title: t("filum.messaggi.produces_no_stitches"), detail: t("filum.messaggi.the_shape_may_be_too"), at: c });
     }
     if (st.type === "satin") {
       const w = o.paths.length === 1 ? st.width : undefined;
-      if (w !== undefined && w > 9 && st.maxStitchLength === 0) {
+      // NOVAstitch (module q, data, Architect): with a variety or as a bisatin the stitches say it, not the width (B50, rev 2500);
+      // until they are known there is no message, as for the long stitches
+      const variety = varietyOf(st);
+      const long = w !== undefined && variety.any ? (ps && index < ps.cover.length ? ps.cover[index] : 0) : w;
+      if (w !== undefined && long !== undefined && w > SATIN_LONG && long > SATIN_LONG && (st.maxStitchLength === 0 || variety.lengths)) {
         add({
           level: "warning",
           title: t("filum.messaggi.satin_too_wide"),
-          detail: t("filum.messaggi.v1_mm_stitches_can_snag", { v1: w.toFixed(1) }),
+          detail: t("filum.messaggi.v1_mm_stitches_can_snag", { v1: long.toFixed(1) }),
           at: c,
-          fix: { label: t("filum.messaggi.split_at_7_mm"), apply: (x) => (x.stitch.type === "satin" ? { ...x, stitch: { ...x.stitch, maxStitchLength: 7 } } : x) },
+          // NOVAstitch (module q, data, Architect): not where it would change no stitch and only take the message away (B50)
+          ...(variety.lengths ? {} : { fix: { label: t("filum.messaggi.split_at_7_mm"), apply: (x: DesignObject) => (x.stitch.type === "satin" ? { ...x, stitch: { ...x.stitch, maxStitchLength: 7 } } : x) } }),
         });
       }
       if (w !== undefined && w < 0.8) {
@@ -251,7 +271,9 @@ export function computeIssues(doc: StitchDocument, plan: PlanData | null): Issue
     // shape geometry (Ink/Stitch troubleshoot)
     for (const pr of shapeProblemsCached(o)) add({ level: pr.level, title: pr.title, detail: pr.detail, at: pr.at ?? c });
     const lg = longestOf(index);
-    if (lg && lg.len > 8 && st.type !== "satin") {
+    // NOVAstitch (module m, rev 2338): not for the manual stitch, whose long stitches the user puts there (over the DST's
+    // 12,1 mm module d's own message says it)
+    if (lg && lg.len > 8 && st.type !== "satin" && st.type !== "manual") {
       add({ level: "warning", title: t("filum.messaggi.long_stitches"), detail: t("filum.messaggi.contains_a_v1_mm_stitch", { v1: lg.len.toFixed(1) }), at: lg.at });
     }
   });

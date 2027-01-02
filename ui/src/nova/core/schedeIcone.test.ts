@@ -57,7 +57,8 @@ for (const lang of ["it", "en"] as const) {
 }
 setLanguage("it");
 // (02/12, i3.3: no Layers tab any more; Issues, Filum's, stays as it was)
-const issuesTab = (h: string) => h.match(/<button[^>]*role="tab"[^>]*>(?:(?!<\/button>).)*Problemi.*?<\/button>/)?.[0] ?? "";
+// NOVAstitch (module m, rev 2332, point 4: B): Issues is an icon too, its name «Problemi» as aria-label
+const issuesTab = (h: string) => h.match(/<button[^>]*role="tab"[^>]*aria-label="Problemi"[^>]*>.*?<\/button>/)?.[0] ?? "";
 check(issuesTab(before) !== "" && issuesTab(show("layers")) === issuesTab(before), "Issues (Filum's) as it was, with its counter");
 check(show("x.hoops").includes("telai"), "a module tab opens its panel");
 for (const off of offs) off();

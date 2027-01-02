@@ -52,6 +52,8 @@ Il punto d'inizio e di fine dell'oggetto restano se cadono sulla forma nuova, o 
 
 ## Esempio: rifare il riempimento di un DST
 
+![Il DST prima e dopo Ricostruisci le forme dai punti](images/03-09-esempio-dst.it.png)
+
 1. **File ▸ Apri…** e scegli il file DST: ogni colore è un oggetto **Punti manuali**.
 2. Seleziona il colore del fondo.
 3. **Tracciato ▸ Converti ▸ Ricostruisci le forme dai punti…**, preimpostazione **Zone piene**.

@@ -15,11 +15,45 @@ pub struct Node {
     pub i: Option<[f64; 2]>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub o: Option<[f64; 2]>,
+    /// NOVAstitch (module 0, contract rev 2180–2183): the style of the corner at this node, when
+    /// it differs from the satin's (or the group's) `cornerStyle`; "free": the corner's lines are
+    /// the user's own. The node is the one nearest to the corner's inner vertex: on the satin, or
+    /// on the source of a «Split and direct» group (splitGroups[].source). Missing: the satin's (or
+    /// group's) style. The engine does not read it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub corner: Option<NodeCorner>,
+}
+
+/// NOVAstitch (module 0, contract rev 2180–2183): the style of a satin's corners
+/// («Corners»): "normal" no cut, one direction line from the inner vertex to the outer one;
+/// "mitred" one cut from the outer vertex to the inner one; "capped" one cut across the
+/// corner through the inner vertex; "overlap" no cut, each arm goes on to the outer tip.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(rename_all = "camelCase")]
+pub enum CornerStyle {
+    Normal,
+    Mitred,
+    Capped,
+    Overlap,
+}
+
+/// NOVAstitch (module 0, contract rev 2180–2183): the style of one corner of a satin: a
+/// `CornerStyle`, or "free" (its lines drawn by hand).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(rename_all = "camelCase")]
+pub enum NodeCorner {
+    Normal,
+    Mitred,
+    Capped,
+    Overlap,
+    Free,
 }
 
 impl Node {
     pub fn corner(x: f64, y: f64) -> Node {
-        Node { p: [x, y], i: None, o: None }
+        Node { p: [x, y], i: None, o: None, corner: None }
     }
     pub fn point(&self) -> Point {
         Point::from_arr(self.p)
@@ -505,6 +539,11 @@ pub struct SatinParams {
     /// wide, the first sewn from start to end, the second back (not with foam).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub bisatin: bool,
+    /// NOVAstitch (module 0, contract rev 2180–2183): the style chosen for the satin's corners.
+    /// Missing: a file from before the field (the style is recognised from its lines). The
+    /// engine does not read it: the corners are sewn from their lines.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub corner_style: Option<CornerStyle>,
 }
 
 impl Default for SatinParams {
@@ -554,6 +593,7 @@ impl Default for SatinParams {
             split_length_range: None,
             split_offset_range: None,
             bisatin: false,
+            corner_style: None,
         }
     }
 }
@@ -1353,10 +1393,10 @@ fn filum_cover_width() -> f64 {
 
 /// NOVAstitch appliqué defaults (module j). The tack-down line sits this far
 /// inside the edge (Punch: its outer side at least 2 mm from the edge; a
-/// straight stitch, Signor Poletti 24/11).
+/// straight stitch, decided 24/11).
 pub const APPLIQUE_TACKDOWN_INSET: f64 = 2.0;
 /// The cover, centred on the edge, reaches 2.25 mm inside: over the tack-down
-/// with 0.25 mm to spare (Signor Poletti, 24/11).
+/// with 0.25 mm to spare (decided 24/11).
 pub const APPLIQUE_COVER_WIDTH: f64 = 4.5;
 /// Placement line inside the edge (Punch: 1–1.5 mm).
 pub const APPLIQUE_PLACEMENT_INSET: f64 = 1.25;
@@ -1441,7 +1481,7 @@ pub struct Layered3dParams {
     /// The column and its final layer: the satin's own fields.
     #[serde(flatten)]
     pub satin: SatinParams,
-    /// Inner layers: 2 to 4 (Signor Poletti, 24/11; 5 or more is refused).
+    /// Inner layers: 2 to 4 (decided 24/11; 5 or more is refused).
     #[serde(deserialize_with = "layered3d_layers")]
     #[cfg_attr(feature = "schema", schemars(range(min = 2, max = 4)))]
     pub layers: u32,
@@ -1450,15 +1490,18 @@ pub struct Layered3dParams {
     /// How much narrower each inner layer is than the next (mm, both sides together).
     pub shrink_per_layer: f64,
     /// Thread id of the inner layers (none: the object's thread).
+    // NOVAstitch (module 0, contract rev 2166–2167): no longer used. Still read and
+    // written back, so older files keep it; the whole piece is sewn in the object's thread. (A `//`
+    // comment: the doc comment above goes into the standard's schema, which is not changed here.)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub base_thread: Option<String>,
 }
 
-/// Inner layers of a layered 3D: 2 by default, 4 at most (Signor Poletti, 24/11).
+/// Inner layers of a layered 3D: 2 by default, 4 at most (decided 24/11).
 pub const LAYERED3D_MIN_LAYERS: u32 = 2;
 pub const LAYERED3D_MAX_LAYERS: u32 = 4;
 /// Each inner layer this much narrower than the next, both sides together:
-/// 0.3 mm a side, the staggering of test j.6. PROVISIONAL (Signor Poletti,
+/// 0.3 mm a side, the staggering of test j.6. PROVISIONAL (decided
 /// 24/11), to tune at the first stitch-out (Punch gives no value).
 pub const LAYERED3D_SHRINK: f64 = 0.6;
 /// No needle point of a layer this close to one of the layer before (mm; PROVISIONAL, j.6).
@@ -1553,9 +1596,6 @@ pub struct Object {
     /// its own transform; the editor keeps its shape in step.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub clone: Option<CloneLink>,
-    /// How this object takes part in removing hidden stitching (none: automatic).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub hidden: Option<HiddenRule>,
     /// Where stitching should begin (Ink/Stitch "starting point" / "fill start" command).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub start: Option<[f64; 2]>,
@@ -1570,10 +1610,171 @@ pub struct Object {
     /// object's colour when a lettering is sewn colour by colour.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub color_sort_index: Option<u32>,
-    /// How the needle goes on to the next object, set by hand (NOVAstitch,
-    /// contract «b, parte 2»); absent: as Filum decides (the trim distance).
+    /// NOVAstitch: how the needle goes on to the next object, set by hand;
+    /// absent: chosen by the rules of the connections nobody chose
+    /// (`sewThrough`, `trimDistance`, `jumpUpTo`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub link: Option<ObjectLink>,
+    /// NOVAstitch (module 0, contract rev 1908–1911): a satin sewn in several visits, each one
+    /// an object in the sewing order: this visit sews the stretch of the column from `from` to
+    /// `to`. Absent: the whole column, as before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub span: Option<Span>,
+    /// NOVAstitch (contract rev 1908–1911): the id of the satin this object is a visit of (with
+    /// `span`), so that the visits of one column are known as one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub visit_of: Option<String>,
+    /// NOVAstitch (module 0, contract rev 2185–2186): a passage that runs under a
+    /// line of straight stitch, from A to B along it (a running object). Its needle points are the
+    /// line's own holes, taken from the line as it is sewn. Absent: a running stitch on the
+    /// object's own path, as before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub along: Option<Along>,
+
+    /// NOVAstitch (module 0, contract rev 2553): the lettering the object belongs to (`text`): its group and its own
+    /// length for a trim. Read only, never written; any other shape of `text`: none.
+    #[serde(default, rename = "text", skip_serializing, deserialize_with = "lettering_of")]
+    #[cfg_attr(feature = "schema", schemars(skip))]
+    pub lettering: Option<Lettering>,
+    /// NOVAstitch (module m, board B176–B178): the thread the object's values were written for
+    /// (`nova.sewnFor`: a lettering's font says it), as density factor. Read only, never written;
+    /// missing or not valid: none, and the object is sewn as before.
+    #[serde(default, rename = "nova", skip_serializing, deserialize_with = "sewn_for_of")]
+    #[cfg_attr(feature = "schema", schemars(skip))]
+    pub sewn_for: Option<f64>,
+}
+
+/// `nova.sewnFor` of an object, as the factor of that thread: its list entry's (`yarn`, as a thread's
+/// `nova.yarn`) when valid, else its weight's (a weight above 0); anything else: none.
+fn sewn_for_of<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<f64>, D::Error> {
+    let v = Option::<serde_json::Value>::deserialize(d)?;
+    let Some(sf) = v.as_ref().and_then(|n| n.get("sewnFor")) else { return Ok(None) };
+    let y = sf.get("yarn");
+    let id = y.and_then(|y| y.get("id")).and_then(|x| x.as_str()).filter(|x| !x.is_empty());
+    let f = y.and_then(|y| y.get("densityScale")).and_then(|x| x.as_f64()).filter(|x| x.is_finite() && *x > 0.0 && *x <= 4.0);
+    if let (Some(_), Some(f)) = (id, f) {
+        return Ok(Some(f));
+    }
+    Ok(sf.get("weight").and_then(|w| w.as_u64()).filter(|w| *w > 0 && *w <= 1000).map(|w| thread_density_scale(w as u32)))
+}
+
+/// NOVAstitch (module 0, contract rev 2553): «Trim over» of a lettering: within it, a way over nothing longer than this
+/// (mm) is trimmed and a shorter one is not, in place of the design's `sew_through` and trim distance.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Lettering {
+    pub group: String,
+    /// `text.nova.trimOver`; none too when it rests (`text.nova.trimOverRests`: the lettering is as the path optimizer
+    /// made it, with the design's lengths).
+    pub trim_over: Option<f64>,
+}
+
+fn lettering_of<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Lettering>, D::Error> {
+    let v = serde_json::Value::deserialize(d)?;
+    let Some(group) = v.get("group").and_then(|g| g.as_str()) else { return Ok(None) };
+    let nova = v.get("nova");
+    let rests = nova.and_then(|n| n.get("trimOverRests")).and_then(|r| r.as_bool()).unwrap_or(false);
+    let over = nova.and_then(|n| n.get("trimOver")).and_then(|x| x.as_f64()).filter(|x| *x >= 0.0 && !rests);
+    Ok(Some(Lettering { group: group.into(), trim_over: over }))
+}
+
+/// NOVAstitch (module 0, contract rev 2185–2186): where a passage runs under a line. `from` (A)
+/// and `to` (B) are points in mm, each taken to the line's nearest hole; the passage sews the
+/// line's holes from A to B, one by one. On an open line the way is from A to B (backwards when
+/// B comes before A); on a closed line `backward` chooses: false along the line's sewing
+/// direction, true against it. A triple (bean) line's holes once each; a line with repeats: its
+/// first pass. The link is ignored, and the object sews its own path as a running stitch, when
+/// the line is no longer in the design or is not a running stitch, when it is a zigzag, stem,
+/// motif or ripple, when A or B lies more than 0.5 mm (provisional) from it, when A and B are on
+/// different sub-paths of it, or when the object itself is not a plain running stitch.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(rename_all = "camelCase")]
+pub struct Along {
+    /// The id of the line (a running object).
+    pub line: String,
+    pub from: [f64; 2],
+    pub to: [f64; 2],
+    /// Only for a closed line: against its sewing direction. Missing: false.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub backward: bool,
+}
+
+/// NOVAstitch (module 0, contract rev 1908–1911, the format agreed with module r): the stretch of
+/// a satin column one visit sews. `from` and `to` are points, taken onto the column's centre as
+/// S and E are; the visit sews the cover rows whose place lies between them, from `from` to `to`.
+/// The rows are those of the whole column: the visits of one column, end to end, sew every
+/// stitch of it once.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(rename_all = "camelCase")]
+pub struct Span {
+    pub from: [f64; 2],
+    pub to: [f64; 2],
+    #[serde(default)]
+    pub underlay: SpanUnderlay,
+    /// NOVAstitch (module 0, contract rev 2085/2093): a passage over the column,
+    /// already sewn, from `from` to `to`: instead of straight stitch, a sparse zigzag across it,
+    /// rail to rail, as wide as the column and in the direction of its stitches (its rows), 0.9 mm
+    /// between the points of one rail, whatever the column's spacing and the fabric. No underlay
+    /// (`underlay` is not read), no pull compensation, a plain zigzag (also on E-stitch or random
+    /// columns), long stitches split as the column's, no ties; every stitch a travel. A column
+    /// narrower than 1 mm: straight stitch on its centre. Not a visit: no `visitOf`. Missing: false.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub sparse: bool,
+    /// NOVAstitch (module 0, contract rev 2646): pairs of stitches (there and back) the visit sews beyond
+    /// `from`: under the visit sewn after it, so that the joint does not open, or into the piece the
+    /// column's end meets. Missing: 0.
+    #[serde(default, skip_serializing_if = "is_zero_u32")]
+    #[cfg_attr(feature = "schema", schemars(extend("default" = 0)))]
+    pub from_pairs: u32,
+    /// NOVAstitch (module 0, contract rev 2646): pairs of stitches (there and back) the visit sews beyond
+    /// `to`: under the visit sewn after it, so that the joint does not open, or into the piece the
+    /// column's end meets. Missing: 0.
+    #[serde(default, skip_serializing_if = "is_zero_u32")]
+    #[cfg_attr(feature = "schema", schemars(extend("default" = 0)))]
+    pub to_pairs: u32,
+    /// NOVAstitch (module 0, contract rev 2646): on a column that closes or crosses itself, which of its
+    /// places `from` is: the position along the middle line, from 0 (its first pair of rail points) to 1.
+    /// With `toAt`, or neither. Missing: the place nearest the point.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "schema", schemars(range(min = 0.0, max = 1.0)))]
+    pub from_at: Option<f64>,
+    /// NOVAstitch (module 0, contract rev 2646): on a column that closes or crosses itself, which of its
+    /// places `to` is: the position along the middle line, from 0 (its first pair of rail points) to 1.
+    /// With `fromAt`, or neither. Missing: the place nearest the point.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "schema", schemars(range(min = 0.0, max = 1.0)))]
+    pub to_at: Option<f64>,
+    /// NOVAstitch (module 0, contract rev 2646, board B196): never written: the engine's own, set by the plan. The part of
+    /// the column all its visits cover (0 to 1 along its rails), when an end is left short: the underlay stops there.
+    #[serde(skip)]
+    pub covered: Option<(f64, f64)>,
+}
+
+fn is_zero_u32(n: &u32) -> bool {
+    *n == 0
+}
+
+/// The underlay of a visit. NOVAstitch (module 0, contract rev 2070/2071): the underlay of a
+/// column sewn in several visits is sewn once, all of it, by the first visit sewn ("column");
+/// the others have none. "own" is kept for designs saved before: it is no longer written. Every
+/// visit ends on its last row of cover.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(rename_all = "camelCase")]
+pub enum SpanUnderlay {
+    /// The column's rule on the stretch only (none under the width threshold, rev 1910), sewn
+    /// before the stretch's rows; the visit starts where its underlay starts and ends on the
+    /// rail of its last row. Designs saved before rev 2070.
+    #[default]
+    Own,
+    /// No underlay: the visit sews the stretch's rows only, from the row before them (rev 2070/2071).
+    None,
+    /// The underlay of the whole column (its rule, automatic or chosen by hand, none under the
+    /// width threshold), from `from`, on the centre, back to it: first the part of the column
+    /// away from the visit's way, out and back, then the part it covers, out and back; then the
+    /// stretch's rows, as with "none" (rev 2070/2071).
+    Column,
 }
 
 /// The connection to the next object, chosen by hand. A colour change after
@@ -1711,11 +1912,64 @@ pub struct Thread {
     /// weight: sizes the thread in the density model.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub weight: Option<u32>,
+    /// NOVAstitch (module m, board B154–B156, B174): the thread's list entry with the values it is sewn with,
+    /// `nova.yarn` (nsd.schema.json, SPEC §6.3, §6.4). Read only, never written (the rest of `nova` is the
+    /// interface's); missing, or not a valid entry: none, and the weight says the density as before.
+    #[serde(default, rename = "nova", skip_serializing, deserialize_with = "yarn_of")]
+    #[cfg_attr(feature = "schema", schemars(skip))]
+    pub yarn: Option<Yarn>,
+}
+
+/// NOVAstitch (module m, B174): a thread's list entry (`nova.yarn`): its name and its density factor.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Yarn {
+    /// The entry's name in the writer's thread list ("serafil-200-2").
+    pub id: String,
+    /// Stitch spacing relative to No. 40 (1): used instead of the weight's (`thread_density_scale`).
+    pub density_scale: f64,
+}
+
+/// `nova.yarn` of a thread: an entry with a name and a factor above 0 and at most 4 (nsd.schema.json);
+/// anything else: none.
+fn yarn_of<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Yarn>, D::Error> {
+    let v = Option::<serde_json::Value>::deserialize(d)?;
+    let y = v.as_ref().and_then(|n| n.get("yarn"));
+    let id = y.and_then(|y| y.get("id")).and_then(|x| x.as_str()).filter(|x| !x.is_empty());
+    let f = y.and_then(|y| y.get("densityScale")).and_then(|x| x.as_f64()).filter(|x| x.is_finite() && *x > 0.0 && *x <= 4.0);
+    Ok(match (id, f) {
+        (Some(id), Some(f)) => Some(Yarn { id: id.to_string(), density_scale: f }),
+        _ => None,
+    })
 }
 
 impl Thread {
     pub fn rgb(&self) -> [u8; 3] {
         parse_hex_color(&self.color).unwrap_or([0, 0, 0])
+    }
+}
+
+/// NOVAstitch (module m, B174): how much denser than No. 40 a thread is sewn: its list entry's factor
+/// (`nova.yarn.densityScale`) when it has one, else its weight's (`thread_density_scale`); `weight` is the
+/// design's when the thread has none. Every place that sews by the thread reads this.
+pub fn density_scale_of(thread: Option<&Thread>, weight: u32) -> f64 {
+    match thread.and_then(|t| t.yarn.as_ref()) {
+        Some(y) => y.density_scale,
+        None => thread_density_scale(weight),
+    }
+}
+
+/// NOVAstitch (module m, board B176–B178, decided by the human decision-maker): the factor an object's spacing is
+/// sewn with. Its values written for a thread (`sewn_for`, from its font): the chosen thread's factor over
+/// that thread's, never above 1. A thread heavier than No. 40 (its factor above 1: No. 30, No. 12) keeps its own
+/// factor, as for every object (board B183). Without: the chosen thread's, as before. The density map keeps the thread itself (`density.rs`: the thread's width).
+pub fn sewn_scale_of(doc: &Document, obj: &Object) -> f64 {
+    let thread = doc.thread(&obj.thread);
+    let chosen = density_scale_of(thread, thread.and_then(|t| t.weight).unwrap_or(doc.options.thread_weight));
+    match obj.sewn_for {
+        // B183: a thread heavier than No. 40 (No. 30, No. 12) widens the spacing as for every object
+        Some(_) if chosen > 1.0 => chosen,
+        Some(f) => (chosen / f).min(1.0),
+        None => chosen,
     }
 }
 
@@ -1784,6 +2038,43 @@ pub struct FabricProfile {
     /// contour twice on columns wider than 2 mm (NOVAstitch, 18/11; Punch pp. 118–122).
     #[serde(default)]
     pub knit: bool,
+    /// NOVAstitch (module 0, contract rev 1951, 2294): a fill covers its travel only at least this far
+    /// inside its drawn outline (mm): the design's `nova.optimizer.fillMargin`, which the engine is
+    /// given (`Engine::set_cover_margin`), not read from this profile's JSON.
+    #[serde(skip, default = "cover_margin_base")]
+    #[cfg_attr(feature = "schema", schemars(skip))]
+    pub cover_margin: f64,
+}
+
+/// NOVAstitch (module 0, contract rev 1951): the fills' cover margin when the design does not say
+/// one (`nova.optimizer.fillMargin` missing): 1 mm.
+pub const COVER_MARGIN_BASE: f64 = 1.0;
+
+fn cover_margin_base() -> f64 {
+    COVER_MARGIN_BASE
+}
+
+/// NOVAstitch (module 0, contract rev 1951, 2294): the fills' cover margin a design's JSON says
+/// (`nova.optimizer.fillMargin`, mm); missing, not a number or below 0: `COVER_MARGIN_BASE`. The rest
+/// of `nova` stays unread.
+pub fn fill_margin_of(json: &str) -> f64 {
+    #[derive(Deserialize)]
+    struct Doc {
+        #[serde(default)]
+        nova: Option<Nova>,
+    }
+    #[derive(Deserialize)]
+    struct Nova {
+        #[serde(default)]
+        optimizer: Option<Optimizer>,
+    }
+    #[derive(Deserialize)]
+    struct Optimizer {
+        #[serde(default, rename = "fillMargin")]
+        fill_margin: Option<serde_json::Value>,
+    }
+    let m = serde_json::from_str::<Doc>(json).ok().and_then(|d| d.nova?.optimizer?.fill_margin?.as_f64());
+    m.filter(|m| m.is_finite() && *m >= 0.0).unwrap_or(COVER_MARGIN_BASE)
 }
 
 impl Fabric {
@@ -1799,6 +2090,7 @@ impl Fabric {
             delicate: matches!(self, Fabric::Silk | Fabric::Leather),
             knockdown: false,
             knit: matches!(self, Fabric::Knit | Fabric::Pique | Fabric::Fleece),
+            cover_margin: COVER_MARGIN_BASE,
         };
         match self {
             Fabric::Cotton => p(1.0, false, 1.0),
@@ -1859,8 +2151,20 @@ pub struct Hoop {
     pub name: String,
     pub width: f64,
     pub height: f64,
+    // (schemars leaves out a default that is not written: the schema says it, SPEC §15 reads it there)
     #[serde(default, skip_serializing_if = "is_rect")]
+    #[cfg_attr(feature = "schema", schemars(extend("default" = "rect")))]
     pub shape: HoopShape,
+    /// NOVAstitch (module 0, contract SPEC §15): radius of the four rounded corners of the sewable area (mm),
+    /// only with shape "rect"; with "oval" it is ignored. At most half the shorter side: a reader uses that
+    /// when it finds more. 0: square corners, not written.
+    #[serde(default, skip_serializing_if = "no_radius")]
+    #[cfg_attr(feature = "schema", schemars(range(min = 0.0), extend("default" = 0.0)))]
+    pub corner_radius: f64,
+}
+
+fn no_radius(r: &f64) -> bool {
+    *r == 0.0
 }
 
 fn is_rect(s: &HoopShape) -> bool {
@@ -1869,7 +2173,7 @@ fn is_rect(s: &HoopShape) -> bool {
 
 impl Default for Hoop {
     fn default() -> Self {
-        Hoop { name: "100 × 100 mm".into(), width: 100.0, height: 100.0, shape: HoopShape::Rect }
+        Hoop { name: "100 × 100 mm".into(), width: 100.0, height: 100.0, shape: HoopShape::Rect, corner_radius: 0.0 }
     }
 }
 
@@ -1915,6 +2219,17 @@ pub struct MachineSettings {
     /// always sewn through; longer (up to `trim_distance`) only when what is sewn later
     /// covers it, else trimmed. Filum: 2 mm, fixed. Absent in a design: 3 mm.
     pub sew_through: f64,
+    /// NOVAstitch (contract rev 1906 / 1907): a connection nobody chose between two objects,
+    /// that would be trimmed, is a jump without a trim up to this long (mm). 0: off (the plan
+    /// as before), not written in a design. Its value comes from module r's calculation.
+    #[serde(skip_serializing_if = "is_off")]
+    #[cfg_attr(feature = "schema", schemars(extend("default" = 0.0)))]
+    pub jump_up_to: f64,
+    /// NOVAstitch (contract rev 1907): such a jump up to this long (mm) has no lock stitches;
+    /// longer, it is locked before and after. 0: every one locked. Not written when 0.
+    #[serde(skip_serializing_if = "is_off")]
+    #[cfg_attr(feature = "schema", schemars(extend("default" = 0.0)))]
+    pub jump_lock_over: f64,
     /// Add tie-in/tie-off lock stitches.
     pub ties: bool,
     /// Lock stitch shapes at the start and the end of a stitch run
@@ -1961,11 +2276,18 @@ pub enum Cutter {
     None,
 }
 
+/// NOVAstitch: an option that is off (0) is not written in a design.
+fn is_off(v: &f64) -> bool {
+    *v == 0.0
+}
+
 impl Default for MachineSettings {
     fn default() -> Self {
         MachineSettings {
             trim_distance: 10.0,
             sew_through: 3.0,
+            jump_up_to: 0.0,
+            jump_lock_over: 0.0,
             ties: true,
             lock_start: LockStyle::HalfStitch,
             lock_end: LockStyle::HalfStitch,
@@ -1995,59 +2317,13 @@ pub enum Basting {
     Contour,
 }
 
-/// Whether an object hides the stitching under it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
-#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
-#[serde(rename_all = "camelCase")]
-pub enum CoverMode {
-    /// By the design's rules (width, row spacing, texture, appliqué).
-    #[default]
-    Auto,
-    /// Always, even when thin or open.
-    Always,
-    /// Never: what's under it is stitched in full.
-    Never,
-}
-
-/// An object's own setting for hidden stitching.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
-#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
-#[serde(rename_all = "camelCase", default)]
-pub struct HiddenRule {
-    /// Does it hide what's under it?
-    pub covers: CoverMode,
-    /// Keep all of its own stitches, even where something hides them.
-    pub keep: bool,
-}
-
 /// Design-wide stitch processing applied when the plan is built
 /// (non-destructive: the objects themselves are not changed).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "camelCase", default)]
 pub struct DesignOptions {
-    /// Remove fill stitching hidden under objects stacked on top (remove overlaps).
-    pub remove_overlaps: bool,
-    /// How far a lower fill still reaches under the object above (mm).
-    pub overlap_margin: f64,
-    /// Objects with no part at least this wide don't hide what's under
-    /// them (outlines, thin borders, narrow satins), mm.
-    pub cover_min_width: f64,
-    /// Fills and satins with rows further apart than this are open and
-    /// don't hide what's under them, mm.
-    pub cover_max_spacing: f64,
-    /// Textured fills (stipple, meander, Hilbert, cross stitch) hide what's under them.
-    pub textured_covers: bool,
-    /// An appliqué's fabric hides what's under it.
-    pub applique_covers: bool,
-    /// Leftover pieces (and holes) smaller than this are not worth a
-    /// jump: pieces are dropped, holes stitched over, mm².
-    pub min_fragment: f64,
-    /// Keep the full underlay under the parts that are removed (steadier
-    /// fabric under the object on top).
-    pub keep_underlay: bool,
-    /// Running stitches under a cover are removed too.
-    pub trim_running: bool,
+    // NOVAstitch (module 0, contract rev 2050–2051): no hidden-stitch removal (removeOverlaps and its settings), gone from the standard
     /// Basting stitched first to hold fabric and stabiliser together.
     pub basting: Basting,
     /// Distance of the basting from the design (mm).
@@ -2086,15 +2362,6 @@ pub struct DesignOptions {
 impl Default for DesignOptions {
     fn default() -> Self {
         DesignOptions {
-            remove_overlaps: false,
-            overlap_margin: 0.6,
-            cover_min_width: 1.5,
-            cover_max_spacing: 1.0,
-            textured_covers: false,
-            applique_covers: true,
-            min_fragment: 2.0,
-            keep_underlay: false,
-            trim_running: false,
             basting: Basting::None,
             basting_margin: 6.0,
             basting_length: 5.0,
@@ -2182,7 +2449,8 @@ impl Document {
     pub fn spool_of(&self, thread_id: &str) -> String {
         match self.thread(thread_id) {
             // NOVAstitch (module 0, 30/11): the weight is part of the spool: red 40 and red 60 are two cones, two needles
-            Some(t) => format!("{}|{}|{}|{}", t.color.to_ascii_lowercase(), t.brand.to_ascii_lowercase(), t.code.to_ascii_lowercase(), t.weight.unwrap_or(self.options.thread_weight)),
+            // NOVAstitch (module m, B156, B174): and the list entry: a red 75 and a red Serafil (weight 75 both) are two cones
+            Some(t) => format!("{}|{}|{}|{}{}", t.color.to_ascii_lowercase(), t.brand.to_ascii_lowercase(), t.code.to_ascii_lowercase(), t.weight.unwrap_or(self.options.thread_weight), t.yarn.as_ref().map_or(String::new(), |y| format!("|{}", y.id))),
             None => format!("?{thread_id}"),
         }
     }
@@ -2203,7 +2471,7 @@ impl Document {
         }
         let id = format!("t{}", self.threads.len() + 1);
         let name = name.map(|s| s.to_string()).unwrap_or_else(|| crate::threads::nearest_name(color));
-        self.threads.push(Thread { id: id.clone(), name, color: hex, brand: String::new(), code: String::new(), weight: None });
+        self.threads.push(Thread { id: id.clone(), name, color: hex, brand: String::new(), code: String::new(), weight: None, yarn: None });
         id
     }
 
@@ -2246,5 +2514,73 @@ mod contour_direction_tests {
         let d: Document = serde_json::from_str(r#"{"objects":[{"id":"a","thread":"t","paths":[],"stitch":{"type":"fill","method":"spiral","clockwise":true}}]}"#).unwrap();
         let StitchParams::Fill(p) = &d.objects[0].stitch else { panic!() };
         assert!(!p.clockwise);
+    }
+}
+
+#[cfg(test)]
+mod corner_style_tests {
+    use super::*;
+
+    /// A satin with two rails turning a sharp corner (an L), as JSON.
+    fn satin(extra: &str, node_extra: &str) -> String {
+        format!(
+            r#"{{"objects":[{{"id":"s","thread":"t","paths":[{{"nodes":[{{"p":[0,0]}},{{"p":[20,0]{node_extra}}},{{"p":[20,20]}}],"closed":false}},{{"nodes":[{{"p":[0,4]}},{{"p":[16,4]}},{{"p":[16,20]}}],"closed":false}}],"stitch":{{"type":"satin"{extra}}}}}]}}"#
+        )
+    }
+
+    #[test]
+    fn the_corner_fields_are_read_written_and_left_out_when_missing() {
+        // NOVAstitch (module 0, contract rev 2180–2183)
+        let d: Document = serde_json::from_str(&satin(r#","cornerStyle":"mitred""#, r#","corner":"free""#)).unwrap();
+        let StitchParams::Satin(p) = &d.objects[0].stitch else { panic!() };
+        assert_eq!(p.corner_style, Some(CornerStyle::Mitred));
+        assert_eq!(d.objects[0].paths[0].nodes[1].corner, Some(NodeCorner::Free));
+        let json = serde_json::to_string(&d).unwrap();
+        assert!(json.contains(r#""cornerStyle":"mitred""#) && json.contains(r#""corner":"free""#), "{json}");
+        for (k, s) in [("normal", CornerStyle::Normal), ("mitred", CornerStyle::Mitred), ("capped", CornerStyle::Capped), ("overlap", CornerStyle::Overlap)] {
+            assert_eq!(serde_json::from_str::<CornerStyle>(&format!("\"{k}\"")).unwrap(), s);
+            assert!(serde_json::from_str::<NodeCorner>(&format!("\"{k}\"")).is_ok());
+        }
+        assert!(serde_json::from_str::<CornerStyle>("\"free\"").is_err(), "free is only a node's");
+        // a file from before the fields: none, and none written
+        let old: Document = serde_json::from_str(&satin("", "")).unwrap();
+        let StitchParams::Satin(p) = &old.objects[0].stitch else { panic!() };
+        assert!(p.corner_style.is_none() && old.objects[0].paths[0].nodes.iter().all(|n| n.corner.is_none()));
+        let json = serde_json::to_string(&old).unwrap();
+        assert!(!json.contains("cornerStyle") && !json.contains("\"corner\""), "{json}");
+    }
+
+    #[test]
+    fn the_corner_fields_change_no_stitch() {
+        let plan = |json: String| {
+            let d: Document = serde_json::from_str(&json).unwrap();
+            crate::assemble::Engine::new().plan(&d).stitches
+        };
+        let before = plan(satin("", ""));
+        assert!(!before.is_empty());
+        for style in ["normal", "mitred", "capped", "overlap"] {
+            for node in ["normal", "free"] {
+                assert_eq!(plan(satin(&format!(r#","cornerStyle":"{style}""#), &format!(r#","corner":"{node}""#))), before, "{style} {node}");
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod along_tests {
+    use super::*;
+
+    #[test]
+    fn along_is_read_written_and_left_out_when_missing() {
+        // NOVAstitch (module 0, contract rev 2185–2186)
+        let o: Object = serde_json::from_str(r#"{"id":"p","thread":"t","paths":[],"stitch":{"type":"running"},"along":{"line":"l","from":[1,2],"to":[3,4]}}"#).unwrap();
+        assert_eq!(o.along, Some(Along { line: "l".into(), from: [1.0, 2.0], to: [3.0, 4.0], backward: false }));
+        let json = serde_json::to_string(&o).unwrap();
+        assert!(json.contains(r#""along":{"line":"l","from":[1.0,2.0],"to":[3.0,4.0]}"#), "backward false not written: {json}");
+        let back: Object = serde_json::from_str(r#"{"id":"p","thread":"t","paths":[],"stitch":{"type":"running"},"along":{"line":"l","from":[1,2],"to":[3,4],"backward":true}}"#).unwrap();
+        assert!(back.along.unwrap().backward);
+        let old: Object = serde_json::from_str(r#"{"id":"p","thread":"t","paths":[],"stitch":{"type":"running"}}"#).unwrap();
+        assert!(old.along.is_none() && !serde_json::to_string(&old).unwrap().contains("along"));
+        assert!(serde_json::from_str::<Object>(r#"{"id":"p","thread":"t","paths":[],"stitch":{"type":"running"},"along":{"line":"l"}}"#).is_err(), "from and to are required");
     }
 }

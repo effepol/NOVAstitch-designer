@@ -1,0 +1,418 @@
+{
+ "version": 1,
+ "name": "t01 satin linea singola curva vicino a un riempimento (r, rev 2164\u20132165)",
+ "threads": [
+  {
+   "id": "tmxdr84m31tz00zf",
+   "name": "AGS \u0393\u03b1\u03c1\u03b1\u03bc\u03bf\u03c5 Garamond 1",
+   "color": "#000000",
+   "brand": "",
+   "code": ""
+  }
+ ],
+ "objects": [
+  {
+   "id": "C",
+   "name": "colonna",
+   "thread": "tmxdr84m31tz00zf",
+   "visible": true,
+   "locked": false,
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        38,
+        8
+       ]
+      },
+      {
+       "p": [
+        38,
+        22
+       ]
+      }
+     ]
+    },
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        41,
+        8
+       ]
+      },
+      {
+       "p": [
+        41,
+        22
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "method": "satin",
+    "width": 3,
+    "swapRails": false,
+    "reverse": false,
+    "spacing": 0.4,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "maxStitchLength": 0,
+    "shortStitchInset": 0.15,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "contourInset": 0.4,
+    "zigzagUnderlay": false,
+    "zigzagUnderlaySpacing": 3,
+    "zigzagUnderlayInset": 0.2,
+    "underlayAuto": false,
+    "multi": false,
+    "reverseRails": "none"
+   },
+   "trimAfter": false,
+   "stopAfter": false
+  },
+  {
+   "id": "F",
+   "name": "riempimento",
+   "thread": "tmxdr84m31tz00zf",
+   "visible": true,
+   "locked": false,
+   "paths": [
+    {
+     "closed": true,
+     "nodes": [
+      {
+       "p": [
+        28.0,
+        10.0
+       ]
+      },
+      {
+       "p": [
+        28.765,
+        10.152
+       ]
+      },
+      {
+       "p": [
+        29.414,
+        10.586
+       ]
+      },
+      {
+       "p": [
+        29.848,
+        11.235
+       ]
+      },
+      {
+       "p": [
+        30.0,
+        12.0
+       ]
+      },
+      {
+       "p": [
+        30.0,
+        23.0
+       ]
+      },
+      {
+       "p": [
+        29.848,
+        23.765
+       ]
+      },
+      {
+       "p": [
+        29.414,
+        24.414
+       ]
+      },
+      {
+       "p": [
+        28.765,
+        24.848
+       ]
+      },
+      {
+       "p": [
+        28.0,
+        25.0
+       ]
+      },
+      {
+       "p": [
+        12.0,
+        25.0
+       ]
+      },
+      {
+       "p": [
+        11.235,
+        24.848
+       ]
+      },
+      {
+       "p": [
+        10.586,
+        24.414
+       ]
+      },
+      {
+       "p": [
+        10.152,
+        23.765
+       ]
+      },
+      {
+       "p": [
+        10.0,
+        23.0
+       ]
+      },
+      {
+       "p": [
+        10.0,
+        12.0
+       ]
+      },
+      {
+       "p": [
+        10.152,
+        11.235
+       ]
+      },
+      {
+       "p": [
+        10.586,
+        10.586
+       ]
+      },
+      {
+       "p": [
+        11.235,
+        10.152
+       ]
+      },
+      {
+       "p": [
+        12.0,
+        10.0
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "fill",
+    "method": "tatami",
+    "angle": 0,
+    "center": [
+     0.5,
+     0.5
+    ],
+    "rowSpacing": 0.25,
+    "endRowSpacing": 0,
+    "maxStitchLength": 4,
+    "staggers": 4,
+    "pullComp": 0,
+    "underlay": true,
+    "underlayAngle": 90,
+    "underlaySpacing": 0.75,
+    "underlayInset": 0,
+    "underlayStitchLength": 4,
+    "underlayAuto": false,
+    "travelLength": 2.5
+   },
+   "trimAfter": false,
+   "stopAfter": false
+  },
+  {
+   "id": "R",
+   "name": "linea dritta",
+   "thread": "tmxdr84m31tz00zf",
+   "visible": true,
+   "locked": false,
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        36,
+        28
+       ]
+      },
+      {
+       "p": [
+        44,
+        30
+       ]
+      },
+      {
+       "p": [
+        50,
+        26
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "running",
+    "length": 2.5,
+    "tolerance": 0.2,
+    "repeats": 1,
+    "beanRepeats": 0
+   },
+   "trimAfter": false,
+   "stopAfter": false
+  },
+  {
+   "id": "S",
+   "name": "satin linea singola curva",
+   "thread": "tmxdr84m31tz00zf",
+   "visible": true,
+   "locked": false,
+   "paths": [
+    {
+     "closed": false,
+     "nodes": [
+      {
+       "p": [
+        12,
+        31.34
+       ]
+      },
+      {
+       "p": [
+        14.5,
+        29.315
+       ]
+      },
+      {
+       "p": [
+        17,
+        28.04
+       ]
+      },
+      {
+       "p": [
+        20,
+        27.5
+       ]
+      },
+      {
+       "p": [
+        23,
+        28.04
+       ]
+      },
+      {
+       "p": [
+        25.5,
+        29.315
+       ]
+      },
+      {
+       "p": [
+        28,
+        31.34
+       ]
+      }
+     ]
+    }
+   ],
+   "stitch": {
+    "type": "satin",
+    "method": "satin",
+    "width": 2.4,
+    "swapRails": false,
+    "reverse": false,
+    "spacing": 0.4,
+    "pullComp": 0,
+    "pullCompPct": 0,
+    "maxStitchLength": 0,
+    "shortStitchInset": 0.15,
+    "centerWalk": false,
+    "contourUnderlay": false,
+    "contourInset": 0.4,
+    "zigzagUnderlay": false,
+    "zigzagUnderlaySpacing": 3,
+    "zigzagUnderlayInset": 0.2,
+    "underlayAuto": false,
+    "multi": false,
+    "reverseRails": "none"
+   },
+   "trimAfter": false,
+   "stopAfter": false
+  }
+ ],
+ "hoop": {
+  "name": "40 \u00d7 40 mm",
+  "width": 40,
+  "height": 40
+ },
+ "fabric": "cotton",
+ "machine": {
+  "trimDistance": 10,
+  "sewThrough": 3,
+  "ties": true,
+  "minStitch": 0.1,
+  "maxStitch": 12.1,
+  "spm": 700,
+  "trimSeconds": 10,
+  "colorChangeSeconds": 10
+ },
+ "options": {
+  "removeOverlaps": true,
+  "overlapMargin": 0.6,
+  "coverMinWidth": 1.5,
+  "coverMaxSpacing": 1,
+  "texturedCovers": false,
+  "appliqueCovers": true,
+  "minFragment": 2,
+  "keepUnderlay": false,
+  "trimRunning": false,
+  "basting": "none",
+  "bastingMargin": 6,
+  "bastingLength": 5,
+  "threadWeight": 40,
+  "knockdown": false,
+  "knockdownOffset": 2,
+  "knockdownSpacing": 2,
+  "knockdownLength": 4,
+  "knockdownLayers": 2,
+  "knockdownAngle": 45,
+  "knockdownColor": "",
+  "knockdownHoles": false
+ },
+ "nova": {
+  "schemaVersion": 1,
+  "hoopRef": null,
+  "hoopKind": "flat",
+  "fabricPreset": null,
+  "edit": {
+   "mirrorPivot": "selection",
+   "duplicateOffset": [
+    0,
+    0
+   ]
+  },
+  "patchGroups": [],
+  "mode": "studio",
+  "lesson": null,
+  "ext": {},
+  "app": {
+   "name": "NOVAstitch Designer",
+   "version": "0.6.0"
+  }
+ }
+}

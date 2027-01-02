@@ -22,17 +22,19 @@ import { parsePreset } from "../presets/preset";
 import { setPresetList } from "../presets/registry";
 import { openUserFolder, reloadVarieties, setSources, type FolderOpener } from "./load";
 import { installVarieties } from "./install";
+import { itemsFor } from "../variety-window/items";
 import { SET_COMMAND, VarietyFields } from "./Panel";
 import { thumbnail, thumbnailCount } from "./thumbs";
 import {
-  LONG_SHORT_LENGTHS,
-  LONG_SHORT_OFFSETS,
   NORMAL_ID,
   RANDOM_LENGTHS,
   RANDOM_OFFSETS,
+  baseVarieties,
   bisatinPatch,
   kindOf,
   loadVarieties,
+  movedIds,
+  placeVarieties,
   parseVariety,
   randomPatch,
   varietyById,
@@ -47,9 +49,13 @@ import anchors from "./anchors.json";
 
 const here = path.resolve(process.cwd(), "src/nova/varieties");
 const libDir = path.join(here, "library");
-/** The varieties in the program (Signor Poletti, 26/11 and 01/12). */
+/** Lungo-corto: 4.0 / 2.0 mm, shifts 0, ⅓, ⅔. PROVISIONAL. */
+const LONG_SHORT_LENGTHS = [4.0, 2.0];
+const LONG_SHORT_OFFSETS = [0, 0.333333, 0.666667];
+/** The varieties in the program (the human decision-maker, 26/11 and 01/12). */
 const SHIPPED = ["lungo-corto-tatami", "lungo-corto-satin", "piatto", "multicolonna", "rotante", "zigzag", "mattoni"];
-const shipped = Object.fromEntries(readdirSync(libDir).filter((f) => f.endsWith(".json")).map((f) => [f, readFileSync(path.join(libDir, f), "utf8")]));
+/** The JSON files they were until 22/12: still read by the engine's tests (crates/core/src/stitches/variety.rs). */
+const legacy = Object.fromEntries(readdirSync(libDir).filter((f) => f.endsWith(".json")).map((f) => [f, readFileSync(path.join(libDir, f), "utf8")]));
 
 (async () => {
   setLanguage("it");
@@ -66,7 +72,7 @@ const shipped = Object.fromEntries(readdirSync(libDir).filter((f) => f.endsWith(
     list: async (dir) => (dir === "varieta" ? Object.keys(files).map((name) => ({ name, isDirectory: false })) : null),
     read: async (f) => files[f.replace(/^varieta\//, "")],
   });
-  setSources(shipped, folder(user));
+  setSources(folder(user));
   let threw = false;
   try {
     await reloadVarieties();
@@ -77,13 +83,30 @@ const shipped = Object.fromEntries(readdirSync(libDir).filter((f) => f.endsWith(
   const ls = varietyById("lungo-corto-satin");
   check(!!lc && lc.name.it === "Lungo-corto" && lc.name.en === "Long-short" && lc.type === "tatami", "n.13 Lungo-corto tatami incluso, con nome IT/EN");
   check(!!ls && ls.type === "satin" && ls.name.it === "Lungo-corto", "n.13 Lungo-corto satin incluso");
-  check(!threw && varietyList().length === SHIPPED.length, `n.13 i file non validi della cartella utente sono saltati senza errore (${varietyList().map((v) => v.id).join(", ")})`);
+  check(!threw && varietyList().length === baseVarieties().length && SHIPPED.every((id) => varietyById(id)), `n.13 i file non validi della cartella utente sono saltati senza errore (${varietyList().length} voci)`);
   user["mia.json"] = JSON.stringify({ id: "mia", name: { it: "La mia", en: "Mine" }, type: "tatami", values: { lengthPattern: [3, 3, 1.5] } });
   await reloadVarieties();
-  check(varietyById("mia")?.user === true && varietyList("tatami").length === 7, "n.13 un file aggiunto nella cartella diventa una voce");
+  check(varietyById("mia")?.user === true && varietyList("tatami").length === baseVarieties().filter((v) => v.type === "tatami").length + 1, "n.13 un file aggiunto nella cartella diventa una voce");
   check(parseVariety(JSON.stringify({ id: "normale", name: { it: "N", en: "N" }, type: "tatami", values: { lengthPattern: [3] } })) === null, "n.13 «normale» è riservato");
-  check(loadVarieties({ "a.json": shipped["lungo-corto-tatami.json"], "b.json": shipped["lungo-corto-tatami.json"] }).length === 1, "n.13 un id ripetuto è saltato");
-  // the provisional values, the same in the files and in the constants
+  check(loadVarieties([], { "a.json": legacy["lungo-corto-tatami.json"], "b.json": legacy["lungo-corto-tatami.json"] }).length === 1 && loadVarieties(baseVarieties(), legacy).length === baseVarieties().length, "n.13 la stessa varietà due volte è una sola, anche se è una del programma");
+  const old = (id: string, name: string, offsets: number[]) => JSON.stringify({ id, name: { it: name, en: name }, type: "tatami", values: { offsetPattern: offsets } });
+  const kept = loadVarieties(baseVarieties(), { "a.json": old("sabbia", "Sabbia di prima", [0, 0.3]), "b.json": old("sabbia", "Altra", [0, 0.4]), "c.json": old("sabbia", "Altra", [0, 0.4]) }).filter((v) => v.user);
+  check(kept.map((v) => `${v.id} ${v.name.it}`).join() === "mia-sabbia Sabbia di prima,mia-sabbia-2 Altra", "n.13 un file della persona con l'id di una del programma resta fra le sue (rev 2490)");
+  // the ids of the person's files stay (B46)
+  const three = { "a.json": old("sabbia", "Sabbia di prima", [0, 0.3]), "b.json": old("sabbia", "Altra", [0, 0.4]), "c.json": old("tua", "Tua", [0, 0.2]) };
+  const first = placeVarieties(baseVarieties(), three);
+  const { "a.json": _a, ...two } = three;
+  const mineOf = (user: Record<string, string>, given = first.ids) => placeVarieties(baseVarieties(), user, given).list.filter((v) => v.user).map((v) => `${v.id} ${v.name.it}`).join();
+  check(mineOf(two) === "mia-sabbia-2 Altra,tua Tua", "n.13 tolto un file, l'altro tiene il suo id");
+  check(mineOf({ ...two, "0.json": old("sabbia", "Nuova", [0, 0.6]) }) === "mia-sabbia Nuova,mia-sabbia-2 Altra,tua Tua" && mineOf(three) === "mia-sabbia Sabbia di prima,mia-sabbia-2 Altra,tua Tua", "n.13 un file nuovo prende un id libero, uno che torna riprende il suo");
+  check(mineOf({ ...three, "0.json": old("tua", "Un'altra tua", [0, 0.6]) }) === "mia-tua Un'altra tua,mia-sabbia Sabbia di prima,mia-sabbia-2 Altra,tua Tua", "n.13 un file nuovo non prende l'id di uno che c'era, anche se viene prima");
+  check(mineOf({ "a.json": old("lino-mio", "Altro id", [0, 0.3]) }) === "lino-mio Altro id", "n.13 cambiato l'id nel file, vale quello nuovo");
+  check(placeVarieties([], { "a.json": three["b.json"], "b.json": three["b.json"] }).ids["b.json"] === "sabbia", "n.13 di due file uguali anche il secondo ha l'id: tolto il primo, resta");
+  const shipped = baseVarieties();
+  const moved = (given: Record<string, string> | null, user: Record<string, string> = three) => JSON.stringify(movedIds(shipped, user, given, placeVarieties(shipped, user, given ?? {}).ids));
+  check(moved(null) === '{"sabbia":"mia-sabbia"}' && moved({ "a.json": "sabbia" }) === '{"sabbia":"mia-sabbia"}', "n.13 la sua, che aveva l'id ora del programma, si sposta");
+  check(moved({}) === "{}" && moved(first.ids) === "{}" && moved(null, { ...two, "b.json": old("mattoni", "Miei", [0, 0.4]) }) === "{}", "n.13 non un file nuovo, non due volte, non una che anche prima era del programma");
+  // the provisional values, as decided
   check(JSON.stringify(lc?.values) === JSON.stringify({ lengthPattern: LONG_SHORT_LENGTHS, offsetPattern: LONG_SHORT_OFFSETS }), "valori provvisori del Lungo-corto (tatami) uguali alle costanti");
   check(JSON.stringify(ls?.values) === JSON.stringify({ splitLengthPattern: LONG_SHORT_LENGTHS, splitOffsetPattern: LONG_SHORT_OFFSETS }), "valori provvisori del Lungo-corto (satin) uguali alle costanti");
   check(JSON.stringify(RANDOM_LENGTHS) === "[2.5,4.5]" && JSON.stringify(RANDOM_OFFSETS) === "[0,1]", "valori provvisori del Casuale: 2,5–4,5 mm e 0–1");
@@ -196,6 +219,9 @@ const shipped = Object.fromEntries(readdirSync(libDir).filter((f) => f.endsWith(
   check(fill("p").maxStitchLength === 3 && !("offsetPattern" in fill("p")), "Normale toglie lo spostamento e lascia la lunghezza");
   check(parseVariety(JSON.stringify({ id: "x", name: { it: "X", en: "X" }, type: "satin", values: { maxStitchLength: 3, splitOffsetPattern: [0] } })) === null, "maxStitchLength solo nel tatami");
   check(parseVariety(JSON.stringify({ id: "x", name: { it: "X", en: "X" }, type: "tatami", values: { maxStitchLength: 3 } })) === null, "una lunghezza sola senza spostamenti non è una varietà");
+  const mine = (more: object) => parseVariety(JSON.stringify({ id: "x", name: { it: "X", en: "X" }, type: "tatami", values: { offsetPattern: [0, 0.5] }, ...more }));
+  check(mine({ family: "stone" })?.family === "stone" && mine({ family: "com.example.boh" })?.family === "com.example.boh", "la famiglia di un file dell'utente resta, anche se non è fra quelle conosciute");
+  check([undefined, "", 3, ["stone"], null].every((family) => { const v = mine({ family }); return !!v && !("family" in v); }), "una famiglia che non è un testo: nessuna famiglia, la varietà resta");
 
   // the user's folder: made if missing, with its note, then shown (desktop only)
   const made: string[] = [];
@@ -219,7 +245,8 @@ const shipped = Object.fromEntries(readdirSync(libDir).filter((f) => f.endsWith(
   const keysEn = Object.keys(en).sort();
   check(JSON.stringify(keysIt) === JSON.stringify(keysEn) && keysIt.every((k) => k.startsWith("n.")), "n.16 le stesse chiavi n.* in it.json ed en.json");
   check(keysIt.every((k) => (it as Record<string, string>)[k].trim() && (en as Record<string, string>)[k].trim()), "n.16 nessun testo vuoto");
-  const src = readdirSync(here).filter((f) => f.endsWith(".tsx") || (f.endsWith(".ts") && !f.endsWith(".test.ts"))).map((f) => readFileSync(path.join(here, f), "utf8")).join("\n");
+  // NOVAstitch (module q, 23/12, Architect, B25): the window of the varieties too
+  const src = [here, path.join(here, "../variety-window")].flatMap((dir) => readdirSync(dir).filter((f) => f.endsWith(".tsx") || (f.endsWith(".ts") && !f.endsWith(".test.ts"))).map((f) => readFileSync(path.join(dir, f), "utf8"))).join("\n");
   const used = [...src.matchAll(/data-nova-anchor="([^"]+)"/g)].map((m) => m[1]);
   check(used.length > 0 && used.every((a) => a.startsWith("n.") && a in anchors), `n.16 ogni ancora n.* è in anchors.json (${used.join(", ")})`);
   check(Object.keys(anchors).every((a) => used.includes(a)), "n.16 ogni ancora di anchors.json è usata");
@@ -232,8 +259,8 @@ const shipped = Object.fromEntries(readdirSync(libDir).filter((f) => f.endsWith(
     const tat = renderToStaticMarkup(createElement(VarietyFields, { ...props, o: get("t"), targets: ["t"] }));
     const sat = renderToStaticMarkup(createElement(VarietyFields, { ...props, o: get("s"), targets: ["s"] }));
     const cat = lang === "it" ? it : en;
-    check(tat.includes(cat["n.title"]) && tat.includes(cat["n.normal"]) && tat.includes(lang === "it" ? "Lungo-corto" : "Long-short") && tat.includes(cat["n.random"]) && !tat.includes(cat["n.bisatin"]), `n.16 pannello tatami in ${lang}: Varietà, Normale, Lungo-corto, Casuale`);
-    check(sat.includes(cat["n.bisatin"]) && /aria-selected="true"[^>]*>.*?/.test(sat), `n.16 pannello satin in ${lang}: Bisatin, la voce in uso evidenziata`);
+    check(tat.includes(cat["n.title"]) && tat.includes(`>${cat["n.normal"]}</b>`) && itemsFor(get("t"), lang).some((i) => i.name === (lang === "it" ? "Lungo-corto" : "Long-short")) && tat.includes(cat["n.random"]) && !tat.includes(cat["n.bisatin"]), `n.16 pannello tatami in ${lang}: Varietà, Normale, Lungo-corto, Casuale`);
+    check(sat.includes(cat["n.bisatin"]) && itemsFor(get("s"), lang).filter((i) => i.on).some((i) => sat.includes(`>${i.name}</b>`)), `n.16 pannello satin in ${lang}: Bisatin, la voce in uso evidenziata`);
   }
 
   offN();

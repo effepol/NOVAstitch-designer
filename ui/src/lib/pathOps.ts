@@ -9,6 +9,7 @@ import { isRailSatin, joinNodes } from "./nodeOps";
 import { pruneGroups } from "./layerRows";
 import { uid } from "./geometry";
 import { keepEnds } from "../nova/sequence/keepEnds";
+import { derivedName } from "./objectName"; // NOVAstitch (module m, B14): a name made from an object with no name stays none (rev 2385)
 
 type End = { ref: NodeRef; p: [number, number] };
 
@@ -116,7 +117,7 @@ export function releaseCompound(doc: StitchDocument, ids: string[]): { doc: Stit
       o.paths.map((sp, k) => {
         const id = k === 0 ? o.id : uid();
         out.push(id);
-        return { ...o, id, name: k === 0 ? o.name : `${o.name} ${k + 1}`, paths: [sp] };
+        return { ...o, id, name: k === 0 ? o.name : derivedName(o.name, `${o.name} ${k + 1}`), paths: [sp] };
       }),
     );
   });

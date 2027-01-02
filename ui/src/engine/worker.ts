@@ -2,8 +2,6 @@
 // Runs the Rust/WASM stitch engine off the main thread.
 import init, {
   StitchEngine,
-  digitize,
-  digitizePreview,
   exportSvg,
   formats,
   importEmbroidery,
@@ -52,11 +50,12 @@ self.onmessage = async (e: MessageEvent<Req>) => {
         transfer.push(r.layers.buffer, r.holes.buffer, r.added.buffer, r.class.buffer);
         break;
       }
-      case "stitchedShapes":
-        result = JSON.parse(eng.stitchedShapes(args[0] as string));
-        break;
       case "elementInfo":
         result = JSON.parse(eng.elementInfo(args[0] as string, args[1] as string));
+        break;
+      // NOVAstitch (module m, B181): the spacing an object is sewn at
+      case "sewnSpacing":
+        result = JSON.parse(eng.sewnSpacing(args[0] as string, args[1] as string));
         break;
       case "applyThreadList":
         result = JSON.parse(eng.applyThreadList(args[0] as string, args[1] as string));
@@ -88,26 +87,6 @@ self.onmessage = async (e: MessageEvent<Req>) => {
       case "importEmbroidery":
         result = JSON.parse(importEmbroidery(args[0] as Uint8Array, args[1] as string));
         break;
-      case "digitize":
-        result = JSON.parse(digitize(args[0] as Uint8Array, args[1] as string));
-        break;
-      case "digitizePreview": {
-        const r = digitizePreview(args[0] as Uint8Array, args[1] as string) as {
-          width: number;
-          height: number;
-          rgba: Uint8ClampedArray;
-          regionWidth: number;
-          regionHeight: number;
-          regions: Uint32Array;
-          regionLabel: Uint8Array;
-          regionReason: Uint8Array;
-          meta: string;
-        };
-        const { meta, ...rest } = r;
-        result = { ...rest, ...JSON.parse(meta) };
-        transfer.push(r.rgba.buffer, r.regions.buffer, r.regionLabel.buffer, r.regionReason.buffer);
-        break;
-      }
       case "outlineShapes":
         result = JSON.parse(outlineShapes(args[0] as string, args[1] as string, args[2] as number, (args[3] as number) ?? 0, !!args[4], (args[5] as number) ?? 0));
         break;

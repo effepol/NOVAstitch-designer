@@ -1,4 +1,4 @@
-// Rule 3 (Signor Poletti, 08/12): a cut taken as an end that runs along the piece's flank is a
+// Rule 3 (the human decision-maker, 08/12): a cut taken as an end that runs along the piece's flank is a
 // flank, only where the column leaves more than 1 mm² of the piece unsewn and the column it gives
 // covers more. The tribal «sinistra»: the horn at the top right was left without satin (its
 // piece's ends were the cut towards the spiral, along the flank, and the cuts below); now the
@@ -7,15 +7,17 @@
 import { check, done } from "../core/testkit";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { initSync, StitchEngine } from "../../wasm/pkg/filum_wasm";
+import { initSync } from "../../wasm/pkg/filum_wasm";
 import { emptyDoc } from "../../store";
 import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { planSplit, setFlankRule, type Line, type SplitPlan } from "./split";
 import { A3_CUTS, A3_HOLE, A3_OUT, B_CUTS, B_HOLE, B_OUT, K_CUTS, K_OUT, ring, shape, T_CUTS, T_OUT } from "./fixtures";
 import tribal from "./tribal.json";
+import { brotherDoc } from "./fratello";
+import { optimizerEngine } from "../optimizer/optimizerEngine";
 
 initSync({ module: readFileSync(path.join(process.cwd(), "src", "wasm", "pkg", "filum_wasm_bg.wasm")) });
-const engine = new StitchEngine();
+const engine = optimizerEngine();
 type Plan = { coords: Float32Array; flags: Uint8Array; objects: Uint32Array };
 const THREADS = [{ id: "T1", name: "Nero", color: "#060606", brand: "", code: "" }];
 const docOf = (o: DesignObject): StitchDocument => ({ ...emptyDoc(), threads: THREADS, objects: [o] });
@@ -51,7 +53,12 @@ check(!!before && HORN.every((q) => !sewn(before, q)), "«sinistra» without rul
 check(!!after && !after.blocked.length && HORN.every((q) => sewn(after, q)), `«sinistra» with rule 3: the horn sewn to the tip (${HORN.filter((q) => sewn(after, q)).length} of ${HORN.length} points in a column)`);
 check(!!after && !!before && satins(after).length === satins(before).length, `«sinistra»: as many pieces (${after && satins(after).length})`);
 if (after) {
-  const pl = engine.plan(JSON.stringify(after.doc)) as Plan;
+  // B167 (rev 2893–2896, beyond «Cucitura dritta fino a» the thread is cut): the making alone now cuts two runs that left the
+  // shape for 7.4 mm (0 jumps and 1 trim before, 2 jumps and 3 trims with split.ts's net); measured, as the user gets it, after
+  // the brother's route (fratelloWatch), which sews it with no jump and the last trim only
+  const gid = after.doc.nova!.splitGroups!.at(-1)!.id;
+  const sewnDoc = brotherDoc(after.doc, gid, optimizerEngine()) ?? after.doc;
+  const pl = engine.plan(JSON.stringify(sewnDoc)) as Plan;
   // (the first move, to S, is no jump between stitches)
   const jumps = [...pl.flags].filter((f, i) => i > 0 && f & 1).length;
   const trims = [...pl.flags].filter((f) => f & 2).length;
@@ -68,7 +75,7 @@ if (after) {
     if (!polys.some((poly) => inside(poly, m))) bare += Math.hypot(b[0] - a[0], b[1] - a[1]);
   }
   check(bare < 0.05, `«sinistra»: the contour underlay in the horn all under the satin (${bare.toFixed(2)} mm out)`);
-  // the base of the horn's piece (Signor Poletti 09/12): C the end, B along the rail, no fan of
+  // the base of the horn's piece (the human decision-maker 09/12): C the end, B along the rail, no fan of
   // long stitches into the corner on the right: no satin stitch there longer than 5 mm
   const satinAt = new Set(after.doc.objects.flatMap((o, k) => (o.stitch.type === "satin" ? [k] : [])));
   let longest = 0;

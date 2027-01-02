@@ -29,12 +29,13 @@ fn obj(id: &str, paths: Vec<SubPath>, stitch: StitchParams) -> Object {
         min_jump: None,
         clone: None,
         lock: None,
-        color_sort_index: None,
-        hidden: None,
+        color_sort_index: None, lettering: None, sewn_for: None,
         patterns: vec![],
         start: None,
         end: None,
         link: None,
+        span: None, along: None,
+        visit_of: None,
     }
 }
 
@@ -70,7 +71,7 @@ fn joined(mut o: Object) -> Object {
 fn doc(name: &str, objects: Vec<Object>) -> Document {
     let mut d = Document::default();
     d.name = name.into();
-    d.threads = vec![Thread { id: "a".into(), name: "Red".into(), color: "#c8102e".into(), brand: String::new(), code: String::new(), weight: None }];
+    d.threads = vec![Thread { id: "a".into(), name: "Red".into(), color: "#c8102e".into(), brand: String::new(), code: String::new(), weight: None, yarn: None }];
     d.objects = objects;
     d
 }
@@ -307,7 +308,7 @@ fn a_join_that_is_not_sewn_through_leaves_the_satin_as_it_was() {
     };
     for (what, change) in cases {
         let mut d = doc(what, vec![run("l1", &[(-20.0, 0.0), (0.0, 0.0)]), column("s", 0.0, 30.0, 0.0), run("l2", &[(30.0, 0.0), (50.0, 0.0)])]);
-        d.threads.push(Thread { id: "b".into(), name: "Navy".into(), color: "#1f2a56".into(), brand: String::new(), code: String::new(), weight: None });
+        d.threads.push(Thread { id: "b".into(), name: "Navy".into(), color: "#1f2a56".into(), brand: String::new(), code: String::new(), weight: None, yarn: None });
         change(&mut d.objects[0]);
         let without = satin(&d);
         d.objects[0].link = Some(ObjectLink::Join);

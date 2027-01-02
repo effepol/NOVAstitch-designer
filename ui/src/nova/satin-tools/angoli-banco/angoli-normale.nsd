@@ -1,0 +1,121 @@
+{
+  "version": 1,
+  "name": "Untitled",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "Rosso",
+      "color": "#cc0000",
+      "brand": "",
+      "code": ""
+    }
+  ],
+  "objects": [
+    {
+      "id": "S",
+      "name": "N",
+      "thread": "T1",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                0,
+                30
+              ]
+            },
+            {
+              "p": [
+                0,
+                0
+              ]
+            },
+            {
+              "p": [
+                20,
+                30
+              ]
+            },
+            {
+              "p": [
+                20,
+                0
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "width": 4,
+        "density": 0.4,
+        "pullComp": 0,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "zigzagUnderlay": false,
+        "guides": [
+          [
+            [
+              18,
+              23.394449
+            ],
+            [
+              22,
+              36.605551
+            ]
+          ],
+          [
+            [
+              2,
+              6.605551
+            ],
+            [
+              -2,
+              -6.605551
+            ]
+          ]
+        ]
+      }
+    }
+  ],
+  "hoop": {
+    "name": "100 × 100 mm",
+    "width": 100,
+    "height": 100
+  },
+  "fabric": "cotton",
+  "machine": {
+    "trimDistance": 10,
+    "sewThrough": 3,
+    "ties": true,
+    "minStitch": 0.3,
+    "maxStitch": 12.1,
+    "spm": 700,
+    "trimSeconds": 10,
+    "colorChangeSeconds": 10
+  },
+  "nova": {
+    "schemaVersion": 1,
+    "hoopRef": null,
+    "hoopKind": "flat",
+    "fabricPreset": null,
+    "edit": {
+      "mirrorPivot": "selection",
+      "duplicateOffset": [
+        0,
+        0
+      ]
+    },
+    "patchGroups": [],
+    "mode": "studio",
+    "lesson": null,
+    "ext": {},
+    "app": {
+      "name": "NOVAstitch Designer",
+      "version": "0.6.0"
+    }
+  }
+}

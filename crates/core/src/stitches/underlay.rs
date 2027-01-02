@@ -106,16 +106,28 @@ pub fn fill_underlay(rings: &[Ring], p: &FillParams, fabric: &FabricProfile) -> 
     FillUnderlay { edge: true, passes }
 }
 
+/// The widths of the automatic rule: no underlay under the first, a centre walk under the
+/// second, a contour under the third (mm).
+fn thresholds(fabric: &FabricProfile) -> (f64, f64, f64) {
+    match (fabric.delicate, fabric.stretch) {
+        (true, _) => (1.5, 3.0, 5.0),
+        (_, true) => (1.0, 2.0, 3.0),
+        _ => (1.2, 2.5, 4.0),
+    }
+}
+
+/// NOVAstitch (contract rev 1910): the width under which a satin has no underlay (1.2 mm on
+/// most fabrics).
+pub fn satin_no_underlay_below(fabric: &FabricProfile) -> f64 {
+    thresholds(fabric).0
+}
+
 /// The underlay of a satin column of (mean) width `w` on a fabric.
 pub fn satin_underlay(w: f64, p: &SatinParams, fabric: &FabricProfile) -> SatinUnderlay {
     if !p.underlay_auto {
         return SatinUnderlay { center: p.center_walk, contour: p.contour_underlay, zigzag: p.zigzag_underlay };
     }
-    let (none, center, contour) = match (fabric.delicate, fabric.stretch) {
-        (true, _) => (1.5, 3.0, 5.0),
-        (_, true) => (1.0, 2.0, 3.0),
-        _ => (1.2, 2.5, 4.0),
-    };
+    let (none, center, contour) = thresholds(fabric);
     let s = |center, contour, zigzag| SatinUnderlay { center, contour, zigzag };
     if w < none {
         s(false, false, false)

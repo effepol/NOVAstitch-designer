@@ -22,6 +22,16 @@ pub struct StitchEngine {
     engine: Engine,
 }
 
+// NOVAstitch (module 0, contract rev 1951, 2294)
+impl StitchEngine {
+    /// The design, and its fills' cover margin (`nova.optimizer.fillMargin`) given to the engine.
+    fn doc(&mut self, json: &str) -> Result<Document, JsValue> {
+        let doc = parse_doc(json)?;
+        self.engine.set_cover_margin(filum_core::model::fill_margin_of(json));
+        Ok(doc)
+    }
+}
+
 #[wasm_bindgen]
 impl StitchEngine {
     #[wasm_bindgen(constructor)]
@@ -33,7 +43,7 @@ impl StitchEngine {
     /// `{ coords: Float32Array(x,y,...), flags: Uint8Array, objects: Uint32Array, meta: string(JSON) }`
     /// where meta = `{ threads, stats, bounds }`.
     pub fn plan(&mut self, doc_json: &str) -> Result<JsValue, JsValue> {
-        let doc = parse_doc(doc_json)?;
+        let doc = self.doc(doc_json)?;
         let plan = self.engine.plan(&doc);
         Ok(plan_js(&plan, &doc))
     }
@@ -42,7 +52,7 @@ impl StitchEngine {
     /// same shape as `plan` — for pictures of the export (PNG, print).
     #[wasm_bindgen(js_name = exportPlan)]
     pub fn export_plan(&mut self, doc_json: &str, opts_json: &str) -> Result<JsValue, JsValue> {
-        let doc = parse_doc(doc_json)?;
+        let doc = self.doc(doc_json)?;
         let opts: io::ExportOptions = serde_json::from_str(if opts_json.trim().is_empty() { "{}" } else { opts_json }).map_err(err)?;
         let plan = io::export_plan(&doc, &mut self.engine, &opts);
         Ok(plan_js(&plan, &doc))
@@ -53,7 +63,7 @@ impl StitchEngine {
     /// where meta = `{ x0, y0, cell, cols, rows, limits, stats, hotspots }`.
     #[wasm_bindgen(js_name = densityField)]
     pub fn density_field(&mut self, doc_json: &str, opts_json: &str) -> Result<JsValue, JsValue> {
-        let doc = parse_doc(doc_json)?;
+        let doc = self.doc(doc_json)?;
         let opts: filum_core::density::DensityOptions = serde_json::from_str(if opts_json.trim().is_empty() { "{}" } else { opts_json }).map_err(err)?;
         let plan = self.engine.plan(&doc);
         let f = filum_core::density::density_field(&doc, &plan, &opts);
@@ -67,39 +77,76 @@ impl StitchEngine {
         Ok(o.into())
     }
 
-    /// The objects cut by hidden-stitch removal, as they are stitched: JSON
-    /// `[{ index, paths }]` (empty paths: hidden completely). Objects left whole
-    /// are not listed.
-    #[wasm_bindgen(js_name = stitchedShapes)]
-    pub fn stitched_shapes(&mut self, doc_json: &str) -> Result<String, JsValue> {
-        let doc = parse_doc(doc_json)?;
-        let mut out = Vec::new();
-        for (i, shape) in self.engine.stitched_objects(&doc).into_iter().enumerate() {
-            if !doc.objects[i].visible {
-                continue;
-            }
-            match shape {
-                None => out.push(serde_json::json!({ "index": i, "paths": [] })),
-                Some(std::borrow::Cow::Owned(o)) => out.push(serde_json::json!({ "index": i, "paths": o.paths })),
-                Some(_) => {}
-            }
-        }
-        serde_json::to_string(&out).map_err(err)
-    }
-
     /// Element info of the objects `ids` (all when empty): JSON `ElementInfo`.
     #[wasm_bindgen(js_name = elementInfo)]
     pub fn element_info(&mut self, doc_json: &str, ids_json: &str) -> Result<String, JsValue> {
-        let doc = parse_doc(doc_json)?;
+        let doc = self.doc(doc_json)?;
         let ids: Vec<String> = serde_json::from_str(ids_json).map_err(err)?;
         serde_json::to_string(&filum_core::info::element_info(&doc, &mut self.engine, &ids)).map_err(err)
+    }
+
+    /// NOVAstitch (module 0, contract rev 1908–1911, for r's tour): the engine's centre of a
+    /// satin column and the place of its cover rows along it, JSON `{ points, s, total, ring,
+    /// rows }`; `null` when the object is no single satin column.
+    #[wasm_bindgen(js_name = satinCentre)]
+    pub fn satin_centre(&mut self, doc_json: &str, id: &str) -> Result<String, JsValue> {
+        let doc = self.doc(doc_json)?;
+        serde_json::to_string(&filum_core::stitches::satin::satin_centre_of(&doc, id)).map_err(err)
+    }
+
+    /// NOVAstitch (module m, B181): the spacing (mm) the object `id` is sewn at, fabric and thread included, as the
+    /// stitches use it (`assemble::sewn_spacing_of`): JSON number, `null` when it has none.
+    #[wasm_bindgen(js_name = sewnSpacing)]
+    pub fn sewn_spacing(&mut self, doc_json: &str, id: &str) -> Result<String, JsValue> {
+        let doc = self.doc(doc_json)?;
+        serde_json::to_string(&filum_core::assemble::sewn_spacing_of(&doc, id)).map_err(err)
+    }
+
+    /// NOVAstitch (module 0, B11 cause 4, with r): the travel the plan lays inside the object `id` (one the
+    /// route did not write) for the thread arriving at `entry` ([x, y], optional), as the metro reads travel:
+    /// JSON `{ travel: [[x, y], …][] }`, `[]` none; `null`: no such object, or hidden.
+    #[wasm_bindgen(js_name = objectTravel)]
+    pub fn object_travel(&mut self, doc_json: &str, id: &str, entry: Option<Box<[f64]>>) -> Result<String, JsValue> {
+        let doc = self.doc(doc_json)?;
+        let entry = entry.as_ref().filter(|v| v.len() == 2).map(|v| filum_core::geom::pt(v[0], v[1]));
+        let out = self.engine.object_travel(&doc, id, entry).map(|t| serde_json::json!({ "travel": t.iter().map(|l| l.iter().map(|q| [q.x, q.y]).collect::<Vec<_>>()).collect::<Vec<_>>() }));
+        serde_json::to_string(&out).map_err(err)
+    }
+
+    /// NOVAstitch (module 0, contract rev 2469, with r): the needle points between the ends of ways sewn straight from
+    /// one object to the next: `ways` as x, y, x, y (from, to) one after the other; JSON, one list of points `[x, y]`
+    /// per way, `[]` when it is one stitch. One call for many ways: the design's sewn shape is worked out once a call.
+    /// `step`: the longest stitch (mm), left out for a join's; the passage's own length inside a passage of the optimizer.
+    #[wasm_bindgen(js_name = joinPoints)]
+    pub fn join_points(&mut self, doc_json: &str, ways: Box<[f64]>, step: Option<f64>) -> Result<String, JsValue> {
+        let doc = self.doc(doc_json)?;
+        let ways: Vec<_> = ways.chunks_exact(4).map(|w| (filum_core::geom::pt(w[0], w[1]), filum_core::geom::pt(w[2], w[3]))).collect();
+        let out: Vec<Vec<[f64; 2]>> = self.engine.join_points(&doc, &ways, step).iter().map(|v| v.iter().map(|q| [q.x, q.y]).collect()).collect();
+        serde_json::to_string(&out).map_err(err)
+    }
+
+    /// NOVAstitch (module 0, B61 cause 7, with r): the object `id` as the plan sews it for the thread arriving at
+    /// `entry` ([x, y], optional; the same point as `objectTravel`): JSON `{ first, last, gaps: [{ from, to, cut,
+    /// fixed }] }` (points `[x, y]`), its ends and its ways between runs that are cut or longer than the sew-through
+    /// length. `cut`: cut with nothing sewn after the object; `fixed`: cut whatever covers it. `null`: no such
+    /// object, hidden, or nothing sewn.
+    #[wasm_bindgen(js_name = objectTrims)]
+    pub fn object_trims(&mut self, doc_json: &str, id: &str, entry: Option<Box<[f64]>>) -> Result<String, JsValue> {
+        let doc = self.doc(doc_json)?;
+        let entry = entry.as_ref().filter(|v| v.len() == 2).map(|v| filum_core::geom::pt(v[0], v[1]));
+        let xy = |q: filum_core::geom::Point| [q.x, q.y];
+        let out = self.engine.object_trims(&doc, id, entry).map(|t| {
+            let gaps: Vec<_> = t.gaps.iter().map(|g| serde_json::json!({ "from": xy(g.from), "to": xy(g.to), "cut": g.cut, "fixed": g.fixed })).collect();
+            serde_json::json!({ "first": xy(t.first), "last": xy(t.last), "gaps": gaps })
+        });
+        serde_json::to_string(&out).map_err(err)
     }
 
     /// Apply a thread list (one entry per colour block) to the design's
     /// colours: JSON `{ document, report }`.
     #[wasm_bindgen(js_name = applyThreadList)]
     pub fn apply_thread_list(&mut self, doc_json: &str, entries_json: &str) -> Result<String, JsValue> {
-        let doc = parse_doc(doc_json)?;
+        let doc = self.doc(doc_json)?;
         let entries: Vec<filum_core::threadlist::ThreadListEntry> = serde_json::from_str(entries_json).map_err(err)?;
         let (document, report) = filum_core::threadlist::apply_thread_list(&doc, &mut self.engine, &entries);
         serde_json::to_string(&serde_json::json!({ "document": document, "report": report })).map_err(err)
@@ -109,7 +156,7 @@ impl StitchEngine {
     /// outline): JSON `[{ id, paths: SubPath[] }]`.
     #[wasm_bindgen(js_name = stitchOutline)]
     pub fn stitch_outline(&mut self, doc_json: &str, ids_json: &str, params_json: &str) -> Result<String, JsValue> {
-        let doc = parse_doc(doc_json)?;
+        let doc = self.doc(doc_json)?;
         let ids: Vec<String> = serde_json::from_str(ids_json).map_err(err)?;
         let p: filum_core::stitch_outline::OutlineParams = serde_json::from_str(if params_json.trim().is_empty() { "{}" } else { params_json }).map_err(err)?;
         let out: Vec<serde_json::Value> = (0..doc.objects.len())
@@ -121,14 +168,14 @@ impl StitchEngine {
 
     /// Optimise stitch order. Returns JSON `OptimizeReport`.
     pub fn optimize(&mut self, doc_json: &str) -> Result<String, JsValue> {
-        let doc = parse_doc(doc_json)?;
+        let doc = self.doc(doc_json)?;
         let r = optimize::optimize_order(&doc, &mut self.engine);
         serde_json::to_string(&r).map_err(err)
     }
 
     /// Export to a machine format ("dst", "pes", "jef", "exp", "vp3", ...), or "svg"/"json".
     pub fn export(&mut self, doc_json: &str, format: &str, opts_json: &str) -> Result<Uint8Array, JsValue> {
-        let doc = parse_doc(doc_json)?;
+        let doc = self.doc(doc_json)?;
         let opts: io::ExportOptions = serde_json::from_str(if opts_json.trim().is_empty() { "{}" } else { opts_json }).map_err(err)?;
         let bytes = io::export_with(&doc, &mut self.engine, format, &opts).map_err(err)?;
         Ok(Uint8Array::from(&bytes[..]))
@@ -137,7 +184,7 @@ impl StitchEngine {
     /// What the machine will show for each colour block (JSON `MachineColorInfo[]`).
     #[wasm_bindgen(js_name = machineColors)]
     pub fn machine_colors(&mut self, doc_json: &str, format: &str, opts_json: &str) -> Result<String, JsValue> {
-        let doc = parse_doc(doc_json)?;
+        let doc = self.doc(doc_json)?;
         let opts: io::ExportOptions = serde_json::from_str(if opts_json.trim().is_empty() { "{}" } else { opts_json }).map_err(err)?;
         let r = io::machine_colors(&doc, &mut self.engine, format, &opts).map_err(err)?;
         serde_json::to_string(&r).map_err(err)
@@ -218,6 +265,52 @@ pub fn boolean_shapes(doc_json: &str, ids_json: &str, op: &str) -> Result<String
     // exact polygons fitted back to smooth Béziers (corners stay sharp)
     let paths: Vec<filum_core::SubPath> = rings.iter().map(|r| filum_core::clip::fit_ring(r, 0.02, 30.0)).collect();
     serde_json::to_string(&paths).map_err(err)
+}
+
+/// NOVAstitch (module 0, contract rev 2326 point c, with r): where the visit `id` begins and ends, as it
+/// is sewn and turned, and whether the engine may turn it (`assemble::visit_ends`): one definition for
+/// the engine and r's judge. JSON: `{ asIs, turned, canTurn, lastAsIs, lastTurned }` (points `[x, y]`,
+/// the last ones `null` when there is no stitch of the cover), or `null`: not a satin visit, or nothing
+/// sewn. NOVAstitch (module 0, B11 cause 3b): a sparse copy (`span.sparse`) too: its first and last points
+/// as the plan sews it (`asIs` = `turned`, `lastAsIs` = `lastTurned` = `end`, `canTurn` false). The engine turns a visit when `canTurn` and the thread arrives within
+/// `entryTurn` (0.25) of the distance between `asIs` and `turned`, nearer `turned`, and `lastTurned` is not
+/// farther from where the thread goes next than `lastAsIs`.
+/// `exit`, `entry` ([x, y], each optional): where the thread goes next and where it comes from; `end` is
+/// then the visit's last point as the plan sews it (its last row towards `exit`; the step from there to
+/// `exit` is the connection). Without them: as it is, with no join.
+#[wasm_bindgen(js_name = visitStarts)]
+pub fn visit_starts(doc_json: &str, id: &str, exit: Option<Box<[f64]>>, entry: Option<Box<[f64]>>) -> Result<String, JsValue> {
+    let doc = parse_doc(doc_json)?;
+    let xy = |p: filum_core::geom::Point| [p.x, p.y];
+    let at = |v: &Option<Box<[f64]>>| v.as_ref().filter(|v| v.len() == 2).map(|v| filum_core::geom::pt(v[0], v[1]));
+    let end = filum_core::assemble::visit_end(&doc, id, at(&entry), at(&exit));
+    let out = filum_core::assemble::visit_ends(&doc, id).map(|v| {
+        serde_json::json!({
+            "asIs": xy(v.as_is),
+            "turned": xy(v.turned),
+            "canTurn": v.can_turn,
+            "lastAsIs": v.last_as_is.map(xy),
+            "lastTurned": v.last_turned.map(xy),
+            "entryTurn": filum_core::stitches::satin::ENTRY_TURN,
+            "end": end.map(xy),
+        })
+    });
+    serde_json::to_string(&out).map_err(err)
+}
+
+/// NOVAstitch (module 0, B11 cause 3c, with r; B28, B29): the cover of a visit of the column `col_id` from
+/// `from` to `to` ([x, y]) as the plan lays it (`Engine::visit_shape`), for r's judge: the same key as
+/// `visitStarts`, `exit` and `entry` optional, `first` the first visit (its underlay «column»). JSON
+/// `[[x, y], …]` in the plan's order, without underlay, travel, ties and commands; `null`: no such column,
+/// not a satin, or nothing sewn.
+#[wasm_bindgen(js_name = visitShape)]
+pub fn visit_shape(doc_json: &str, col_id: &str, from: Box<[f64]>, to: Box<[f64]>, exit: Option<Box<[f64]>>, entry: Option<Box<[f64]>>, first: Option<bool>) -> Result<String, JsValue> {
+    let doc = parse_doc(doc_json)?;
+    let at = |v: &[f64]| (v.len() == 2).then(|| filum_core::geom::pt(v[0], v[1]));
+    let (Some(from), Some(to)) = (at(&from), at(&to)) else { return Err(JsValue::from_str("visitShape: from and to are [x, y]")) };
+    let opt = |v: &Option<Box<[f64]>>| v.as_deref().and_then(at);
+    let out = filum_core::Engine::new().visit_shape(&doc, col_id, from, to, opt(&entry), opt(&exit), first.unwrap_or(false));
+    serde_json::to_string(&out.map(|v| v.iter().map(|q| [q.x, q.y]).collect::<Vec<_>>())).map_err(err)
 }
 
 /// Shape Builder: the regions of the overlap arrangement of the given objects
@@ -396,62 +489,6 @@ pub fn read_thread_list(bytes: &[u8], filename: &str) -> Result<String, JsValue>
 #[wasm_bindgen(js_name = parsePalette)]
 pub fn parse_palette(text: &str) -> String {
     serde_json::to_string(&threads::parse_gpl(text)).unwrap_or_default()
-}
-
-type Decoded = std::rc::Rc<(Vec<u8>, u32, u32)>;
-
-thread_local! {
-    // The digitize dialog re-runs with new options many times on the same
-    // image: keep the last decoded image instead of decoding every time.
-    static LAST_IMAGE: std::cell::RefCell<Option<(u64, Decoded)>> = const { std::cell::RefCell::new(None) };
-}
-
-fn decoded(bytes: &[u8]) -> Result<Decoded, JsValue> {
-    use std::hash::{Hash, Hasher};
-    let mut h = std::collections::hash_map::DefaultHasher::new();
-    bytes.hash(&mut h);
-    let key = h.finish();
-    if let Some(hit) = LAST_IMAGE.with(|c| c.borrow().as_ref().filter(|(k, _)| *k == key).map(|(_, d)| d.clone())) {
-        return Ok(hit);
-    }
-    let img: Decoded = std::rc::Rc::new(filum_core::digitize::decode_image(bytes).map_err(err)?);
-    LAST_IMAGE.with(|c| *c.borrow_mut() = Some((key, img.clone())));
-    Ok(img)
-}
-
-/// Auto-digitize a raster image (PNG/JPEG/WebP/...). `opts_json` = DigitizeOptions.
-#[wasm_bindgen]
-pub fn digitize(bytes: &[u8], opts_json: &str) -> Result<String, JsValue> {
-    let opts: filum_core::digitize::DigitizeOptions = serde_json::from_str(opts_json).map_err(err)?;
-    let img = decoded(bytes)?;
-    let r = filum_core::digitize::digitize_rgba(&img.0, img.1, img.2, &opts);
-    serde_json::to_string(&r).map_err(err)
-}
-
-/// Quantised colour preview: `{ width, height, rgba: Uint8ClampedArray, regionWidth, regionHeight, regions: Uint32Array, regionLabel / regionReason: Uint8Array, meta: string(JSON{colors,widthMm,heightMm,sourceWidth,sourceHeight}) }`.
-#[wasm_bindgen(js_name = digitizePreview)]
-pub fn digitize_preview(bytes: &[u8], opts_json: &str) -> Result<JsValue, JsValue> {
-    let opts: filum_core::digitize::DigitizeOptions = serde_json::from_str(opts_json).map_err(err)?;
-    let img = decoded(bytes)?;
-    let p = filum_core::digitize::digitize_preview_rgba(&img.0, img.1, img.2, &opts);
-    let meta = serde_json::json!({
-        "colors": p.colors,
-        "widthMm": p.width_mm,
-        "heightMm": p.height_mm,
-        "sourceWidth": img.1,
-        "sourceHeight": img.2,
-    });
-    let o = Object::new();
-    set(&o, "width", &JsValue::from(p.width));
-    set(&o, "height", &JsValue::from(p.height));
-    set(&o, "rgba", &js_sys::Uint8ClampedArray::from(&p.rgba[..]).into());
-    set(&o, "regionWidth", &JsValue::from(p.region_width));
-    set(&o, "regionHeight", &JsValue::from(p.region_height));
-    set(&o, "regions", &Uint32Array::from(&p.regions[..]).into());
-    set(&o, "regionLabel", &Uint8Array::from(&p.region_label[..]).into());
-    set(&o, "regionReason", &Uint8Array::from(&p.region_reason[..]).into());
-    set(&o, "meta", &JsValue::from_str(&meta.to_string()));
-    Ok(o.into())
 }
 
 #[wasm_bindgen]

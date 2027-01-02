@@ -17,24 +17,17 @@ La finestra lavora su un oggetto solo: con più oggetti selezionati usa il primo
 
 ### Passo per passo
 
-1. Seleziona l'oggetto da provare e apri **Punto ▸ Campioni di prova…**.
-2. In **Impostazione** scegli cosa cambiare da una copia all'altra.
-3. In **Da · passo** scrivi il valore della prima copia e di quanto cresce a ogni copia.
-4. In **Griglia** scegli quante colonne e quante righe, e la distanza tra le copie.
-5. Sotto, «Valori:» mostra i valori che avranno le copie (i primi otto).
-6. Clicca **Crea N campioni**.
+1. In **Impostazione** scegli cosa cambiare da una copia all'altra.
+2. In **Da · passo** scrivi il valore della prima copia e di quanto cresce a ogni copia; in **Griglia** colonne, righe (3 × 2 all'inizio) e distanza.
+3. Clicca **Crea N campioni**.
 
-Le copie **prendono il posto dell'oggetto**: la prima sta dove era l'oggetto, le altre vanno verso destra e poi verso il basso. Nell'ordine di cucitura stanno dove era l'oggetto. Il nome di ogni copia è il nome dell'oggetto seguito dall'impostazione e dal suo valore, così sulla stoffa sai qual è. Le copie restano selezionate e il programma dice quanti campioni ha fatto e da quale valore a quale.
+**Le copie prendono il posto dell'oggetto** (un passo solo di `Ctrl+Z`): la prima sta dove era l'oggetto, le altre verso destra e poi in basso. Il nome di ogni copia dice l'impostazione e il valore.
 
-Tutto è un passo solo di `Ctrl+Z`.
+![Cinque copie di una colonna satin fatte con Campioni di prova, da 0,30 a 0,70 mm di Spaziatura (densità), vista realistica](images/10-02-campione-densita.it.png)
+
+Cucito il campione, si sceglie a occhio la copia migliore: il suo nome dice il valore.
 
 ### Le opzioni
-
-| Opzione | Cosa fa | All'inizio | Valori |
-|---|---|---|---|
-| **Impostazione** | L'impostazione che cambia da una copia all'altra (vedi la tabella sotto) | la prima dell'elenco | |
-| **Da · passo** | Il primo campo è il valore della prima copia, il secondo di quanto cambia a ogni copia | il valore attuale dell'oggetto; il passo dell'impostazione | |
-| **Griglia** | Colonne × righe, e la distanza tra le copie | 3 × 2, 5 mm | colonne e righe da 1 a 10; distanza da 0 a 50 mm |
 
 Le impostazioni che si possono provare:
 
@@ -62,12 +55,7 @@ La calibrazione si salva **su questo dispositivo**, una per tessuto: non sta nel
 
 ### Aprire la finestra
 
-- **Punto ▸ Calibra il tessuto…**;
-- il pulsante con il righello accanto al **Tessuto**, nella scheda **Disegno**, sezione **Tessuto e filo** ([1.3](01-03-new-design.it.md#tarare-il-tessuto)). Il pulsante è acceso se il tessuto è già calibrato.
-
-La finestra si chiama **Calibra un tessuto**. In alto c'è l'elenco dei tessuti, con il tessuto del disegno già scelto; una ✓ segna i tessuti già calibrati. Accanto, lo stato: «Calibrato» con la data, o «Numeri standard».
-
-La finestra ha tre passi, **Cuci il campione**, **Misuralo**, **Salva**. Si passa da uno all'altro con i pulsanti in basso o cliccando il nome del passo.
+Da **Punto ▸ Calibra il tessuto…**, o col pulsante col righello accanto al **Tessuto** nella scheda **Disegno** ([1.3](01-03-new-design.it.md#tarare-il-tessuto)), acceso se il tessuto è già calibrato. In alto c'è il tessuto, con lo stato «Calibrato» o «Numeri standard»; i passi sono tre: **Cuci il campione**, **Misuralo**, **Salva**.
 
 ### Il campione
 
@@ -97,20 +85,9 @@ Bastano un disco e una barra, misurati nelle due direzioni; con tutti e quattro 
 
 ### Il risultato
 
-| Riquadro | Valore | Da dove viene |
-|---|---|---|
-| **Colonne satin** | **Compensazione della trazione** | Quanto le barre sono venute più strette di 4 mm: la colonna viene allargata di tanto in tutto |
-| **Colonne satin** | **Estremità tirate dentro** | Metà di quanto le barre sono venute più lunghe di 30 mm: ogni estremità comincia di tanto più all'interno |
-| **Riempimenti** | **Compensazione della trazione** (per lato) | Metà di quanto i dischi si sono ristretti lungo le file, più metà di quanto sono cresciuti di traverso: ogni fila arriva di tanto più in là |
-| **Riempimenti** | **Forma** | Metà di quanto i dischi sono cresciuti di traverso alle file: la forma si cuce più piccola di tanto per lato |
+Il programma calcola, arrotondate a 0,05 mm, la **Compensazione della trazione** dei satin (quanto le barre sono venute più strette di 4 mm) e dei riempimenti, le **Estremità tirate dentro** e la **Forma**, accanto ai valori di prima. Una misura lontana da quella disegnata più di 1,5 mm e più del 15 % è quasi sempre un errore di battitura: una nota dice «Controlla …» e **Salva per** resta spento.
 
-I valori sono arrotondati a 0,05 mm. Accanto a ogni valore c'è quello di prima («prima», o «standard» se il tessuto non era calibrato). Un riquadro senza misure dice «Non misurati: mantengono i numeri attuali.»
-
-Sotto i riquadri possono comparire delle note: per esempio che le barre sono venute più larghe del disegno (su quel tessuto i satin non vogliono compensazione), o che un disco si è ristretto più dell'altro (il tessuto cede di più in una direzione: intela nello stesso modo, o usa uno stabilizzatore più rigido).
-
-Una misura molto lontana da quella disegnata (più di 1,5 mm e più del 15 %) è quasi sempre un errore di battitura: il campo si colora, una nota dice «Controlla …» e il pulsante **Salva per** resta spento finché non la correggi.
-
-Se il tessuto della finestra è quello del disegno, compare anche **Aggiorna anche … oggetti in questo disegno (annulla con Ctrl+Z)**: acceso, dà i nuovi valori anche ai satin e ai riempimenti che ci sono già.
+Se il tessuto della finestra è quello del disegno, **Aggiorna anche … oggetti in questo disegno (annulla con Ctrl+Z)** dà i nuovi valori anche ai satin e ai riempimenti che ci sono già.
 
 ### Tornare ai numeri standard
 
@@ -135,6 +112,8 @@ Gli oggetti bloccati e le scritte non vengono mai tolti; quelli nascosti sì. La
 
 ## Esempio: trovare la densità giusta di un satin
 
+![Sei colonne di prova, con le righe della finestra](images/10-02-esempio-densita.it.png)
+
 1. Disegna una colonna satin larga 4 mm e lunga 30 mm ([5.1](05-01-satin-column.it.md)).
 2. Selezionala e scegli **Punto ▸ Campioni di prova…**.
 3. In **Impostazione** scegli **Spaziatura (densità)**.
@@ -145,6 +124,8 @@ Gli oggetti bloccati e le scritte non vengono mai tolti; quelli nascosti sì. La
 
 ## Esempio: calibrare la maglia
 
+![Un satin sulla maglia calibrata, le misure e il risultato](images/10-02-esempio-maglia.it.png)
+
 1. Scegli il tessuto **Maglia / Jersey** per il disegno ([1.3](01-03-new-design.it.md#scegliere-il-tessuto)).
 2. Apri **Punto ▸ Calibra il tessuto…**, scegli il formato e clicca **Scarica il campione**.
 3. Cuci il campione con lo stabilizzatore e l'ago che usi sempre. Lascialo riposare un minuto.
@@ -154,10 +135,6 @@ Gli oggetti bloccati e le scritte non vengono mai tolti; quelli nascosti sì. La
 
 ## Errori tipici
 
-- **«Campioni di prova è grigio».** Non c'è niente di selezionato.
 - **«Dopo i campioni l'oggetto originale è sparito».** Le copie prendono il suo posto: la prima copia sta dove era l'oggetto, con il primo valore. Per riaverlo, `Ctrl+Z`.
 - **«Nell'elenco non c'è Larghezza».** La colonna è a due binari: la larghezza la fanno i binari.
-- **«Salva per è grigio».** Manca un disco o una barra misurati nelle due direzioni, o una misura è troppo lontana da quella disegnata: guarda la nota «Controlla …».
-- **«Ho calibrato ma gli oggetti del disegno non sono cambiati».** La calibrazione vale per gli oggetti nuovi. Per quelli che ci sono già, accendi **Aggiorna anche … oggetti in questo disegno** prima di salvare.
 - **«Su un altro computer la calibrazione non c'è».** Si salva sul dispositivo, non nel disegno: rifalla anche lì.
-- **«La pulizia non ha tolto una scritta piccola».** Le scritte e gli oggetti bloccati non vengono mai tolti.

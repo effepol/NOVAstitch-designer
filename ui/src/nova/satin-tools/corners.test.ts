@@ -1,5 +1,5 @@
 // Module m — the satin's corners, Normale / Mitred / Capped (contract, «Angoli
-// del satin», 0.3, Signor Poletti's sketch of 02/12): tests m.22–m.26 on the
+// del satin», 0.3, the human decision-maker's sketch of 02/12): tests m.22–m.26 on the
 // command m.corners.apply, run through runCommand. m.27 (Filum's «Angoli»
 // button gone, the three buttons in its place) on SatinGuides.tsx.
 
@@ -176,7 +176,7 @@ check(groupOf()?.cuts.length === 3 && satins().length === 7, `m.25 Capped on thr
 
 // the buttons show the style the corners have
 start([centreSatin("S", [A1, V, A2])]);
-check(cornerStyleOf(doc(), "S") === null, "the buttons: no style before a choice");
+check(cornerStyleOf(doc(), "S") === "normal", "the buttons: before a choice the corners are Normale, as they are sewn (rev 2270)");
 for (const style of ["capped", "mitred", "normal"] as const) {
   runCommand("m.corners.apply", { id: satins()[0].id, style });
   check(cornerStyleOf(doc(), satins()[0].id) === style, `the buttons: «${style}» shows as chosen`);

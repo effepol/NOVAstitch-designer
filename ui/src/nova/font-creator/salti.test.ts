@@ -1,12 +1,12 @@
-// Module k (Font Creator), in module 0's branch for the thresholds of connections (Signor Poletti, 07/12,
+// Module k (Font Creator), in module 0's branch for the thresholds of connections (the human decision-maker, 07/12,
 // contract rev 1891): a connection nobody chose (between two objects, not a jump or join set by hand) is
 // sewn through up to «sewThrough» (3 mm); up to «trimDistance» (10 mm) sewn when covered, trimmed when it
 // would show; beyond it, trimmed. An object's own «Minimum jump» wins: trimmed beyond it, shown or not.
 // k.67 the lettering of the study GRAND / HOTEL / DE LA / MILAN in AGS Garamond, as the panel makes it
 //      (capitals 7.57 mm, line spacing 0.8), with the font's S/E and with «nearest»: every connection
-//      follows the rule; no jump without a trim beyond the sewing distance; a forced lock (the font's last
-//      object of each letter) no longer turns a long connection into a jump; two satins by hand: 2 mm after
-//      a forced lock sewn, 30 mm trimmed once
+//      follows the rule; no jump without a trim beyond the sewing distance; the long connections from a
+//      letter to the next line trimmed (the lettering carries no forced lock of the font, k.69); two satins
+//      by hand, a forced lock on the first: 2 mm after it sewn, 30 mm trimmed once
 
 import { check, done } from "../core/testkit";
 import { readFileSync } from "node:fs";
@@ -16,10 +16,12 @@ import { DEFAULT_TEXT, generateText, type TextSpec } from "../../lib/text";
 import { emptyDoc } from "../../store";
 import { install } from "./install";
 import { planOf, satin, wireAppEngine } from "./fontkit";
+import { OUR, serveOurFonts } from "./ourFonts"; // module w (B48): our fonts in place of the Ink/Stitch ones
 
 const g = globalThis as unknown as { fetch: (u: string) => Promise<Response> };
 const f0 = g.fetch;
 g.fetch = async (u: string) => (u.startsWith("/embroidery-fonts/") ? new Response(readFileSync(path.join(process.cwd(), "public", u))) : f0(u));
+serveOurFonts(undefined, { list: false });
 
 const threads = [{ id: "t1", name: "x", color: "#000000", brand: "", code: "" }];
 const docOf = (objects: DesignObject[]): StitchDocument => ({ ...emptyDoc(), threads, objects }) as unknown as StitchDocument;
@@ -36,7 +38,7 @@ const TOL = 0.3;
   check(sewThrough === 3 && trimDistance === 10, `k.67 a new design: sewn through up to 3 mm, trimmed beyond 10 mm (${sewThrough}, ${trimDistance})`);
 
   for (const ends of ["font", "near"] as const) {
-    const spec = { ...DEFAULT_TEXT, group: "g", content: "GRAND\nHOTEL\nDE LA\nMILAN", font: "emb:ags_garamond_latin_grec", size: 7.57, lineSpacing: 0.8, letterSpacing: 0, align: "center", anchor: [0, 0], thread: "t1", borderThread: "t1", nova: { ends } } as unknown as TextSpec;
+    const spec = { ...DEFAULT_TEXT, group: "g", content: "GRAND\nHOTEL\nDE LA\nMILAN", font: OUR.base, size: 7.57, lineSpacing: 0.8, letterSpacing: 0, align: "center", anchor: [0, 0], thread: "t1", borderThread: "t1", nova: { ends } } as unknown as TextSpec;
     const objs = await generateText(spec);
     const plan = planOf(docOf(objs));
     const wrong: string[] = [];
@@ -57,8 +59,10 @@ const TOL = 0.3;
     const longJumps = (plan.links ?? []).filter((k) => !k.manual && k.kind === "jump" && dist(k.start, k.end) > sewThrough + TOL);
     check(!longJumps.length, `k.67 «${ends}»: no jump without a trim beyond ${sewThrough} mm (${longJumps.map((k) => dist(k.start, k.end).toFixed(1)).join(", ")})`);
     if (ends === "font") {
-      const forced = (plan.links ?? []).filter((k) => objs[k.from]?.forceLock && objs[k.from]?.text?.letter !== objs[k.to]?.text?.letter && dist(k.start, k.end) > 10 + TOL);
-      check(forced.length >= 3 && forced.every((k) => k.kind === "trim"), `k.67 the font's forced lock at the end of a letter: the long connections to the next line trimmed (${forced.map((k) => `${dist(k.start, k.end).toFixed(1)} ${k.kind}`).join(", ")})`);
+      // the lettering carries no forced lock of the font (k.69, rev 1988 point 6): the long connections from
+      // a letter to the next line are trimmed by the rule alone
+      const forced = (plan.links ?? []).filter((k) => objs[k.from]?.text?.letter !== objs[k.to]?.text?.letter && dist(k.start, k.end) > 10 + TOL);
+      check(forced.length >= 3 && forced.every((k) => k.kind === "trim"), `k.67 from the end of a letter to the next line: the long connections trimmed (${forced.map((k) => `${dist(k.start, k.end).toFixed(1)} ${k.kind}`).join(", ")})`);
     }
   }
 

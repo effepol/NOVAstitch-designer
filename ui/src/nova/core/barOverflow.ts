@@ -1,4 +1,4 @@
-// The bottom bar's «More» menu (module 0, Signor Poletti 25/11): every button
+// The bottom bar's «More» menu (module 0, the human decision-maker 25/11): every button
 // stays reachable. When the bar has no room, the least used buttons go into
 // the menu, in this order: the modules' buttons (the last registered first:
 // Filum's bar stays as Filum had it as long as there is room, rule i.3), then

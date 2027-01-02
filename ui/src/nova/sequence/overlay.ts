@@ -37,8 +37,10 @@ export function startEndMarks(doc: StitchDocument, plan: Pick<PlanData, "coords"
       if (!at.length) return;
       const first = plan ? at.map((k) => stitchEnds(plan as PlanData, k)).find(Boolean) : null;
       const last = plan ? [...at].reverse().map((k) => stitchEnds(plan as PlanData, k)).find(Boolean) : null;
-      const s = b.g.start ?? first?.[0];
-      const e = b.g.end ?? last?.[1];
+      // NOVAstitch (module m, B189.2, the human decision-maker): on the needle's first and last point, also when set
+      // (an S or an E on the middle of a testata is sewn from its corner, B189.1); the set point until the plan is there
+      const s = first?.[0] ?? b.g.start;
+      const e = last?.[1] ?? b.g.end;
       if (s) out.push({ objId: b.ids[0], n: i + 1, kind: "start", p: s, auto: !b.g.start });
       if (e) out.push({ objId: b.ids[0], n: i + 1, kind: "end", p: e, auto: !b.g.end });
       return;
@@ -219,7 +221,7 @@ function segmentDistance(p: Vec2, a: Vec2, b: Vec2): number {
   return Math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dy));
 }
 
-/** Lock stitch icons in the Sequence panel (Signor Poletti, 25/11): on = green, off = red. */
+/** Lock stitch icons in the Sequence panel (the human decision-maker, 25/11): on = green, off = red. */
 export const TIE_COLOR = { on: "#1f9d55", off: "#d64545" } as const;
 
 /**
@@ -244,7 +246,7 @@ export interface Neighbor {
 }
 
 /**
- * The selected object's neighbours in sewing order (Signor Poletti, 25/11): the last
+ * The selected object's neighbours in sewing order (the human decision-maker, 25/11): the last
  * stitch of the object sewn before it and the first stitch of the one sewn after it,
  * where they exist. The selection is one object or one run of objects in a row (a
  * lettering); objects that sew nothing are skipped. Anything else: none.

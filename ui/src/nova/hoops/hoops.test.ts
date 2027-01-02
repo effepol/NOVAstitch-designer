@@ -3,8 +3,7 @@
 // a.hoop.custom, and nova.hoopKind ("cap" only for cap frames).
 
 import { check, done } from "../core/testkit";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { useStore } from "../../store";
 import { on } from "../core/events";
@@ -17,8 +16,10 @@ import { CAP_FRAMES, CAP_HOOPS } from "./capHoops";
 import { openPrefs, PREFS_FILE } from "../core/prefs";
 import { openUserHoops } from "./userHoops";
 import type { StitchDocument } from "../../types";
+// the folder is removed when the test ends, passed or failed (temp-dir.mjs; before, one left at every run)
+import { tempDir } from "../../../scripts/temp-dir.mjs";
 
-const dir = mkdtempSync(path.join(tmpdir(), "nova-hoops-"));
+const dir = tempDir("nova-hoops-");
 const disk: PrefsStore = {
   read: async (n) => (existsSync(path.join(dir, n)) ? readFileSync(path.join(dir, n), "utf8") : null),
   write: async (n, t) => writeFileSync(path.join(dir, n), t),

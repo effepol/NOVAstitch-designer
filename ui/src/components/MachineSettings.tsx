@@ -11,7 +11,8 @@ import { cutterOf } from "../lib/cuts";
 import { currentPreset, MACHINES, presetById } from "../lib/machines";
 import { useStore } from "../store";
 import { chooseHoop } from "../nova/core/hoopChoice";
-import { MachineBaseButtons } from "../nova/core/machineBase";
+import { NovaMachineSettings } from "../nova/core/machineSettings";
+import { AdvisedNote, MachineBaseButtons, advisedOf } from "../nova/core/machineBase";
 import { LockPicker } from "./LockPicker";
 import { FrameButtons, SettingsPresetOptions } from "./MachineOptions";
 import { Num, Row, Section as DockSection, Toggle } from "./ui";
@@ -127,7 +128,8 @@ export function MachineSettings() {
             )}
             {[m.lockStart, m.lockEnd].includes("backForth") && (
               <Row label={t("filum.pannelli.lock_length")} title={t("filum.pannelli.length_of_the_back_and")}>
-                <Num value={m.lockLength ?? 0.7} unit="mm" step={0.1} min={0.2} max={3} onChange={(v) => up({ lockLength: v })} />
+                {/* NOVAstitch (rev 1988 point 1): at most 1 mm (Filum: 3) */}
+                <Num value={m.lockLength ?? 0.7} unit="mm" step={0.1} min={0.2} max={1} onChange={(v) => up({ lockLength: v })} />
               </Row>
             )}
           </>
@@ -136,13 +138,31 @@ export function MachineSettings() {
         <span data-nova="core" style={{ display: "contents" }}>
           <Row label={coreT("core.machine.sew_through")} title={coreT("core.machine.sew_through_title")}>
             <Num value={m.sewThrough ?? 3} unit={coreT("core.unit.mm")} step={0.5} min={0} max={m.trimDistance} onChange={(v) => up({ sewThrough: v })} />
+            <AdvisedNote advised={advisedOf("sewThrough")} value={m.sewThrough ?? 3} />
           </Row>
         </span>
         <Row label={t("filum.pannelli.trim_jumps_over")} title={t("filum.pannelli.longer_travel_becomes_tie_off")}>
           <Num value={m.trimDistance} unit="mm" step={0.5} min={0.5} onChange={(v) => up({ trimDistance: v })} />
+          {/* NOVAstitch (rev 1978/1979): the recommended range, yellow outside it */}
+          <AdvisedNote advised={advisedOf("trimDistance")} value={m.trimDistance} />
+          {/* NOVAstitch (rev 3058): not one of Optimise's */}
+          <span data-nova="core" className="hint" style={{ display: "block" }}>
+            {coreT("core.machine.trim_not_optimized")}
+          </span>
         </Row>
-        {/* NOVAstitch (contract rev 1896): these two thresholds as the base for new designs */}
+        {/* NOVAstitch (contract rev 1896, rev 1978/1979): this design's values as the base for new designs */}
         <MachineBaseButtons />
+        {/* NOVAstitch (contract rev 1906 / 1907): jumps without a trim between shapes, off at 0 */}
+        <span data-nova="core" style={{ display: "contents" }}>
+          <Row label={coreT("core.machine.jump_up_to")} title={coreT("core.machine.jump_up_to_title")}>
+            <Num value={m.jumpUpTo ?? 0} unit={coreT("core.unit.mm")} step={0.5} min={0} onChange={(v) => up({ jumpUpTo: v })} />
+          </Row>
+          {(m.jumpUpTo ?? 0) > 0 && (
+            <Row label={coreT("core.machine.jump_lock_over")} title={coreT("core.machine.jump_lock_over_title")}>
+              <Num value={m.jumpLockOver ?? 0} unit={coreT("core.unit.mm")} step={0.5} min={0} max={m.jumpUpTo} onChange={(v) => up({ jumpLockOver: v })} />
+            </Row>
+          )}
+        </span>
         <Row label={t("filum.pannelli.thread_cutter")} title={t("filum.pannelli.what_the_machine_cuts_jumps")}>
           <select
             className="select"
@@ -180,6 +200,8 @@ export function MachineSettings() {
           <Num value={m.colorChangeSeconds} unit="s" step={1} min={0} onChange={(v) => up({ colorChangeSeconds: v })} />
         </Row>
       </Section>
+      {/* NOVAstitch (contract rev 1888): rows a module registers (registerMachineSetting), saved in nova.optimizer; none, nothing */}
+      <NovaMachineSettings />
     </>
   );
 }

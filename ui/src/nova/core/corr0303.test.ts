@@ -1,4 +1,4 @@
-// Corrections of build 0.3.0-3 (Signor Poletti, 03/12), items 1–5:
+// Corrections of build 0.3.0-3 (the human decision-maker, 03/12), items 1–5:
 // 1 the section icons of the properties panel in every language (by catalogue key);
 // 2 no text says Ctrl-click picks inside a group (since #158 it is Alt-click);
 // 3 Italian texts: «Punti», two distinct thin lines, «guide intelligenti», Deform styles;
@@ -22,7 +22,8 @@ const E = enF as Record<string, string>;
 // --- 1
 const panels = src("components", "Panels.tsx");
 const keys = [...panels.matchAll(/\["(filum\.pannelli\.[a-z0-9_]+)", /g)].map((m) => m[1]);
-check(keys.length >= 23 && keys.every((k) => typeof I[k] === "string" && typeof E[k] === "string"), `1 the section icons by catalogue key, every key in it and en (${keys.length})`);
+// NOVAstitch (contract rev 2050): 22, the «Hidden stitching» section is gone
+check(keys.length >= 22 && keys.every((k) => typeof I[k] === "string" && typeof E[k] === "string"), `1 the section icons by catalogue key, every key in it and en (${keys.length})`);
 check(I["filum.pannelli.transform"] !== E["filum.pannelli.transform"] && keys.includes("filum.pannelli.transform"), "the titles differ in Italian: the key finds the icon anyway");
 check(/sectionIcons\(\)/.test(panels) && /\[t\("filum\.pannelli\.stitch_options"\)\]/.test(panels) && !/"Stitch options":/.test(panels), "the icons are looked up by the title in the current language");
 
@@ -39,7 +40,6 @@ check(["avvio", "strumento/select", "pannello/disegno"].every((id) => added.incl
 
 // --- 3
 check(I["filum.barre.points"] === "Punti", "3 «Punti»");
-check(I["filum.digitalizza.hairlines"] !== I["filum.digitalizza.thin_lines"], `the two thin lines have distinct names (${I["filum.digitalizza.hairlines"]} / ${I["filum.digitalizza.thin_lines"]})`);
 check(!Object.values(I).some((v) => /guide dinamiche/i.test(v)) && /guide intelligenti/.test(I["filum.barre.no_smart_guides"]) && /guide intelligenti/.test(I["filum.finestre.ignore_smart_guides"]), "«guide intelligenti», no «guide dinamiche» left");
 check(["arch", "fish", "inflate"].every((k) => I[`filum.finestre.${k}`] !== E[`filum.finestre.${k}`]), "the Deform styles translated");
 

@@ -1,7 +1,7 @@
 // Modulo i — chiavi di Filum tolte per decisione dell'Architetto (02/12): l'elenco «tolte» di
 // eccezioni-i3.json. Una chiave dell'elenco può mancare dal catalogo (cataloghi.test.ts) e la sua
 // scritta non è richiesta sulle schermate indicate (giro.mjs, i.3). Una chiave tolta senza essere
-// nell'elenco fa ancora fallire tutti e due i controlli (tolte.test.ts). Una chiave con segnaposti
+// nell'elenco fa ancora fallire tutti e due i controlli. Una chiave con segnaposti
 // ({name}) vale per qualunque scritta fatta con quel modello, su ogni schermata (Architetto, 02/12).
 
 import { norm, pattern } from "./regola-i3.mjs";
@@ -16,11 +16,15 @@ const asRead = (s) => norm(s.replace(/\s+/g, " ").trim());
 export function withoutRemoved(ref, tolte, origine) {
   const out = { ...ref };
   for (const t of tolte ?? []) {
+    // NOVAstitch (rev 3071): the letter of a removed tool's key ({ tasto }), on the screens listed
+    if (t.tasto) for (const id of t.schermate ?? []) if (out[id]) out[id] = out[id].filter((s) => s !== t.tasto);
     const testo = origine[t.chiave]?.testo;
     if (testo === undefined) continue;
     // un testo con segnaposti ({name}): qualunque scritta fatta con quel modello, su ogni schermata
     // (una chiave ancora usata altrove, «ancora_usata»: solo sulle schermate elencate)
-    if (/\{\w+\}/.test(testo) && !t.ancora_usata) {
+    // NOVAstitch: "solo_schermate": a composite key whose text only a removed tool showed (a message): its model would
+    // also match unrelated texts (^.+ lines$), so it counts only on the screens listed, like an ancora_usata key (rev 2303)
+    if (/\{\w+\}/.test(testo) && !t.ancora_usata && !t.solo_schermate) {
       const model = pattern(asRead(testo));
       for (const id of Object.keys(out)) out[id] = out[id].filter((s) => !model.test(s));
       continue;
@@ -34,7 +38,7 @@ export function withoutRemoved(ref, tolte, origine) {
 
 /**
  * Gli strumenti di Filum sostituiti dallo strumento di un modulo (elenco «sostituiti» di eccezioni-i3.json; NOVAstitch,
- * «Dividi e dirigi», Signor Poletti, 05/12), solo quando lo strumento che sostituisce è registrato (`replaced`: id dello
+ * «Dividi e dirigi», il decisore umano, 05/12), solo quando lo strumento che sostituisce è registrato (`replaced`: id dello
  * strumento di Filum → modulo). La schermata dello strumento di Filum non è più dovuta (il giro la visita a parte, come
  * modulo/<modulo>/strumento/…) e la lettera del suo tasto non è più richiesta sulle schermate elencate: ora è dello
  * strumento del modulo, marcata. Senza sostituzione le schermate restano come sono.
@@ -56,6 +60,15 @@ export function withoutReplaced(ref, sostituiti, replaced) {
  */
 export function menuGaps(sostituiti, replaced, menuId) {
   return (sostituiti ?? []).filter((s) => replaced?.[s.strumento]).flatMap((s) => (s.menu ?? []).filter((m) => m.menu === menuId).map((m) => m.prima));
+}
+
+/**
+ * NOVAstitch (module m, rev 2336): i posti delle voci di menu di Filum tolte (voce { chiave, menu, prima } dell'elenco
+ * «tolte», come { scheda, prima } per le schede): nel menu `menuId` il posto resta saltato davanti alla voce di Filum
+ * che la seguiva («prima», la sua chiave), così i sottomenu dopo tengono il numero di Filum 0.2.1.
+ */
+export function removedMenuGaps(tolte, menuId) {
+  return (tolte ?? []).filter((t) => t.chiave && t.menu === menuId && t.prima).map((t) => t.prima);
 }
 
 /** Le chiavi di Filum 0.2.1 che mancano dal catalogo senza essere nell'elenco delle tolte. */

@@ -6,6 +6,8 @@ export interface PathNode {
   p: Vec2;
   i?: Vec2;
   o?: Vec2;
+  /** NOVAstitch (module 0, rev 2180–2183): this corner's style when it differs from the satin's cornerStyle; "free": lines drawn by hand. */
+  corner?: "normal" | "mitred" | "capped" | "overlap" | "free";
 }
 
 export interface SubPath {
@@ -164,6 +166,8 @@ export interface SatinParams {
   splitOffsetRange?: [number, number];
   /** NOVAstitch (module n): two columns half as wide, the second sewn back (not with foam). */
   bisatin?: boolean;
+  /** NOVAstitch (module 0, rev 2180–2183): the style chosen for the corners; missing: a file from before (recognised from the lines). Not read by the engine. */
+  cornerStyle?: "normal" | "mitred" | "capped" | "overlap";
 }
 
 /** NOVAstitch (module j): a satin's foam block (Architect, 24/11). */
@@ -412,7 +416,7 @@ export interface Layered3dParams extends SatinParams {
   underlayZigzagSpacing: number;
   /** How much narrower each inner layer is than the next, mm, both sides together (provisional 0.6). */
   shrinkPerLayer: number;
-  /** Thread id of the inner layers (absent: the object's thread). */
+  /** Thread id of the inner layers. NOVAstitch (module 0, rev 2166–2167): no longer used, kept as older files have it; the whole piece in the object's thread. */
   baseThread?: string;
 }
 
@@ -427,14 +431,7 @@ export type StitchParams =
 
 export type StitchType = StitchParams["type"];
 
-/** Whether an object hides the stitching under it: by the design's rules, always or never. */
-export type CoverMode = "auto" | "always" | "never";
-/** An object's own setting for hidden stitching. */
-export interface HiddenRule {
-  covers?: CoverMode;
-  /** Keep all of its own stitches, even where something hides them. */
-  keep?: boolean;
-}
+// NOVAstitch (module 0, contract rev 2050–2051): no CoverMode / HiddenRule (hidden-stitch removal is gone, also from the standard)
 
 export interface DesignObject {
   id: string;
@@ -470,8 +467,7 @@ export interface DesignObject {
   group?: string;
   /** Stitch patterns drawn over the object (Ink/Stitch pattern markers). */
   patterns?: StitchPattern[];
-  /** How it takes part in removing hidden stitching (none: automatic). */
-  hidden?: HiddenRule;
+  // NOVAstitch (module 0, contract rev 2050–2051): no `hidden` (hidden-stitch removal is gone)
   /** Linked clone: follows another object through its own transform (see lib/clones). */
   clone?: import("./lib/clones").CloneLink;
   /** NOVAstitch: per-object data (contract, section 2). */
@@ -480,6 +476,24 @@ export interface DesignObject {
    * join: sewn through in 2.5 mm running stitches, no locks; jump: locked, a jump, locked, no trim.
    * A colour change after the object, or trimAfter / stopAfter, win over it. */
   link?: "join" | "jump";
+  /** NOVAstitch (contract rev 1908–1911): a visit of a satin sewn in several: the stretch of the column
+   *  from `from` to `to` (points onto its centre), with its own underlay or none. Absent: the whole column.
+   *  NOVAstitch (module 0, contract rev 2070/2071): "column", the underlay of the whole column, sewn once by the first
+   *  visit from `from` on the centre; "none", none. Every visit ends on its last row. "own" only in designs saved before.
+   *  NOVAstitch (module 0, contract rev 2085/2093): sparse, a passage over the column already sewn: a sparse zigzag
+   *  across it, rail to rail, 0.9 mm between the points of one rail, all travel; no visitOf. Absent: false. */
+  // NOVAstitch (module q, data, Architect, B112): fromPairs, toPairs, the pairs of stitches sewn beyond `from` and `to`; fromAt, toAt, where along the column they are (0–1), when a point is two places of it.
+  span?: { from: [number, number]; to: [number, number]; underlay: "own" | "none" | "column"; sparse?: boolean; fromPairs?: number; toPairs?: number; fromAt?: number; toAt?: number };
+  /** NOVAstitch (contract rev 1908–1911): the id of the satin this object is a visit of. */
+  visitOf?: string;
+  /** NOVAstitch (module 0, rev 2185–2186): a passage under a line of straight stitch, from A to B along it, in the line's own holes (the engine reads it later; absent: the object's own path). */
+  along?: { line: string; from: Vec2; to: Vec2; backward?: boolean };
+  /** NOVAstitch (module m, rev 2342, 2350): a tracciato from an SVG (stitch "none"): the stitch the import would have
+   *  given. A namespaced key (NSD SPEC §9: our data never in plain keys); the engine does not read it. */
+  "app.novastitch.designer.suggested"?: DesignObject["stitch"];
+  /** NOVAstitch (module q, 31/12, Architect, rev 3102): the trim after it was put by the lettering, not by the person
+   *  (nova/core/letteringTrims.ts). */
+  "app.novastitch.designer.letteringTrim"?: true;
 }
 
 export interface Thread {
@@ -498,6 +512,18 @@ export interface Thread {
 export interface NovaThread {
   /** Standard (default) or metallic: the work sheet's needle and notes (module l). */
   kind?: "standard" | "metallic";
+  /** The thread's list entry with the values it is sewn with (module m, B174; SPEC §6.3, §6.4): the engine reads these. */
+  yarn?: Yarn;
+}
+
+/** NOVAstitch: a thread's list entry (`nova.yarn`). */
+export interface Yarn {
+  /** The entry's name in the writer's thread list ("serafil-200-2"). */
+  id: string;
+  /** Stitch spacing relative to No. 40 (1); smaller is denser. Used instead of the weight's. */
+  densityScale: number;
+  /** The thread's width laid on the fabric (mm), for previews only. */
+  width?: number;
 }
 
 export type Fabric = "cotton" | "polyester" | "denim" | "knit" | "sheer" | "felt" | "towel" | "cap" | "fleece" | "pique" | "leather" | "canvas" | "silk";
@@ -510,6 +536,8 @@ export interface Hoop {
   height: number;
   /** Rectangle (default) or an ellipse in the width × height box (round when equal). */
   shape?: HoopShape;
+  /** NOVAstitch (module 0): radius of a rectangle's rounded corners, mm (missing: square). */
+  cornerRadius?: number;
 }
 
 /** Lock stitch shapes (Ink/Stitch). */
@@ -520,6 +548,12 @@ export interface MachineSettings {
   /** NOVAstitch (contract rev 1891): a connection nobody chose is sewn through up to this (mm) always,
    *  up to trimDistance when covered; unset: 3 mm (Filum: 2 mm, fixed). */
   sewThrough?: number;
+  /** NOVAstitch (contract rev 1906 / 1907): a connection nobody chose between two objects, that would be
+   *  trimmed, is a jump without a trim up to this (mm); unset or 0: off. Value from module r's calculation. */
+  jumpUpTo?: number;
+  /** NOVAstitch (contract rev 1907): such a jump up to this (mm) has no lock stitches, a longer one is
+   *  locked; unset or 0: every one locked. */
+  jumpLockOver?: number;
   ties: boolean;
   lockStart?: LockStyle;
   lockEnd?: LockStyle;
@@ -545,24 +579,8 @@ export type Basting = "none" | "box" | "contour";
 
 /** Design-wide processing applied when the stitch plan is built. */
 export interface DesignOptions {
-  /** Remove stitching hidden under objects stacked on top. */
-  removeOverlaps: boolean;
-  /** How far a lower fill (or line) still reaches under the object on top, mm. */
-  overlapMargin: number;
-  /** Objects with no part this wide don't hide what's under them (outlines, thin borders), mm. */
-  coverMinWidth?: number;
-  /** Fills and satins with rows further apart than this are open and don't hide, mm (0: any). */
-  coverMaxSpacing?: number;
-  /** Textured fills (stipple, meander, Hilbert, cross stitch) hide what's under them. */
-  texturedCovers?: boolean;
-  /** An appliqué's fabric hides what's under it. */
-  appliqueCovers?: boolean;
-  /** Leftover pieces and holes smaller than this are dropped / stitched over, mm². */
-  minFragment?: number;
-  /** Keep the full underlay under the removed parts. */
-  keepUnderlay?: boolean;
-  /** Running stitches under a cover are removed too. */
-  trimRunning?: boolean;
+  // NOVAstitch (module 0, contract rev 2050–2051): no hidden-stitch removal (removeOverlaps and its
+  // settings), gone from the standard; a file of others that has them keeps them (SPEC §9)
   basting: Basting;
   bastingMargin: number;
   bastingLength: number;
@@ -638,8 +656,56 @@ export interface NovaDocument {
   mode?: NovaMode;
   /** A project born from, or in the middle of, a lesson. */
   lesson?: LessonState | null;
+  /** The path optimizer's settings (module r; agreement of modules a and r), set from the Machine
+   *  section's rows a module registers (nova/core/machineSettings). Absent: the preset's values. */
+  optimizer?: NovaOptimizer;
+  /** NOVAstitch (module m, rev 2333/2336; B9): the guides dragged out of the rulers, in the .nsd standard (SPEC §8,
+   *  information only, never in an embroidery file). Absent: none. */
+  guides?: NovaGuide[];
   /** Extended fields of third parties, keys with a prefix ("org.example.field"). */
   ext?: Record<string, unknown>;
+}
+
+/** NOVAstitch (module m, rev 2336): a guide, in mm of the design. axis "x": a vertical line at x = at (from the left
+ *  ruler); axis "y": a horizontal line at y = at (from the top ruler). */
+export interface NovaGuide {
+  axis: "x" | "y";
+  at: number;
+}
+
+/** NOVAstitch: module r's optimizer settings in the design (nsd.schema.json, nova.optimizer). No linkMax since
+ *  contract rev 1896: the optimizer's connections use the machine's sewThrough. */
+export interface NovaOptimizer {
+  preset?: { id: string; rev: number };
+  hiddenRuns?: boolean;
+  runLength?: number;
+  fillMargin?: number;
+  manualSE?: string;
+  afterEdit?: string;
+  colorOrder?: string;
+  /** NOVAstitch (module r, rev 3025, 3028): «Distance between stops» (mm, 1 to 5). Absent: 1. */
+  visitStep?: number;
+  /** NOVAstitch (module 0, rev 2078): «Optimise running and triple stitch too». Absent: true (running and triple
+   *  stitch lines enter the route); false: they stay as they are. Module r reads it. */
+  optimizeRuns?: boolean;
+  /** NOVAstitch (module 0, rev 2091/2092/2094, 2096/2097): «Hidden passages along lines». Absent: true (the thread may
+   *  run hidden along a running or triple stitch line of the same colour sewn later, beyond machine.sewThrough); false:
+   *  only up to it. Module r reads it. */
+  hiddenAlongLines?: boolean;
+  /** NOVAstitch (module 0, rev 2096/2097): «Also along lines of other colours». Absent: true. Counts only with
+   *  hiddenAlongLines on (off: false, its value kept). hiddenAlongLines alone (designs before): both. */
+  hiddenAlongOtherLines?: boolean;
+  /** NOVAstitch (rev 1989): the optimizer's thresholds (nsd.schema.json Thresholds, contract rev 1912), in mm. overMax:
+   *  «Pieces over the sewing allowed up to» (base value 1). The standard requires all four when the block is there. */
+  thresholds?: NovaThresholds;
+}
+
+/** NOVAstitch: nova.optimizer.thresholds (nsd.schema.json Thresholds). */
+export interface NovaThresholds {
+  overMax?: number;
+  sightMax?: number;
+  touch?: number;
+  nodeTol?: number;
 }
 
 export type NovaMode = "assisted" | "studio";
@@ -690,6 +756,8 @@ export interface SplitGroup {
    * overlapping in the corner. Missing: none.
    */
   laps?: [Vec2, Vec2][];
+  contourUnderlayId?: string; // the id of its contour underlay object, written when made (module m, rev 2151; missing: found by its shape)
+  contourUnderlayIds?: string[]; // all its contour underlays in sewing order, the first = contourUnderlayId; during the passage also in linkIds (module m, rev 2187-2188)
 }
 
 export interface LessonState {
@@ -705,6 +773,32 @@ export interface LessonState {
 export interface NovaObject {
   /** Parameters changed by hand in Studio (e.g. "stitch.underlay", "ties"): a new preset leaves them alone. */
   edited?: string[];
+  /** On a piece of a letter sewn by the recipe of its font (NSD standard, SPEC §16). */
+  letterPiece?: LetterPiece;
+  /** «Non ottimizzare» (module m, B96; SPEC §8): Ottimizza leaves the object as it is; written only when true. */
+  noOptimize?: true;
+  /** NOVAstitch (module m, B176–B178): the thread the object's values were written for (a lettering's font says it:
+   *  `font.threads[].weight` and `nova.yarn`). The engine sews its spacing by the chosen thread's factor over this
+   *  thread's, never above 1; missing: as before. */
+  sewnFor?: { weight: number; yarn?: Yarn };
+  /** Other programs' data for this object, under namespaced keys (NSD standard, SPEC §9), e.g.
+   *  "app.novastitch.designer.pen" (module m, B145): a key not known is kept as it is. */
+  ext?: Record<string, unknown>;
+}
+
+/** What the recipe changed on a piece of a letter, to sew the letter without it, also without the font: no places,
+ *  only positions along the piece, so it holds when the lettering is moved, turned, sized or a piece retouched. */
+export interface LetterPiece {
+  /** The piece's place in the letter, in the font's order, from 0. */
+  piece: number;
+  /** The font starts (ends) the letter on this piece: how far along it, 0–1, as a LetterPoint's t. */
+  start?: number;
+  end?: number;
+  /** The font's link and trim after this piece. */
+  link?: DesignObject["link"];
+  trimAfter?: boolean;
+  /** How many objects sew the piece, when it is a column in stretches. Absent: 1. */
+  stretches?: number;
 }
 
 /** A reference picture on the canvas, for tracing. */
@@ -955,165 +1049,6 @@ export interface OptimizeReport {
   colorChangesAfter: number;
   travelBeforeMm: number;
   travelAfterMm: number;
-}
-
-export type OutlineKind = "none" | "running" | "satin";
-
-export interface PaletteEntry {
-  name: string;
-  code: string;
-  rgb: [number, number, number];
-}
-
-export interface DigitizeOptions {
-  colors: number;
-  widthMm: number;
-  removeBackground: boolean;
-  minRegionMm2: number;
-  smoothing: number;
-  simplifyMm: number;
-  overlapMm: number;
-  satinMaxWidthMm: number;
-  runningMaxWidthMm: number;
-  maxPixels: number;
-  palette: PaletteEntry[];
-  paletteBrand: string;
-  allowSatin: boolean;
-  allowRunning: boolean;
-  fillMethod: FillMethod;
-  fillAngle: number | null;
-  rowSpacing: number;
-  underlay: boolean;
-  fixedColors: [number, number, number][];
-  skipColors: [number, number, number][];
-  outline: OutlineKind;
-  outlineWidthMm: number;
-  outlineColor: [number, number, number];
-  /** Edge-preserving smoothing passes before colour reduction. */
-  denoise?: number;
-  /** Merge colours closer than this CIEDE2000 difference (0 = off). */
-  mergeDeltaE?: number;
-  /** Shared-boundary tracing with perceptual corners. */
-  seamless?: boolean;
-  cornerAngle?: number;
-  /** Row direction; for flow fills the base direction they lean to ("flow" is legacy = flow fill). */
-  fillDirection?: "axis" | "image" | "flow";
-  /** Flow fill: field cells across a shape (more = finer bends). */
-  flowDetail?: number;
-  /** Flow fill: smoothing passes of the picture's edge flow. */
-  flowSmoothing?: number;
-  /** Flow fill: 0..1, follow the picture (1) or the base direction (0). */
-  flowStrength?: number;
-  /** Gradient fills follow the picture's flow (streamlines) instead of straight rows. */
-  gradientFlow?: boolean;
-  edgeOutlines?: OutlineKind;
-  edgeContrast?: number;
-  /** Lines drawn from the picture: coherent lines, learned edges (DexiNed) or a learned line drawing (Informative Drawings). */
-  lineArt?: "none" | "coherent" | "edges" | "drawing";
-  lineStrength?: number;
-  /** Lines in the picture (ink, narrow shapes) become strokes; fills continue under them. */
-  lineNetworks?: boolean;
-  /** Lines up to this width (mm) are strokes. */
-  lineMaxWidthMm?: number;
-  /** Dark ink lines found on the picture itself, 0 = off .. 100. */
-  inkSensitivity?: number;
-  /** Bridge gaps between line ends (mm). */
-  lineGapMm?: number;
-  /** Shorter lines and side branches are dropped (mm). */
-  lineMinMm?: number;
-  /** Strokes continue through junctions that bend less than this (degrees). */
-  lineContinuity?: number;
-  /** Satin lines follow the drawn width. */
-  lineTaper?: boolean;
-  /** Thin lines as triple stitch. */
-  thinTriple?: boolean;
-  /** Line centres follow the drawn line, not the pixel grid. */
-  lineSubpixel?: boolean;
-  /** Outline width (mm): dark lines become satin of exactly this width (0 = as drawn). */
-  outlineLineMm?: number;
-  /** Lines that meet are routed as one network (no trims between them). */
-  routeLines?: boolean;
-  /** Zig-zag photo: rows of zigzags in one colour, wider where darker. */
-  photoZigzag?: boolean;
-  photoSpacing?: number;
-  photoAngle?: number;
-  photoContrast?: number;
-  photoMin?: number;
-  /** Colours always sewn as lines. */
-  lineColors?: [number, number, number][];
-  /** Colours always sewn as fills. */
-  fillColors?: [number, number, number][];
-  /** Colours with a satin edge in their own thread where they meet the background. */
-  edgeColors?: [number, number, number][];
-  /** The sew order by colour, first sewn first (each the nearest thread of the result). */
-  colorOrder?: [number, number, number][];
-  pixelArt?: "auto" | "on" | "off";
-  gradients?: boolean;
-  masks?: SegMask[];
-  edgeMap?: { width: number; height: number; data: string } | null;
-  /** Where the background colour is left out: outside and in plain holes, everywhere,
-   *  or only where it touches the picture's border (every enclosed area is stitched). */
-  backgroundScope?: "outside" | "everywhere" | "border";
-  regionEdits?: RegionEdit[];
-}
-
-/** A mask for the digitizer (one byte per pixel, base64; stretched over the image). */
-export interface SegMask {
-  mode: "keep" | "remove" | "separate" | "erase";
-  width: number;
-  height: number;
-  data: string;
-}
-
-export interface ColorInfo {
-  rgb: [number, number, number];
-  hex: string;
-  name: string;
-  code: string;
-  coverage: number;
-  background: boolean;
-  /** Share of the image in this colour that is not stitched. */
-  removed?: number;
-  /** Fraction of the picture in this colour sewn as lines. */
-  lines?: number;
-}
-
-export interface DigitizeResult {
-  threads: Thread[];
-  objects: DesignObject[];
-  colors: ColorInfo[];
-  widthMm: number;
-  heightMm: number;
-}
-
-export interface DigitizePreview {
-  width: number;
-  height: number;
-  rgba: Uint8ClampedArray;
-  colors: ColorInfo[];
-  widthMm: number;
-  heightMm: number;
-  sourceWidth: number;
-  sourceHeight: number;
-  /** Regions the stitched / removed decision is made on (regionWidth × regionHeight). */
-  regionWidth: number;
-  regionHeight: number;
-  /** Region id per pixel. */
-  regions: Uint32Array;
-  /** Per region: colour index (index into colors; higher = transparent / gradient). */
-  regionLabel: Uint8Array;
-  /** Per region: why it is not stitched (see REGION_REASON). */
-  regionReason: Uint8Array;
-}
-
-/** DigitizePreview.regionReason values. */
-export const REGION_REASON = { stitched: 0, background: 1, colour: 2, edit: 3, transparent: 4 } as const;
-
-/** A click on a digitizer region (0..1 of the image): stitch it or leave it out. */
-export interface RegionEdit {
-  x: number;
-  y: number;
-  keep: boolean;
 }
 
 export type ViewMode = "vector" | "stitch" | "realistic";

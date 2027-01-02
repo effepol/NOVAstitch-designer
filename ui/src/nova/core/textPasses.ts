@@ -14,12 +14,24 @@
 //   as they were before it, with a warning in the console. The lettering never breaks.
 // - Nothing registered: generateText gives exactly what it gave before.
 
-import type { DesignObject } from "../../types";
+// - `doc` (contract rev 1888, for module r): the design the lettering is in, read only — a frozen copy of
+//   the design as it is when the edit runs. Given only with `before` (an edit of a lettering already in
+//   the design); absent for a new lettering and in the font editor's preview, so a pass must work
+//   without it. A pass that writes to it fails and is skipped, as any pass that throws.
+
+import type { DesignObject, StitchDocument } from "../../types";
+import { useStore } from "../../store";
 import type { TextSpec } from "../../lib/text";
+import type { LetterPlace } from "../../lib/textLayout";
 
 export interface TextPassContext {
   /** The lettering's objects before this edit, when an edit regenerates a lettering of the design. */
   before?: readonly DesignObject[];
+  /** NOVAstitch: the design, read only (a frozen copy); only with `before`. */
+  doc?: Readonly<StitchDocument>;
+  /** NOVAstitch: where each letter of an embroidery font went, by its number (text.letter): the letter in the font,
+   *  the ids its objects have there and the map to its place. Read only; absent for outline fonts. */
+  letters?: ReadonlyMap<number, LetterPlace>;
 }
 
 export interface TextPassEntry {
@@ -34,6 +46,13 @@ export interface TextPassEntry {
     ctx: TextPassContext,
   ): DesignObject[] | Promise<DesignObject[]>;
 }
+
+/** NOVAstitch (module 0, B152): specs to be laid out with the letters sewn as before the author's way was looked for
+ *  (font-creator/authorLetters.ts), nothing measured: for who does not use the result, or compares with a design saved so. */
+export const lettersAsBefore = new WeakSet<object>();
+// NOVAstitch (module q, data, Architect, B124): the same, sewn as before the letters met at any point of their columns
+// (font-creator/recipe/joined.ts).
+export const lettersNotJoined = new WeakSet<object>();
 
 const entries = new Map<string, TextPassEntry & { seq: number }>();
 let seq = 0;
@@ -64,6 +83,7 @@ export async function runTextPasses(
   objects: DesignObject[],
   ctx: TextPassContext = {},
 ): Promise<DesignObject[]> {
+  if (ctx.before && !ctx.doc) ctx = { ...ctx, doc: frozenDoc() };
   let out = objects;
   for (const e of textPasses()) {
     try {
@@ -79,4 +99,18 @@ export async function runTextPasses(
     }
   }
   return out;
+}
+
+/** NOVAstitch: a frozen copy of the design in the store (none outside the app). */
+function frozenDoc(): Readonly<StitchDocument> | undefined {
+  const d = useStore.getState?.().doc;
+  return d ? deepFreeze(structuredClone(d)) : undefined;
+}
+
+function deepFreeze<T>(v: T): T {
+  if (v && typeof v === "object" && !Object.isFrozen(v)) {
+    Object.freeze(v);
+    for (const k of Object.keys(v)) deepFreeze((v as Record<string, unknown>)[k]);
+  }
+  return v;
 }

@@ -2,30 +2,27 @@
 //!
 //! ```text
 //! cargo run --release -p filum-core --features prof --example plan_bench -- \
-//!     [crates/core/tests/suite] [--only NAME] [--no-suite] [--no-synth] [--phases] [--dump DIR]
+//!     [--only NAME] [--phases] [--dump DIR]
 //! ```
 //!
-//! Every picture of the digitizer suite (with its sidecar json, as
-//! `digitize_suite` reads it) is digitized, and a few synthetic heavy designs
-//! are built (many fills, curved fills, gradient groups, satins, a pile of
+//! A few synthetic heavy designs are built (many fills, curved fills, gradient groups, satins, a pile of
 //! overlapping objects). Each design is planned
 //!
-//! * cold (a new engine) without and with hidden-stitch removal,
+//! * cold (a new engine),
 //! * warm: the same document again on the same engine (all cached),
 //! * after an edit: the first object moved by 0.3 mm, then re-planned
-//!   ("regen": objects generated again with removal on),
-//! * as the editor does it per edit with removal on: the plan, plus the
-//!   hidden-stitching report (a plan without removal, one with it and the
-//!   stitched shapes, see ui/src/lib/hiddenStitching.ts).
+//!   ("regen": objects generated again).
+//!
+//! NOVAstitch (module 0, contract rev 2050): hidden-stitch removal is gone, every design is
+//! planned once per step (no «off»/«on» columns and no hidden-stitching report).
 //!
 //! With `--features prof` the engine's scope timers break every cold plan
-//! down into its phases (stitch generation by type, hidden-stitch removal,
-//! streamline tracing, travel and ordering, assembly); `--phases` prints them.
+//! down into its phases (stitch generation by type, streamline tracing,
+//! travel and ordering, assembly); `--phases` prints them.
 
 use std::path::PathBuf;
 use std::time::Instant;
 
-use filum_core::digitize::{decode_image, digitize_rgba, DigitizeOptions};
 use filum_core::geom::{pt, Point};
 use filum_core::model::*;
 use filum_core::{prof, Document, Engine};
@@ -33,21 +30,13 @@ use filum_core::{prof, Document, Engine};
 struct Case {
     name: String,
     doc: Document,
-    digitize_s: Option<f64>,
 }
 
 fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().collect();
-    let dir = PathBuf::from(args.iter().skip(1).find(|a| !a.starts_with("--")).map(String::as_str).unwrap_or("crates/core/tests/suite"));
     let only = args.iter().position(|a| a == "--only").and_then(|i| args.get(i + 1)).cloned();
     let phases = args.iter().any(|a| a == "--phases");
-    let mut cases: Vec<Case> = Vec::new();
-    if !args.iter().any(|a| a == "--no-suite") {
-        cases.extend(suite(&dir, only.as_deref())?);
-    }
-    if !args.iter().any(|a| a == "--no-synth") {
-        cases.extend(synthetic().into_iter().filter(|c| only.as_deref().is_none_or(|o| c.name.contains(o))));
-    }
+    let cases: Vec<Case> = synthetic().into_iter().filter(|c| only.as_deref().is_none_or(|o| c.name.contains(o))).collect();
 
     // --dump DIR: every design as a .filum file (to load in the editor and time it there)
     if let Some(dir) = args.iter().position(|a| a == "--dump").and_then(|i| args.get(i + 1)) {
@@ -58,81 +47,46 @@ fn main() -> Result<(), String> {
         }
         println!("{} designs written to {dir}", cases.len());
     }
-    println!(
-        "{:<22} {:>4} {:>7} | {:>8} {:>8} | {:>8} {:>8} | {:>8} {:>8} {:>5} | {:>9} | {:>7} {:>16}",
-        "design", "objs", "digit s", "cold off", "cold on", "warm off", "warm on", "edit off", "edit on", "regen", "UI/edit", "stitches", "plan hash (off^on)"
-    );
+    println!("{:<22} {:>4} | {:>8} | {:>8} | {:>8} {:>5} | {:>7} {:>16}", "design", "objs", "cold", "warm", "edit", "regen", "stitches", "plan hash");
     let mut totals: std::collections::BTreeMap<&'static str, (f64, u64)> = Default::default();
     for c in &cases {
-        let mut off = c.doc.clone();
-        off.options.remove_overlaps = false;
-        let mut on = c.doc.clone();
-        on.options.remove_overlaps = true;
+        let d = &c.doc;
         let _ = prof::take();
-
-        // cold, without and with removal
-        let (cold_off, plan_off) = time(|| Engine::new().plan(&off));
-        let t_off = prof::take();
-        let mut eng_on = Engine::new();
-        let (cold_on, plan_on) = time(|| eng_on.plan(&on));
-        let t_on = prof::take();
+        // cold
+        let mut eng = Engine::new();
+        let (cold, plan) = time(|| eng.plan(d));
+        let t_cold = prof::take();
         // warm: everything cached
-        let mut eng_off = Engine::new();
-        eng_off.plan(&off);
-        let (warm_off, _) = time(|| eng_off.plan(&off));
-        let (warm_on, _) = time(|| eng_on.plan(&on));
+        let (warm, _) = time(|| eng.plan(d));
         let _ = prof::take();
         // an edit: the first object nudged
-        let (off2, on2) = (nudge(&off), nudge(&on));
-        let (edit_off, _) = time(|| eng_off.plan(&off2));
-        let _ = prof::take();
-        let (edit_on, _) = time(|| eng_on.plan(&on2));
+        let d2 = nudge(d);
+        let (edit, _) = time(|| eng.plan(&d2));
         let regen: u64 = prof::take().iter().filter(|x| x.0.starts_with("gen ")).map(|x| x.2).sum();
-        // the editor, per edit with removal on: the plan, then the report's
-        // two plans and the stitched shapes on the same (warm) engine
-        let mut ui = Engine::new();
-        ui.plan(&on);
-        ui.plan(&off);
-        let _ = ui.stitched_objects(&on);
-        let (on3, off3) = (nudge(&nudge(&on)), nudge(&nudge(&off)));
-        let (ui_edit, _) = time(|| {
-            ui.plan(&on3);
-            ui.plan(&off3);
-            ui.plan(&on3);
-            // the stitched shapes (crates/wasm stitchedShapes)
-            let _ = ui.stitched_objects(&on3);
-        });
-        let _ = prof::take();
 
-        let stitches = plan_on.stitches.iter().filter(|s| s.is_stitch()).count();
+        let stitches = plan.stitches.iter().filter(|s| s.is_stitch()).count();
         println!(
-            "{:<22} {:>4} {:>7} | {:>8.3} {:>8.3} | {:>8.3} {:>8.3} | {:>8.3} {:>8.3} {:>5} | {:>9.3} | {:>7} {:016x}",
+            "{:<22} {:>4} | {:>8.3} | {:>8.3} | {:>8.3} {:>5} | {:>7} {:016x}",
             c.name,
-            c.doc.objects.len(),
-            c.digitize_s.map_or("-".to_string(), |s| format!("{s:.2}")),
-            cold_off,
-            cold_on,
-            warm_off,
-            warm_on,
-            edit_off,
-            edit_on,
+            d.objects.len(),
+            cold,
+            warm,
+            edit,
             regen,
-            ui_edit,
             stitches,
-            plan_hash(&plan_off) ^ plan_hash(&plan_on).rotate_left(1)
+            plan_hash(&plan)
         );
         if phases {
-            print_phases("  cold off", &t_off);
-            print_phases("  cold on", &t_on);
+            print_phases("  cold", &t_cold);
         }
-        for (k, s, n) in t_on {
+        for (k, s, n) in t_cold {
             let e = totals.entry(k).or_default();
             e.0 += s;
             e.1 += n;
         }
     }
     if !totals.is_empty() {
-        println!("\nPhases over all cold plans with removal on (inclusive seconds, calls):");
+        println!("\nPhases over all cold plans (inclusive seconds, calls):");
         let mut v: Vec<_> = totals.into_iter().collect();
         v.sort_by(|a, b| b.1 .0.partial_cmp(&a.1 .0).unwrap());
         for (k, (s, n)) in v {
@@ -187,46 +141,12 @@ fn nudge(d: &Document) -> Document {
     d
 }
 
-fn suite(dir: &PathBuf, only: Option<&str>) -> Result<Vec<Case>, String> {
-    let mut images: Vec<PathBuf> = std::fs::read_dir(dir)
-        .map_err(|e| e.to_string())?
-        .filter_map(|e| e.ok().map(|e| e.path()))
-        .filter(|p| matches!(p.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase().as_str(), "png" | "jpg" | "jpeg" | "webp" | "gif" | "bmp"))
-        .filter(|p| only.is_none_or(|o| p.file_stem().and_then(|s| s.to_str()).unwrap_or("").contains(o)))
-        .collect();
-    images.sort();
-    let mut out = Vec::new();
-    for path in images {
-        let name = path.file_stem().and_then(|s| s.to_str()).unwrap_or("").to_string();
-        let bytes = std::fs::read(&path).map_err(|e| e.to_string())?;
-        let mut opts = DigitizeOptions::default();
-        let side = path.with_extension("json");
-        if side.exists() {
-            let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&side).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
-            let mut base = serde_json::to_value(&opts).unwrap();
-            if let (Some(b), Some(o)) = (base.as_object_mut(), v.as_object()) {
-                for (k, x) in o {
-                    if !k.starts_with('_') {
-                        b.insert(k.clone(), x.clone());
-                    }
-                }
-            }
-            opts = serde_json::from_value(base).map_err(|e| format!("{}: {e}", side.display()))?;
-        }
-        let (rgba, w, h) = decode_image(&bytes)?;
-        let (s, r) = time(|| digitize_rgba(&rgba, w, h, &opts));
-        let doc = Document { name: name.clone(), threads: r.threads, objects: r.objects, ..Document::default() };
-        out.push(Case { name, doc, digitize_s: Some(s) });
-    }
-    Ok(out)
-}
-
 // ---------------------------------------------------------------------------
 // synthetic designs
 
 fn thread(i: usize) -> Thread {
     let c = ["#c8102e", "#1f4e9c", "#f2b300", "#2e8b57", "#6b3fa0", "#e87722"][i % 6];
-    Thread { id: format!("t{i}"), name: format!("T{i}"), color: c.into(), brand: String::new(), code: String::new(), weight: None }
+    Thread { id: format!("t{i}"), name: format!("T{i}"), color: c.into(), brand: String::new(), code: String::new(), weight: None, yarn: None }
 }
 
 fn object(id: String, thread: usize, paths: Vec<SubPath>, stitch: StitchParams) -> Object {
@@ -245,13 +165,14 @@ fn object(id: String, thread: usize, paths: Vec<SubPath>, stitch: StitchParams) 
         min_stitch: None,
         min_jump: None,
         clone: None,
-        hidden: None,
         patterns: vec![],
         start: None,
         end: None,
         lock: None,
-        color_sort_index: None,
+        color_sort_index: None, lettering: None, sewn_for: None,
         link: None,
+        span: None, along: None,
+        visit_of: None,
     }
 }
 
@@ -274,7 +195,7 @@ fn blob(c: Point, r: f64, n: usize, seed: f64) -> Vec<SubPath> {
 }
 
 fn doc(name: &str, objects: Vec<Object>, threads: usize) -> Case {
-    Case { name: name.into(), doc: Document { name: name.into(), threads: (0..threads).map(thread).collect(), objects, ..Document::default() }, digitize_s: None }
+    Case { name: name.into(), doc: Document { name: name.into(), threads: (0..threads).map(thread).collect(), objects, ..Document::default() } }
 }
 
 fn fill(method: FillMethod, angle: f64) -> FillParams {

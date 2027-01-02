@@ -65,18 +65,6 @@ export function gradientRefusal(doc: StitchDocument, o: DesignObject): string | 
   return null;
 }
 
-/** The objects with each gradient / tartan / blend reduced to its first layer (its layers share one shape). */
-export function oneLayerEach(objs: DesignObject[]): DesignObject[] {
-  const seen = new Set<string>();
-  return objs.filter((o) => {
-    const k = layerSetOf(o);
-    if (!k) return true;
-    if (seen.has(k)) return false;
-    seen.add(k);
-    return true;
-  });
-}
-
 /** The stitch of a layer as a plain fill of its own: no gradient, tartan or blend. A lone density ramp stays. */
 export function plainLayerStitch(st: StitchParams): StitchParams {
   if (st.type !== "fill") return st;

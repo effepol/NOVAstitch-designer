@@ -20,7 +20,7 @@ use crate::model::{FabricProfile, FoamOptions, SatinParams, SubPath, FOAM_DENSIT
 use crate::plan::flags;
 
 /// Depth of a cap, from the end's edge inwards (mm). PROVISIONAL (Signor
-/// Poletti, 24/11), to check at the first stitch-out.
+/// the human decision-maker, 24/11), to check at the first stitch-out.
 pub const CAP_DEPTH: f64 = 2.0;
 /// The cap's inner side is uneven: each stitch up to this much shorter
 /// (2 mm → between 1.4 and 2 mm). PROVISIONAL, with CAP_DEPTH.
@@ -160,7 +160,7 @@ mod tests {
     }
     fn doc(objects: Vec<Object>) -> Document {
         Document {
-            threads: vec![Thread { id: "t".into(), name: "x".into(), color: "#000000".into(), brand: "".into(), code: "".into(), weight: None }],
+            threads: vec![Thread { id: "t".into(), name: "x".into(), color: "#000000".into(), brand: "".into(), code: "".into(), weight: None, yarn: None }],
             objects,
             ..Default::default()
         }

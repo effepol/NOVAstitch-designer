@@ -14,7 +14,7 @@ A group holds several objects together: one click on the canvas selects them all
 4. To rename it, double-click the name in the header (or press `F2` on the header), type and press `Enter`. `Esc` cancels. With an empty name the group goes back to its automatic name.
 5. To fold or unfold it, click the arrow beside the name.
 
-**Group changes the sewing order**: the objects of the group go one after the other, at the place of the last one sewn among them. Check the **Sequence** after grouping.
+**Group changes the sewing order**: the objects of the group go one after the other, at the place of the last one sewn among them. That is why **Group** is not done when it would move a locked object or, on an optimised design, an object whose order Optimise chose: as for **Stitch order** ([8.3](08-03-order.en.md#changing-the-order-by-hand)). Check the **Sequence** after grouping.
 
 For one object inside a group: `Alt`+click on the canvas.
 
@@ -43,13 +43,48 @@ Hidden objects are not selected with the selection box or with **Select all** ([
 
 A locked object shows and is sewn, but **cannot be selected on the canvas**: «Locked objects can't be selected on the canvas». It is for not moving a background or a finished object by mistake.
 
-- In the **Sequence**: click the row's lock.
+A locked object:
+
+- is selected only from the **Sequence**, where its row shows the lock;
+- is not moved, not changed, and **Delete** does not remove it: if it is selected together with others, only the others change;
+- is not dragged in the **Sequence**: the other objects move around it;
+- is not reordered by **Optimise design**, which does not change its start and end either ([8.7](08-07-optimise-design.en.md)).
+
+- In the **Sequence**: click the row's lock, or right-click the lock and choose **Locked**.
 - **Object ▸ Lock** (`Ctrl+2`): locks the selection.
 - **Object ▸ Unlock all** (`Ctrl+Alt+2`): unlocks all locked objects, and selects them.
 
 A locked object does not show the S and E pins ([8.2](08-02-start-end.en.md)). Pictures to trace are locked from the **Images** section ([1.4](01-04-files.en.md#the-images-section)).
 
 **Show all** and **Unlock all** are also in the right-click menu, clicking on the empty canvas.
+
+### The lock with three states
+
+In the **Sequence** the lock of each row has three states. A click moves to the next one: Free → Locked → Don't optimise → Free. A right click on the lock opens the menu with the three states, and the one now is ticked.
+
+| State | What it means |
+|---|---|
+| **Free** | «it moves, it can be changed, Optimise works on it» |
+| **Locked** | «it does not move and cannot be changed, Optimise leaves it as it is» |
+| **Don't optimise** | «it moves and can be changed, Optimise leaves it as it is» |
+
+A **Don't optimise** object is worked like a free one: you select it on the canvas, move it, change it. **Optimise design**, though, leaves it stitch for stitch as it is, like a locked object.
+
+With several rows chosen in different states, the lock says «Some free, some not»; a click makes them all **Locked**.
+
+**The stitch types Optimise does not work** show **Don't optimise** by themselves: «Optimise does not work this stitch type: it stays as it is». For these the menu has only **Locked** and **Don't optimise**. They are:
+- fills other than tatami and its varieties, the layers of a gradient or of a tartan, and fills whose density changes;
+- satin over foam, **Bisatin** and **Multi-column**;
+- appliqué;
+- **Ripple** and **Zig-zag** lines.
+
+If you change the stitch type to one Optimise works on, the object is free again.
+
+A lettering made with a font marked «Don't optimise» is born **Don't optimise**. If you choose another state yourself, yours holds.
+
+### The optimised design
+
+After **Optimise design** the whole design is held as it is. A change to the optimised objects, to their order or to the design settings that change the stitches (fabric, machine, options) is not made, and the notice «Design optimised» appears, with **De-optimise** and **Close**. You can always select, look, show and hide, save, export, undo and add new objects; a copy is born free. To change the rest, **De-optimise** ([8.9](08-09-after-optimise.en.md)).
 
 ## Selecting by colour
 
@@ -76,6 +111,8 @@ Each object's name shows in its row of the **Sequence** and at the top of the **
 | Fold or unfold a group | Click the arrow, or `←` and `→` on the header |
 
 ## Example: a logo with a background
+
+![The background and the letters, with the Sequence](images/08-04-esempio-fondo.en.png)
 
 1. The logo has a filled background and three satin letters on top.
 2. Select the background and press `Ctrl+2`: now you no longer pick it when clicking the letters.

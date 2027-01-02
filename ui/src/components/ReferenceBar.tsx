@@ -2,9 +2,7 @@
 // behind / over the stitches, grey, mirror, size, fit, lock, digitize, delete.
 
 import { Check, FlipHorizontal2, Lock, Maximize, RotateCcw, Trash2 } from "lucide-react";
-import { Digitize } from "../icons/stitch";
-import { pending } from "../lib/actions";
-import { fitReferenceToHoop, referenceBytes, removeReference, updateReference } from "../lib/references";
+import { fitReferenceToHoop, removeReference, updateReference } from "../lib/references";
 import { useStore } from "../store";
 import { Grip, Num, useMovable } from "./ui";
 import { t } from "../nova/i18n/filum";
@@ -85,18 +83,8 @@ export function ReferenceBar({ id }: { id: string }) {
       <button className="icon-btn" onClick={() => set({ rotation: 0 })} disabled={!r.rotation} title={t("filum.barre.straighten_rotation", { rotation: r.rotation })}>
         <RotateCcw size={15} />
       </button>
+      {/* NOVAstitch (module 0, contract rev 2153/2208): no «auto-digitize this picture» (the auto-digitizer is out) */}
       <div className="vsep" />
-      <button
-        className="icon-btn"
-        title={t("filum.barre.auto_digitize_this_picture")}
-        onClick={async () => {
-          pending.image = await referenceBytes(r);
-          useStore.getState().set({ refEdit: null });
-          useStore.getState().setDialog("digitize");
-        }}
-      >
-        <Digitize size={15} />
-      </button>
       <button
         className="icon-btn"
         title={t("filum.barre.lock_the_picture_stays_put")}

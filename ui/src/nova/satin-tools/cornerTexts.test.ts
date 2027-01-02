@@ -1,6 +1,6 @@
 // Module m — the corner buttons' hints in the program's language (contract,
 // «Correzioni della build 0.3.0-3», point 8, 03/12): in Italian each style's hint
-// names it in Italian, in English in English; so do the buttons (Signor Poletti,
+// names it in Italian, in English in English; so do the buttons (the human decision-maker,
 // 03/12: «Angolo mitrale», «Angoli mitrali»). Checked on the buttons as drawn. The
 // catalogue says «sottopunto»; a group made from a fill has its satin's corners
 // (build 0.3.0-3, 04/12).
@@ -77,7 +77,9 @@ const toast0 = st().toast;
 useStore.setState({ toast: ((m: string) => (told = m)) as typeof toast0 });
 setLanguage("it");
 const html = renderToStaticMarkup(createElement(CornerButtons, { id: piece().id }));
-check((html.match(/data-nova-anchor="m\.corners\./g) ?? []).length === 4 && !/disabled/.test(html), "the four corner buttons are shown, active");
+// the four types' buttons (beside them «Rendi modificabile», rev 2205)
+const typeButtons = html.match(/<button[^>]*data-nova-anchor="m\.corners\.(normal|mitred|capped|overlap)"[^>]*>/g) ?? [];
+check(typeButtons.length === 4 && typeButtons.every((b) => !/disabled/.test(b)), "the four corner buttons are shown, active");
 runCommand("m.corners.apply", { id: piece().id, style: "mitred" });
 useStore.setState({ toast: toast0 });
 const g = splitGroupOf(st().doc, piece().id)!;

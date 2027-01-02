@@ -15,15 +15,19 @@
 
 import "./texts";
 import { t } from "../core/i18n";
-import { satinRails } from "../../lib/multicolorSatin";
 import { isFoam } from "../3d/foam";
 import type { DesignObject, SatinParams, Vec2 } from "../../types";
 import { CHARS, GROUPS } from "./charset";
 import { guideText, guideValue } from "./guides";
 import { glyphOf, type FontProject } from "./model";
 import { r3 } from "./glyphs";
+import { handEnds } from "./recipe/hand";
+import { decimal } from "../core/numbers";
+import { arriveMark, highExitOf, insideMark, isLowercase, joinsOf, leaveMark, sideStroke } from "./joinGuides";
 
-export const SATIN_MIN = 1.0;
+// NOVAstitch (module m, B22): a column's width, its rails paired as the engine sews them, is in columnWidth.ts
+export { SATIN_MIN, columnWidth } from "./columnWidth";
+import { columnWidth, SATIN_MIN, widths } from "./columnWidth";
 export const SATIN_MAX = 7.0;
 /** Under this font height (mm) embroidered letters don't read (k.9). */
 export const SMALL_FONT = 5;
@@ -33,7 +37,7 @@ const EPS = 0.005;
 export interface FontIssue {
   /** "<kind>:<char>[:<object id>]" */
   id: string;
-  kind: "small" | "narrow" | "wide" | "underlay" | "foam" | "lockTip" | "duplicate" | "empty";
+  kind: "small" | "narrow" | "wide" | "underlay" | "foam" | "lockTip" | "duplicate" | "empty" | "handStart" | "handEnd" | "joinArrive" | "joinLeave";
   ch: string | null;
   objId: string | null;
   /** Where it is, in the glyph's coordinates (mm, baseline at 0). */
@@ -41,26 +45,6 @@ export interface FontIssue {
   text: string;
 }
 
-/** A satin column's widths along it (null: not a satin, or no rails). */
-function widths(o: DesignObject): { w: number[]; mid: Vec2[] } | null {
-  const rails = satinRails(o);
-  if (!rails) return null;
-  const [a, b] = rails;
-  return {
-    w: a.map((p, i) => Math.hypot(p[0] - b[i][0], p[1] - b[i][1])),
-    mid: a.map((p, i) => [(p[0] + b[i][0]) / 2, (p[1] + b[i][1]) / 2] as Vec2),
-  };
-}
-
-/** A column's width (median, k.19) and its widest point. */
-export function columnWidth(o: DesignObject): { width: number; at: Vec2; widest: number; widestAt: Vec2 } | null {
-  const m = widths(o);
-  if (!m || !m.w.length) return null;
-  const order = m.w.map((_, i) => i).sort((i, j) => m.w[i] - m.w[j]);
-  const med = order[Math.floor(order.length / 2)];
-  const top = order[order.length - 1];
-  return { width: m.w[med], at: m.mid[med], widest: m.w[top], widestAt: m.mid[top] };
-}
 
 const sewn = (o: DesignObject) => o.visible !== false && o.stitch.type !== "none";
 
@@ -134,13 +118,51 @@ export function glyphIssues(f: FontProject, ch: string, objects = glyphOf(f, ch)
   return out;
 }
 
+// NOVAstitch (module q, data, Architect, B55, B93)
+/** A start or an end set by hand on a run between two pieces: the letter's recipe can't keep it. */
+export function handIssues(f: FontProject, ch: string): FontIssue[] {
+  return handEnds(glyphOf(f, ch)).lost.map(({ side, object, at }) => {
+    const kind = side === "start" ? "handStart" : "handEnd";
+    return { id: `${kind}:${ch}:${object}`, kind, ch, objId: object, at, text: t(`k.check.${kind}`, { ch }) };
+  });
+}
+
+// NOVAstitch (module m, B114, B159)
+/**
+ * The lowercase letters whose stroke arrives or leaves outside the font's join guides (joinGuides.ts): its middle outside
+ * the mark's band, the mark's own height and width. A brush script (arriveIsHint) only for the leaving one: there the
+ * arriving mark is an indication. Without guides nothing is said.
+ */
+export function joinIssues(f: FontProject, chars: readonly string[]): FontIssue[] {
+  const j = joinsOf(f.info);
+  if (!j) return [];
+  const { letters: high, suffix } = highExitOf(f.info);
+  const x = guideValue(f.guides, "xHeight");
+  const out: FontIssue[] = [];
+  for (const ch of chars) {
+    if (!isLowercase(ch, suffix)) continue;
+    const objs = glyphOf(f, ch).objects.filter(sewn);
+    const sides: { kind: "joinArrive" | "joinLeave"; side: "arrive" | "leave"; mark: typeof j.arrive }[] = [];
+    if (!j.arriveIsHint) sides.push({ kind: "joinArrive", side: "arrive", mark: arriveMark(j, ch, suffix).mark });
+    sides.push({ kind: "joinLeave", side: "leave", mark: leaveMark(j, ch, high).mark });
+    for (const { kind, side, mark } of sides) {
+      const s = sideStroke(objs, side, x);
+      if (!s || insideMark(s, mark)) continue;
+      out.push({ id: `${kind}:${ch}`, kind, ch, objId: null, at: s.at, text: t(`k.check.${kind}`, { ch, h: decimal(s.height), m: decimal(mark.height), w: decimal(mark.width / 2) }) });
+    }
+  }
+  return out;
+}
+
 /** «Controlla il font»: every warning of the font, the font's own first. */
 export function fontIssues(f: FontProject): FontIssue[] {
   const out: FontIssue[] = [];
   const cap = f.guides.capHeight;
   if (cap < SMALL_FONT) out.push({ id: "small", kind: "small", ch: null, objId: null, at: null, text: t("k.check.small", { h: guideText(cap) }) });
   const chars = [...CHARS.filter((c) => glyphOf(f, c).objects.length), ...Object.keys(f.glyphs).filter((c) => !CHARS.includes(c) && glyphOf(f, c).objects.length).sort()];
-  for (const ch of chars) out.push(...glyphIssues(f, ch));
+  for (const ch of chars) out.push(...glyphIssues(f, ch), ...handIssues(f, ch));
+
+  out.push(...joinIssues(f, chars));
 
   // underlay: the most used one (the first glyph's on a tie) is the font's
   const usual = new Map<string, number>();

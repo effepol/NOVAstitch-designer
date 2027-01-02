@@ -6,7 +6,7 @@
 import { check, done } from "../../core/testkit";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { markedWithFilum } from "./regola-i3.mjs";
+import { markedWithFilum, pattern } from "./regola-i3.mjs";
 
 // un riferimento piccolo: due schermate di Filum con le loro scritte
 const ref = { avvio: ["Layers", "Issues", "Close"], "pannello/disegno": ["Hoop", "Fabric"] };
@@ -32,5 +32,9 @@ check(Object.keys(markedWithFilum(refApp, { avvio: [["About NOVAstitch Designer"
 // il giro usa proprio questa funzione
 const giro = readFileSync(path.join(process.cwd(), "src", "nova", "i18n", "filum", "giro.mjs"), "utf8");
 check(/from "\.\/regola-i3\.mjs"/.test(giro) && /markedWithFilum\(/.test(giro), "giro.mjs uses markedWithFilum for i.3");
+
+// NOVAstitch (module 0, rev 2051): a placeholder with digits in its name ({v1}) is a placeholder too
+check(pattern("{v1} of {v2} stitches are sewn").test("# of # stitches are sewn"), "a placeholder {v1} matches any text, as {name} does");
+check(pattern("{name} stitches").test("Satin stitches") && !pattern("{v1} stitches").test("stitches"), "…and still needs some text");
 
 done("rule i.3, marked elements");

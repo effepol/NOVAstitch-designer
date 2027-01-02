@@ -8,6 +8,8 @@ export interface Tolta {
   prima?: string;
   /** Una chiave che Filum usa ancora altrove: resta nel catalogo; la sua scritta manca solo dalle schermate elencate. */
   ancora_usata?: boolean;
+  /** NOVAstitch: a composite key out of the catalogue whose text counts only on the screens listed (rev 2303). */
+  solo_schermate?: boolean;
   motivo: string;
   contratto: string;
 }
@@ -27,4 +29,6 @@ export interface Sostituito {
   contratto: string;
 }
 export declare function withoutReplaced(ref: Record<string, string[]>, sostituiti: Sostituito[] | undefined, replaced: Record<string, string> | undefined): Record<string, string[]>;
+/** NOVAstitch (module m, rev 2336): the kept places of Filum menu items taken away ({ chiave, menu, prima }). */
+export declare function removedMenuGaps(tolte: { chiave?: string; menu?: string; prima?: string }[] | undefined, menuId: string): string[];
 export declare function menuGaps(sostituiti: Sostituito[] | undefined, replaced: Record<string, string> | undefined, menuId: string): string[];

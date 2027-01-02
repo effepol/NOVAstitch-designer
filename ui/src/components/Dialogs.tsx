@@ -1,6 +1,5 @@
 import { setFilumShortcuts, shortcutGroups, type ShortcutGroup, type ShortcutRow } from "../nova/core/shortcuts";
 import { FontPickerDialog } from "./Lettering";
-import { RouteDialog } from "./RouteDialog";
 import { KnockdownDialog } from "./KnockdownDialog";
 import { CrossStitchDialog } from "./CrossStitchAssistant";
 import { CalibrateDialog } from "./CalibrateDialog";
@@ -15,7 +14,6 @@ import { useStore } from "../store";
 import { AboutDialog } from "../nova/core/about";
 export { AboutDialog };
 import { Dialog } from "./ui";
-import { DigitizeDialog } from "./DigitizeDialog";
 import { ThreadListDialog } from "./ThreadListDialog";
 import { RebuildShapesDialog } from "./RebuildShapes";
 import { PrintDialog } from "./PrintDialog";
@@ -56,7 +54,6 @@ const SHORTCUTS = (): ShortcutGroup[] => [
       ["G", t("filum.finestre.gradient_drag_across_a_shape")],
       [t("filum.finestre.key_density_blend"), t("filum.finestre.drag_across_a_fill_dense")],
       ["D", t("filum.finestre.stitch_direction_draw_guide_lines")],
-      ["B", t("filum.finestre.shape_builder_drag_across_overlaps")],
       ["Esc", t("filum.finestre.back_to_select_or_clear")],
     ],
   },
@@ -191,16 +188,12 @@ export function Dialogs() {
   const dialog = useStore((s) => s.dialog);
   const close = () => useStore.getState().setDialog(null);
   switch (dialog) {
-    case "route":
-      return <RouteDialog onClose={close} />;
     case "knockdown":
       return <KnockdownDialog onClose={close} />;
     case "palette":
       return <CommandPalette onClose={close} />;
     case "export":
       return <ExportDialog onClose={close} />;
-    case "digitize":
-      return <DigitizeDialog onClose={close} />;
     case "fonts":
       return <FontPickerDialog onClose={close} />;
     case "threads":

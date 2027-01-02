@@ -1,4 +1,4 @@
-// The canvas label (module 0, from the trials of build 1, Signor Poletti 25/11):
+// The canvas label (module 0, from the trials of build 1, the human decision-maker 25/11):
 // with module c's cursor cross the label next to the cursor (penHint, the
 // tooltip, the satin's width) covered the aiming point. Now it sits at the
 // bottom of the canvas, centred, away from the cursor (at the top when the
@@ -37,7 +37,8 @@ check(far.y > 560, "a cursor at the bottom but to the side does not move it");
 const canvas = readFileSync(path.join(process.cwd(), "src", "canvas", "Canvas.tsx"), "utf8");
 check(/tooltip: hintVisible\(Date\.now\(\), !!dragRef\.current\) \? iRef\.current\.tooltip : null/.test(canvas) && /onToolPicked\(/.test(canvas), "the canvas shows the label by that rule and redraws when the 10 s are over");
 const interactive = readFileSync(path.join(process.cwd(), "src", "canvas", "interactive.ts"), "utf8");
-check(/hintPosition\(/.test(interactive) && !/const sx = px \+ 14/.test(interactive), "the label is drawn at that place, no longer next to the cursor");
+// NOVAstitch (module m, B83): through hintLayout, which places it with hintPosition (rigaAiuto.test)
+check(/hintLayout\(/.test(interactive) && !/const sx = px \+ 14/.test(interactive), "the label is drawn at that place, no longer next to the cursor");
 const store = readFileSync(path.join(process.cwd(), "src", "store.ts"), "utf8");
 check(/setTool: \(tool\) => \{\s*markToolPicked\(\);/.test(store), "store.setTool marks every choice of a tool");
 
@@ -55,7 +56,7 @@ check(labelTopNow() === 700 && moved === 1, "the painter says where the label is
 setLabelTop(null);
 check(labelTopNow() === null && moved === 2, "the label gone: heard, the toasts go back");
 offMoved();
-check(/publishLabel\(ctx\.canvas, at\.y < vh \/ 2 \? null : sy - 15\)/.test(interactive) && /else publishLabel\(ctx\.canvas, null\)/.test(interactive), "the painter publishes the label's top at the bottom, nothing when it is at the top or not drawn");
+check(/publishLabel\(ctx\.canvas, at\.box\.y < vh \/ 2 \? null : at\.box\.y\)/.test(interactive) && /else publishLabel\(ctx\.canvas, null\)/.test(interactive), "the painter publishes the label's top at the bottom, nothing when it is at the top or not drawn");
 const app = readFileSync(path.join(process.cwd(), "src", "App.tsx"), "utf8");
 check(/useSyncExternalStore\(onLabelMoved, labelTopNow/.test(app) && /bottom: toastBottom\(window\.innerHeight, labelTop\)/.test(app), "every toast (the store's column) moves above the label");
 const css = readFileSync(path.join(process.cwd(), "src", "styles.css"), "utf8");

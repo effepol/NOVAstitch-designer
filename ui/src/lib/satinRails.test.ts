@@ -20,6 +20,10 @@ check(satinRailIndices(hash)?.join() === "1,3", "a # takes the longest as rails"
 // many rungs: the rails cross more than two paths
 const ladder = [line([0, 0], [10, 0]), line([2, -1], [2, 3]), line([0, 2], [10, 2]), line([5, -1], [5, 3]), line([8, -1], [8, 3])];
 check(satinRailIndices(ladder)?.join() === "0,2", "a ladder's rails cross every rung");
+// NOVAstitch (module 0, B136): a font's "J": the rung joins the rails' feet, 0.0007 mm short of the first
+const [ja, jb, jr] = [line([5, 0], [0, 17]), line([9.1, 0], [3.5, 17.1]), line([3.5, 17.1], [0.0007, 17.0001])];
+check(satinRailIndices([ja, jb, jr])?.join() === "0,1", "a rung a rounding short of a rail stays a rung");
+check(satinRailIndices([jr, ja, jb])?.join() === "1,2", "whatever the order of the paths");
 check(satinRailIndices([line([0, 0], [1, 0]), line([0, 1], [1, 1])])?.join() === "0,1", "two paths are the rails");
 check(satinRailIndices([line([0, 0], [1, 0])]) === null, "one path: a centre line, no rails");
 

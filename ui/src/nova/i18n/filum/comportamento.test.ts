@@ -6,13 +6,15 @@ import { check, done } from "../../core/testkit";
 import { setLanguage } from "../../core/i18n";
 import { inEnglish, t } from "./index";
 import { contextMenu, flattenMenus, buildMenus } from "../../../components/menuModel";
-import { useStore } from "../../../store";
-import { sampleDocument } from "../../../sample";
+import { emptyDoc, useStore } from "../../../store";
+import { defaultFill } from "../../../lib/geometry";
 
 const labels = (items: ReturnType<typeof contextMenu>) => items.map((i) => (i === "-" ? "-" : i.label));
 
 setLanguage("en");
-useStore.setState({ doc: sampleDocument() });
+// NOVAstitch (module 0, contract rev 2051): no sample design any more: an empty design with one shape
+const square = [{ closed: true, nodes: ([[0, 0], [20, 0], [20, 20], [0, 20]] as [number, number][]).map((p) => ({ p })) }];
+useStore.setState({ doc: { ...emptyDoc(), threads: [{ id: "T1", name: "Rosso", color: "#cc0000", brand: "", code: "" }], objects: [{ id: "a", name: "a", thread: "T1", visible: true, locked: false, paths: square, stitch: { type: "fill", ...defaultFill() }, trimAfter: false, stopAfter: false }] } });
 const first = useStore.getState().doc.objects[0].id;
 
 for (const onObject of [true, false]) {

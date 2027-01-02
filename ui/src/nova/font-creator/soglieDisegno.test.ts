@@ -1,5 +1,5 @@
 // Module k (Font Creator): a lettering follows the design's thresholds of connections, not the font's
-// «Minimum jump» (Signor Poletti, 07/12). Saving a font writes minJump 3 on every glyph object
+// «Minimum jump» (the human decision-maker, 07/12). Saving a font writes minJump 3 on every glyph object
 // (protect.ts, as Ink/Stitch's own fonts); the lettering «a rami» pass leaves it in the font.
 // k.68 the letters of a lettering carry no minJump of the font (the other protections stay); one set on
 //      the whole lettering by hand stays when it is laid out again (module 0's carryOver); the lettering
@@ -19,10 +19,12 @@ import { planOf, wireAppEngine } from "./fontkit";
 import { laidLettering } from "./letteringFixture";
 import { letteringPass } from "./lettering";
 import { PROTECTIONS } from "./protect";
+import { OUR, serveOurFonts } from "./ourFonts"; // module w (B48): our fonts in place of the Ink/Stitch ones
 
 const g = globalThis as unknown as { fetch: (u: string) => Promise<Response> };
 const f0 = g.fetch;
 g.fetch = async (u: string) => (u.startsWith("/embroidery-fonts/") ? new Response(readFileSync(path.join(process.cwd(), "public", u))) : f0(u));
+serveOurFonts(undefined, { list: false });
 
 const threads = [{ id: "t1", name: "x", color: "#000000", brand: "", code: "" }];
 const docOf = (objects: DesignObject[]): StitchDocument => ({ ...emptyDoc(), threads, objects }) as unknown as StitchDocument;
@@ -46,7 +48,7 @@ const dist = (a: number[], b: number[]) => Math.hypot(b[0] - a[0], b[1] - a[1]);
   // that would show is trimmed whatever its length, so only then is there nothing to check here
   const sewThrough = (docOf([]).machine as { sewThrough?: number }).sewThrough;
   for (const ends of ["font", "near"] as const) {
-    const spec = { ...DEFAULT_TEXT, group: "g", content: "GRAND\nHOTEL\nDE LA\nMILAN", font: "emb:ags_garamond_latin_grec", size: 7.57, lineSpacing: 0.8, letterSpacing: 0, align: "center", anchor: [0, 0], thread: "t1", borderThread: "t1", nova: { ends } } as unknown as TextSpec;
+    const spec = { ...DEFAULT_TEXT, group: "g", content: "GRAND\nHOTEL\nDE LA\nMILAN", font: OUR.base, size: 7.57, lineSpacing: 0.8, letterSpacing: 0, align: "center", anchor: [0, 0], thread: "t1", borderThread: "t1", nova: { ends } } as unknown as TextSpec;
     const objs = await generateText(spec);
     check(objs.length > 0 && objs.every((o) => o.minJump === undefined), `k.68 «${ends}»: Garamond's minJump 3 not on the lettering (${objs.filter((o) => o.minJump !== undefined).length} objects with one)`);
     if (sewThrough === undefined) continue;

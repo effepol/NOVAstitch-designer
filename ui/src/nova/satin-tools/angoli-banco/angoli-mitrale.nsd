@@ -1,0 +1,1384 @@
+{
+  "version": 1,
+  "name": "Untitled",
+  "threads": [
+    {
+      "id": "T1",
+      "name": "Rosso",
+      "color": "#cc0000",
+      "brand": "",
+      "code": ""
+    }
+  ],
+  "objects": [
+    {
+      "id": "omxp4mcih4wuoz",
+      "name": "N – contour underlay",
+      "thread": "T1",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                -2,
+                -6.090946
+              ]
+            },
+            {
+              "p": [
+                -1.7,
+                -5.858499
+              ]
+            },
+            {
+              "p": [
+                -1.7,
+                -5.609482
+              ]
+            },
+            {
+              "p": [
+                -1.7,
+                -5.360464
+              ]
+            },
+            {
+              "p": [
+                -1.7,
+                -5.111447
+              ]
+            },
+            {
+              "p": [
+                -1.7,
+                -4.86243
+              ]
+            },
+            {
+              "p": [
+                -1.7,
+                -4.613412
+              ]
+            },
+            {
+              "p": [
+                -1.7,
+                -4.364395
+              ]
+            },
+            {
+              "p": [
+                -1.7,
+                -4.224702
+              ]
+            },
+            {
+              "p": [
+                -0.927301,
+                -4.45567
+              ]
+            },
+            {
+              "p": [
+                18.17387,
+                23.968704
+              ]
+            },
+            {
+              "p": [
+                18.3,
+                0.3
+              ]
+            },
+            {
+              "p": [
+                21.7,
+                0.3
+              ]
+            },
+            {
+              "p": [
+                21.7,
+                34.224702
+              ]
+            },
+            {
+              "p": [
+                20.927301,
+                34.45567
+              ]
+            },
+            {
+              "p": [
+                1.82613,
+                6.031296
+              ]
+            },
+            {
+              "p": [
+                1.7,
+                29.7
+              ]
+            },
+            {
+              "p": [
+                -1.7,
+                29.7
+              ]
+            },
+            {
+              "p": [
+                -1.7,
+                -4.224702
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "running",
+        "length": 2,
+        "tolerance": 0.2,
+        "repeats": 1,
+        "beanRepeats": 0
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "link": "join",
+      "group": "gmxp4mcda08hac"
+    },
+    {
+      "id": "omxp4mcih5uo2c",
+      "name": "N – link 1",
+      "thread": "T1",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                -1.7,
+                -4.224702
+              ]
+            },
+            {
+              "p": [
+                -1.7,
+                -4.364395
+              ]
+            },
+            {
+              "p": [
+                -1.7,
+                -4.613412
+              ]
+            },
+            {
+              "p": [
+                -1.7,
+                -4.86243
+              ]
+            },
+            {
+              "p": [
+                -1.7,
+                -5.111447
+              ]
+            },
+            {
+              "p": [
+                -1.7,
+                -5.360464
+              ]
+            },
+            {
+              "p": [
+                -1.7,
+                -5.609482
+              ]
+            },
+            {
+              "p": [
+                -1.7,
+                -5.858499
+              ]
+            },
+            {
+              "p": [
+                -1.926203,
+                -6.06615
+              ]
+            },
+            {
+              "p": [
+                -1.834767,
+                -5.825309
+              ]
+            },
+            {
+              "p": [
+                -1.704587,
+                -4.946089
+              ]
+            },
+            {
+              "p": [
+                -1.661194,
+                -4.713097
+              ]
+            },
+            {
+              "p": [
+                -1.652145,
+                -4.638375
+              ]
+            },
+            {
+              "p": [
+                -0.012247,
+                6.259144
+              ]
+            },
+            {
+              "p": [
+                0.031147,
+                6.491407
+              ]
+            },
+            {
+              "p": [
+                0.047855,
+                6.591062
+              ]
+            },
+            {
+              "p": [
+                0,
+                30
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "running",
+        "length": 2,
+        "tolerance": 0.2,
+        "repeats": 1,
+        "beanRepeats": 0
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "link": "join",
+      "group": "gmxp4mcda08hac"
+    },
+    {
+      "id": "omxp4mch42tc7v",
+      "name": "N 2",
+      "thread": "T1",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                -2,
+                30
+              ]
+            },
+            {
+              "p": [
+                -2,
+                6.605551
+              ]
+            },
+            {
+              "p": [
+                -2,
+                6.516606
+              ]
+            },
+            {
+              "p": [
+                -2,
+                6.338716
+              ]
+            },
+            {
+              "p": [
+                -2,
+                -4.623886
+              ]
+            },
+            {
+              "p": [
+                -2,
+                -4.713559
+              ]
+            },
+            {
+              "p": [
+                -2,
+                -4.892906
+              ]
+            },
+            {
+              "p": [
+                -2,
+                -5.791436
+              ]
+            },
+            {
+              "p": [
+                -2,
+                -6.016068
+              ]
+            },
+            {
+              "p": [
+                -2,
+                -6.090946
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                2,
+                30
+              ]
+            },
+            {
+              "p": [
+                2.095709,
+                6.576573
+              ]
+            },
+            {
+              "p": [
+                2.062294,
+                6.466209
+              ]
+            },
+            {
+              "p": [
+                1.975507,
+                6.179572
+              ]
+            },
+            {
+              "p": [
+                -1.304291,
+                -4.652864
+              ]
+            },
+            {
+              "p": [
+                -1.322388,
+                -4.712634
+              ]
+            },
+            {
+              "p": [
+                -1.409175,
+                -4.999271
+              ]
+            },
+            {
+              "p": [
+                -1.669535,
+                -5.859182
+              ]
+            },
+            {
+              "p": [
+                -1.852407,
+                -6.116232
+              ]
+            },
+            {
+              "p": [
+                -2,
+                -6.090946
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 4,
+        "swapRails": false,
+        "reverse": false,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false,
+        "density": 0.4,
+        "multi": false,
+        "reverseRails": "none"
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "group": "gmxp4mcda08hac",
+      "link": "join"
+    },
+    {
+      "id": "omxp4mcih6wwxm",
+      "name": "N – link 2",
+      "thread": "T1",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                -2,
+                -6.090946
+              ]
+            },
+            {
+              "p": [
+                -1.946222,
+                -6.082849
+              ]
+            },
+            {
+              "p": [
+                -1.787526,
+                -6.065823
+              ]
+            },
+            {
+              "p": [
+                -1.759574,
+                -6.111852
+              ]
+            },
+            {
+              "p": [
+                -1.711909,
+                -6.173415
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "running",
+        "length": 2,
+        "tolerance": 0.2,
+        "repeats": 1,
+        "beanRepeats": 0
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "link": "join",
+      "group": "gmxp4mcda08hac"
+    },
+    {
+      "id": "omxp4mci731840",
+      "name": "N 3",
+      "thread": "T1",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                21.711909,
+                36.173415
+              ]
+            },
+            {
+              "p": [
+                21.67037,
+                36.111106
+              ]
+            },
+            {
+              "p": [
+                21.628831,
+                36.048797
+              ]
+            },
+            {
+              "p": [
+                21.545752,
+                35.92418
+              ]
+            },
+            {
+              "p": [
+                21.047282,
+                35.176474
+              ]
+            },
+            {
+              "p": [
+                20.949607,
+                35.029962
+              ]
+            },
+            {
+              "p": [
+                20.90077,
+                34.956706
+              ]
+            },
+            {
+              "p": [
+                20.761419,
+                34.74768
+              ]
+            },
+            {
+              "p": [
+                20.714969,
+                34.678004
+              ]
+            },
+            {
+              "p": [
+                14.671799,
+                25.61325
+              ]
+            },
+            {
+              "p": [
+                14.577945,
+                25.472468
+              ]
+            },
+            {
+              "p": [
+                14.48409,
+                25.331686
+              ]
+            },
+            {
+              "p": [
+                1.904291,
+                6.634529
+              ]
+            },
+            {
+              "p": [
+                1.872557,
+                6.529719
+              ]
+            },
+            {
+              "p": [
+                1.785754,
+                6.243028
+              ]
+            },
+            {
+              "p": [
+                -1.495709,
+                -4.594908
+              ]
+            },
+            {
+              "p": [
+                -1.512757,
+                -4.651213
+              ]
+            },
+            {
+              "p": [
+                -1.59956,
+                -4.937904
+              ]
+            },
+            {
+              "p": [
+                -1.859969,
+                -5.797975
+              ]
+            },
+            {
+              "p": [
+                -1.946222,
+                -6.082849
+              ]
+            },
+            {
+              "p": [
+                -1.848777,
+                -6.112598
+              ]
+            },
+            {
+              "p": [
+                -1.711909,
+                -6.173415
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                21.711909,
+                36.173415
+              ]
+            },
+            {
+              "p": [
+                21.848817,
+                36.112686
+              ]
+            },
+            {
+              "p": [
+                21.94625,
+                36.082943
+              ]
+            },
+            {
+              "p": [
+                21.859994,
+                35.798057
+              ]
+            },
+            {
+              "p": [
+                21.599585,
+                34.937984
+              ]
+            },
+            {
+              "p": [
+                21.512782,
+                34.651293
+              ]
+            },
+            {
+              "p": [
+                21.495709,
+                34.594908
+              ]
+            },
+            {
+              "p": [
+                21.425978,
+                34.364602
+              ]
+            },
+            {
+              "p": [
+                21.382577,
+                34.221257
+              ]
+            },
+            {
+              "p": [
+                18.095709,
+                23.365471
+              ]
+            },
+            {
+              "p": [
+                17.977702,
+                23.361001
+              ]
+            },
+            {
+              "p": [
+                17.811545,
+                23.111766
+              ]
+            },
+            {
+              "p": [
+                5.328201,
+                4.38675
+              ]
+            },
+            {
+              "p": [
+                5.280003,
+                4.314454
+              ]
+            },
+            {
+              "p": [
+                5.183609,
+                4.169862
+              ]
+            },
+            {
+              "p": [
+                -0.90077,
+                -4.956706
+              ]
+            },
+            {
+              "p": [
+                -0.949607,
+                -5.029962
+              ]
+            },
+            {
+              "p": [
+                -1.047281,
+                -5.176473
+              ]
+            },
+            {
+              "p": [
+                -1.545752,
+                -5.924179
+              ]
+            },
+            {
+              "p": [
+                -1.628831,
+                -6.048797
+              ]
+            },
+            {
+              "p": [
+                -1.67037,
+                -6.111106
+              ]
+            },
+            {
+              "p": [
+                -1.711909,
+                -6.173415
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 4,
+        "swapRails": false,
+        "reverse": true,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false,
+        "density": 0.4,
+        "multi": false,
+        "reverseRails": "none"
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "group": "gmxp4mcda08hac",
+      "link": "join"
+    },
+    {
+      "id": "omxp4mcih7a6e8",
+      "name": "N – link 3",
+      "thread": "T1",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                21.711909,
+                36.173415
+              ]
+            },
+            {
+              "p": [
+                21.756175,
+                36.145335
+              ]
+            },
+            {
+              "p": [
+                21.878087,
+                36.043263
+              ]
+            },
+            {
+              "p": [
+                21.834772,
+                35.825323
+              ]
+            },
+            {
+              "p": [
+                21.704591,
+                34.946103
+              ]
+            },
+            {
+              "p": [
+                21.661198,
+                34.713111
+              ]
+            },
+            {
+              "p": [
+                21.652145,
+                34.638375
+              ]
+            },
+            {
+              "p": [
+                21.617805,
+                34.401205
+              ]
+            },
+            {
+              "p": [
+                21.596108,
+                34.288296
+              ]
+            },
+            {
+              "p": [
+                19.952145,
+                23.408938
+              ]
+            },
+            {
+              "p": [
+                20,
+                23.343565
+              ]
+            },
+            {
+              "p": [
+                20,
+                23.055626
+              ]
+            },
+            {
+              "p": [
+                20,
+                22.836779
+              ]
+            },
+            {
+              "p": [
+                20,
+                22.68703
+              ]
+            },
+            {
+              "p": [
+                20,
+                22.312659
+              ]
+            },
+            {
+              "p": [
+                20,
+                0
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "running",
+        "length": 2,
+        "tolerance": 0.2,
+        "repeats": 1,
+        "beanRepeats": 0
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "link": "join",
+      "group": "gmxp4mcda08hac"
+    },
+    {
+      "id": "omxp4mcfp1gdyc",
+      "name": "N 1",
+      "thread": "T1",
+      "visible": true,
+      "locked": false,
+      "paths": [
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                22,
+                36.090946
+              ]
+            },
+            {
+              "p": [
+                21.756175,
+                36.145335
+              ]
+            },
+            {
+              "p": [
+                21.669543,
+                35.859211
+              ]
+            },
+            {
+              "p": [
+                21.409183,
+                34.999299
+              ]
+            },
+            {
+              "p": [
+                21.322396,
+                34.712662
+              ]
+            },
+            {
+              "p": [
+                21.304291,
+                34.652864
+              ]
+            },
+            {
+              "p": [
+                21.235609,
+                34.426025
+              ]
+            },
+            {
+              "p": [
+                21.192216,
+                34.282706
+              ]
+            },
+            {
+              "p": [
+                17.904291,
+                23.423427
+              ]
+            },
+            {
+              "p": [
+                18,
+                23.325357
+              ]
+            },
+            {
+              "p": [
+                18,
+                23.048989
+              ]
+            },
+            {
+              "p": [
+                18,
+                22.910805
+              ]
+            },
+            {
+              "p": [
+                18,
+                22.761061
+              ]
+            },
+            {
+              "p": [
+                18,
+                22.311829
+              ]
+            },
+            {
+              "p": [
+                18,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "closed": false,
+          "nodes": [
+            {
+              "p": [
+                22,
+                36.090946
+              ]
+            },
+            {
+              "p": [
+                22,
+                35.941191
+              ]
+            },
+            {
+              "p": [
+                22,
+                35.791436
+              ]
+            },
+            {
+              "p": [
+                22,
+                34.892906
+              ]
+            },
+            {
+              "p": [
+                22,
+                34.713559
+              ]
+            },
+            {
+              "p": [
+                22,
+                34.623886
+              ]
+            },
+            {
+              "p": [
+                22,
+                34.376386
+              ]
+            },
+            {
+              "p": [
+                22,
+                34.293886
+              ]
+            },
+            {
+              "p": [
+                22,
+                23.394449
+              ]
+            },
+            {
+              "p": [
+                22,
+                23.361774
+              ]
+            },
+            {
+              "p": [
+                22,
+                23.062264
+              ]
+            },
+            {
+              "p": [
+                22,
+                22.762754
+              ]
+            },
+            {
+              "p": [
+                22,
+                22.612999
+              ]
+            },
+            {
+              "p": [
+                22,
+                22.313489
+              ]
+            },
+            {
+              "p": [
+                22,
+                0
+              ]
+            }
+          ]
+        }
+      ],
+      "stitch": {
+        "type": "satin",
+        "method": "satin",
+        "width": 4,
+        "swapRails": false,
+        "reverse": true,
+        "spacing": 0.4,
+        "pullComp": 0,
+        "pullCompPct": 0,
+        "maxStitchLength": 0,
+        "shortStitchInset": 0.15,
+        "centerWalk": false,
+        "contourUnderlay": false,
+        "contourInset": 0.4,
+        "zigzagUnderlay": false,
+        "zigzagUnderlaySpacing": 3,
+        "zigzagUnderlayInset": 0.2,
+        "underlayAuto": false,
+        "density": 0.4,
+        "multi": false,
+        "reverseRails": "none"
+      },
+      "trimAfter": false,
+      "stopAfter": false,
+      "group": "gmxp4mcda08hac"
+    }
+  ],
+  "hoop": {
+    "name": "100 × 100 mm",
+    "width": 100,
+    "height": 100
+  },
+  "fabric": "cotton",
+  "machine": {
+    "trimDistance": 10,
+    "sewThrough": 3,
+    "ties": true,
+    "minStitch": 0.3,
+    "maxStitch": 12.1,
+    "spm": 700,
+    "trimSeconds": 10,
+    "colorChangeSeconds": 10
+  },
+  "nova": {
+    "schemaVersion": 1,
+    "hoopRef": null,
+    "hoopKind": "flat",
+    "fabricPreset": null,
+    "edit": {
+      "mirrorPivot": "selection",
+      "duplicateOffset": [
+        0,
+        0
+      ]
+    },
+    "patchGroups": [],
+    "mode": "studio",
+    "lesson": null,
+    "ext": {},
+    "splitGroups": [
+      {
+        "id": "gmxp4mcda08hac",
+        "source": {
+          "id": "S",
+          "name": "N",
+          "thread": "T1",
+          "visible": true,
+          "locked": false,
+          "paths": [
+            {
+              "closed": false,
+              "nodes": [
+                {
+                  "p": [
+                    0,
+                    30
+                  ]
+                },
+                {
+                  "p": [
+                    0,
+                    0
+                  ]
+                },
+                {
+                  "p": [
+                    20,
+                    30
+                  ]
+                },
+                {
+                  "p": [
+                    20,
+                    0
+                  ]
+                }
+              ]
+            }
+          ],
+          "stitch": {
+            "type": "satin",
+            "width": 4,
+            "density": 0.4,
+            "pullComp": 0,
+            "centerWalk": false,
+            "contourUnderlay": false,
+            "zigzagUnderlay": false
+          }
+        },
+        "cuts": [
+          [
+            [
+              22,
+              36.605551
+            ],
+            [
+              18,
+              23.394449
+            ]
+          ],
+          [
+            [
+              -2,
+              -6.605551
+            ],
+            [
+              2,
+              6.605551
+            ]
+          ]
+        ],
+        "rungs": [
+          [
+            [
+              18,
+              23.394449
+            ],
+            [
+              14.671799,
+              25.61325
+            ]
+          ],
+          [
+            [
+              21.4,
+              34.623886
+            ],
+            [
+              20.90077,
+              34.956706
+            ]
+          ],
+          [
+            [
+              18,
+              23.394449
+            ],
+            [
+              22,
+              23.394449
+            ]
+          ],
+          [
+            [
+              21.4,
+              34.623886
+            ],
+            [
+              22,
+              34.623886
+            ]
+          ],
+          [
+            [
+              2,
+              6.605551
+            ],
+            [
+              5.328201,
+              4.38675
+            ]
+          ],
+          [
+            [
+              -1.4,
+              -4.623886
+            ],
+            [
+              -0.90077,
+              -4.956706
+            ]
+          ],
+          [
+            [
+              2,
+              6.605551
+            ],
+            [
+              -2,
+              6.605551
+            ]
+          ],
+          [
+            [
+              -1.4,
+              -4.623886
+            ],
+            [
+              -2,
+              -4.623886
+            ]
+          ]
+        ],
+        "start": null,
+        "end": null,
+        "stitch": {
+          "method": "satin",
+          "width": 4,
+          "swapRails": false,
+          "spacing": 0.4,
+          "pullComp": 0,
+          "pullCompPct": 0,
+          "maxStitchLength": 0,
+          "shortStitchInset": 0.15,
+          "centerWalk": false,
+          "contourUnderlay": false,
+          "contourInset": 0.4,
+          "zigzagUnderlay": false,
+          "zigzagUnderlaySpacing": 3,
+          "zigzagUnderlayInset": 0.2,
+          "underlayAuto": false,
+          "density": 0.4,
+          "multi": false,
+          "reverseRails": "none",
+          "reverse": false
+        },
+        "pieceIds": [
+          "omxp4mch42tc7v",
+          "omxp4mci731840",
+          "omxp4mcfp1gdyc"
+        ],
+        "linkIds": [
+          "omxp4mcih4wuoz",
+          "omxp4mcih5uo2c",
+          "omxp4mcih6wwxm",
+          "omxp4mcih7a6e8"
+        ],
+        "overlap": 0.2,
+        "contourUnderlayId": "omxp4mcih4wuoz"
+      }
+    ],
+    "app": {
+      "name": "NOVAstitch Designer",
+      "version": "0.6.0"
+    }
+  }
+}

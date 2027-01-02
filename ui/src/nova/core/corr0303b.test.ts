@@ -1,4 +1,4 @@
-// Corrections of build 0.3.0-3, second part (Signor Poletti, 03/12): item 6 (the Italian
+// Corrections of build 0.3.0-3, second part (the human decision-maker, 03/12): item 6 (the Italian
 // texts that still named the Layers panel) and module w's reports.
 
 import { check, done } from "./testkit";
@@ -9,7 +9,6 @@ import enF from "../i18n/filum/en.json";
 import eccezioni from "../i18n/filum/eccezioni-i3.json";
 import it from "./it.json";
 import en from "./en.json";
-import { DETAIL, DIGITIZE_DEFAULTS, detailOf } from "../../lib/digitizePresets";
 import { itemAspect, libraryItems, setLibrary } from "../edit/library";
 import { chooseItem } from "../edit/LibraryPanel";
 import { installLibrary } from "../edit/installLibrary";
@@ -46,19 +45,6 @@ const names = ["satin", "fill", "running", "ellipse", "rectangle", "rounded_rect
 check(names.every((k) => C.it[`core.names.${k}`] && C.en[`core.names.${k}`]), "in module 0's catalogue, it and en");
 check(C.en["core.names.running"] === "Running" && C.en["core.names.polygon"] === "{n}-gon" && C.en["core.names.star"] === "{n}-point star", "English as Filum");
 check(C.it["core.names.fill"] === "Riempimento" && C.it["core.names.star"] === "Stella a {n} punte", "Italian: «Riempimento», «Stella a 5 punte»");
-
-// --- w: the digitizer's waiting messages
-const dz = src("components", "DigitizeDialog.tsx");
-check(!/setBusy\("[A-Z]/.test(dz) && (dz.match(/setBusy\(.*coreT\("core\.digitize\.busy\./g) ?? []).length >= 7, "w digitizer: no waiting message written in English");
-check(C.it["core.digitize.busy.building_stitches"] === "Costruisco i punti…" && C.en["core.digitize.busy.building_stitches"] === "Building stitches…", "«Costruisco i punti…» / «Building stitches…»");
-
-// --- w: «Ripristina tutto» back to the defaults; the defaults read «Normale»
-check(/onClick=\{\(\) => setSettings\(\{ \.\.\.DEFAULTS \}\)\} title=\{t\("filum\.digitalizza\.all_settings_back_to_the"\)\}/.test(dz) && !/setSettings\(presetSettings\("logo"\)\)/.test(dz), "w «Ripristina tutto»: the defaults, not the Logo preset");
-check(DIGITIZE_DEFAULTS.maxPixels === DETAIL.normal.maxPixels && detailOf(DIGITIZE_DEFAULTS) === "normal", `w the defaults' detail is «Normale» (${DIGITIZE_DEFAULTS.maxPixels} px)`);
-
-// --- w: «Nessuno» for Border (and Outlines)
-check(C.it["core.digitize.none_m"] === "Nessuno" && C.en["core.digitize.none_m"] === "None", "w «Nessuno» / «None»");
-check(/set\(\{ outline: v \}\)\}[\s\S]{0,200}\["none", coreT\("core\.digitize\.none_m"\)\]/.test(dz), "the Border uses it");
 
 // --- w: the shortcuts window (and PDF) shows the Preferences' arrow steps
 const filumRows = (): ShortcutGroup[] => [{ group: "x", rows: [["Arrows (Shift)", E["filum.finestre.nudge_0_5_mm_5"]], ["Arrows (Shift)", E["filum.finestre.nudge_the_points_0_1"]]] }];

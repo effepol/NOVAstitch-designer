@@ -1,4 +1,4 @@
-// NOVAstitch (Signor Poletti, 04/12, 07:33): the Help menu's manual and wiki.
+// NOVAstitch (the human decision-maker, 04/12, 07:33): the Help menu's manual and wiki.
 // The build makes the two PDF manuals from docs/wiki (scripts/wiki/pdf.mjs, tauri.conf.json
 // beforeBuildCommand) and installs them as resources (bundle.resources «manuals/»), so they open
 // without internet, in the computer's PDF reader (opener plugin, openPath; capability
@@ -13,7 +13,7 @@ export const MANUAL_FILES: Record<Language, string> = {
   en: "NOVAstitch-Designer-Manual-en.pdf",
 };
 
-/** The home page of the GitHub Wiki (a copy of docs/wiki), in the language (release 0.5, Signor Poletti, 04/12). */
+/** The home page of the GitHub Wiki (a copy of docs/wiki), in the language (release 0.5, the human decision-maker, 04/12). */
 export const wikiUrl = (lang: Language = getLanguage()): string => `https://github.com/effepol/novastitch-designer/wiki/00-home.${lang}`;
 
 /** What the manual needs from Tauri (replaced in the tests). */
@@ -41,18 +41,23 @@ const tauriDeps: ManualDeps = {
   openUrl: openExternal,
 };
 
+// NOVAstitch (module q, data, Architect): apart, for the varieties' catalogue too (rev 2490)
+/** Opens a PDF installed in manuals/; false: it is not installed (a dev build) or there is no PDF reader. */
+export async function openInstalled(file: string, deps: ManualDeps = tauriDeps): Promise<boolean> {
+  const path = await deps.resource(`manuals/${file}`);
+  if (!path) return false;
+  try {
+    await deps.openPath(path);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** «Manual (PDF)»: the manual in the program's language, in the PDF reader; without it (a dev build) the wiki. */
 export async function openManual(deps: ManualDeps = tauriDeps): Promise<"pdf" | "wiki"> {
   const lang = getLanguage();
-  const path = await deps.resource(`manuals/${MANUAL_FILES[lang]}`);
-  if (path) {
-    try {
-      await deps.openPath(path);
-      return "pdf";
-    } catch {
-      // not installed (a dev build) or no PDF reader: the wiki instead
-    }
-  }
+  if (await openInstalled(MANUAL_FILES[lang], deps)) return "pdf";
   await deps.openUrl(wikiUrl(lang));
   return "wiki";
 }

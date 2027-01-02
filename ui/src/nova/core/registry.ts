@@ -35,7 +35,7 @@ export interface PanelEntry extends Entry {
   /** The tab's icon (the title becomes its tooltip and aria-label); without one, the tab shows the title. */
   icon?: ComponentType<{ size?: number }>;
   render: () => ReactNode;
-  /** Always in the panel (Signor Poletti, 02/12: only b.sequence). The others are opened from the View menu,
+  /** Always in the panel (the human decision-maker, 02/12: only b.sequence). The others are opened from the View menu,
    *  sit after Issues with a × and are remembered at the next start (nova/core/openPanels.ts). */
   fixed?: boolean;
   /** A drawing tool (its id) that opens this panel when it is chosen (e.g. module m's split tool). */
@@ -96,6 +96,12 @@ export interface ToolbarButtonEntry extends Entry {
   active?: () => boolean;
   /** Lesson anchor ("<module>.<name>", listed in the module's anchors.json): data-nova-anchor on the button. */
   anchor?: string;
+  /** NOVAstitch (module m, rev 2344): its icon: the bar shows it alone, the name in the tooltip (no icon: the words). */
+  icon?: ComponentType<{ size?: number }>;
+  /** A short text beside the icon (the grid's step). */
+  badge?: () => string;
+  /** The bar starts a group before it: a separator and this icon, with this title (t() key). */
+  group?: { icon: ComponentType<{ size?: number }>; title: string };
 }
 
 let version = 0;
@@ -151,6 +157,9 @@ export function toolDeleteKey(id: string): boolean {
 export interface DrawingToolEntry extends Entry {
   /** t() key of its name (the rail's tooltip). */
   label: string;
+  /** NOVAstitch (module m, rev 2332): t() key of a short name for the Tools menu; there `label` becomes the item's
+   *  tooltip. Without it the menu shows `label`, as before. */
+  name?: string;
   icon: ComponentType<{ size?: number }>;
   /** CSS cursor on the canvas (default: crosshair). */
   cursor?: string;
@@ -171,19 +180,23 @@ export interface DrawingToolEntry extends Entry {
   /** The last point placed, for module c's cross ("the previous point"); null when none. */
   lastPoint?(): Vec2 | null;
   /** The canvas label (already translated): bottom centre, for 10 s from every choice of the tool,
-   *  as pen, curve and satin's hints (nova/core/canvasHint.ts); null = none (Signor Poletti, 01/12). */
+   *  as pen, curve and satin's hints (nova/core/canvasHint.ts); null = none (the human decision-maker, 01/12). */
   hint?(): string | null;
   /** In the rail right after this Filum tool, in its group; without it, at the end in a group of their own (01/12). */
   after?: Tool;
   /** Its key (one letter, 03/12): picks the tool like Filum's letters, is shown in the button's tooltip and in the
    *  shortcut list (window and PDF). A letter Filum or another module uses is refused when it registers. */
   key?: string;
-  /** NOVAstitch (Signor Poletti, 05/12, «Dividi e dirigi»): takes the place of this Filum tool. Filum's tool leaves
+  /** NOVAstitch (the human decision-maker, 05/12, «Dividi e dirigi»): takes the place of this Filum tool. Filum's tool leaves
    *  the rail, the menus, the shortcut list and its key; this one gets its place in the rail and may take its key
    *  (only "guides", Stitch direction, D: module m's «Direzioni»). Without it Filum's tool stays as it is.
-   *  With `after` too (Signor Poletti, 06/12) it goes where `after` says, like the other tools, instead of first in
+   *  With `after` too (the human decision-maker, 06/12) it goes where `after` says, like the other tools, instead of first in
    *  Filum's place: after "guides" it follows the tools placed after Stitch direction, in their order. */
   replaces?: Tool;
+  /** NOVAstitch (module m, B138): the canvas draws it with its own Bézier pen, as a draft of this kind (canvas/penTool.ts):
+   *  points, handles, the width at each point with the wheel, Enter to finish, as Satin. onPointer and onKey are not
+   *  called; the module finishes the draft (finishDraft). */
+  draft?: "pen";
 }
 
 const menus = registry<MenuItemEntry>("Menu item");
@@ -201,7 +214,7 @@ export const menuItems = (): MenuItemEntry[] => [...menus.list(), ...panelMenuIt
 export const panels = panelReg.list;
 export const canvasLayers = layers.list;
 export const toolbarButtons = buttons.list;
-/** NOVAstitch (Signor Poletti, 02/12, i3.5): the registered buttons go up, in the title bar left of Optimise and
+/** NOVAstitch (the human decision-maker, 02/12, i3.5): the registered buttons go up, in the title bar left of Optimise and
  *  Export, in their order; a button with a negative order is a note of the zoom and stays in the bottom bar beside it
  *  (module c's «not calibrated»). */
 export const topBarButtons = (): ToolbarButtonEntry[] => buttons.list().filter((b) => (b.order ?? 0) >= 0);
@@ -210,9 +223,9 @@ export const bottomBarButtons = (): ToolbarButtonEntry[] => buttons.list().filte
 const tools = registry<DrawingToolEntry>("Drawing tool");
 
 /** The letters Filum's tools use (App.tsx TOOL_KEYS): a module's tool cannot take them. */
-export const FILUM_TOOL_KEYS = "vachmpufsretgbd";
+export const FILUM_TOOL_KEYS = "vachmpufsretgd";
 
-/** The Filum tools a module's tool can take the place of, with their key (Signor Poletti, 05/12). */
+/** The Filum tools a module's tool can take the place of, with their key (the human decision-maker, 05/12). */
 export const REPLACEABLE_TOOLS: Readonly<Record<string, string>> = { guides: "d" };
 
 /** Register a drawing tool; returns the function that removes it. A key Filum or another tool uses is an error. */
@@ -246,6 +259,9 @@ export const drawingTools = tools.list;
 /** The registered tool with this id (undefined for Filum's own tools). */
 export const drawingTool = (id: string): DrawingToolEntry | undefined => tools.list().find((x) => x.id === id);
 
+/** The registered tool `id` takes the canvas's pointer and keys itself (not one the canvas draws as a draft). */
+export const ownsCanvas = (id: string): boolean => !!drawingTool(id) && !drawingTool(id)!.draft;
+
 /** The label of the registered tool `id` now; null for Filum's tools, without hint(), or if it fails. */
 export function drawingToolHint(id: string): string | null {
   const tool = drawingTool(id);
@@ -259,7 +275,7 @@ export function drawingToolHint(id: string): string | null {
 }
 
 // Filum's rail (components/Bars.tsx RAIL): a tool `after` one of these goes right after it
-const FILUM_RAIL: readonly string[] = ["select", "pan", "ruler", "node", "cut", "pen", "curve", "freehand", "satin", "guides", "rect", "ellipse", "text", "gradient", "builder"];
+const FILUM_RAIL: readonly string[] = ["select", "pan", "ruler", "node", "cut", "pen", "curve", "freehand", "satin", "guides", "rect", "ellipse", "text", "gradient"];
 
 /** Where the registered tools go in the rail: after a Filum tool, or at the end (in order). */
 export function railTools(): { after: Map<string, DrawingToolEntry[]>; end: DrawingToolEntry[] } {
@@ -276,7 +292,7 @@ export function railTools(): { after: Map<string, DrawingToolEntry[]>; end: Draw
 }
 
 /**
- * NOVAstitch (Signor Poletti, 06/12): a button in the corner at the foot of the tool rail, on the bottom bar, after the
+ * NOVAstitch (the human decision-maker, 06/12): a button in the corner at the foot of the tool rail, on the bottom bar, after the
  * empty space and not against the last tools. For buttons that open a mode or a panel (module k's Font Creator, later
  * Studio Assistito). `order` counts from the bottom: the lowest sits right on the bottom bar, the next one above it
  * (equal orders: the first registered lower). Without room (a low window) the corner follows the tools and scrolls with
@@ -296,6 +312,34 @@ const corner = registry<RailCornerEntry>("Rail corner button");
 export const registerRailCorner = corner.add;
 /** The corner's buttons as shown, top to bottom (the lowest order last, on the bottom bar). */
 export const railCorner = (): RailCornerEntry[] => [...corner.list()].reverse();
+
+/**
+ * NOVAstitch (module m, rev 2276): a button in the selection bar (two or more objects selected: «N oggetti
+ * selezionati»), after Filum's Arrange buttons, in order (module m's shape operations). Nothing registered: the bar is
+ * Filum's.
+ */
+export interface SelectionButtonEntry extends Entry {
+  /** t() key of its text. */
+  label: string;
+  /** t() key of its tooltip (when it can be used). */
+  title?: string;
+  icon?: ComponentType<{ size?: number }>;
+  /** null: it can be used; else the reason it cannot (already a text, shown as its tooltip; the button off). */
+  enabled?: (selection: readonly string[]) => string | null;
+  run: () => void;
+}
+
+const selectionButtons = registry<SelectionButtonEntry>("Selection bar button");
+export const registerSelectionButton = selectionButtons.add;
+export const selectionBarButtons = selectionButtons.list;
+/** A selection button pressed: a module's error stays there (0's review of #463). */
+export function runSelectionButton(b: SelectionButtonEntry): void {
+  try {
+    b.run();
+  } catch (e) {
+    console.error(`nova: selection button "${b.id}" (module "${b.module}") failed`, e);
+  }
+}
 
 let activeTool: string | null = null;
 
@@ -317,7 +361,7 @@ export function activateDrawingTool(id: string): void {
 /** A pointer event for the tool `id`: true if it is a registered tool and got it. */
 export function toolPointer(id: string, e: ToolPointerEvent): boolean {
   const tool = drawingTool(id);
-  if (!tool) return false;
+  if (!tool || tool.draft) return false;
   try {
     tool.onPointer(e);
   } catch (err) {
@@ -329,7 +373,7 @@ export function toolPointer(id: string, e: ToolPointerEvent): boolean {
 /** A key for the tool `id`: true if it is a registered tool and used it. */
 export function toolKey(id: string, key: ToolKey): boolean {
   const tool = drawingTool(id);
-  if (!tool?.onKey) return false;
+  if (!tool?.onKey || tool.draft) return false;
   try {
     return tool.onKey(key);
   } catch (err) {
@@ -487,6 +531,9 @@ export interface CanvasPointer {
   last: Vec2 | null;
   /** A path is being drawn (there is a last point). */
   drawing: boolean;
+  /** NOVAstitch (module m, rev 2336): where the pointer snapped (a guide, node, grid line, object's edge or centre,
+   *  the hoop); the cursor is then that point. Module c's cross turns pink. Absent: not snapped (each move starts so). */
+  snapped?: Vec2 | null;
 }
 
 let pointer: CanvasPointer = { tool: "select", registered: false, cursor: null, last: null, drawing: false };
@@ -508,6 +555,19 @@ export function setCanvasPointer(tool: string, cursor: Vec2 | null): void {
     last = null;
   }
   pointer = { tool, registered: !!reg, cursor, last, drawing: !!last };
+  tellPointer();
+}
+
+/** NOVAstitch (module m, rev 2336): the pointer snapped at `at` (null: not snapped), after setCanvasPointer. */
+export function setCanvasSnapped(at: Vec2 | null): void {
+  const was = pointer.snapped ?? null;
+  if (was === at || (was && at && was[0] === at[0] && was[1] === at[1])) return;
+  const { snapped: _was, ...rest } = pointer;
+  pointer = at ? { ...rest, snapped: at, cursor: at } : rest;
+  tellPointer();
+}
+
+function tellPointer(): void {
   for (const fn of [...pointerListeners]) {
     try {
       fn(pointer);
@@ -533,6 +593,13 @@ export function setSystemCursorHidden(hidden: boolean): void {
   changed();
 }
 export const systemCursorHidden = (): boolean => hideCursor;
+/** NOVAstitch (module m, rev 2338): hidden only for a tool that shows the cross; a registered tool that refuses it
+ *  (crosshair: false, module m's «Angoli») keeps its own pointer, else neither cross nor pointer would show. */
+export function systemCursorHiddenFor(tool: string): boolean {
+  if (!hideCursor) return false;
+  const c = drawingCursor(tool);
+  return !c.registered || c.crosshair;
+}
 
 /** What a needle-path line draws with: the view, the plan and how far it is sewn (the stitch-out player). */
 export interface StitchLineInfo extends LayerInfo {
@@ -574,9 +641,9 @@ export function drawStitchLine(ctx: CanvasRenderingContext2D, info: StitchLineIn
 }
 
 // ---------------------------------------------------------------------------
-// Panels that are not fixed: a View menu item each (Signor Poletti, 02/12, i3.4)
+// Panels that are not fixed: a View menu item each (the human decision-maker, 02/12, i3.4)
 
-/** Fixed by Signor Poletti's decision (02/12) even before its module says fixed: true. */
+/** Fixed by the human decision-maker's decision (02/12) even before its module says fixed: true. */
 const FIXED_PANELS = new Set(["b.sequence"]);
 /** Is the panel always in the tab row (fixed), or opened from the View menu? */
 export const panelFixed = (p: PanelEntry): boolean => p.fixed ?? FIXED_PANELS.has(p.id);
@@ -594,7 +661,7 @@ function panelMenuItems(): MenuItemEntry[] {
 }
 
 // ---------------------------------------------------------------------------
-// The hoop editor (module a; Signor Poletti, 02/12, i3.2): the right panel's «Hoop» section
+// The hoop editor (module a; the human decision-maker, 02/12, i3.2): the right panel's «Hoop» section
 // shows «New hoop» always and «Edit hoop» when the chosen hoop is the user's (nova.hoopRef).
 
 export interface HoopEditorEntry {
@@ -752,7 +819,7 @@ export function runEditPasses(before: StitchDocument, after: StitchDocument): St
   return doc;
 }
 
-// --- Filum sections hidden by a module (Signor Poletti, 04/12; module j first: foam and free edge)
+// --- Filum sections hidden by a module (the human decision-maker, 04/12; module j first: foam and free edge)
 
 /**
  * Stable names of the sections of Filum's properties panel for one object. A module hides them for
@@ -773,7 +840,7 @@ export const FILUM_SECTIONS = [
   "cover",
   "commands",
   "elementInfo",
-  // a row, not a section: the tatami's «Carving» (Signor Poletti, 05/12, for module n's Varieties panel)
+  // a row, not a section: the tatami's «Carving» (the human decision-maker, 05/12, for module n's Varieties panel)
   "carving",
 ] as const;
 export type FilumSection = (typeof FILUM_SECTIONS)[number];
@@ -819,7 +886,7 @@ export function hiddenSectionsFor(objects: readonly DesignObject[]): ReadonlySet
 const NO_SECTIONS: ReadonlySet<string> = new Set();
 
 // ---------------------------------------------------------------------------
-// The Font Creator's interface 3B (Signor Poletti, 04/12; contract, «Font Creator: interfaccia 3B»):
+// The Font Creator's interface 3B (the human decision-maker, 04/12; contract, «Font Creator: interfaccia 3B»):
 // a mode bar, fixed strips above and below the canvas, and Ctrl S, each shown by a module and removed
 // by the function it gets back. With none of them the window and Ctrl S are as in Filum.
 
@@ -875,3 +942,63 @@ export function showCanvasStrip(e: CanvasStripEntry): () => void {
 export const canvasStrip = (side: "top" | "bottom"): CanvasStripEntry | null => strips[side].get();
 export const takeSaveKey = saveKeyHolder.set;
 export const saveKeyTaker = saveKeyHolder.get;
+
+/**
+ * NOVAstitch (module m, rev 2276): Filum's shape booleans (Path ▸ Unite, Minus front, Intersect, Exclude and the Shape
+ * Builder's buttons, lib/arrange.ts combineShapes) to a module first. run answers true when it did the operation (Filum's
+ * own does not run), false to leave it to Filum. One holder (module m's shape operations); nothing registered: Filum's.
+ */
+export type ShapeBooleanOpName = "unite" | "minusFront" | "intersect" | "exclude";
+export interface ShapeBooleanEntry extends Entry {
+  /** run changes nothing before it has decided the operation is its own; after that it answers true even when
+   *  something goes wrong (Filum's own must not start over a change made by half; 0's review of #463). */
+  run: (op: ShapeBooleanOpName) => Promise<boolean>;
+  /** NOVAstitch (module m, rev 2332): the menu's and the Shape Builder's name, tip and rule, the selection bar's own
+   *  (null: on; a text: off, and why). */
+  label?: (op: ShapeBooleanOpName) => string;
+  tip?: (op: ShapeBooleanOpName) => string;
+  off?: (op: ShapeBooleanOpName) => string | null;
+}
+
+const shapeBooleanHolder = single<ShapeBooleanEntry>("Shape boolean");
+export const registerShapeBoolean = shapeBooleanHolder.set;
+/** The registered operation's name, tip and rule for `op`, read now; null when none is registered. */
+export function shapeBooleanLook(op: ShapeBooleanOpName): { label?: string; tip?: string; off: string | null } | null {
+  const e = shapeBooleanHolder.get();
+  if (!e) return null;
+  return { label: e.label?.(op), tip: e.tip?.(op), off: e.off ? e.off(op) : null };
+}
+/** combineShapes asks here: true, a module did it (rev 2332: Filum's own booleans are gone). */
+export async function shapeBoolean(op: ShapeBooleanOpName): Promise<boolean> {
+  const e = shapeBooleanHolder.get();
+  if (!e) return false;
+  try {
+    return await e.run(op);
+  } catch (err) {
+    console.error(`nova: shape boolean "${e.id}" (module "${e.module}") failed`, err);
+    return false;
+  }
+}
+
+// NOVAstitch (module m, B127, 0 on #702): «the cell of a letter is open». Registered by the Font Creator; false when
+// nobody does. A letter of a font is drawn at one size and sewn at any: in it «Dividi e dirigi» leaves the jump to a part
+// standing apart at any distance (the lettering trims it at its real size). A call's parameter, never in the file.
+let letterCell: (() => boolean) | null = null;
+
+/** The Font Creator says when the open design is the cell of a letter. Returns the function that removes it. */
+export function registerLetterCell(fn: () => boolean): () => void {
+  letterCell = fn;
+  return () => {
+    if (letterCell === fn) letterCell = null;
+  };
+}
+
+/** The open design is the cell of a letter of the Font Creator. */
+export function letterCellOpen(): boolean {
+  try {
+    return !!letterCell?.();
+  } catch (err) {
+    console.error("nova: letter cell failed", err);
+    return false;
+  }
+}

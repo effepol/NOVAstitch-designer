@@ -48,7 +48,7 @@ Per le colonne a **due binari** ci sono anche:
 Nelle colonne larghe i punti lunghi si impigliano. Con **Dividi sopra** più di 0, i punti più lunghi vengono divisi e compaiono:
 
 - **Motivo di divisione**: dove si dividono: **Uniforme** (i punti si allineano), **Semplice**, **Sfalsato 3**, **Sfalsato 4** (sfalsati da un punto all'altro), **Casuale**;
-- **Variazione della divisione**: sposta ogni punto di divisione fino a questa parte di un punto diviso (con **Casuale**: varia la lunghezza dei punti divisi).
+- **Variazione della divisione**, solo con **Uniforme**, **Semplice** e **Casuale**: sposta ogni punto di divisione fino a questa parte di un punto diviso (con **Casuale**: varia la lunghezza dei punti divisi).
 
 La **Varietà** e il **Bisatin**, subito sopra il sottopunto, sono spiegati in [4.7](04-07-varieties.it.md).
 
@@ -71,6 +71,8 @@ Il sottopunto è cucito prima del satin: tiene fermo il tessuto e solleva i punt
 All'inizio il sottopunto è **Nessuno**. Fuori da **Automatico** si possono regolare le parti una per una: **Sottopunto centrale** con la sua **Passata** (quante passate e in che punto della larghezza), **Lunghezza della passata**, **Contorno** con il **Rientro del contorno**, **Zig-zag** con **Distanza ZZ**, **Rientro ZZ** e **Divisione ZZ**.
 
 ## Esempio: un bordo satin di 4 mm
+
+![Il bordo satin di 4 mm, con le righe del pannello](images/04-04-esempio-bordo.it.png)
 
 1. Disegna la colonna con lo strumento **Colonna satin** o seleziona una linea e clicca la scheda **Satin**.
 2. **Larghezza** `4` mm, **Densità**: **Normale**.

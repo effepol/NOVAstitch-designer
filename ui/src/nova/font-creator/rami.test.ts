@@ -1,5 +1,5 @@
 // Module k (Font Creator): the lettering «a rami», the letter's sewing (lettering.ts; plan approved by
-// Signor Poletti 06/12 01:21, with the Architect's three points).
+// the human decision-maker 06/12 01:21, with the Architect's three points).
 // k.41 a letter already sewn in one go from the font's S to the font's E keeps the font's order
 // k.42 a letter of satin columns not in one go: sewn as a group of module m, one S, one E, no jump,
 //      the links hidden (running stitches inside the satins), the thread never cut inside the letter
@@ -21,9 +21,11 @@
 //      nova shared by all members; unknown letter or no layout: the same document)
 
 import { check, done } from "../core/testkit";
-import type { DesignObject, Vec2 } from "../../types";
+import type { DesignObject, StitchDocument, Vec2 } from "../../types";
 import { fillRect, satin } from "./fontkit";
 import { letteringDoc } from "./letteringFixture";
+import { fromBody, toSign } from "./recipe/fromBody";
+import { withoutRecipe } from "./recipe/without";
 import { glyphEnds } from "./rtl";
 import type { TextSpec } from "../../lib/text";
 import { baseLetters, isLetterLink, letterMarkers, setLetterEnds, snapToLetter, splitLettering, carryManual, continuous, letteringPass, lettersOf, letterEnds, pointOf, refOf, resetManual, ruleEnds, sewCount, sewLetter, sewLettering, setManual, type LetteringNova, type PlacedLetter } from "./lettering";
@@ -64,6 +66,14 @@ const lastEnd = (o: DesignObject) => o.end ?? (o.stitch.type === "satin" ? null 
 const S2: Vec2 = [0, 0];
 const E2: Vec2 = [6, 10];
 const h2 = sewLetter(H(), S2, E2);
+// B180, rev 2895: a letter may be tied where it starts and where it ends, whatever its font says: the H, sewn in another order than its
+// font's, and the L, sewn in its font's with «no ties» on all of it
+const tiesOf = (l: Pick<PlacedLetter, "objs" | "font">) => sewLettering([{ letter: 1, char: "", ...l }])[0].map((o) => o.ties ?? "both");
+const tied = {
+  H: tiesOf({ objs: H().map((o, i) => ({ ...o, ties: (["start", "none", "end"] as const)[i] })), font: { start: [0, 0], end: [6, 5] } }),
+  L: tiesOf({ objs: L.map((o) => ({ ...o, ties: "none" as const })) }),
+};
+for (const [ch, t] of Object.entries(tied)) check(["start", "both"].includes(t[0]) && ["end", "both"].includes(t.at(-1)!), `B180 a letter may be tied where it starts and where it ends, whatever its font says: ${ch} ${t}`);
 const sOf = glyphEnds(h2);
 check(near(sOf?.start, S2, 0.9) && near(sOf?.end, E2, 0.9), `k.42 S and E changed: the letter starts at S and ends at E (${sOf?.start} → ${sOf?.end}; ${firstEnd(h2[0])} ${lastEnd(h2[h2.length - 1])})`);
 
@@ -228,5 +238,61 @@ check(new Set(pn2.objs.map((o) => o.text?.nova)).size === 1, "k.58 …also the s
 const fx = letteringDoc();
 const fxSet = setLetterEnds(fx.doc, { group: fx.group, letter: 3, end: [27, 10] });
 check(letterMarkers(fx.doc.objects)?.length === 4 && fx.doc.objects.some(isLetterLink) && fxSet !== fx.doc, "k.58 the fixture for other modules (letteringDoc): «ciao», links inside its letters, setEnds works on it");
+
+// B173 (rev 2798, human decision-maker): the thread never goes to the dot of an i before its stem
+{
+  const i = [satin("stem", 0, 4, 0, 10, 1.6), satin("dot", 0, 0.4, 0, 2.6, 1.6)].map((o, k) => (k ? o : { ...o, trimAfter: true }));
+  const r = at([satin("r", 0, 10, 0, 3.4, 1.6)], -2.6, "r");
+  // as the thread takes it: into the dot from below, the side near the letter before
+  const dotFirst = [satin("dot", 0, 2.6, 0, 0.4, 1.6), i[0]];
+  check(toSign(r, dotFirst, 3) && !toSign(r, i, 3), "B173 from the letter before straight to the dot: seen");
+  const l: PlacedLetter = { letter: 1, char: "i", objs: i };
+  const sewn = fromBody(l, letterEnds([l], 0)!, 3)!;
+  const dot = sewn.findIndex((o) => o.id === "dot");
+  check(dot > 0 && sewn[0].paths[0].nodes[0].p[1] >= 4 && !sewn[dot].trimAfter && !!sewn[dot].nova?.letterPiece, `B173 into the stem, then the dot (${sewn.map((o) => o.id).join(" ")})`);
+  // the lettering written again: its ids go to the objects in the same place (carryOver), or are new in a copy
+  const lettering = sewn.map((o) => ({ ...o, text: { group: "g", content: "i", letter: 1, glyph: "i" } }) as unknown as DesignObject);
+  const clean = (ids: string[]) => withoutRecipe({ objects: lettering.map((o, k) => ({ ...o, id: ids[k] })) } as unknown as StitchDocument).objects.map((o) => JSON.stringify(o.paths)).join();
+  const own = lettering.map((o) => o.id);
+  check(clean(own) === clean([...own].reverse()) && clean(own) === clean(own.map((_, k) => `n${k}`)), "B175 Ottimizza finds the letter as it was, whatever ids its objects have");
+}
+
+// B220, B222 (rev 2970, 2979): what a font sets on a column stays when the letter is sewn anew: its end, with the line after it
+// leaving from there, and the cut to the next column
+{
+  // a stem down, then an arm from its middle: the program goes back up inside the stem
+  const letter = (set: Partial<DesignObject> = {}) => [{ ...satin("stem", 0, 0, 0, 10, 1.6), ...set }, satin("arm", 0, 6, 6, 6, 1.6)];
+  const e = glyphEnds(letter())!;
+  const sewn = (set?: Partial<DesignObject>) => sewLetter(letter(set), e.start, e.end);
+  const stem = (l: DesignObject[]) => l.find((o) => o.id === "stem")!;
+  const after = (l: DesignObject[]) => l[l.indexOf(stem(l)) + 1];
+  const from = (l: DesignObject[]) => after(l).paths[0].nodes[0].p;
+  const [plain, end, same, cut] = [sewn(), sewn({ end: [0.8, 10] }), sewn({ end: [0, 10] }), sewn({ trimAfter: true })];
+  check(!stem(plain).end && isLetterLink(after(plain)) && near(from(plain), [0, 10]), "B220 nothing set: a line from the stem's middle");
+  check(near(stem(end).end, [0.8, 10]) && near(from(end), [0.8, 10]) && end.length === plain.length, "B220 the font's end is kept, and the line leaves from it");
+  check(JSON.stringify(same) === JSON.stringify(plain), "B220 an end where the column ends by itself changes nothing");
+  check(after(cut).id === "arm" && stem(cut).trimAfter && !stem(cut).link && cut.length === plain.length - 1, "B222 the font's cut is kept, without the line");
+}
+
+// B223 (rev 2985, human decision-maker's rule through the board): the underlay a font draws as lines stays under its columns
+// when the letter is sewn anew
+{
+  const line = (id: string, pts: Vec2[]) => ({ ...satin(id, 0, 0, 0, 1, 1), stitch: { type: "running", length: 2, tolerance: 0.2, repeats: 1 }, paths: [{ closed: false, nodes: pts.map((p) => ({ p })) }] }) as unknown as DesignObject;
+  const bare = (o: DesignObject) => ({ ...o, stitch: { ...o.stitch, centerWalk: false, contourUnderlay: false, zigzagUnderlay: false } }) as DesignObject;
+  const columns = () => [bare(satin("stem", 0, 0, 0, 10, 2)), bare(satin("arm", 0, 6, 6, 6, 2))];
+  const sewn = (under: DesignObject[]) => {
+    const l = [...under, ...columns()], e = glyphEnds(columns())!;
+    return sewLetter(l, e.start, e.end);
+  };
+  const of = (l: DesignObject[], id: string) => l.find((o) => o.id === id)!.stitch as Extract<DesignObject["stitch"], { type: "satin" }>;
+  const [none, sides, middle] = [sewn([]), sewn([line("edges", [[-0.7, 0.2], [-0.7, 9.8], [0.7, 9.8], [0.7, 0.2]])]), sewn([line("centre", [[0, 0.2], [0, 9.8]])])];
+  check(!of(none, "stem").contourUnderlay && !of(none, "stem").centerWalk, "B223 a font with no underlay: none added");
+  check(of(sides, "stem").contourUnderlay && Math.abs(of(sides, "stem").contourInset - 0.3) < 0.02 && !of(sides, "arm").contourUnderlay && !sides.some((o) => o.id === "edges"), "B223 lines along both sides: the column's own, as far from them, and only where they were");
+  check(of(middle, "stem").centerWalk && !of(middle, "stem").contourUnderlay, "B223 one line in the middle: the column's own centre walk");
+  // a letter with a recipe: the font file keeps its lines apart (`drawn`), and they count as well
+  const drawn = [{ ...line("x-ltr900", [[-0.7, 0.2], [-0.7, 9.8], [0.7, 9.8], [0.7, 0.2]]) }, ...columns()];
+  const [kept, without] = [{ drawn }, {}].map((more) => sewLettering([{ letter: 1, char: "t", objs: columns(), ...more }])[0]);
+  check(of(kept, "stem").contourUnderlay && !of(without, "stem").contourUnderlay, "B223 the lines the font file keeps apart: the same");
+}
 
 done("the lettering «a rami»: the letter's sewing (k.41–k.48, k.57, k.58)");

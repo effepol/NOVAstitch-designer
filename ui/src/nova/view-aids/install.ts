@@ -20,6 +20,7 @@ import { drawTarget } from "./grids";
 import { calibratedScale } from "./zoom";
 import { CURSOR_MODES, createViewAids, type CursorMode, type ViewAids } from "./settings";
 import "./texts";
+import { Grid3x3, Plus, Target } from "lucide-react"; // NOVAstitch (module m, rev 2344): the title bar's icons
 
 /** The grid steps the bar button goes round. */
 export const GRID_STEPS = [1, 2, 5, 10];
@@ -69,14 +70,14 @@ export function installViewAids(aids: ViewAids): () => void {
       draw: (ctx, info) => {
         const c = aids.cursor();
         if (!c || aids.cursorMode() !== "crossCanvas") return;
-        const cross = crossFor({ tool: c.tool, cursor: c.mm, last: c.last });
+        const cross = crossFor({ tool: c.tool, cursor: c.mm, last: c.last, snapped: c.snapped });
         if (cross.shown) drawCross(ctx, info, c.mm, cross);
       },
     }),
   );
 
   // the pointer on the canvas and the last point drawn (module 0's hook)
-  offs.push(onCanvasPointer((p: CanvasPointer) => aids.setCursor(p.cursor ? { tool: p.tool, mm: p.cursor, last: p.last, client: toClient(p.cursor) } : null)));
+  offs.push(onCanvasPointer((p: CanvasPointer) => aids.setCursor(p.cursor ? { tool: p.tool, mm: p.cursor, last: p.last, client: toClient(p.cursor), snapped: p.snapped } : null)));
   // with a cross on, the system cursor hides over the canvas
   const hideSystemCursor = () => setSystemCursorHidden(aids.cursorMode() !== "normal");
   hideSystemCursor();
@@ -96,6 +97,9 @@ export function installViewAids(aids: ViewAids): () => void {
         id: "c.gridStep",
         module: "c",
         order: 10,
+        // NOVAstitch (module m, rev 2344): an icon in the title bar, the step beside it
+        icon: Grid3x3,
+        badge: () => String((wantedStep ?? aids.gridStep()) || ""),
         anchor: "c.gridStep",
         label: stepLabel(wantedStep ?? aids.gridStep()),
         title: "c.grid.step.title",
@@ -112,7 +116,7 @@ export function installViewAids(aids: ViewAids): () => void {
     );
   const targetButton = () =>
     button(
-      { id: "c.target", module: "c", order: 20, anchor: "c.target", label: "c.target", title: "c.target.title", run: () => aids.showTarget(!aids.targetShown()), active: () => aids.targetShown() },
+      { id: "c.target", module: "c", order: 20, icon: Target, anchor: "c.target", label: "c.target", title: "c.target.title", run: () => aids.showTarget(!aids.targetShown()), active: () => aids.targetShown() },
       "c.target",
     );
   const modeButton = () =>
@@ -121,6 +125,7 @@ export function installViewAids(aids: ViewAids): () => void {
         id: "c.cursorMode",
         module: "c",
         order: 60,
+        icon: Plus, // NOVAstitch (module m, rev 2344)
         anchor: "c.cursorMode",
         label: `c.mode.button.${wantedMode ?? aids.cursorMode()}`,
         title: "c.mode.button.title",
@@ -192,7 +197,7 @@ export function installViewAids(aids: ViewAids): () => void {
       } else if (what === "cursor") {
         const c = aids.cursor();
         if (aids.cursorMode() === "crossWindow") {
-          const cross = c ? crossFor({ tool: c.tool, cursor: c.mm, last: c.last }) : null;
+          const cross = c ? crossFor({ tool: c.tool, cursor: c.mm, last: c.last, snapped: c.snapped }) : null;
           showWindowCross(c && cross?.shown ? c.client : null, cross ?? undefined);
         } else if (aids.cursorMode() === "crossCanvas" && canvasLayers().some((l) => l.id === "c.cross")) redrawCanvas();
       }

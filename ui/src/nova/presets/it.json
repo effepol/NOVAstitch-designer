@@ -1,6 +1,7 @@
 {
   "e.issue.dense.title": "Punti troppo fitti per filo e tessuto",
   "e.issue.dense.detail": "Distanza {spacing} mm: con il filo n. {weight} su questo tessuto il preset chiede almeno {limit} mm.",
+  "e.issue.dense.detail_yarn": "Distanza {spacing} mm: con il filo {yarn} su questo tessuto il preset chiede almeno {limit} mm.",
   "e.issue.dense.fix": "Porta a {limit} mm",
   "e.issue.facing.title": "Riempimenti che cuciono uno verso l'altro",
   "e.issue.facing.detail": "Su tessuto elastico questo riempimento e «{other}» spingono il tessuto verso il bordo comune: fai andare le righe nella stessa direzione.",

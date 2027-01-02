@@ -9,7 +9,7 @@
 //    desktop app (normal dependencies, all target platforms), with its
 //    licence files from the cargo registry.
 //  • Fonts and ported code / data, with their licence texts.
-// Embroidery-font licences are read from public/embroidery-fonts at runtime.
+// Embroidery-font licences are read at runtime: the included font files (public/nsd-fonts, each with its licence).
 // Identical licence texts are stored once.
 
 import fs from "node:fs";
@@ -158,72 +158,26 @@ async function fetchText(url) {
 }
 const gpl = addText(read(path.join(root, "LICENSE")));
 const pystitchLicense = await fetchText("https://raw.githubusercontent.com/inkstitch/pystitch/main/LICENSE");
-const mit = (who) => `MIT License
-
-Copyright (c) ${who}
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.`;
-const apache = await fetchText("https://www.apache.org/licenses/LICENSE-2.0.txt");
-const models = [
+const research = [
   {
-    name: "MobileSAM (ONNX)",
-    version: "Acly/MobileSAM",
-    license: "MIT AND Apache-2.0",
-    author: "Chaoning Zhang et al. (MobileSAM); Meta AI (Segment Anything); ONNX export by Acly",
-    url: "https://github.com/ChaoningZhang/MobileSAM",
-    note: "Bundled segmentation model: click objects in the digitizer to keep, remove or separate them. Runs on the device (ONNX Runtime Web).",
-    files: [{ file: "LICENSE (MobileSAM ONNX, MIT)", text: addText(mit("2023 Chaoning Zhang")) }, ...(apache ? [{ file: "LICENSE (Segment Anything, Apache-2.0)", text: addText(apache) }] : [])],
-  },
-  {
-    name: "DexiNed (ONNX)",
-    version: "2024sep",
-    license: "MIT",
-    author: "Xavier Soria Poma; OpenCV model zoo",
-    url: "https://github.com/xavysp/DexiNed",
-    note: "Bundled edge detection model for line art in the digitizer.",
-    files: [{ file: "LICENSE", text: addText(mit("2019 Xavier Soria Poma")) }],
-  },
-  {
-    name: "Informative Drawings (ONNX)",
-    version: "rocca/informative-drawings-line-art-onnx",
-    license: "MIT",
-    author: "Caroline Chan, Frédo Durand, Phillip Isola (Learning to generate line drawings that convey geometry and semantics, CVPR 2022); ONNX export by Joseph Rocca",
-    url: "https://github.com/carolineec/informative-drawings",
-    note: "Bundled line-drawing model: turns photos and illustrations into line art for the digitizer. Runs on the device (ONNX Runtime Web).",
-    files: [{ file: "LICENSE", text: addText(mit("2022 Caroline Chan")) }],
-  },
-  {
-    name: "Tesseract OCR + English data",
-    version: "tesseract.js 5, tessdata 4.0.0_best_int",
-    license: "Apache-2.0",
-    author: "Tesseract contributors; tesseract.js contributors",
-    url: "https://github.com/tesseract-ocr/tesseract",
-    note: "Bundled text recognition: text in a picture becomes real embroidery lettering.",
-    files: apache ? [{ file: "LICENSE", text: addText(apache) }] : [],
-  },
-  {
-    name: "Research the digitizer builds on",
+    name: "Research the engine builds on",
     version: "",
     license: "algorithms (no code)",
     author: "",
-    url: "https://www.cs.ubc.ca/labs/imager/tr/2018/PerceptionDrivenVectorization/",
-    note: "Hoshyari et al., Perception-Driven Semi-Structured Boundary Vectorization (SIGGRAPH 2018); Kopf & Lischinski, Depixelizing Pixel Art (SIGGRAPH 2011); Kang, Lee & Chui, Coherent Line Drawing / Flow-Based Image Abstraction (NPAR 2007, TVCG 2009); Du et al., Image Vectorization via Linear Gradient Layer Decomposition (SIGGRAPH 2023); Liu et al., Directionality-Aware Design of Embroidery Patterns (CGF 2023); Jobard & Lefer, Evenly-Spaced Streamlines (1997); Noris et al., Topology-Driven Vectorization of Clean Line Drawings (TOG 2013) and Favreau et al., Fidelity vs. Simplicity (SIGGRAPH 2016) for the line strokes; Steger, An Unbiased Detector of Curvilinear Structures (TPAMI 1998) for sub-pixel line centres; VTracer (MIT) for the shared-boundary idea.",
+    url: "",
+    note: "Jobard & Lefer, Evenly-Spaced Streamlines (1997) and Liu et al., Directionality-Aware Design of Embroidery Patterns (CGF 2023) for the flow fill; Noris et al., Topology-Driven Vectorization of Clean Line Drawings (TOG 2013) and Favreau et al., Fidelity vs. Simplicity (SIGGRAPH 2016) for the centre lines of a shape.",
     files: [],
   },
 ];
 const ported = [
-  ...models,
+  ...research,
   {
     name: "Ink/Stitch",
     version: "",
     license: "GPL-3.0-or-later",
     author: "Ink/Stitch authors",
     url: "https://github.com/inkstitch/inkstitch",
-    note: "Stitch algorithms (running, ripple, satin, tatami, contour, meander, guided and circular fills, underlay, lettering layout) and the SVG parameter dialect with commands and markers are ported from Ink/Stitch. Bundled resources: 75 thread charts (palettes/), 75 meander tiles (tiles/), command symbols and markers (symbols/) and the embroidery fonts whose licences allow it (the non-commercial ones are an optional download, Preferences ▸ Downloads).",
+    note: "Stitch algorithms (running, ripple, satin, tatami, contour, meander, guided and circular fills, underlay, lettering layout) and the SVG parameter dialect with commands and markers are ported from Ink/Stitch. Bundled resources: 75 thread charts (palettes/, converted to .nsd presets), 75 meander tiles (tiles/), command symbols and markers (symbols/). Its embroidery fonts are not included.",
     files: [{ file: "LICENSE", text: gpl }],
   },
   {
@@ -241,7 +195,7 @@ const ported = [
     license: "none stated · not included",
     author: "Matthew Enderle, The Embroidery Nerds, LLC",
     url: "https://github.com/Matthewenderle/Embroidery-Thread-Palette-Converter",
-    note: "164 thread charts (corel-swatches, from the embroiderynerd.io thread database). No licence is stated, so they are not included: Preferences ▸ Downloads fetches them from the author's repository and converts them to .gpl on the user's device. Thread names may be trademarks of their owners and are used for description only.",
+    note: "163 thread charts (corel-swatches, from the embroiderynerd.io thread database). No licence is stated, so they are not included: Preferences ▸ Downloads fetches them from the author's repository and converts them to .gpl on the user's device. Thread names may be trademarks of their owners and are used for description only.",
     files: [],
   },
   {
@@ -254,6 +208,39 @@ const ported = [
     files: pystitchLicense ? [{ file: "LICENSE", text: addText(pystitchLicense) }] : [],
   },
 ];
+
+// NOVAstitch (Architect's board, B337): code of others ported by NOVAstitch's own modules. The licence texts are the
+// originals at the version ported, kept in ui/scripts/licences (no download: a text that is missing stops here).
+const portedText = (file) => ({ file: "LICENSE", text: addText(read(path.join(here, "licences", file))) });
+ported.push(
+  {
+    name: "Pillow",
+    version: "13.0.0",
+    license: "MIT-CMU",
+    author: "Secret Labs AB; Fredrik Lundh and contributors; Jeffrey 'Alex' Clark and contributors",
+    url: "https://github.com/python-pillow/Pillow",
+    note: "The drawing of the shapes in the Font Creator's exit check (ui/src/nova/font-creator/uscita.ts) is ported to TypeScript from Pillow's libImaging/Draw.c.",
+    files: [portedText("pillow-13.0.0.txt")],
+  },
+  {
+    name: "kurbo",
+    version: "0.13.1",
+    license: "Apache-2.0 OR MIT",
+    author: "Raph Levien",
+    url: "https://github.com/linebender/kurbo",
+    note: "The flattening of the curves in Optimise design (ui/src/nova/optimizer/outline.ts) is ported to TypeScript from kurbo (bezpath.rs, cubicbez.rs, quadbez.rs). The engine also uses kurbo as a library (see Rust crates).",
+    files: [portedText("kurbo-0.13.1-MIT.txt")],
+  },
+  {
+    name: "NetworkX",
+    version: "3.7",
+    license: "BSD-3-Clause",
+    author: "NetworkX Developers",
+    url: "https://github.com/networkx/networkx",
+    note: "The maximum-weight matching (Edmonds' blossom method) in Optimise design (ui/src/nova/optimizer/blossom.ts) is ported to TypeScript from networkx/algorithms/matching.py. The Eulerian circuit of the fills (crates/core/src/stitches/travel.rs) and the depth-first walk of the auto satin (ui/src/lib/autoSatin.ts), already in Filum, are adapted from its algorithms/euler.py and algorithms/traversal/depth_first_search.py.",
+    files: [portedText("networkx-3.7.txt")],
+  },
+);
 
 const npm = npmPackages();
 const cargo = cargoPackages();

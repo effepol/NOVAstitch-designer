@@ -38,4 +38,23 @@ export function registerProjectFormat(f: ProjectFormat): () => void {
   };
 }
 
+/** A file as it was opened, dropped or handed over by the system. */
+export interface TakenFile {
+  name: string;
+  bytes: Uint8Array;
+}
+/** NOVAstitch (module q, data, Architect): files with a project's extension that are not designs (a .nsd of presets): whoever registers takes them and gives back the others. */
+export type FileTaker = <F extends TakenFile>(files: readonly F[]) => Promise<F[]>;
+const takers = new Set<FileTaker>();
+export function registerFileTaker(fn: FileTaker): () => void {
+  takers.add(fn);
+  return () => void takers.delete(fn);
+}
+/** The files left to open as designs; all of them when nobody has registered. */
+export const takeOtherFiles: FileTaker = async (files) => {
+  let left = [...files];
+  for (const take of takers) if (left.length) left = await take(left);
+  return left;
+};
+
 export const projectFormat = (): ProjectFormat | null => current;

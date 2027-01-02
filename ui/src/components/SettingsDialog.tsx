@@ -1,10 +1,10 @@
 // Preferences: every setting of the app in one place, by section — look,
 // canvas and editing, the machine of this design, export defaults, threads,
-// the digitizer, optional downloads and files.
+// optional downloads and files.
 
-import { Brush, Cpu, Download, FileDown, FolderCog, Keyboard, MousePointer2 } from "lucide-react";
-import { Digitize, Spool } from "../icons/stitch";
-import { useState, type ReactNode } from "react";
+import { Brush, Download, Sparkles, FileDown, FolderCog, Keyboard, MousePointer2 } from "lucide-react";
+import { Spool } from "../icons/stitch";
+import { createElement, useState, type ReactNode } from "react";
 import { machineById } from "../lib/machines";
 import { MachineOptions } from "./MachineOptions";
 import { DownloadsPanel } from "./DownloadsPanel";
@@ -16,19 +16,25 @@ import { DEFAULT_TOOL_OPTIONS, useStore } from "../store";
 import { Dialog, Num, Row, Toggle } from "./ui";
 import { safeSetItem } from "../lib/storage";
 import { t } from "../nova/i18n/filum";
-import { MachineBaseRow } from "../nova/core/machineBase";
+import { slotEntries, useSlots } from "../nova/core/slots";
+import { BaseValuesRows } from "../nova/core/machineBase";
+import { OptimizeSoundRow } from "../nova/core/optimizeSound";
+import { t as coreT } from "../nova/core/i18n";
+import "../nova/satin-tools/texts"; // NOVAstitch (module m, rev 2338): the «Ottimizza» tab's name (module m's text)
 
-type Tab = "appearance" | "canvas" | "export" | "threads" | "digitizer" | "downloads" | "files" | "keys";
+type Tab = "appearance" | "canvas" | "export" | "optimize" | "threads" | "downloads" | "files" | "keys";
 const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
   { id: "appearance", get label() { return t("filum.finestre.appearance"); }, icon: <Brush size={15} /> },
   { id: "canvas", get label() { return t("filum.finestre.editing"); }, icon: <MousePointer2 size={15} /> },
   { id: "export", get label() { return t("filum.finestre.export"); }, icon: <FileDown size={15} /> },
+  // NOVAstitch (module m, rev 2333/2338): «Ottimizza disegno»'s base values and sound get a tab of their own
+  { id: "optimize", get label() { return coreT("m.pref.optimize"); }, icon: <Sparkles size={15} /> },
   { id: "threads", get label() { return t("filum.finestre.threads"); }, icon: <Spool size={15} /> },
-  { id: "digitizer", get label() { return t("filum.finestre.digitizer"); }, icon: <Digitize size={15} /> },
   { id: "downloads", get label() { return t("filum.finestre.downloads"); }, icon: <Download size={15} /> },
   { id: "files", get label() { return t("filum.finestre.files_data"); }, icon: <FolderCog size={15} /> },
   { id: "keys", get label() { return t("filum.finestre.keyboard"); }, icon: <Keyboard size={15} /> },
 ];
+// NOVAstitch (module 0, contract rev 2153/2208): the auto-digitizer is out of the program, so is its tab
 
 function Seg<T extends string | number>({ value, options, onChange }: { value: T; options: [T, string, string?][]; onChange: (v: T) => void }) {
   return (
@@ -65,17 +71,27 @@ function useStored(key: string, fallback: string): [string, (v: string) => void]
 }
 
 export function SettingsDialog({ onClose }: { onClose: () => void }) {
-  const stored = useStore((s) => s.settingsTab) as Tab;
-  const tab: Tab = TABS.some((t) => t.id === stored) ? stored : "appearance";
-  const setTab = (t: Tab) => useStore.setState({ settingsTab: t });
+  // NOVAstitch: a module's own tabs (nova/core/slots.ts, slot "settings") after Filum's
+  useSlots();
+  const extra = slotEntries("settings");
+  const stored = useStore((s) => s.settingsTab);
+  // a tab of a module (extra), else Filum's; a tab that is no more (the «Digitizer», rev 2208): «Appearance»
+  const tab: string = extra.some((e) => e.id === stored) ? stored : TABS.some((t) => t.id === stored) ? stored : "appearance";
+  const setTab = (t: string) => useStore.setState({ settingsTab: t });
   return (
     <Dialog wide live title={t("filum.finestre.preferences")} onClose={onClose}>
       <div className="st">
         <nav className="st-nav">
           {TABS.map((t) => (
-            <button key={t.id} className={tab === t.id ? "on" : ""} onClick={() => setTab(t.id)}>
+            <button key={t.id} className={tab === t.id ? "on" : ""} onClick={() => setTab(t.id)} data-nova={t.id === "optimize" ? "m" : undefined}>
               {t.icon}
               {t.label}
+            </button>
+          ))}
+          {extra.map((e) => (
+            <button key={e.id} data-nova={e.module} className={tab === e.id ? "on" : ""} onClick={() => setTab(e.id)}>
+              {e.tab?.icon}
+              {e.tab?.label()}
             </button>
           ))}
         </nav>
@@ -83,11 +99,19 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
           {tab === "appearance" && <Appearance />}
           {tab === "canvas" && <CanvasPrefs />}
           {tab === "export" && <ExportPrefs />}
+          {tab === "optimize" && <OptimizePrefs />}
           {tab === "threads" && <ThreadPrefs />}
-          {tab === "digitizer" && <DigitizerPrefs />}
           {tab === "downloads" && <DownloadsPanel />}
           {tab === "files" && <FilePrefs />}
           {tab === "keys" && <KeyPrefs />}
+          {extra.map(
+            (e) =>
+              tab === e.id && (
+                <div key={e.id} data-nova={e.module} data-nova-slot="settings">
+                  {createElement(e.Component, {})}
+                </div>
+              ),
+          )}
         </div>
       </div>
     </Dialog>
@@ -176,7 +200,7 @@ function CanvasPrefs() {
 
 function ExportPrefs() {
   const [fmt, setFmt] = useStored("filum.format", "pes");
-  const [pes, setPes] = useStored("filum.pesVersion", "1");
+  const [pes, setPes] = useStored("filum.pesVersion", "6"); // NOVAstitch P10
   const [mid, setMid] = useStored("filum.machine", "doc");
   const [frame, setFrame] = useStored("filum.frame", "");
   const machine = machineById(mid);
@@ -229,9 +253,27 @@ function ExportPrefs() {
           </Row>
         )}
         <p className="hint">{machine.models}</p>
-        {/* NOVAstitch (contract rev 1896): the base values of the Machine section, if any */}
-        <MachineBaseRow />
       </Section>
+    </>
+  );
+}
+
+// NOVAstitch (module m, rev 2338): moved here from Esportazione, as they were
+function OptimizePrefs() {
+  return (
+    <>
+      {/* NOVAstitch (rev 1978/1979): the base values for new designs */}
+      <div data-nova="core">
+        <Section title={coreT("core.base.section")} hint={coreT("core.base.note")}>
+          <BaseValuesRows />
+        </Section>
+      </div>
+      {/* NOVAstitch (module 0, rev 2247): the sound of the logo when «Ottimizza disegno» made the design better */}
+      <div data-nova="core">
+        <Section title={coreT("core.sound.section")} hint={coreT("core.sound.note")}>
+          <OptimizeSoundRow />
+        </Section>
+      </div>
     </>
   );
 }
@@ -272,43 +314,6 @@ function ThreadPrefs() {
             </button>
           </span>
         </Row>
-      </Section>
-    </>
-  );
-}
-
-function DigitizerPrefs() {
-  const [done, setDone] = useState(false);
-  return (
-    <>
-      <Section title={t("filum.finestre.settings")} hint={t("filum.finestre.the_digitizer_remembers_its_settings")}>
-        <button
-          className="btn sm"
-          disabled={done}
-          onClick={() => {
-            localStorage.removeItem("filum.digitize.v2");
-            localStorage.removeItem("filum.digitize.pane");
-            setDone(true);
-          }}
-        >
-          {done ? t("filum.finestre.back_to_the_defaults") : t("filum.finestre.reset_digitizer_settings")}
-        </button>
-      </Section>
-      <Section title={t("filum.finestre.on_device_ai")} hint={t("filum.finestre.bundled_with_filum_and_run")}>
-        <ul className="st-list">
-          <li>
-            <Cpu size={13} />{t("filum.finestre.mobilesam_select_objects_in_a")}
-          </li>
-          <li>
-            <Cpu size={13} />{t("filum.finestre.dexined_learned_edges_for_line")}
-          </li>
-          <li>
-            <Cpu size={13} />{t("filum.finestre.informative_drawings_a_learned_line")}
-          </li>
-          <li>
-            <Cpu size={13} />{t("filum.finestre.tesseract_text_that_becomes_lettering")}
-          </li>
-        </ul>
       </Section>
     </>
   );

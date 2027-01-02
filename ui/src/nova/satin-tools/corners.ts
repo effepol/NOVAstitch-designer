@@ -1,4 +1,4 @@
-// Module m — the satin's corners: Normale, Mitred, Capped (0.3, Signor Poletti's
+// Module m — the satin's corners: Normale, Mitred, Capped (0.3, the human decision-maker's
 // sketch of 02/12; contract, «Angoli del satin»). They take the place of
 // Filum's «Angoli» button and apply to every sharp corner of the selected satin
 // together (a two-rail satin, «a forma», or a centre-line one, «su percorso»).
@@ -10,7 +10,7 @@
 //            across the corner's bisector: a triangle towards the outer vertex,
 //            sewn along the cut, and the two arms with their directions.
 //
-//   Overlap  no cut (Signor Poletti, 03/12): each arm goes on to the corner's outer
+//   Overlap  no cut (the human decision-maker, 03/12): each arm goes on to the corner's outer
 //            tip, the two overlapping in the corner; a direction line in each arm
 //            just before the corner keeps its stitches' direction to the tip.
 //
@@ -175,14 +175,6 @@ export function cornerLines(ring: Vec2[], c: Corner, style: CornerStyle): { cuts
   return { cuts: [[e0, e1]], rungs, laps: [] };
 }
 
-/** Every line the corners of an outline would get with any style (to tell them from those drawn by hand). */
-function allCornerLines(ring: Vec2[]): Line[] {
-  return cornersOf(ring).flatMap((c) => CORNER_STYLES.flatMap((s) => {
-    const l = cornerLines(ring, c, s);
-    return [...l.cuts, ...l.rungs, ...l.laps];
-  }));
-}
-
 const sameLine = (a: Line, b: Line, tol = 1e-3) =>
   (len(sub(a[0], b[0])) < tol && len(sub(a[1], b[1])) < tol) || (len(sub(a[0], b[1])) < tol && len(sub(a[1], b[0])) < tol);
 
@@ -218,60 +210,265 @@ function clipToRing(ring: Vec2[], l: Line): Line | null {
   return a && b ? [a, b] : null;
 }
 
-/** m.corners.apply: the style on every sharp corner of the satin (or of the group it is a piece of). One undo step. */
-export function applyCorners(doc: StitchDocument, p: { id: string; style: CornerStyle }): StitchDocument {
-  const g = splitGroupOf(doc, p.id);
-  const rings = cornerRings(doc, p.id);
-  const corners = cornersIn(rings);
-  if (!corners.length) return doc;
-  const made = corners.map(({ ring, c }) => cornerLines(ring, c, p.style));
-  const cuts = made.flatMap((m) => m.cuts);
-  const rungs = made.flatMap((m) => m.rungs);
-  const laps = made.flatMap((m) => m.laps);
-  const known = rings.flatMap(allCornerLines);
-  const isCorner = (l: Line) => known.some((x) => sameLine(x, l));
-  if (!g) {
-    const satin = doc.objects.find((x) => x.id === p.id);
-    if (!satin || !isSatin(satin)) return doc;
-    const ring = rings[0];
-    // the satin's own guides away from the corners stay (as direction lines, or as guides)
-    const guides = ((satin.stitch.guides ?? []) as Line[]).filter((l) => {
-      const m = lerp(l[0], l[1], 0.5);
-      return !corners.some(({ c }) => len(sub(m, lerp(c.inner, c.outer, 0.5))) < 0.75 * len(sub(c.outer, c.inner)) + 1e-9);
-    });
-    if (p.style === "normal") {
-      const all = [...guides, ...rungs];
-      return { ...doc, objects: doc.objects.map((x) => (x.id === satin.id ? { ...x, stitch: { ...x.stitch, guides: all } as StitchParams } : x)) };
-    }
-    const own = guides.map((l) => clipToRing(ring, l)).filter((l): l is Line => !!l);
-    const { guides: _g, type: _t, ...settings } = satin.stitch as StitchParams & SatinParams & { type: string };
-    void _g;
-    void _t;
-    const plan = planSplit(doc, { id: satin.id, cuts, directions: [...own, ...rungs], laps, stitch: settings as SatinParams });
-    // a piece that would be no column: nothing changes
-    return plan && !plan.blocked.length ? plan.doc : doc;
-  }
-  // a group already made: its corner lines replaced, the ones drawn by hand kept
-  const keepCuts = g.cuts.filter((l) => !isCorner(l));
-  const keepRungs = g.rungs.filter((l) => !isCorner(l));
-  // the laps are all corners': the style chosen now replaces them
-  return editGroup(doc, { group: g.id, cuts: [...keepCuts, ...cuts], rungs: [...keepRungs, ...rungs], laps });
+// ---- angoli come campo (contract rev 2205) ------------------------------------------------------------
+//
+// The field is the source: SatinParams.cornerStyle (all the corners) and Node.corner (one corner, where it
+// differs; "free": its lines are the user's own). It sits on the satin, or on the group's source. The
+// lines are generated from it when a type is chosen; they are never made again by themselves. Reading:
+//   - a corner whose field is a type and whose lines are that type's: that type;
+//   - a field that does not match the lines (or no lines at all): the lines win, the corner is "free";
+//   - no field (a file from before): recognised from the lines; lines near it that are no type's: "free";
+//     no line near it at all: no type (null).
+// The field is written only by the corner commands (the first change of the satin): opening writes nothing.
+
+export type CornerKind = CornerStyle | "free";
+
+/** One sharp corner of the satin (or group) with its type. */
+export interface CornerType {
+  /** Its place in the list: the order of the source's nodes. */
+  index: number;
+  ring: Vec2[];
+  c: Corner;
+  /** The source's node the corner sits on (its Node.corner). */
+  node: { path: number; node: number } | null;
+  /** What the field says (Node.corner, else the satin's cornerStyle); undefined: no field. */
+  field: CornerKind | undefined;
+  /** The type its lines have, null: none. */
+  lines: CornerStyle | null;
+  /** The type it has: field and lines together (see above). */
+  kind: CornerKind | null;
 }
 
-/** The style the satin's corners have now (for the buttons), null when none or mixed. */
-export function cornerStyleOf(doc: StitchDocument, id: string): CornerStyle | null {
+/** The object holding the field: the group's source, or the satin. */
+function fieldHolder(doc: StitchDocument, id: string): DesignObject | null {
   const g = splitGroupOf(doc, id);
-  const satin = g ? null : doc.objects.find((x) => x.id === id);
-  if (!g && (!satin || !isSatin(satin))) return null;
-  const corners = cornersIn(cornerRings(doc, id));
-  if (!corners.length) return null;
-  const cuts = g ? g.cuts : [];
-  const rungs = g ? g.rungs : (((satin?.stitch as SatinParams | undefined)?.guides ?? []) as Line[]);
-  const laps = g ? (g.laps ?? []) : [];
-  const has = (ls: Line[], l: Line) => ls.some((x) => sameLine(x, l));
+  if (g) return g.source;
+  const o = doc.objects.find((x) => x.id === id);
+  return o && isSatin(o) ? o : null;
+}
+
+/** The lines the satin (or its group) has now. */
+function currentLines(doc: StitchDocument, id: string): { cuts: Line[]; rungs: Line[]; laps: Line[] } {
+  const g = splitGroupOf(doc, id);
+  if (g) return { cuts: g.cuts, rungs: g.rungs, laps: g.laps ?? [] };
+  const o = doc.objects.find((x) => x.id === id);
+  return { cuts: [], rungs: o && isSatin(o) ? ((o.stitch.guides ?? []) as Line[]) : [], laps: [] };
+}
+
+/** The source's node nearest the corner's inner vertex. */
+function nodeOf(o: DesignObject, c: Corner): { path: number; node: number } | null {
+  let best: { path: number; node: number } | null = null;
+  let bestD = Infinity;
+  o.paths.forEach((sp, i) =>
+    sp.nodes.forEach((n, j) => {
+      const d = len(sub(n.p, c.inner));
+      if (d < bestD) (bestD = d), (best = { path: i, node: j });
+    }),
+  );
+  return best;
+}
+
+/** Whether a line belongs near the corner (its middle within ¾ of the corner's depth of the corner's middle). */
+const nearCorner = (c: Corner, l: Line) => len(sub(lerp(l[0], l[1], 0.5), lerp(c.inner, c.outer, 0.5))) < 0.75 * len(sub(c.outer, c.inner)) + 1e-9;
+
+const hasLine = (ls: Line[], l: Line) => ls.some((x) => sameLine(x, l));
+/** The type whose lines the corner has, if any. */
+function linesStyle(ring: Vec2[], c: Corner, now: { cuts: Line[]; rungs: Line[]; laps: Line[] }): CornerStyle | null {
   for (const style of ["overlap", "mitred", "capped", "normal"] as const) {
-    const all = corners.map(({ ring, c }) => cornerLines(ring, c, style));
-    if (all.every((m) => m.cuts.every((l) => has(cuts, l)) && m.rungs.every((l) => has(rungs, l)) && m.laps.every((l) => has(laps, l)))) return style;
+    const m = cornerLines(ring, c, style);
+    if (m.cuts.every((l) => hasLine(now.cuts, l)) && m.rungs.every((l) => hasLine(now.rungs, l)) && m.laps.every((l) => hasLine(now.laps, l))) return style;
   }
   return null;
+}
+
+// NOVAstitch (module m, B65): the corners and their types depend only on the holder (the satin, or the group's source)
+// and on the lines; not on the pieces, nor on the other objects. The buttons and the preview asked for them at every
+// change of the design (2.45 s and 0.8 s after a line of a tribal changed, the same corners each time): kept by what
+// they depend on, so a design where only the pieces changed (the brother's route) gives them again at once.
+const cornerMemory = new Map<string, CornerType[]>();
+let cornersMade = 0;
+/** How many times the corners were worked out (for the tests). */
+export const cornerTypesMade = () => cornersMade;
+/** Forget the corners kept (for the tests). */
+export function clearCornerMemory(): void {
+  cornerMemory.clear();
+  lastByHolder = new WeakMap();
+}
+let lastByHolder = new WeakMap<DesignObject, { group: boolean; cuts: Line[]; rungs: Line[]; laps: Line[]; stitch: unknown; made: CornerType[] }>();
+
+/** The satin's (or group's) sharp corners with their types, in the order of the source's nodes (kept: do not change them). */
+export function cornerTypes(doc: StitchDocument, id: string): CornerType[] {
+  const holder = fieldHolder(doc, id);
+  if (!holder) return [];
+  const now = currentLines(doc, id);
+  const group = !!splitGroupOf(doc, id);
+  // the same objects as the last time: no key to make
+  const last = lastByHolder.get(holder);
+  if (last && last.group === group && last.laps.length === now.laps.length && last.laps.every((l, i) => l === now.laps[i]) && (group ? last.cuts === now.cuts && last.rungs === now.rungs : last.stitch === holder.stitch)) return last.made;
+  const key = JSON.stringify([group, holder.paths, holder.stitch, now]);
+  const remember = (made: CornerType[]) => (lastByHolder.set(holder, { group, cuts: now.cuts, rungs: now.rungs, laps: now.laps, stitch: holder.stitch, made }), made);
+  const kept = cornerMemory.get(key);
+  if (kept) {
+    // the most recent last
+    cornerMemory.delete(key);
+    cornerMemory.set(key, kept);
+    return remember(kept);
+  }
+  const made = workCornerTypes(doc, id, holder, now);
+  cornersMade++;
+  cornerMemory.set(key, made);
+  if (cornerMemory.size > 16) cornerMemory.delete(cornerMemory.keys().next().value!);
+  return remember(made);
+}
+
+function workCornerTypes(doc: StitchDocument, id: string, holder: DesignObject, now: { cuts: Line[]; rungs: Line[]; laps: Line[] }): CornerType[] {
+  const rings = cornerRings(doc, id);
+  const all = [...now.cuts, ...now.rungs, ...now.laps];
+  const base = isSatin(holder) ? (holder.stitch as SatinParams).cornerStyle : undefined;
+  const bare = !all.length && !splitGroupOf(doc, id);
+  const list = cornersIn(rings).map(({ ring, c }) => {
+    const node = nodeOf(holder, c);
+    const own = node ? holder.paths[node.path]?.nodes[node.node]?.corner : undefined;
+    const field: CornerKind | undefined = own ?? base;
+    const lines = linesStyle(ring, c, now);
+    let kind: CornerKind | null;
+    if (field === "free") kind = "free";
+    else if (field) kind = lines === field || (bare && field === "normal") ? field : "free";
+    // no line at all on a satin alone: the corner is sewn exactly as Normale (rev 2270), so it is Normale
+    else kind = lines ?? (all.some((l) => nearCorner(c, l)) ? "free" : bare ? "normal" : null);
+    return { index: 0, ring, c, node, field, lines, kind };
+  });
+  list.sort((a, b) => (a.node && b.node ? a.node.path - b.node.path || a.node.node - b.node.node : 0));
+  list.forEach((x, i) => (x.index = i));
+  return list;
+}
+
+/** The lines generated by the corners' types (not "free"): they cannot be dragged. */
+export function generatedLines(doc: StitchDocument, id: string): Line[] {
+  const now = currentLines(doc, id);
+  const all = [...now.cuts, ...now.rungs, ...now.laps];
+  const out: Line[] = [];
+  for (const t of cornerTypes(doc, id)) {
+    if (!t.kind || t.kind === "free") continue;
+    const m = cornerLines(t.ring, t.c, t.kind);
+    for (const l of [...m.cuts, ...m.rungs, ...m.laps]) {
+      const have = all.find((x) => sameLine(x, l));
+      if (have && !out.includes(have)) out.push(have);
+    }
+  }
+  return out;
+}
+
+/** The field written on the holder for the corners' new kinds (cornerStyle where all have one, Node.corner where they differ). */
+function withField(o: DesignObject, types: CornerType[], kinds: (CornerKind | null)[]): DesignObject {
+  const styled = kinds.filter((k): k is CornerStyle => !!k && k !== "free");
+  const satin = isSatin(o);
+  const old = satin ? (o.stitch as SatinParams).cornerStyle : undefined;
+  // the satin's style: kept, or the commonest of the corners' when every corner has a type
+  let base: CornerStyle | undefined = old;
+  if (satin && kinds.every((k) => !!k) && styled.length) {
+    const count = new Map<CornerStyle, number>();
+    for (const k of styled) count.set(k, (count.get(k) ?? 0) + 1);
+    base = [...count.entries()].sort((a, b) => b[1] - a[1])[0][0];
+  }
+  const paths = o.paths.map((sp) => ({ ...sp, nodes: sp.nodes.map((n) => ({ ...n })) }));
+  types.forEach((t, i) => {
+    if (!t.node) return;
+    const n = paths[t.node.path].nodes[t.node.node];
+    const k = kinds[i];
+    if (k === "free" || (k && k !== base)) n.corner = k;
+    else if (!k && base) n.corner = "free";
+    else delete n.corner;
+  });
+  const stitch = satin && base ? ({ ...o.stitch, cornerStyle: base } as StitchParams) : o.stitch;
+  return { ...o, paths, stitch };
+}
+
+/** The settings the pieces get: the satin's, without its guides and its corner field. */
+function pieceSettings(o: DesignObject): SatinParams {
+  const { guides: _g, type: _t, cornerStyle: _c, ...settings } = o.stitch as StitchParams & SatinParams & { type: string };
+  void _g;
+  void _t;
+  void _c;
+  return settings as SatinParams;
+}
+
+/** The new lines for a type on the corners chosen: theirs replaced, all the others (and those by hand) kept. */
+export function cornerPlan(doc: StitchDocument, p: { id: string; style: CornerStyle; corner?: number }): { cuts: Line[]; rungs: Line[]; laps: Line[]; kinds: (CornerKind | null)[]; types: CornerType[] } | null {
+  const types = cornerTypes(doc, p.id);
+  const targets = types.filter((t) => (p.corner === undefined ? t.kind !== "free" : t.index === p.corner));
+  if (!targets.length) return null;
+  const now = currentLines(doc, p.id);
+  // the chosen corners' lines go: those of the type they have, and (a corner taken back from "free") all near it
+  const goes = (l: Line) =>
+    targets.some((t) => {
+      if (t.kind === "free") return nearCorner(t.c, l);
+      if (!t.lines) return false;
+      const m = cornerLines(t.ring, t.c, t.lines);
+      return [...m.cuts, ...m.rungs, ...m.laps].some((x) => sameLine(x, l));
+    });
+  // the other corners that are Normale without their lines (a satin with none, rev 2270): their lines made too, so
+  // they are sewn as before and not by the new lines of the corner chosen
+  const bareNormal = types.filter((t) => !targets.includes(t) && t.kind === "normal" && !t.lines);
+  const made = [...targets.map((t) => cornerLines(t.ring, t.c, p.style)), ...bareNormal.map((t) => cornerLines(t.ring, t.c, "normal"))];
+  return {
+    cuts: [...now.cuts.filter((l) => !goes(l)), ...made.flatMap((m) => m.cuts)],
+    rungs: [...now.rungs.filter((l) => !goes(l)), ...made.flatMap((m) => m.rungs)],
+    laps: [...now.laps.filter((l) => !goes(l)), ...made.flatMap((m) => m.laps)],
+    kinds: types.map((t) => (targets.includes(t) ? p.style : t.kind)),
+    types,
+  };
+}
+
+/** The group's record with its source carrying the field. */
+const withGroupSource = (doc: StitchDocument, groupId: string, source: DesignObject): StitchDocument => ({
+  ...doc,
+  nova: { ...doc.nova!, splitGroups: (doc.nova?.splitGroups ?? []).map((g) => (g.id === groupId ? { ...g, source } : g)) },
+});
+
+/**
+ * m.corners.apply: a type on the corner chosen (`corner`, its index) or, with none, on every corner that is
+ * not "free". The field is written; the lines of the corners chosen are made from it. One undo step.
+ */
+export function applyCorners(doc: StitchDocument, p: { id: string; style: CornerStyle; corner?: number }): StitchDocument {
+  const plan = cornerPlan(doc, p);
+  const holder = fieldHolder(doc, p.id);
+  if (!plan || !holder) return doc;
+  const source = withField(holder, plan.types, plan.kinds);
+  const g = splitGroupOf(doc, p.id);
+  if (g) return editGroup(withGroupSource(doc, g.id, source), { group: g.id, cuts: plan.cuts, rungs: plan.rungs, laps: plan.laps });
+  const ring = plan.types[0].ring;
+  // no cut and no lap: the satin stays one, its lines as guides
+  if (!plan.cuts.length && !plan.laps.length) {
+    const stitch = { ...source.stitch, guides: plan.rungs } as StitchParams;
+    return { ...doc, objects: doc.objects.map((x) => (x.id === holder.id ? { ...source, stitch } : x)) };
+  }
+  // a group: the satin's own guides as direction lines, cut to its outline
+  const rungs = plan.rungs.map((l) => (hasLine(((holder.stitch as SatinParams).guides ?? []) as Line[], l) ? clipToRing(ring, l) : l)).filter((l): l is Line => !!l);
+  const { guides: _g, ...rest } = source.stitch as StitchParams & SatinParams;
+  void _g;
+  const withSatin = { ...doc, objects: doc.objects.map((x) => (x.id === holder.id ? { ...source, stitch: rest as StitchParams } : x)) };
+  const made = planSplit(withSatin, { id: holder.id, cuts: plan.cuts, directions: rungs, laps: plan.laps, stitch: pieceSettings(holder) });
+  // a piece that would be no column: nothing changes
+  return made && !made.blocked.length ? made.doc : doc;
+}
+
+/** m.corners.free («Rendi modificabile»): the corner chosen (or every corner with a type) "free"; its lines stay, ordinary. */
+export function makeFree(doc: StitchDocument, p: { id: string; corner?: number }): StitchDocument {
+  const types = cornerTypes(doc, p.id);
+  const holder = fieldHolder(doc, p.id);
+  const targets = types.filter((t) => (p.corner === undefined ? t.kind && t.kind !== "free" : t.index === p.corner));
+  if (!holder || !targets.length) return doc;
+  const kinds = types.map((t) => (targets.includes(t) ? "free" : t.kind));
+  const source = withField(holder, types, kinds);
+  const g = splitGroupOf(doc, p.id);
+  if (g) return withGroupSource(doc, g.id, source);
+  return { ...doc, objects: doc.objects.map((x) => (x.id === holder.id ? source : x)) };
+}
+
+/** The type the satin's corners have now (for the buttons), null when none, mixed or "free". */
+export function cornerStyleOf(doc: StitchDocument, id: string): CornerStyle | null {
+  const kinds = cornerTypes(doc, id).map((t) => t.kind);
+  const k = kinds[0];
+  return k && k !== "free" && kinds.every((x) => x === k) ? k : null;
 }

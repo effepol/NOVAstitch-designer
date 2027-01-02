@@ -1,5 +1,5 @@
 import type { DesignObject, GradientParams, StitchDocument } from "../types";
-import { gradientLayers, gradientRefusal, layeredRefusal, oneLayerEach, plainGroupOf, plainLayerStitch, removeRampDoc, repairGradients, reverseStops } from "./fillLayers";
+import { gradientLayers, gradientRefusal, layeredRefusal, plainGroupOf, plainLayerStitch, removeRampDoc, repairGradients, reverseStops } from "./fillLayers";
 
 function ok(c: unknown, msg: string) {
   if (!c) throw new Error(msg);
@@ -105,9 +105,6 @@ const t1 = obj("t1", { method: "tartan", tartan: { ...tartan, layer: 1 } }, { gr
 const clone = obj("c", {}, { clone: { of: "x" } as unknown as DesignObject["clone"] });
 ok(layeredRefusal([obj("p")]) === null, "plain fills can be reshaped");
 ok(!!layeredRefusal([obj("p"), clone]) && !!layeredRefusal([t0]) && !!layeredRefusal([fwd]) && !!layeredRefusal([layer(0, "A")]), "clones, tartans, blends and gradients are refused");
-ok(oneLayerEach([layer(0, "A"), layer(1, "B"), obj("p"), t0, t1, fwd, rev]).map((o) => o.id).join() === "g0,p,t0,f", "booleans see one shape per gradient / tartan / blend");
-const layerClone = { ...layer(1, "B"), id: "lc", clone: { of: "g1" } as unknown as DesignObject["clone"] };
-ok(oneLayerEach([layer(0, "A"), layerClone]).length === 2, "a linked clone of a layer is a shape of its own");
 const ps = plainLayerStitch(t1.stitch);
 ok(ps.type === "fill" && !ps.tartan && ps.method === "tatami", "a boolean result of a tartan is a plain tatami fill");
 const pb = plainLayerStitch(rev.stitch);

@@ -87,7 +87,17 @@ export function ThreadListDialog({ onClose }: { onClose: () => void }) {
         // engine split into two can't be one lettering colour: those become shapes)
         const synced = syncTextThreads(objects, touched);
         shapes = synced.shapes;
-        return { ...d, threads: r.document.threads, objects: synced.objects, threadSources: r.document.threadSources };
+        // NOVAstitch (module m, B174): a new colour, the same thread: each thread keeps its `nova` block (metallic,
+        // the list entry: a Serafil stays a Serafil), which the engine does not write back; a thread the engine made
+        // for some of the objects takes the one of the thread they had
+        const from = new Map<string, string>();
+        d.objects.forEach((o, i) => from.set(r.document.objects[i]?.thread ?? o.thread, from.get(r.document.objects[i]?.thread ?? o.thread) ?? o.thread));
+        const novaOf = (id: string) => (d.threads.find((x) => x.id === id) ?? d.threads.find((x) => x.id === from.get(id)))?.nova;
+        const threads = r.document.threads.map((th) => {
+          const nova = novaOf(th.id);
+          return nova ? { ...th, nova } : th;
+        });
+        return { ...d, threads, objects: synced.objects, threadSources: r.document.threadSources };
       });
       s.toast(
         tn("filum.finestre.applied_blocks", r.report.blocks, { applied: r.report.applied, file: file.name }) +

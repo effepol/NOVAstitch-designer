@@ -7,7 +7,8 @@
 import { FLAG, type PlanData, type StitchDocument, type Thread } from "../types";
 import { t } from "../nova/i18n/filum";
 import { threadWeightInfo } from "./materials";
-import { newThreadWeight, usedWeights } from "../nova/core/threadWeight";
+import { newThreadWeight, usedChoices, usedWeights } from "../nova/core/threadWeight";
+import { choiceOf } from "../nova/core/yarns";
 
 export type PrintView = "clientOverview" | "clientDetailed" | "operatorOverview" | "operatorDetailed" | "pattern" | "info";
 
@@ -263,7 +264,9 @@ footer { position: fixed; bottom: 0; left: 0; right: 0; text-align: center; font
 export function printWeightRows(doc: StitchDocument, fabricNeedle: string): { thread: string; needle: string } {
   const ws = usedWeights(doc);
   const list = ws.length ? ws : [newThreadWeight(doc)];
-  const thread = list.map((w) => t("filum.finestre.thread_no", { n: w })).join(" · ");
+  // NOVAstitch (module m, B177): a list entry (Amann Serafil 200/2) by its name, not as its weight number
+  const names = usedChoices(doc).map((k) => choiceOf(k)?.label ?? (Number(k) ? t("filum.finestre.thread_no", { n: Number(k) }) : k));
+  const thread = (names.length ? names : list.map((w) => t("filum.finestre.thread_no", { n: w }))).join(" · ");
   if (list.length === 1) {
     const info = threadWeightInfo(list[0]);
     return { thread, needle: fabricNeedle + (info.weight !== 40 ? t("filum.finestre.needle_for_thread", { needle: info.needle }) : "") };

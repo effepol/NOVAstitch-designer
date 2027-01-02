@@ -21,8 +21,7 @@
 
 import { check, done } from "../core/testkit";
 import "./headless/noRun";
-import { mkdtempSync, readFileSync, writeFileSync, existsSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import opentype from "opentype.js";
 import { setLanguage, t } from "../core/i18n";
@@ -34,6 +33,8 @@ import { designOf } from "./glyphs";
 import { newFont } from "./model";
 import { codiceUscita, crea, CreaError, ordine, rapportoTesto, type Sorgente } from "./headless/crea";
 import { main } from "./headless/main";
+// the folder is removed when the test ends, passed or failed (temp-dir.mjs; before, one left at every run)
+import { tempDir } from "../../../scripts/temp-dir.mjs";
 
 type P = [number, number];
 const glyph = (name: string, ch: string, adv: number, polys: P[][]) => {
@@ -118,6 +119,10 @@ const FULL = {
   for (const f of full.files) await store.write(`FONT/Prova Satin/${f.name}`, f.bytes);
   const back = await readFont(store, "FONT/Prova Satin", wasmEngine);
   check(["I", "L", "H", "O", "i"].every((c) => back.glyphs[c]?.objects.length === full.font.glyphs[c].objects.length && back.glyphs[c].status === "done"), "k.49 the Font Creator reads it back: the same objects, each letter done");
+  // module m, B127 (rev 2905; 0's finding on #702): the font is drawn at one size (here the «i»'s dot 4 mm away, over
+  // «Cucitura dritta fino a»), sewn at any: the letter keeps its jumps and no trim, so at 8 mm (1.6 mm) it is sewn (rule 2)
+  const iObjs = full.font.glyphs.i.objects;
+  check(iObjs.filter((x) => x.link === "jump").length === 2 && !iObjs.some((x) => x.trimAfter), `k.49 the «i» of a font made at 20 mm: two jumps and no trim, for any size it is sewn at (${iObjs.filter((x) => x.link === "jump").length} jumps, ${iObjs.filter((x) => x.trimAfter).length} trims)`);
   const satins = (c: string) => full.font.glyphs[c].objects.filter((o) => o.stitch.type === "satin").length;
   check(satins("I") === 1 && satins("L") === 2 && satins("H") === 3 && satins("O") >= 4 && satins("i") >= 2 && full.font.glyphs.i.objects.filter((x) => x.link === "jump").length === 2, `k.49 columns: I 1, L 2, H 3, O 4 (one more where E parts a column, as in Dividi e dirigi), i (the dot apart: two jumps, there and back, as module m sews it) (${["I", "L", "H", "O", "i"].map((c) => `${c} ${satins(c)}`).join(", ")})`);
 
@@ -128,12 +133,15 @@ const FULL = {
   const outline = (await wasmEngine.importSvg(`<svg xmlns="http://www.w3.org/2000/svg" width="2000mm" height="2000mm" viewBox="-1000 -1000 2000 2000"><path d="${ref.join(" ")}" style="fill:#000"/></svg>`)).document.objects[0];
   const o = { ...outline, id: "L-contorno", thread: "k1", paths: outline.paths.map((sp) => ({ ...sp, nodes: sp.nodes.map((n) => ({ p: [n.p[0] - 1000, n.p[1] - 1000] as P })) })) };
   const L = FULL.lettere.L;
-  const byHand = planSplit(designOf(newFont(), [o]), { id: o.id, cuts: L.tagli.map((c) => [mm(c[0] as P), mm(c[1] as P)]), directions: L.direzioni.map((c) => [mm(c[0] as P), mm(c[1] as P)]), laps: [], start: mm(L.inizio as P), end: mm(L.fine as P), stitch: full.font.glyphs.L.objects[0].stitch as never })!;
+  // by hand in the letter's cell (keepJumps: a font's letter, B127, B194.1)
+  const byHand = planSplit(designOf(newFont(), [o]), { id: o.id, cuts: L.tagli.map((c) => [mm(c[0] as P), mm(c[1] as P)]), directions: L.direzioni.map((c) => [mm(c[0] as P), mm(c[1] as P)]), laps: [], start: mm(L.inizio as P), end: mm(L.fine as P), stitch: full.font.glyphs.L.objects[0].stitch as never, keepJumps: true })!;
   const shape = (objs: { stitch: { type: string }; paths: { nodes: { p: P }[] }[] }[]) => JSON.stringify(objs.map((x) => [x.stitch.type, x.paths.map((sp) => sp.nodes.map((n) => n.p.map((v) => Math.round(v * 1000) / 1000)))]));
   check(shape(byHand.doc.objects.filter((x) => x.id !== o.id) as never) === shape(full.font.glyphs.L.objects as never), "k.50 the L: the same columns and links as «Dividi e dirigi» by hand with the same cuts, lines, S and E");
   const first = full.font.glyphs.I.objects[0];
   const p0 = first.start ?? first.paths[0].nodes[0].p;
-  check(Math.abs(p0[0] - 130 * s) < 0.3 && Math.abs(p0[1]) < 0.3, `k.50 S given in font units (y up) lands at the baseline in mm (y down) (${p0})`);
+  // module m, B194.1 (the human decision-maker): in a font's letter an S on the middle of a testata stays there, when
+  // from there no thread stays in sight (B189.1's corner only where it does)
+  check(Math.abs(p0[0] - 130 * s) < 0.3 && Math.abs(p0[1]) < 0.3, `k.50 S given in font units (y up) lands at the baseline in mm (y down), on the middle of the testata as given (${p0})`);
 
   // --- k.51
   const bare = await crea(ttf(), undefined, wasmEngine);
@@ -204,7 +212,7 @@ const FULL = {
 
   // --- k.56
   check(ordine(["a", "B", "H", "A", "z", "o"]).join("") === "AHoaBz", "k.56 the masters first (A H M G o a p), then the others");
-  const dir = mkdtempSync(path.join(tmpdir(), "font-crea-"));
+  const dir = tempDir("font-crea-");
   const ttfPath = path.join(dir, "Prova.ttf");
   writeFileSync(ttfPath, ttf().kind === "font" ? (ttf() as { bytes: Uint8Array }).bytes : new Uint8Array());
   const specPath = path.join(dir, "spec.json");

@@ -51,21 +51,70 @@ decoders (each ported file keeps its attribution header)
   Copyright (c) 2018 Tatarize and contributors. MIT.
   https://github.com/inkstitch/pystitch
 
-Modelli inclusi nel digitalizzatore / Models bundled with the digitizer
-  MobileSAM: Chaoning Zhang et al. (MobileSAM); Meta AI (Segment
-    Anything); ONNX export by Acly. MIT AND Apache-2.0.
-  DexiNed: Xavier Soria Poma; OpenCV model zoo. MIT.
-  Informative Drawings: Caroline Chan, Frédo Durand, Phillip Isola; ONNX
-    export by Joseph Rocca. MIT.
-  Tesseract OCR e dati inglesi / and English data: Tesseract
-    contributors; tesseract.js contributors. Apache-2.0.
+NetworkX: abbinamento di peso massimo (metodo blossom di Edmonds), portato
+in TypeScript nell'ottimizzatore (ui/src/nova/optimizer/blossom.ts) /
+maximum-weight matching (Edmonds' blossom method), ported to TypeScript in
+the optimizer, from networkx/algorithms/matching.py
+Già in Filum, adattati da NetworkX / already in Filum, adapted from NetworkX:
+il giro euleriano dei riempimenti / the Eulerian circuit of the fills
+(crates/core/src/stitches/travel.rs, da / from algorithms/euler.py) e la
+visita in profondità del satin automatico / and the depth-first walk of the
+auto satin (ui/src/lib/autoSatin.ts, da / from
+algorithms/traversal/depth_first_search.py)
+  Copyright (c) 2004-2026, NetworkX Developers. BSD-3-Clause.
+  https://github.com/networkx/networkx
 
-Ricerca su cui si basa il digitalizzatore (solo algoritmi, nessun codice)
-/ Research the digitizer builds on (algorithms only, no code)
-  Hoshyari et al. (SIGGRAPH 2018); Kopf & Lischinski (SIGGRAPH 2011);
-  Kang, Lee & Chui (NPAR 2007, TVCG 2009); Du et al. (SIGGRAPH 2023);
+kurbo: appiattimento delle curve, portato in TypeScript nell'ottimizzatore
+(ui/src/nova/optimizer/outline.ts) dalla versione 0.13.1; già in Filum, la
+semplificazione delle curve nel motore (crates/core/src/bezfit.rs) /
+flattening of the curves, ported to TypeScript in the optimizer from version
+0.13.1; already in Filum, the simplifying of curves in the engine
+  Copyright (c) 2018 Raph Levien. Apache-2.0 OR MIT.
+  https://github.com/linebender/kurbo
+
+Pillow: disegno delle forme nel controllo d'uscita del Creatore di font,
+portato in TypeScript (ui/src/nova/font-creator/uscita.ts) da
+libImaging/Draw.c, versione 13.0.0 / drawing of the shapes in the Font
+Creator's exit check, ported to TypeScript from libImaging/Draw.c, version
+13.0.0
+  MIT-CMU. https://github.com/python-pillow/Pillow
+  Testo della licenza / Licence text:
+
+    The Python Imaging Library (PIL) is
+
+        Copyright © 1997-2011 by Secret Labs AB
+        Copyright © 1995-2011 by Fredrik Lundh and contributors
+
+    Pillow is the friendly PIL fork. It is
+
+        Copyright © 2010 by Jeffrey 'Alex' Clark and contributors
+
+    Like PIL, Pillow is licensed under the open source MIT-CMU License:
+
+    By obtaining, using, and/or copying this software and/or its associated
+    documentation, you agree that you have read, understood, and will comply
+    with the following terms and conditions:
+
+    Permission to use, copy, modify and distribute this software and its
+    documentation for any purpose and without fee is hereby granted,
+    provided that the above copyright notice appears in all copies, and that
+    both that copyright notice and this permission notice appear in supporting
+    documentation, and that the name of Secret Labs AB or the author not be
+    used in advertising or publicity pertaining to distribution of the software
+    without specific, written prior permission.
+
+    SECRET LABS AB AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS
+    SOFTWARE, INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS.
+    IN NO EVENT SHALL SECRET LABS AB OR THE AUTHOR BE LIABLE FOR ANY SPECIAL,
+    INDIRECT OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM
+    LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE
+    OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
+    PERFORMANCE OF THIS SOFTWARE.
+
+Ricerca su cui si basa il motore (solo algoritmi, nessun codice)
+/ Research the engine builds on (algorithms only, no code)
   Liu et al. (CGF 2023); Jobard & Lefer (1997); Noris et al. (TOG 2013);
-  Favreau et al. (SIGGRAPH 2016); Steger (TPAMI 1998); VTracer (MIT).
+  Favreau et al. (SIGGRAPH 2016).
 
 Font dell'interfaccia / Interface fonts (ui/public/fonts, SIL Open Font
 License 1.1, testo accanto a ogni font / text next to each font)
@@ -73,14 +122,30 @@ License 1.1, testo accanto a ogni font / text next to each font)
   Bebas Neue: Copyright © 2010 by Dharma Type.
   Pacifico: Copyright 2018 The Pacifico Project Authors.
 
-Font da ricamo / Embroidery fonts (ui/public/embroidery-fonts, 135 font
-dalla collezione / from the collection inkstitch/embroidery-fonts). Ogni
-cartella contiene il file LICENSE del suo autore, che vale per quel font /
-Each folder holds its author's LICENSE file, which applies to that font:
-  SIL OFL: 102 · CC BY-SA: 25 · pubblico dominio o CC0 / public domain or
-  CC0: 3 · CC BY: 1 · GPL: 1 (precious) · CC BY-ND: 1 (infinipicto) ·
-  "Free for Personal and Commercial use": 1 (nick_ainley, Seniors Studio;
-  ricalcato da / traced by Karen Cravens, Silver Seams).
+Font da ricamo / Embroidery fonts (ui/public/nsd-fonts, 26 font di
+NOVAstitch / NOVAstitch's own: 24 fatti da font aperti, 2 disegnati da zero /
+24 made from open fonts, 2 drawn from scratch).
+Ogni file .nsd contiene il testo intero della sua licenza, che vale per quel
+font (Aiuto → Licenze) / Each .nsd file holds the whole text of its licence,
+which applies to that font (Help → Licences):
+  SIL OFL 1.1: 25 · Apache 2.0: 1 (Lastra).
+  Disegnati da zero / Drawn from scratch: Polsino 4 mm, Polsino 6 mm,
+  Copyright 2026 Poletti Centro Cucito, SIL OFL 1.1.
+  Copyright dei font d'origine, come nelle licenze / Copyright of the
+  original fonts, as in the licences:
+  The Roboto Flex Project Authors (2017) · The Roboto Slab Project Authors
+  (2018) · The Graduate Project Authors (2012) · Anton Koovit (2010-2013) ·
+  The Courier Prime Project Authors (2015) · The Mozilla Foundation (2017) ·
+  The JetBrains Mono Project Authors (2020) · The Arimo Project Authors (2026) ·
+  The Pacifico Project Authors (2018) · The Allura Project Authors (2010) ·
+  The Lobster Project Authors (2010) · Fontstage (2011) · Brian J.
+  Bonislawsky and Jim Lyles DBA Astigmatic (2012) · The Relief SingleLine
+  Project Authors (2022).
+  Versioni a linea sola, come nei file dei font / Single-line versions, as
+  in the font files:
+  Filo Cancelleresco: EMS Felix · Filo Corsivo: EMS Allure, di / by Evil Mad
+  Scientist Laboratories, Hershey Text extension for Inkscape
+  (https://gitlab.com/inkscape/extensions).
 
 Colori dei fili / Thread colours
   Madeira Cotona 50 / 30 / 80: colori ricavati dalle cartelle colori
@@ -89,13 +154,11 @@ Colori dei fili / Thread colours
 
 Non inclusi, scaricabili a parte dall'utente / Not included, optional
 downloads (Preferences → Downloads)
-  8 font da ricamo non commerciali / non-commercial embroidery fonts
-  (CC BY-NC-SA 4.0).
   Embroidery Nerds thread charts (Matthew Enderle, The Embroidery Nerds,
   LLC): nessuna licenza dichiarata / no licence stated.
 
 Dipendenze / Dependencies
-  47 pacchetti npm e 449 crate Rust, ciascuno con autore, licenza e testo
-  della licenza / 47 npm packages and 449 Rust crates, each with its
+  17 pacchetti npm e 535 crate Rust, ciascuno con autore, licenza e testo
+  della licenza / 17 npm packages and 535 Rust crates, each with its
   author, licence and licence text: ui/public/licenses/third-party.json
   (nell'app / in the app: Help → Licences).

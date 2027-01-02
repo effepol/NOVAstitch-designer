@@ -2,8 +2,11 @@
 # Rust engine tests, the engine built to WebAssembly (the UI type-checks against it),
 # TypeScript, the UI logic tests (Filum's and the nova modules'), wording, design and text checks,
 # then the interface tour in Chromium (module i).
+# NOVAstitch (module 0, B223, contract rev 2830): in jobs side by side (engine, interface, tour, desktop), and the interface
+# tests on three machines, 4 at a time (ui/scripts/test-match.mjs); it was one job of 36-51 minutes. The last job, «test», is green only when
+# all of them are.
 # A pull request that changes only the wiki (docs/wiki/, scripts/wiki/) runs only the wiki check
-# (03/12): the job always starts (main is protected and needs it) and decides what to skip itself,
+# (03/12): the workflow always starts (main is protected and needs it) and decides what to skip itself,
 # from the files the pull request changes against its base. Every other pull request, and every push
 # on main, runs everything.
 name: Test
@@ -21,9 +24,11 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  scope:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 5
+    outputs:
+      wiki_only: ${{ steps.scope.outputs.wiki_only }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -47,88 +52,136 @@ jobs:
           echo "wiki_only=$wiki" >> "$GITHUB_OUTPUT"
           echo "wiki only: $wiki"
 
+  # wiki only (03/12, module w): the UI's dependencies (pdf-lib…), then the wiki check
+  # (scripts/wiki/check.mjs); until it is there, nothing to check. No Rust, engine or browser.
+  wiki:
+    needs: scope
+    if: needs.scope.outputs.wiki_only == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            ui/package-lock.json
-
-      # wiki only (03/12, module w): the UI's dependencies (pdf-lib…), then the wiki check
-      # (scripts/wiki/check.mjs); until it is there, nothing to check. No Rust, engine or browser.
+          cache-dependency-path: ui/package-lock.json
       - name: Wiki dependencies
-        if: steps.scope.outputs.wiki_only == 'true'
         run: npm --prefix ui ci
-
       - name: Wiki check
-        if: steps.scope.outputs.wiki_only == 'true'
         shell: bash
         run: |
           if [ -f scripts/wiki/check.mjs ]; then node scripts/wiki/check.mjs; else echo "no wiki check yet (scripts/wiki/check.mjs)"; fi
 
-      - name: Rust (stable, with the WebAssembly target)
-        if: steps.scope.outputs.wiki_only != 'true'
-        run: |
-          rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
-          rustup default stable
-
-      - uses: Swatinem/rust-cache@v2
-        if: steps.scope.outputs.wiki_only != 'true'
-
-      # the version must match wasm-bindgen in Cargo.lock
-      - name: wasm-bindgen-cli
-        if: steps.scope.outputs.wiki_only != 'true'
-        uses: taiki-e/install-action@v2
-        with:
-          tool: wasm-bindgen-cli@0.2.130
-
-      - name: JavaScript dependencies
-        if: steps.scope.outputs.wiki_only != 'true'
-        run: |
-          npm ci
-          npm --prefix ui ci
-
-      - name: Engine to WebAssembly
-        if: steps.scope.outputs.wiki_only != 'true'
-        run: npm run wasm
+  # the engine's own tests
+  engine:
+    needs: scope
+    if: needs.scope.outputs.wiki_only != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/engine
+      - name: Engine tests (cargo test)
+        run: npm run test:engine
 
       # NOVAstitch (module 0 for module t, 06/12): the command line with the Font Creator inside
-      # («novastitch font crea», crates/cli/build.rs); npm test, next, tests it without
+      # («novastitch font crea», crates/cli/build.rs); the step before tests it without
       - name: Command line with the font engine (font crea)
-        if: steps.scope.outputs.wiki_only != 'true'
         run: |
           node ui/src/nova/font-creator/headless/build.mjs --out target/font-crea
           NOVASTITCH_FONT_CREA="$PWD/target/font-crea" cargo test --locked -p filum-cli
 
-      # the interface tour (giro) has its own step below, with the browser it needs
-      - name: npm test (cargo test, tsc, test:match, wording, design, texts)
-        if: steps.scope.outputs.wiki_only != 'true'
-        run: npm test
+  # the interface tests on three machines, each file on one of them (NOVA_PARTE, ui/scripts/test-match.mjs); types,
+  # wording, design and texts on the third. The tests on the real window are in «tour»
+  interface:
+    needs: scope
+    if: needs.scope.outputs.wiki_only != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # a test compares a file with the base branch
+          fetch-depth: 0
+      - uses: ./.github/actions/engine
+      - name: Types, wording, design, texts
+        if: matrix.part == 3
+        run: npm run test:pages
+      - name: Interface tests (test:match)
+        run: npm --prefix ui run test:match
         env:
           NOVA_SALTA_GIRO: "1"
+          NOVA_PARTE: ${{ matrix.part }}/3
+
+  # Module 0 (human decision-maker, 05/12): the desktop part (src-tauri) compiles. npm test leaves it out (it needs
+  # the system's WebKit); module p's assistant bridge lives there (src-tauri/src/nova_ponte.rs)
+  desktop:
+    needs: scope
+    if: needs.scope.outputs.wiki_only != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/engine
+        with:
+          wasm: "false"
+      - name: Desktop part compiles (src-tauri)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev
+          cargo check --locked -p novastitch-designer
+
+  tour:
+    needs: scope
+    if: needs.scope.outputs.wiki_only != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/engine
 
       # Module i: Playwright opens every menu, panel and dialog in Chromium,
       # Italian and English (contract tests i.1, i.3, i.4), with a photo of each
       - name: Chromium for Playwright
-        if: steps.scope.outputs.wiki_only != 'true'
         run: npx playwright install --with-deps chromium
 
       - name: Interface tour (giro)
-        if: steps.scope.outputs.wiki_only != 'true'
         run: node ui/src/nova/i18n/filum/giro.mjs
         env:
           NOVA_GIRO_DIR: ${{ runner.temp }}/giro
 
       # Module 0 (04/12): the Font Creator 3B hooks measured on the real window (mode bar, canvas strips, Ctrl S)
       - name: Font Creator 3B hooks on the window
-        if: steps.scope.outputs.wiki_only != 'true'
         run: node ui/src/nova/core/agganci3b.mjs
 
+      # Module 0 (contract rev 2630): from 900 px up the panels and every button of the bars are inside the window
+      - name: Narrow window
+        run: node ui/src/nova/core/stretta.mjs
+
       - name: Interface tour photos
-        if: always() && steps.scope.outputs.wiki_only != 'true'
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: giro-filum
           path: ${{ runner.temp }}/giro
           if-no-files-found: ignore
+
+  # the one name for the whole: green when every job above is green (or skipped, for the wiki only)
+  test:
+    needs: [scope, wiki, engine, interface, desktop, tour]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job green
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "scope wiki engine interface desktop tour: $RESULTS"
+          for r in $RESULTS; do case "$r" in success|skipped) ;; *) exit 1 ;; esac; done
+          [ "${{ needs.scope.result }}" = success ]

@@ -24,12 +24,13 @@ fn run(id: &str, pts: &[(f64, f64)]) -> Object {
         min_jump: None,
         clone: None,
         lock: None,
-        color_sort_index: None,
-        hidden: None,
+        color_sort_index: None, lettering: None, sewn_for: None,
         patterns: vec![],
         start: None,
         end: None,
         link: None,
+        span: None, along: None,
+        visit_of: None,
     }
 }
 
@@ -40,7 +41,7 @@ fn two(gap: f64, link: Option<ObjectLink>) -> Document {
     a.link = link;
     let b = run("b", &[(20.0 + gap, 0.0), (40.0 + gap, 0.0)]);
     let mut d = Document::default();
-    d.threads = vec![Thread { id: "a".into(), name: "Red".into(), color: "#c8102e".into(), brand: String::new(), code: String::new(), weight: None }];
+    d.threads = vec![Thread { id: "a".into(), name: "Red".into(), color: "#c8102e".into(), brand: String::new(), code: String::new(), weight: None, yarn: None }];
     d.objects = vec![a, b];
     d
 }

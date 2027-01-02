@@ -75,6 +75,8 @@ A tatami also has a simple gradient in the **Properties** panel: **Gradient end*
 
 ## Example: a sky from blue to light blue
 
+![The rectangle from blue to light blue](images/04-09-esempio-cielo.en.png)
+
 1. Draw a rectangle.
 2. Press `G`, **Gradient type**: **Colour**.
 3. Drag from top to bottom holding `Shift`.

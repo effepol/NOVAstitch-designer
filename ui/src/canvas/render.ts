@@ -1,4 +1,4 @@
-import { objectBoundsCached, objectOutline, objectPath, pathsToPath2D, shade, unionBoxes, type Box } from "../lib/geometry";
+import { objectBoundsCached, objectOutline, objectPath, outlineFill, pathsToPath2D, shade, unionBoxes, type Box } from "../lib/geometry";
 import type { DensityField, DesignObject, NodeRef, PlanData, ReferenceImage, StitchDocument, SubPath, ThreadWeight, Vec2, ViewMode } from "../types";
 import { referenceBitmap, referencesLoaded, refCorners, refRotateKnob } from "../lib/references";
 import { FLAG } from "../types";
@@ -8,6 +8,7 @@ import { paintInteractive, paintUnderlays, type InteractiveOverlay } from "./int
 import { colourGroup, groupPicture } from "./vectorGradient";
 import type { DensityMode } from "../lib/density";
 import { canvasLayersVersion, drawCanvasLayers, drawStitchLine } from "../nova/core/registry";
+import { drawTracciato } from "../nova/satin-tools/tracciatoDraw"; // NOVAstitch (module m, rev 2343)
 
 // Rendering model
 // ---------------
@@ -86,6 +87,8 @@ export function readTheme(el: HTMLElement): Theme {
 }
 
 export interface RenderInput {
+  /** NOVAstitch (module q, data, Architect, B69): the letterings being edited: selected, they show only the box and its handles. */
+  writing?: ReadonlySet<string>;
   doc: StitchDocument;
   plan: PlanData | null;
   view: View;
@@ -98,8 +101,6 @@ export interface RenderInput {
   gridStep?: number;
   showJumps: boolean;
   showUnderlay: boolean;
-  /** What hidden-stitch removal takes out: the cut objects as they are stitched. */
-  hiddenShapes?: { index: number; paths: SubPath[] }[] | null;
   animIndex: number | null;
   fabricColor: string;
   width: number;
@@ -453,65 +454,16 @@ function anchoredFabric(ctx: CanvasRenderingContext2D, color: string, ox: number
   return pat;
 }
 
-let hatch: { dark: boolean; p: CanvasPattern } | null = null;
-
-/** The removed part of each cut object (its shape minus what is stitched), hatched; lines dashed. */
-function paintHidden(ctx: CanvasRenderingContext2D, doc: StitchDocument, shapes: { index: number; paths: SubPath[] }[], scale: number, dark: boolean) {
-  if (!hatch || hatch.dark !== dark) {
-    const c = document.createElement("canvas");
-    c.width = c.height = 8;
-    const g = c.getContext("2d")!;
-    g.strokeStyle = dark ? "rgba(255, 120, 90, 0.75)" : "rgba(214, 64, 32, 0.7)";
-    g.lineWidth = 1.5;
-    g.beginPath();
-    g.moveTo(-2, 10);
-    g.lineTo(10, -2);
-    g.moveTo(-2, 2);
-    g.lineTo(2, -2);
-    g.moveTo(6, 10);
-    g.lineTo(10, 6);
-    g.stroke();
-    hatch = { dark, p: ctx.createPattern(c, "repeat")! };
-  }
-  const edge = dark ? "rgba(255, 120, 90, 0.9)" : "rgba(214, 64, 32, 0.85)";
-  ctx.save();
-  for (const h of shapes) {
-    const o = doc.objects[h.index];
-    if (!o) continue;
-    const full = objectPath(o);
-    if (o.stitch.type === "running") {
-      // the whole line dashed, what's left of it solid on top
-      ctx.strokeStyle = edge;
-      ctx.lineWidth = 2 / scale;
-      ctx.setLineDash([4 / scale, 3 / scale]);
-      ctx.stroke(full);
-      ctx.setLineDash([]);
-      continue;
-    }
-    const removed = new Path2D();
-    removed.addPath(full);
-    if (h.paths.length) removed.addPath(pathsToPath2D(h.paths));
-    // the pattern in screen pixels, however far zoomed in
-    hatch.p.setTransform(new DOMMatrix().scaleSelf(1 / scale, 1 / scale));
-    ctx.fillStyle = hatch.p;
-    ctx.fill(removed, "evenodd");
-    ctx.strokeStyle = edge;
-    ctx.lineWidth = 1 / scale;
-    ctx.setLineDash([3 / scale, 2 / scale]);
-    if (h.paths.length) ctx.stroke(pathsToPath2D(h.paths));
-    else ctx.stroke(full);
-    ctx.setLineDash([]);
-  }
-  ctx.restore();
-}
+// NOVAstitch (module 0, contract rev 2050): paintHidden is gone with «Show hidden stitching»
 
 function drawVectorObject(ctx: CanvasRenderingContext2D, o: DesignObject, color: string, scale: number) {
   const st = o.stitch;
   const outline = shade(color, -0.35);
   const hair = 1 / scale;
-  if (st.type === "fill" || st.type === "none") {
+  // NOVAstitch (module m, rev 2343): a tracciato without stitches is artwork: a vector line, a light veil when closed
+  if (st.type === "none") return drawTracciato(ctx, o, color, scale);
+  if (st.type === "fill") {
     const p = objectPath(o);
-    ctx.globalAlpha = st.type === "none" ? 0.35 : 1;
     ctx.fillStyle = color;
     ctx.fill(p, "evenodd");
     ctx.globalAlpha = 1;
@@ -540,7 +492,7 @@ function drawVectorObject(ctx: CanvasRenderingContext2D, o: DesignObject, color:
     const p = objectOutline(o);
     if (p) {
       ctx.fillStyle = color;
-      ctx.fill(p, "evenodd");
+      ctx.fill(p, outlineFill(o)); // NOVAstitch (module q, data, Architect, rev 3056)
       ctx.strokeStyle = outline;
       ctx.lineWidth = hair;
       ctx.stroke(p);
@@ -691,7 +643,7 @@ function paintBackground(ctx: CanvasRenderingContext2D, r: RenderInput, area: Mm
     // gradients and colour blends: the whole group once, as its colour mix
     const painted = new Set<string>();
     for (const o of doc.objects) {
-      if (!o.visible) continue;
+      if (!o.visible || (o.text && r.writing?.has(o.text.group))) continue; // NOVAstitch (module q, data, Architect, B69): its shapes are drawn by a layer
       const b = objectBoundsCached(o);
       if (b && !hits(area, b.x, b.y, b.x + b.w, b.y + b.h)) continue;
       const group = colourGroup(o);
@@ -816,6 +768,7 @@ export class Renderer {
       !!r.glStitches,
       r.noStitches,
       stitched ? r.plan : r.doc,
+      r.writing?.size ? [...r.writing].join() : "",
       r.doc.hoop.width,
       r.doc.hoop.height,
       r.doc.hoop.shape,
@@ -1042,9 +995,6 @@ export class Renderer {
     // NOVAstitch: module d's needle path in place of Filum's stitch line, under the overlays
     if (r.noStitches && plan) drawStitchLine(ctx, { scale, ox, oy, width: r.width, height: r.height, dpr, mode, dark: theme.dark, showUnderlay: r.showUnderlay }, plan, limit);
 
-    // what hidden-stitch removal takes out: the part of each cut object that isn't stitched, hatched
-    if (r.hiddenShapes?.length) paintHidden(ctx, doc, r.hiddenShapes, scale, theme.dark);
-
     // with the jump stitches shown: where the machine cuts, and where each jump lands
     if (plan && mode !== "vector" && r.showJumps) paintTrimMarks(ctx, plan, limit, scale, theme.dark);
 
@@ -1065,14 +1015,15 @@ export class Renderer {
     const sel = doc.objects.filter((o) => r.selection.includes(o.id));
     const ictx = { ctx, scale, dpr, ox, oy, select: theme.select, dark: theme.dark };
     const interactive = r.interactive ?? {};
+    const outlined = r.writing?.size ? sel.filter((o) => !(o.text && r.writing!.has(o.text.group))) : sel;
     paintUnderlays(ictx, {
       plan,
       mode,
       density: r.showDensity ? (r.density ?? null) : null,
       densityMode: r.densityMode ?? "coverage",
       live: r.live ?? null,
-      selected: sel,
-      selectedIndex: sel.map((o) => doc.objects.indexOf(o)),
+      selected: outlined,
+      selectedIndex: outlined.map((o) => doc.objects.indexOf(o)),
       colors: new Map(doc.threads.map((t) => [t.id, t.color])),
       overlay: interactive,
     });
@@ -1082,7 +1033,7 @@ export class Renderer {
     if (sel.length) {
       ctx.save();
       ctx.strokeStyle = theme.select;
-      for (const o of sel) {
+      for (const o of outlined) {
         const p =
           mode === "vector" && o.stitch.type === "satin" && o.paths.length === 1
             ? objectPath(o)

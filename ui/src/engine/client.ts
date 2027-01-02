@@ -1,9 +1,6 @@
 import { t } from "../nova/i18n/filum";
 import type {
   DensityField,
-  DigitizeOptions,
-  DigitizePreview,
-  DigitizeResult,
   ElementInfo,
   ExportOptions,
   FormatInfo,
@@ -143,10 +140,7 @@ class EngineClient {
   planLatest(lane: string, doc: StitchDocument) {
     return this.latest<PlanData>(lane, "plan", [engineJson(doc)]).then(withCuts(doc));
   }
-  /** Stitched shapes in a latest-wins lane. */
-  stitchedShapesLatest(lane: string, doc: StitchDocument) {
-    return this.latest<{ index: number; paths: SubPath[] }[]>(lane, "stitchedShapes", [engineJson(doc)]);
-  }
+  // NOVAstitch (module 0, contract rev 2050): no stitched shapes, every object is sewn whole
 
   /** Latest-wins plan computation. */
   plan(doc: StitchDocument): Promise<PlanData> {
@@ -187,13 +181,13 @@ class EngineClient {
   densityField(doc: StitchDocument, opts: { sigma?: number; maxCells?: number } = {}) {
     return this.call<DensityField>("densityField", [engineJson(doc), JSON.stringify(opts)]);
   }
-  /** The objects cut by hidden-stitch removal as they are stitched (empty paths: hidden completely). */
-  stitchedShapes(doc: StitchDocument) {
-    return this.call<{ index: number; paths: SubPath[] }[]>("stitchedShapes", [engineJson(doc)]);
-  }
   /** Element info (Ink/Stitch): per object and in total; all visible objects when `ids` is empty. */
   elementInfo(doc: StitchDocument, ids: string[]) {
     return this.call<ElementInfo>("elementInfo", [engineJson(doc), JSON.stringify(ids)]);
+  }
+  /** NOVAstitch (module m, B181): the spacing (mm) the object is sewn at, fabric and thread included; null: none. */
+  sewnSpacing(doc: StitchDocument, id: string) {
+    return this.call<number | null>("sewnSpacing", [engineJson(doc), id]);
   }
   /** Read a thread list file (Ink/Stitch or other TXT, COL, EDR, INF). */
   readThreadList(bytes: Uint8Array, filename: string) {
@@ -222,12 +216,6 @@ class EngineClient {
   }
   importEmbroidery(bytes: Uint8Array, filename: string) {
     return this.call<StitchDocument>("importEmbroidery", [bytes, filename]);
-  }
-  digitize(bytes: Uint8Array, opts: Partial<DigitizeOptions>) {
-    return this.call<DigitizeResult>("digitize", [bytes, JSON.stringify(opts)]);
-  }
-  digitizePreview(bytes: Uint8Array, opts: Partial<DigitizeOptions>) {
-    return this.call<DigitizePreview>("digitizePreview", [bytes, JSON.stringify(opts)]);
   }
   /** One-off plan that does not take part in the editor's latest-wins queue. */
   planDetached(doc: StitchDocument) {

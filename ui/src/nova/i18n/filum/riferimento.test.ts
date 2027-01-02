@@ -42,7 +42,10 @@ const filumFiles = (dir: string): string[] =>
     return /\.(ts|tsx)$/.test(f) ? [p] : [];
   });
 const filumEn = JSON.parse(readFileSync(path.join(here, "en.json"), "utf8")) as Record<string, string>;
-const filum = [...filumFiles(src).map((f) => readFileSync(f, "utf8")), ...Object.values(filumEn).map((v) => v.replaceAll("{app}", "Filum"))].join("\n");
+// NOVAstitch (B202–B205): and the texts of Filum's keys removed by decision («Lock this palette», the digitizer's)
+const origine = JSON.parse(readFileSync(path.join(here, "origine-0.2.1.json"), "utf8")) as Record<string, { testo: string }>;
+const tolte = (JSON.parse(readFileSync(path.join(here, "eccezioni-i3.json"), "utf8")).tolte as { chiave?: string }[]).flatMap((t) => (t.chiave && origine[t.chiave] ? [origine[t.chiave].testo] : []));
+const filum = [...filumFiles(src).map((f) => readFileSync(f, "utf8")), ...tolte, ...Object.values(filumEn).map((v) => v.replaceAll("{app}", "Filum"))].join("\n");
 
 const found: string[] = [];
 for (const f of catalogs) {

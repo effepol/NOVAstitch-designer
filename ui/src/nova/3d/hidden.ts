@@ -1,5 +1,5 @@
 // Module j: Filum's sections that do nothing for its objects are hidden
-// (Signor Poletti, 04/12, build 0.3.0-3 points 5–6), through module 0's hook
+// (the human decision-maker, 04/12, build 0.3.0-3 points 5–6), through module 0's hook
 // registerHiddenSections (#206). Only what the engine really ignores:
 //   satinUnderlay  a satin over foam: the foam sets its own underlay
 //                  (crates/core/src/stitches/foam.rs foam_satin); the measures it

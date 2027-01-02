@@ -3,6 +3,8 @@
 # GitHub release marked pre-release. No code signing for now: Windows warns that the publisher is unknown.
 # macOS (.dmg) is left out until 1.0 (Architect, 25/11): see the commented lines in the plan job below.
 # A technical build (02/12): «Windows .exe only» and «draft» make a draft release with only the NSIS installer.
+# Only that one, both options together (rev 2018–2019, 3060), has VITE_NOVA_TECH=1, the «Technical report» after
+# «Ottimizza disegno»: a draft with all the installers is a release still to be published, and has not.
 # The command line (04/12): «cli» also builds the Linux `novastitch` binary (crates/cli) and publishes it alone
 # in its own release cli-<tag>, a pre-release and never a draft, so TIMEMACHINE's CI (effepol/nsd-format)
 # can download it without credentials at a fixed version. «cli only» (06/12) builds that alone: no installers.
@@ -15,7 +17,7 @@ on:
         description: "Release tag (e.g. v0.1.0-prova.1)"
         required: true
         default: "v0.1.0-prova.1"
-      # NOVAstitch (02/12): a technical build for Signor Poletti only (Windows .exe, a draft release)
+      # NOVAstitch (02/12): a technical build for the human decision-maker only (Windows .exe, a draft release)
       windows_exe_only:
         description: "Windows .exe (NSIS) only: no .msi, no Linux"
         type: boolean
@@ -120,25 +122,43 @@ jobs:
       - name: Engine to WebAssembly
         run: npm run wasm
 
-      # builds the interface (tauri.conf.json beforeBuildCommand: npm --prefix ui run build,
-      # which also downloads the digitizer's models), the app and its installers, and
+      # NOVAstitch module p (the human decision-maker, 05/12): the command line `novastitch` goes into the Windows installer,
+      # beside the app (src-tauri/tauri.windows.conf.json, externalBin): an assistant app starts `novastitch mcp`.
+      # Tauri looks for it as src-tauri/binaries/novastitch-<target triple>.exe and installs it as novastitch.exe.
+      - name: novastitch.exe for the Windows installer
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build --release --locked -p filum-cli
+          triple="$(rustc -vV | sed -n 's/^host: //p')"
+          mkdir -p src-tauri/binaries
+          cp target/release/novastitch.exe "src-tauri/binaries/novastitch-$triple.exe"
+          ls -l src-tauri/binaries
+
+      # builds the interface (tauri.conf.json beforeBuildCommand: npm --prefix ui run build),
+      # the app and its installers, and
       # attaches them to the release (created on the first job that finishes)
       - name: Installers and pre-release
         id: tauri
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # NOVAstitch (module 0, Architect rev 2018–2019): a technical build (a draft with only Windows' .exe) has
+          # the «Technical report» window after «Ottimizza disegno»; a release, its draft too, has not (rev 3060; ui/vite.config.ts,
+          # __NOVA_TECH__)
+          VITE_NOVA_TECH: ${{ inputs.draft && inputs.windows_exe_only && '1' || '' }}
         with:
           tauriScript: npx tauri
           args: ${{ matrix.args }}
           tagName: ${{ inputs.tag }}
           releaseName: "NOVAstitch Designer ${{ inputs.tag }} (provvisoria)"
           releaseBody: "${{ inputs.notes != '' && inputs.notes || 'Build provvisoria per Windows e Linux, senza firma digitale: Windows avvisa che l''editore è sconosciuto. / Provisional build for Windows and Linux, not code-signed: Windows warns that the publisher is unknown.' }}"
-          # published (false) unless the draft option is chosen (the technical build for Signor Poletti)
+          # published (false) unless the draft option is chosen (the technical build for the human decision-maker)
           releaseDraft: ${{ inputs.draft }}
           prerelease: true
 
-      # NOVAstitch (Signor Poletti, 04/12, 17:36): Tauri names the Linux files after the Linux product name
+      # NOVAstitch (the human decision-maker, 04/12, 17:36): Tauri names the Linux files after the Linux product name
       # «Novastitch Designer» (src-tauri/tauri.linux.conf.json, which gives the Debian package
       # «novastitch-designer»); in the release they are renamed «NOVAstitch.Designer_…», like Windows'.
       # Only the names in the release change: the package, the identifier and the files' contents do not.
@@ -209,7 +229,7 @@ jobs:
         run: cargo build --release --locked -p filum-cli --target x86_64-unknown-linux-gnu
 
       # the binary converts a project of the schema's examples to a DST before it is published;
-      # its version (crates/cli/Cargo.toml) must be the tag's, or nothing is published (Signor Poletti, 04/12)
+      # its version (crates/cli/Cargo.toml) must be the tag's, or nothing is published (the human decision-maker, 04/12)
       - name: Try it on schema/examples
         run: |
           bin=target/x86_64-unknown-linux-gnu/release/novastitch

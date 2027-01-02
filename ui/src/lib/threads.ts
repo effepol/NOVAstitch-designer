@@ -5,6 +5,7 @@
 
 import { useEffect, useState } from "react";
 import { engine } from "../engine/client";
+import { chartThreads } from "../nova/thread-charts/read";
 import { useStore } from "../store";
 import { FLAG, type PlanData, type StitchDocument, type Thread, type ThreadSource } from "../types";
 import { objectBounds, uid } from "./geometry";
@@ -53,7 +54,7 @@ export function deltaLabel(d: number): string {
 
 export type ChartSource = "mine" | "inkstitch" | "embroiderynerd" | "madeira" | "custom";
 export interface ChartMeta {
-  /** Path under /palettes without .gpl ("Madeira-Polyneon", "en/Madeira_Classic_40"), or "custom/…". */
+  /** Path under /palettes without the extension ("Madeira-Polyneon", "en/Madeira_Classic_40"), or "custom/…". */
   id: string;
   name: string;
   brand: string;
@@ -113,7 +114,24 @@ export function myThreads(): OwnedThread[] {
   }
 }
 const mineMeta = (): ChartMeta => ({ id: MY_CHART, name: t("filum.finestre.my_threads"), brand: "My threads", source: "mine", count: myThreads().length });
-const localMeta = () => [mineMeta(), ...customMeta()];
+// NOVAstitch (module q, data, Architect): the person's charts that are presets (.nsd in the folder «preset/»), listed under
+// «Installed» with the palettes; their module gives them, and takes one away
+export interface PresetChart {
+  id: string;
+  name: string;
+  entries: { name: string; code: string; color: string }[];
+}
+const PRESET_CHART = "preset/";
+let presetCharts: PresetChart[] = [];
+let dropPresetChart: (id: string) => Promise<void> = async () => {};
+export const isPresetChart = (id: string) => id.startsWith(PRESET_CHART);
+export function setPresetCharts(list: PresetChart[], remove: (id: string) => Promise<void>): void {
+  for (const c of [...presetCharts, ...list]) chartCache.delete(PRESET_CHART + c.id);
+  [presetCharts, dropPresetChart] = [list, remove];
+  setCharts([...localMeta(), ...charts.filter((c) => c.source !== "custom" && c.source !== "mine")]);
+}
+const presetMeta = (): ChartMeta[] => presetCharts.map((c) => ({ id: PRESET_CHART + c.id, name: c.name, brand: "Installed", source: "custom", count: c.entries.length }));
+const localMeta = () => [mineMeta(), ...customMeta(), ...presetMeta()];
 const mineListeners = new Set<() => void>();
 function saveMine(list: OwnedThread[]) {
   safeSetItem(MINE_KEY, JSON.stringify(list));
@@ -253,6 +271,9 @@ export function loadChart(chart: string): Promise<ChartEntry[]> {
     const brand = chartLabel(chart);
     if (chart === MY_CHART) {
       p = Promise.resolve(myThreads().map((t) => ({ name: t.name, code: t.code, color: t.color, lab: lab(t.color), brand: t.brand })));
+    } else if (isPresetChart(chart)) {
+      const c = presetCharts.find((x) => PRESET_CHART + x.id === chart);
+      p = Promise.resolve((c?.entries ?? []).map((e) => ({ ...e, lab: lab(e.color), brand: c?.name ?? brand })));
     } else if (chart.startsWith("custom/")) {
       const c = customCharts().find((x) => x.id === chart);
       p = Promise.resolve((c?.entries ?? []).map((e) => ({ ...e, lab: lab(e.color), brand: c?.name ?? brand })));
@@ -263,19 +284,14 @@ export function loadChart(chart: string): Promise<ChartEntry[]> {
           if (meta?.download) {
             const text = await storedChart(chart);
             if (!text) throw new Error(t("filum.messaggi.optional_download_get_it", { name: meta.name }));
-            return text;
+            return (await engine.parsePalette(text)).entries.map((e) => ({ name: e.name, code: e.code, color: rgbToHex(e.rgb) }));
           }
-          const r = await fetch(`/palettes/${chart}.gpl`);
+          // NOVAstitch (module q, data, Architect): the program's charts are presets (.nsd)
+          const r = await fetch(`/palettes/${chart}.nsd`);
           if (!r.ok) throw new Error(`chart ${chart}: HTTP ${r.status}`);
-          return r.text();
+          return chartThreads(await r.text());
         })
-        .then((t) => engine.parsePalette(t))
-        .then((pal) =>
-          pal.entries.map((e) => {
-            const color = rgbToHex(e.rgb);
-            return { name: e.name, code: e.code, color, lab: lab(color), brand: chartLabel(chart) };
-          }),
-        );
+        .then((list) => list.map((e) => ({ ...e, lab: lab(e.color), brand: chartLabel(chart) })));
     }
     p.catch(() => chartCache.delete(chart));
     chartCache.set(chart, p);
@@ -303,6 +319,8 @@ export async function installPalette(): Promise<ChartMeta | null> {
 }
 
 export function removeInstalledChart(id: string) {
+  // NOVAstitch (module q): a preset's file goes away; the list follows the folder
+  if (isPresetChart(id)) return void dropPresetChart(id.slice(PRESET_CHART.length)).catch((e) => store().toast((e as Error)?.message ?? String(e), "error"));
   safeSetItem(CUSTOM_KEY, JSON.stringify(customCharts().filter((c) => c.id !== id)));
   chartCache.delete(id);
   setCharts(charts.filter((c) => c.id !== id));

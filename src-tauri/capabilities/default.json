@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Editor window: dialogs, user-chosen file access, NOVAstitch settings in the app config folder, links in the system browser, the PDF manuals (installed resources) in the system's PDF reader and its own title bar (no native frame)",
+  "description": "Editor window: dialogs, user-chosen file access, NOVAstitch settings in the app config folder, links in the system browser, the PDF manuals (installed resources) in the system's PDF reader, the example designs (installed resources, read only) and its own title bar (no native frame)",
   "windows": ["main"],
   "permissions": [
     "core:default",
@@ -18,6 +18,8 @@
     { "identifier": "opener:allow-open-path", "allow": [{ "path": "$RESOURCE/manuals/*" }] },
     { "identifier": "fs:allow-read-file", "allow": [{ "path": "**" }] },
     { "identifier": "fs:allow-read-dir", "allow": [{ "path": "**" }] },
+    { "identifier": "fs:allow-read-dir", "allow": [{ "path": "$RESOURCE/examples" }] },
+    { "identifier": "fs:allow-read-file", "allow": [{ "path": "$RESOURCE/examples/*" }] },
     { "identifier": "fs:allow-read-text-file", "allow": [{ "path": "**" }] },
     { "identifier": "fs:allow-write-file", "allow": [{ "path": "**" }] },
     { "identifier": "fs:allow-exists", "allow": [{ "path": "$APPCONFIG/**" }] },

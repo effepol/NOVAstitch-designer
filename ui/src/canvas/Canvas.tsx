@@ -1,3 +1,8 @@
+// NOVAstitch (module q, data, Architect, B69): the shapes of a lettering being edited
+import { changesHeld, copiesOf } from "../nova/core/optimizedLock";
+import { currentDrafts } from "../nova/core/writing";
+import { docWithShapes, writingGroups, planWithoutDrafts, selectionWithShapes } from "../nova/core/writingView";
+import { finishFirst, mustWait, stuck } from "../nova/core/pendingWork";
 import { clickSelection } from "../nova/core/clickSelect";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Menu } from "../components/MenuBar";
@@ -5,16 +10,13 @@ import { contextMenu } from "../components/menuModel";
 import { clipFromText, copySelection, pasteClipboard } from "../lib/arrange";
 import { setDensityHover } from "../lib/density";
 import { ImagePlus } from "lucide-react";
-import { Digitize } from "../icons/stitch";
 import {
   applyMat,
   dist,
-  ellipsePath,
   objectBounds,
   objectBoundsCached,
   objectOutline,
   objectPath,
-  rectPath,
   rotateAbout,
   scaleAbout,
   transformObject,
@@ -24,7 +26,7 @@ import {
   defaultStitch,
   type Box,
 } from "../lib/geometry";
-import { activeThreadOf, liveCheckpoint, useStore } from "../store";
+import { activeThreadOf, liveCheckpoint, useStore, planObjects } from "../store";
 import type { DesignObject, NodeRef, PathNode, ReferenceImage, StitchDocument, StitchParams, SubPath, Vec2 } from "../types";
 import { bendSegment, handlesCollinear, isRailSatin, joinNodes, moveNodes, nodeKey, nodesInBox, railMap } from "../lib/nodeOps";
 import { syncAll } from "../lib/nodeActions";
@@ -37,11 +39,15 @@ import { engine, type ShapeRegion } from "../engine/client";
 import { handlePoints, readTheme, Renderer, rotateHandle, RULER, type Overlay, type Theme } from "./render";
 import { StitchGL } from "./gl";
 import { threadWidth } from "../lib/materials";
-import { computeHandles, computeTextHandles, dragHandle, handleHit, reverseObject, type Handle } from "./handles";
-import { createTextAt, selectedTextGroup, textSpec, updateText } from "../lib/textOps";
+import { computeHandles, computeTextHandles, dragHandle, handleAt, reverseObject, type Handle } from "./handles";
+import { createTextAt, selectedTextGroup, shownSpec, updateText, writeOpened } from "../lib/textOps";
+import { closeOpening, endOpening, openText, textOpening } from "../nova/core/textOpening"; // NOVAstitch (module q, data, Architect, rev 3056)
 import { members, type TextSpec } from "../lib/text";
 import type { InteractiveOverlay } from "./interactive";
-import { buildSatin, satinOutlineOf, zigzagPreview } from "../lib/satinDraw";
+import { buildSatin, satinOutlineOf } from "../lib/satinDraw";
+import { PEN_TOOL, draftShape, penNodesShifted, penSession, setPenDraftAccess, setPenSession } from "../nova/satin-tools/penSession";
+import { penColumn } from "../nova/satin-tools/pen";
+import { finishPenDraft } from "../nova/satin-tools/penDraw";
 import {
   addPoint,
   canClose,
@@ -64,11 +70,15 @@ import {
   addCurvePoint,
   curvePreview,
   smoothDraft,
+  hasWidths,
 } from "./penTool";
 import { extendStroke, finishStroke, isClosedStroke, ropeLength, startStroke, strokeToPath, type FreehandStroke } from "./freehand";
-import { constrainAngle, deleteNode, flattenSubPath, insertNode, nearestOnSubPath, resample, toggleSmooth } from "../lib/bezier";
+import { constrainAngle, deleteNode, insertNode, nearestOnSubPath, resample, toggleSmooth } from "../lib/bezier";
 import { defaultRunning, type Mat } from "../lib/geometry";
-import { ROTATE_CURSOR, SKEW_CURSOR, rotateZone, skewAbout, snapBox, snapTargets, unitIds, type SnapTargets } from "./transform";
+import { ROTATE_CURSOR, SKEW_CURSOR, rotateZone, skewAbout, snapBox, unitIds, type SnapTargets } from "./transform";
+// NOVAstitch (module m, rev 2336): the rulers' guides and the snaps of View ▸ Snap to
+import { boxSnapped, guideDragEnd, guideDragging, guideDragTo, moveTargets, pointSnap, rulerPress } from "../nova/satin-tools/guideUi";
+import { rulerAxis } from "../nova/satin-tools/guide";
 import { finishedPlan } from "../lib/cuts";
 import {
   commit2D,
@@ -95,7 +105,7 @@ import { computeIssues } from "../lib/issues";
 import { issuesShown } from "../lib/panelActions";
 import { displayPlan } from "../lib/threads";
 import { cornerWidgets, radiusFromWidget, roundCorners, shapeToolPath, type CornerStyle } from "../lib/shapeOps";
-import { openDroppedFile } from "../lib/actions";
+import { openDroppedFiles } from "../lib/actions";
 import { flatten as flattenSub, normAngle } from "../lib/geometry";
 import { pruneGroups } from "../lib/layerRows";
 import { freshCopies } from "../lib/copies";
@@ -105,8 +115,11 @@ import { runEditPasses, layerClick, layerDragEnd, layerDragStart, layerDragTo, l
 import { HINT_MS, hintVisible, onToolPicked } from "../nova/core/canvasHint";
 import { t, tn } from "../nova/i18n/filum";
 import { t as coreT } from "../nova/core/i18n";
+import { blankObject, nextName, shapeToolObject } from "../nova/core/filumObjects";
+import { registerDragProbe } from "../nova/core/dragging";
 import { decimal } from "../nova/core/numbers";
-import { activateDrawingTool, activeStitchLine, drawingTool, drawingToolHint, oneToOneScale, setCanvasPointer, setFilumLastPoint, systemCursorHidden, toolDeleteKey, toolKey, toolPointer, useRegistry, type ToolPointerEvent } from "../nova/core/registry";
+import { clickCounter } from "../nova/core/clickCount"; // NOVAstitch (module m, B148)
+import { activateDrawingTool, activeStitchLine, drawingTool, drawingToolHint, oneToOneScale, ownsCanvas, setCanvasPointer, setFilumLastPoint, systemCursorHiddenFor, toolDeleteKey, toolKey, toolPointer, useRegistry, type ToolPointerEvent } from "../nova/core/registry";
 
 /** NOVAstitch: a canvas pointer event, as a registered drawing tool receives it (mm, left or right button). */
 const novaPointer = (kind: ToolPointerEvent["kind"], e: React.PointerEvent, p: Vec2, scale: number): ToolPointerEvent => ({
@@ -227,12 +240,6 @@ function crossesObject(o: DesignObject, a: Vec2, b: Vec2) {
   });
 }
 
-function nextName(objs: DesignObject[], base: string) {
-  let n = 1;
-  while (objs.some((o) => o.name === `${base} ${n}`)) n++;
-  return `${base} ${n}`;
-}
-
 /** The GL view of a drag transform: which objects (by index) and the matrix; the mask is kept while the set is the same. */
 let liveMask: { key: string; n: number; mask: Uint8Array } | null = null;
 function liveFrame(doc: StitchDocument, live: { ids: string[]; m: Mat } | null) {
@@ -351,6 +358,9 @@ export function stopCapture() {
 /** NOVAstitch: how far (screen px) a press on a module's canvas layer may move and still be a click. */
 const CLICK_SLOP = 4;
 
+/** The tools the canvas draws as a Bézier draft: pen, curve, satin, and the pen of module m (B138). */
+const drawsDraft = (tool: string): boolean => tool === "pen" || tool === "satin" || tool === "curve" || tool === PEN_TOOL;
+
 export function Canvas() {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -358,6 +368,18 @@ export function Canvas() {
   const themeRef = useRef<Theme | null>(null);
   const overlayRef = useRef<Overlay>({});
   const dragRef = useRef<Drag | null>(null);
+  // NOVAstitch (module m, B148): the clicks of the press under way, counted where the browser does not
+  const clickCounterRef = useRef(clickCounter());
+  const clicksRef = useRef(1);
+  // NOVAstitch (05/12): the assistant's bridge does not change the design while a drag of the canvas does
+  useEffect(
+    () =>
+      registerDragProbe(() => {
+        const d = dragRef.current;
+        return !!d && d.kind !== "pan" && d.kind !== "marquee";
+      }),
+    [],
+  );
   /** A right-button press: a click opens the context menu, a drag pans. */
   const rightRef = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   /** NOVAstitch: a registered drawing tool got the button press (the release goes to it too). */
@@ -388,6 +410,9 @@ export function Canvas() {
   const pivotRef = useRef<{ key: string; p: Vec2 } | null>(null);
   if (import.meta.env.DEV) Object.assign(window, { __pen: penRef });
   const iRef = useRef<InteractiveOverlay>({});
+  // NOVAstitch (module m, B117 point 3, rev 2860): an S or E pin being dragged moves only on screen (this object); the
+  // document, and so the plan of the whole design, changes once, at the release
+  const pinDragRef = useRef<DesignObject | null>(null);
   const handlesRef = useRef<Handle[]>([]);
   const spaceRef = useRef(false);
   const rafRef = useRef(0);
@@ -413,7 +438,11 @@ export function Canvas() {
       if (glRef.current === undefined && glCanvasRef.current) glRef.current = StitchGL.create(glCanvasRef.current);
       // the GPU dropped the context: the 2D drawing takes over until it is back
       const gl = glRef.current && !glRef.current.isLost() ? glRef.current : null;
-      const shownPlan = displayPlan(s.plan && s.finished && s.viewMode !== "vector" ? finishedPlan(s.plan) : s.plan, s.stitchColors, s.colorFocus ? activeThreadOf(s) : null, s.fabricColor);
+      // NOVAstitch (module q, data, Architect, B69): a lettering being edited shows the shapes of its letters, not its stitches
+      const drafts = currentDrafts();
+      const shownDoc = docWithShapes(s.doc, drafts);
+      const shownSelection = selectionWithShapes(s.doc, shownDoc, s.selection);
+      const shownPlan = planWithoutDrafts(displayPlan(s.plan && s.finished && s.viewMode !== "vector" ? finishedPlan(s.plan) : s.plan, s.stitchColors, s.colorFocus ? activeThreadOf(s) : null, s.fabricColor), s.plan ? planObjects.get(s.plan) : undefined, drafts);
       // NOVAstitch: module d's needle path on: Filum draws no stitch line, WebGL or 2D
       const noStitches = s.viewMode === "stitch" && !!s.plan && !!activeStitchLine();
       const useGL = !!gl && s.viewMode !== "vector" && !!s.plan && !noStitches;
@@ -422,27 +451,35 @@ export function Canvas() {
       const selIndex =
         s.selection.length === 1 && s.tool === "select" && s.anim.index == null ? s.doc.objects.findIndex((o) => o.id === s.selection[0]) : -1;
       const tg = s.tool === "select" && s.anim.index == null && !s.editingText ? selectedTextGroup() : null;
-      const tspec = tg ? textSpec(tg) : null;
+      const tspec = tg ? shownSpec(tg) : null;
       handlesRef.current =
         tg && tspec
-          ? computeTextHandles(members(s.doc.objects, tg), tspec.rotation, s.view.scale)
+          ? computeTextHandles(members(shownDoc.objects, tg), tspec.rotation, s.view.scale)
           : selIndex >= 0
-            ? computeHandles(s.doc.objects[selIndex], selIndex, s.plan, s.view.scale)
+            ? computeHandles(pinDragRef.current?.id === s.doc.objects[selIndex].id ? pinDragRef.current : s.doc.objects[selIndex], selIndex, s.plan, s.view.scale)
             : [];
       const threadColor = s.doc.threads.find((t) => t.id === (activeThreadOf(s) ?? s.doc.threads[0]?.id))?.color ?? "#b3203a";
-      const pd = (s.tool === "pen" || s.tool === "satin" || s.tool === "curve") && penRef.current?.nodes.length ? penRef.current : null;
+      const pd = drawsDraft(s.tool) && penRef.current?.nodes.length ? penRef.current : null;
       // the shortcut hints follow the drawing state
       if (!!pd !== s.drafting) queueMicrotask(() => useStore.setState({ drafting: !!pd }));
       let satinOv: InteractiveOverlay["satin"] = null;
       let penOv: InteractiveOverlay["pen"] = null;
       if (pd) {
-        if (pd.kind === "satin") pd.width = s.toolOptions.satin.width;
+        if (hasWidths(pd)) pd.width = s.toolOptions.satin.width;
         const hover = penHoverRef.current;
         const closing = hover.kind === "close" && canClose(pd);
         const dr = dragRef.current;
         const active = dr && "idx" in dr && typeof dr.idx === "number" && dr.kind !== "gradspread" ? dr.idx : null;
         const withCursor = hover.kind === "none" && !!pd.cursor && !dragRef.current;
-        if (pd.kind === "satin") {
+        // NOVAstitch (module m, B138): the pen shows its column as it will be, rungs included, and tells its tight bends
+        if (pd.kind === "pen") {
+          const sh = draftShape(pd, withCursor ? { p: pd.cursor!, width: pd.width } : undefined);
+          const col = sh.line.nodes.length >= 2 ? penColumn(sh) : null;
+          const ol = satinOutlineOf(sh.line.nodes, sh.widths, false);
+          satinOv = { left: col?.rails[0] ?? ol.left, right: col?.rails[1] ?? ol.right, center: ol.center, zig: col?.rungs ?? [], nodes: [], color: threadColor, closing: false };
+          const tight = withCursor ? (penColumn(draftShape(pd))?.tight ?? []) : (col?.tight ?? []);
+          if (JSON.stringify(tight) !== JSON.stringify(penSession().tight)) queueMicrotask(() => setPenSession({ tight }));
+        } else if (pd.kind === "satin") {
           const nodes = withCursor ? [...pd.nodes, { p: pd.cursor! }] : pd.nodes;
           const widths = withCursor ? [...pd.widths, pd.width] : pd.widths;
           const ol = satinOutlineOf(nodes, widths, closing);
@@ -450,13 +487,13 @@ export function Canvas() {
             left: ol.left,
             right: ol.right,
             center: ol.center,
-            zig: zigzagPreview(ol.left, ol.right, ol.center, Math.max(0.4, 5 / s.view.scale)),
+            // NOVAstitch (module m, rev 2329/2332): while drawing only the line; the stitches show once it is finished
+            zig: [],
             nodes: [],
             color: threadColor,
             closing,
           };
         }
-        const len = s.toolOptions.pen.length;
         // curvature: the curve bends towards the cursor as if a point were there
         const cp = s.tool === "curve" && withCursor ? curvePreview(pd) : null;
         penOv = {
@@ -465,7 +502,8 @@ export function Canvas() {
           hover,
           active,
           color: threadColor,
-          stitches: pd.kind === "run" ? resample(flattenSubPath({ nodes: pd.nodes, closed: closing }, 0.2), len) : null,
+          // NOVAstitch (module m, rev 2329/2332): the pen and the curvature draw only the line; the stitches show once it is finished
+          stitches: null,
           drawPath: pd.kind === "run",
           closable: canClose(pd),
           closing,
@@ -486,7 +524,7 @@ export function Canvas() {
       // transform pivot of the selection
       let pivot: Vec2 | null = null;
       if (s.tool === "select" && s.selection.length && s.anim.index == null && !s.editingText) {
-        const sb = unionBoxes(s.doc.objects.filter((o) => s.selection.includes(o.id)).map(objectBoundsCached));
+        const sb = unionBoxes(shownDoc.objects.filter((o) => shownSelection.includes(o.id)).map(objectBoundsCached));
         if (sb) pivot = pivotOf(sb);
       }
       // gradient annotator
@@ -521,7 +559,7 @@ export function Canvas() {
           });
         if (dragRef.current?.kind === "corner") cornersOv = [];
       }
-      // NOVAstitch: a module's drawing tool gives its own label (registry hint(), Signor Poletti 01/12): bottom centre, same 10 s
+      // NOVAstitch: a module's drawing tool gives its own label (registry hint(), the human decision-maker 01/12): bottom centre, same 10 s
       if (drawingTool(s.tool)) {
         const text = drawingToolHint(s.tool);
         iRef.current.tooltip = text ? { p: novaHoverRef.current ?? [NaN, NaN], text } : null;
@@ -547,11 +585,12 @@ export function Canvas() {
         live: s.live,
         glStitches: useGL,
         noStitches,
-        doc: s.doc,
+        doc: shownDoc,
         plan: shownPlan,
         view,
         mode: s.viewMode,
-        selection: s.selection,
+        selection: shownSelection,
+        writing: writingGroups(drafts),
         theme: themeRef.current,
         overlay: {
           ...overlayRef.current,
@@ -566,7 +605,6 @@ export function Canvas() {
         gridStep: s.gridStep,
         showJumps: s.showJumps,
         showUnderlay: s.showUnderlay,
-        hiddenShapes: s.showHidden ? s.hiddenShapes : null,
         animIndex: s.anim.index,
         fabricColor: s.fabricColor,
         fabricAll: s.fabricAll,
@@ -688,6 +726,19 @@ export function Canvas() {
       window.removeEventListener("pointercancel", end);
       window.removeEventListener("blur", blur);
     };
+  }, []);
+
+  // NOVAstitch (module m, B138): the pen's panel reaches the draft
+  useEffect(() => {
+    setPenDraftAccess({
+      draft: () => penRef.current,
+      redraw: () => draw(),
+      open: (d) => {
+        penRef.current = d;
+        draw();
+      },
+    });
+    return () => setPenDraftAccess(null);
   }, []);
 
   // redraw on store changes
@@ -935,17 +986,8 @@ export function Canvas() {
     const s = useStore.getState();
     let thread = activeThreadOf(s) ?? s.doc.threads[0]?.id;
     if (!thread) thread = s.ensureThread("#b3203a", "Cherry");
-    return {
-      id: uid(),
-      name: nextName(useStore.getState().doc.objects, base),
-      thread,
-      visible: true,
-      locked: false,
-      paths,
-      stitch,
-      trimAfter: false,
-      stopAfter: false,
-    };
+    // NOVAstitch (05/12): the same object the named commands make (nova/core/filumObjects.ts)
+    return blankObject(useStore.getState().doc, paths, stitch, base, thread);
   };
 
 const runStitch = (kind: "running" | "triple", length: number): StitchParams => ({
@@ -1012,6 +1054,11 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
     const isClosed = closed && canClose(d);
     // curvature: closed, the first and last points curve through each other
     if (isClosed) smoothDraft(d, true);
+    // NOVAstitch (module m, B138): the pen finishes its own column (nova/satin-tools/penDraw.ts)
+    if (d.kind === "pen") {
+      finishPenDraft(d);
+      return draw();
+    }
     let o: DesignObject;
     if (d.kind === "satin") {
       const { paths, width } = buildSatin(d.nodes, d.widths, isClosed);
@@ -1060,7 +1107,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
   };
 
   /** Copies of objects beside the originals (in their groups; whole groups, letterings and gradients new). */
-  const cloneObjects = (objs: DesignObject[]) => freshCopies(useStore.getState().doc, objs, { inPlace: true });
+  const cloneObjects = (objs: DesignObject[]) => freshCopies(useStore.getState().doc, copiesOf(useStore.getState().doc, objs), { inPlace: true }); // NOVAstitch (B140)
 
   /** A live corner widget of a selected shape near `p` (node tool). */
   const cornerWidgetHit = (p: Vec2, tol: number) => {
@@ -1184,11 +1231,12 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
 
   const penDown = (e: React.PointerEvent, p: Vec2, tol: number) => {
     const s = useStore.getState();
-    const kind = s.tool === "satin" ? "satin" : "run";
+    const kind = s.tool === "satin" ? "satin" : s.tool === PEN_TOOL ? "pen" : "run";
     let d = penRef.current;
     if (!d) {
       d = penRef.current = newDraft(kind, s.toolOptions.satin.width);
-      const cont = continuable(p, tol, kind);
+      // the pen does not continue another path: it opens its own columns again (double-click, B138)
+      const cont = kind === "pen" ? null : continuable(p, tol, kind);
       if (cont) {
         d.nodes = continueFrom(cont.o.paths[0], cont.atStart);
         const w = cont.o.stitch.type === "satin" ? cont.o.stitch.width : d.width;
@@ -1202,7 +1250,9 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
     const hit = penHitTest(d, p, tol);
     const n = d.nodes.length;
     if (e.altKey && (hit.kind === "anchor" || hit.kind === "last" || hit.kind === "close")) {
-      deleteFromDraft(d, hit.kind === "anchor" ? hit.index : hit.kind === "last" ? n - 1 : 0);
+      const gone = hit.kind === "anchor" ? hit.index : hit.kind === "last" ? n - 1 : 0;
+      deleteFromDraft(d, gone);
+      if (d.kind === "pen") penNodesShifted(gone, -1);
       if (!d.nodes.length) penRef.current = null;
       penHoverRef.current = { kind: "none" };
       draw();
@@ -1219,31 +1269,46 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
         }
         break;
       case "last":
+        // NOVAstitch (module m, B138): the pen's last node is chosen first (its width, its corner); a click on it
+        // chosen finishes, as a node just placed is chosen
+        if (d.kind === "pen" && penSession().node !== n - 1) {
+          setPenSession({ node: n - 1 });
+          dragRef.current = { kind: "pen-anchor", idx: n - 1, orig: { ...d.nodes[n - 1] }, start: p, moved: false };
+          draw();
+          return;
+        }
         dragRef.current = { kind: "pen-last", moved: false, keepIn: d.nodes[n - 1].i };
         return;
       case "anchor":
-        if (e.detail === 2) {
+        if (clicksRef.current === 2) {
           toggleSmoothInDraft(d, hit.index);
           draw();
           return;
         }
+        if (d.kind === "pen") setPenSession({ node: hit.index });
         dragRef.current = { kind: "pen-anchor", idx: hit.index, orig: { ...d.nodes[hit.index] }, start: p, moved: false };
         return;
       case "segment": {
         const idx = insertInDraft(d, hit.seg, hit.t);
+        if (d.kind === "pen") {
+          penNodesShifted(idx, 1);
+          setPenSession({ node: idx });
+        }
         penHoverRef.current = { kind: "anchor", index: idx };
         dragRef.current = { kind: "pen-anchor", idx, orig: { ...d.nodes[idx] }, start: p, moved: false };
         draw();
         return;
       }
     }
-    const snapped = !e.shiftKey && !e.ctrlKey && s.prefs.snapPoints ? snapToNode(p, tol) : null;
+    // NOVAstitch (module m, rev 2336): nodes, guides, grid, objects, hoop as switched in View ▸ Snap to
+    const snapped = !e.shiftKey && !e.ctrlKey ? pointSnap(p, tol, s.prefs.snapPoints ? snapToNode(p, tol) : null) : null;
     const q = snapped ?? placePoint(d, p, e.shiftKey);
     overlayRef.current.snap = null;
-    if (d.kind === "satin") d.width = s.toolOptions.satin.width;
+    if (hasWidths(d)) d.width = s.toolOptions.satin.width;
     if (s.tool === "curve") addCurvePoint(d, q);
     else addPoint(d, q);
     d.cursor = null;
+    if (d.kind === "pen") setPenSession({ node: d.nodes.length - 1 }); // NOVAstitch (module m, B138): the node just placed is chosen
     dragRef.current = { kind: "pen-new", idx: d.nodes.length - 1, moved: false, last: p };
     draw();
   };
@@ -1318,7 +1383,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
       const st = useStore.getState();
       if (st.dialog || document.querySelector(".backdrop")) return;
       // NOVAstitch: Enter, Esc and Backspace go to a registered drawing tool first
-      if (drawingTool(st.tool) && (e.key === "Enter" || e.key === "Escape" || e.key === "Backspace" || e.key === "Delete")) {
+      if (ownsCanvas(st.tool) && (e.key === "Enter" || e.key === "Escape" || e.key === "Backspace" || e.key === "Delete")) {
         // NOVAstitch (05/12): Delete goes as "Delete" to a tool that asks for it, else (or unused) as "Backspace"
         if (e.key === "Delete" ? toolDeleteKey(st.tool) : toolKey(st.tool, e.key)) {
           e.preventDefault();
@@ -1326,19 +1391,21 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
         } else if (e.key === "Escape") st.setTool("select");
         return;
       }
-      if (st.tool === "satin" && (e.key === "[" || e.key === "]")) {
+      if ((st.tool === "satin" || st.tool === PEN_TOOL) && (e.key === "[" || e.key === "]")) {
         setSatinWidth(st.toolOptions.satin.width + (e.key === "]" ? 1 : -1) * (e.shiftKey ? 0.5 : 0.1));
         e.preventDefault();
         return;
       }
       const pd = penRef.current;
-      if (pd && (st.tool === "pen" || st.tool === "satin" || st.tool === "curve")) {
+      if (pd && drawsDraft(st.tool)) {
         if (e.key === "Enter" || e.key === "Escape") {
           // finish the path, stay in the tool
           e.preventDefault();
           finishPen(false);
         } else if (e.key === "Backspace" || e.key === "Delete") {
           e.preventDefault();
+          // NOVAstitch (module m, B138): the pen's session forgets the node gone (its sharp corner, the node chosen)
+          if (pd.kind === "pen" && pd.nodes.length) penNodesShifted(pd.nodes.length - 1, -1);
           removeLast(pd);
           if (!pd.nodes.length) penRef.current = null;
           draw();
@@ -1368,7 +1435,10 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
     };
   });
 
+  const heldPressRef = useRef<{ e: React.PointerEvent; up: React.PointerEvent | null } | null>(null);
   const onPointerDown = (e: React.PointerEvent) => {
+    // NOVAstitch (module m, B148): the press's clicks, counted by the canvas where the browser gives 0 (Chromium)
+    clicksRef.current = clickCounterRef.current.press({ t: e.timeStamp, x: e.clientX, y: e.clientY, button: e.button, detail: e.detail }, e.nativeEvent);
     const s = useStore.getState();
     const c = canvasRef.current!;
     try {
@@ -1378,6 +1448,15 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
     }
     const p = toMm(e);
     const tol = 6 / s.view.scale;
+    // NOVAstitch (module m, rev 2336): a press on a ruler drags out a guide
+    if (e.button === 0 && !spaceRef.current) {
+      const r = c.getBoundingClientRect();
+      const axis = rulerAxis(e.clientX - r.left, e.clientY - r.top, RULER);
+      if (axis) {
+        rulerPress(axis, p);
+        return;
+      }
+    }
     // NOVAstitch: a registered drawing tool gets the left and right buttons (middle button and Space still pan)
     if ((e.button === 0 || e.button === 2) && !spaceRef.current && toolPointer(s.tool, novaPointer("down", e, p, s.view.scale))) {
       novaDownRef.current = true;
@@ -1401,6 +1480,22 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
       }
       // a click elsewhere: done adjusting
       s.set({ refEdit: null });
+      return;
+    }
+    // NOVAstitch (module q, data, Architect, rev 3056): a click elsewhere leaves the text field, its lettering still being made
+    if (textOpening()?.ended === false) return endOpening();
+    // NOVAstitch (module q, data, Architect, B69): a press while a lettering is being edited finishes it, then it is that press
+    if (mustWait()) {
+      const press: { e: React.PointerEvent; up: React.PointerEvent | null } = { e, up: null };
+      heldPressRef.current = press;
+      void finishFirst(false).then(() => {
+        if (heldPressRef.current !== press) return;
+        heldPressRef.current = null;
+        // what could not be finished: the press is not done on it
+        if (mustWait() || stuck()) return;
+        onPointerDown(press.e);
+        if (press.up) onPointerUp(press.up);
+      });
       return;
     }
     switch (s.tool) {
@@ -1443,11 +1538,12 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
           return;
         }
         // parameter handles (reverse order: pins are drawn on top)
-        const hh = [...handlesRef.current].reverse().find((h) => handleHit(h, p, s.view.scale));
+        // NOVAstitch (module m, B125): the nearest pin, the whole drop and 22 px around it; overlapping, the second press the other
+        const hh = handleAt(handlesRef.current, p, s.view.scale, true);
         if (hh?.group) {
-          const spec = textSpec(hh.group);
+          const spec = shownSpec(hh.group);
           if (!spec) return;
-          if (e.detail === 2) {
+          if (clicksRef.current === 2) {
             updateText(hh.group, hh.kind === "text-arc" ? { arc: 0 } : { letterSpacing: 0 });
             return;
           }
@@ -1467,7 +1563,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
             s.commit((d) => ({ ...d, objects: d.objects.map((x) => (x.id === o.id ? reverseObject(x, hh) : x)) }));
             return;
           }
-          if ((hh.kind === "start" || hh.kind === "end") && e.detail === 2) {
+          if ((hh.kind === "start" || hh.kind === "end") && clicksRef.current === 2) {
             s.commit((d) => ({ ...d, objects: d.objects.map((x) => (x.id === o.id ? { ...x, [hh.kind]: undefined } : x)) }));
             return;
           }
@@ -1489,7 +1585,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
           const pv = pivotOf(box);
           // Alt-drag the pivot to move it (Alt-double-click: back to the centre)
           if (e.altKey && dist(p, pv) < tol * 1.2) {
-            if (e.detail === 2) {
+            if (clicksRef.current === 2) {
               pivotRef.current = null;
               draw();
               return;
@@ -1510,7 +1606,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
               dragRef.current = { kind: "skew", handle: hi, box, orig: sel, start: p, pivot: pv };
               return;
             }
-            const targets = s.smartGuides ? snapTargets(s.doc, new Set(s.selection)) : null;
+            const targets = moveTargets(s.doc, new Set(s.selection)); // NOVAstitch (module m, rev 2336)
             dragRef.current = { kind: "scale", handle: hi, box, orig: sel, uniform: sel.some((o) => o.text), targets, pivot: pv };
             return;
           }
@@ -1518,12 +1614,12 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
         const hit = pick(p);
         if (hit) {
           // groups and letterings are picked as a whole
-          // NOVAstitch (Signor Poletti, 03/12): Ctrl / Cmd adds or removes like Shift (the whole group or
+          // NOVAstitch (the human decision-maker, 03/12): Ctrl / Cmd adds or removes like Shift (the whole group or
           // lettering); Alt picks one object inside a group. Alt on an object already selected keeps the
           // selection for an Alt-drag copy, and picks the one object only if released without dragging.
           const { ids, altPick } = clickSelection(s.selection, hit.id, unitIds(s.doc, hit), { shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, alt: e.altKey });
           s.select(ids);
-          if (e.detail === 2) {
+          if (clicksRef.current === 2) {
             // NOVAstitch (03/12): a module may answer the double click (nova/core/registry); then not Nodes
             if (objectDoubleClick(hit, p)) return;
             if (hit.text) s.set({ editingText: hit.text.group });
@@ -1543,11 +1639,11 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
             })(),
             all: s.doc.objects.filter((o) => ids.includes(o.id)),
             moved: false,
-            targets: s.smartGuides ? snapTargets(s.doc, new Set(ids)) : null,
+            targets: moveTargets(s.doc, new Set(ids)), // NOVAstitch (module m, rev 2336)
             altPick,
           };
         } else {
-          if (e.detail === 2) {
+          if (clicksRef.current === 2) {
             const r = referenceAt(p);
             if (r) {
               s.set({ refEdit: r.id });
@@ -1575,7 +1671,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
                     s.set({ nodeSel: [] });
                     return;
                   }
-                  if (part === "p" && e.detail === 2) {
+                  if (part === "p" && clicksRef.current === 2) {
                     const paths = o.paths.map((x, k) => (k === si ? toggleSmooth(x, ni) : x));
                     s.commit((doc) => syncGradientGeometry({ ...doc, objects: doc.objects.map((x) => (x.id === o.id ? { ...o, paths } : x)) }, { ...o, paths }));
                     return;
@@ -1640,6 +1736,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
       case "pen":
       case "curve":
       case "satin":
+      case PEN_TOOL:
         penDown(e, p, Math.max(tol, 7 / s.view.scale));
         return;
       case "cut":
@@ -1687,7 +1784,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
             return;
           }
           if (gh.kind === "stop") {
-            if ((e.altKey || e.detail === 2) && gh.stops.length > 2) {
+            if ((e.altKey || clicksRef.current === 2) && gh.stops.length > 2) {
               setStops(gh.group, gh.stops.filter((_, i) => i !== gh.index));
               return;
             }
@@ -1727,12 +1824,15 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
           s.set({ editingText: g });
           return;
         }
+        openText(p); // NOVAstitch (module q, data, Architect, rev 3056): the field opens with the click, before its lettering is made
         createTextAt(p)
           .then((g) => {
             const st = useStore.getState();
             st.setTool("select");
-            st.set({ editingText: g });
+            if (textOpening()?.ended) writeOpened(g);
+            else st.set({ editingText: g });
           })
+          .finally(closeOpening)
           .catch((err) => s.toast(t("filum.barre.lettering_message", { message: (err as Error).message }), "error"));
         return;
       }
@@ -1740,6 +1840,14 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
+    // NOVAstitch (module m, rev 2336): a guide being dragged out of a ruler
+    if (guideDragging()) {
+      const r = canvasRef.current!.getBoundingClientRect();
+      setCanvasPointer(useStore.getState().tool, toMm(e));
+      guideDragTo(toMm(e), { x: e.clientX - r.left, y: e.clientY - r.top }, e.ctrlKey || e.metaKey);
+      draw();
+      return;
+    }
     // NOVAstitch: a press on a module's layer that turns into a drag is Filum's press after all
     const lp = layerPressRef.current;
     // NOVAstitch (03/12): a layer keeping a drag gets the moves; Filum does not move the selection
@@ -1787,31 +1895,36 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
       return;
     }
     if (!d) {
-      if (s.tool === "satin" || s.tool === "pen" || s.tool === "curve") {
+      if (drawsDraft(s.tool)) {
         const tol = Math.max(6, 7) / s.view.scale;
         const pd = penRef.current;
         const c = canvasRef.current;
         if (pd && pd.nodes.length) {
           const hover = penHitTest(pd, p, tol);
           penHoverRef.current = hover;
-          const snap = hover.kind === "none" && !e.shiftKey && !e.ctrlKey && s.prefs.snapPoints ? snapToNode(p, tol) : null;
+          const snap = hover.kind === "none" && !e.shiftKey && !e.ctrlKey ? pointSnap(p, tol, s.prefs.snapPoints ? snapToNode(p, tol) : null) : null; // NOVAstitch (module m, rev 2336)
           overlayRef.current.snap = snap;
           pd.cursor = hover.kind === "none" ? (snap ?? placePoint(pd, p, e.shiftKey)) : null;
           const hints = s.tool === "curve" ? CURVE_HINTS : PEN_HINTS;
           let text = hints[hover.kind];
-          if (hover.kind === "none" && pd.kind === "satin") text = t("filum.barre.satin_width_scroll", { mm: decimal(pd.width), text });
-          if (hover.kind === "anchor" && pd.kind === "satin") text = t("filum.barre.point_width_scroll", { mm: decimal(pd.widths[hover.index]), text });
+          if (hover.kind === "none" && hasWidths(pd)) text = t("filum.barre.satin_width_scroll", { mm: decimal(pd.width), text });
+          if (hover.kind === "anchor" && hasWidths(pd)) text = t("filum.barre.point_width_scroll", { mm: decimal(pd.widths[hover.index]), text });
           if (hover.kind === "close" && !canClose(pd)) text = hints.none;
+          // NOVAstitch (module m, B138): the pen's last node not chosen: a click chooses it, as any node
+          if (hover.kind === "last" && pd.kind === "pen" && penSession().node !== pd.nodes.length - 1) text = t("filum.barre.point_width_scroll", { mm: decimal(pd.widths[pd.nodes.length - 1]), text: hints.anchor });
           penHint(text, pd.cursor ?? p);
           if (c) c.style.cursor = hover.kind === "handle" || hover.kind === "anchor" ? "move" : hover.kind === "segment" ? "copy" : hover.kind === "close" || hover.kind === "last" ? "pointer" : "";
         } else {
           penHoverRef.current = { kind: "none" };
-          const cont = continuable(p, tol, s.tool === "satin" ? "satin" : "run");
-          overlayRef.current.snap = !cont && !e.ctrlKey && s.prefs.snapPoints ? snapToNode(p, tol) : null;
+          // NOVAstitch (module m, B138): the pen continues no path, and its label is its own
+          const cont = s.tool === PEN_TOOL ? null : continuable(p, tol, s.tool === "satin" ? "satin" : "run");
+          overlayRef.current.snap = !cont && !e.ctrlKey ? pointSnap(p, tol, s.prefs.snapPoints ? snapToNode(p, tol) : null) : null; // NOVAstitch (module m, rev 2336)
           penHint(
             cont
               ? t("filum.barre.click_to_continue_path")
-              : s.tool === "satin"
+              : s.tool === PEN_TOOL
+                ? (drawingToolHint(PEN_TOOL) ?? "")
+                : s.tool === "satin"
                 ? t("filum.barre.satin_click_corners", { mm: decimal(s.toolOptions.satin.width) })
                 : t("filum.barre.pen_click_corners"),
             p,
@@ -1870,7 +1983,17 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
         return;
       }
       if (s.tool === "select") {
-        const hh = [...handlesRef.current].reverse().find((h) => handleHit(h, p, s.view.scale)) ?? null;
+        // NOVAstitch (module m, B125): over what a module's layer takes (a group's or a letter's S and E), the hand
+        if (!dragRef.current && layerHit(p, { scale: s.view.scale, ox: s.view.ox, oy: s.view.oy })) {
+          if (canvasRef.current) canvasRef.current.style.cursor = "grab";
+          if (iRef.current.hoverHandle) {
+            iRef.current.hoverHandle = null;
+            iRef.current.tooltip = null;
+            draw();
+          }
+          return;
+        }
+        const hh = handleAt(handlesRef.current, p, s.view.scale, false);
         const changed = hh?.kind !== iRef.current.hoverHandle?.kind || hh?.objId !== iRef.current.hoverHandle?.objId;
         iRef.current.hoverHandle = hh;
         iRef.current.tooltip = hh ? { p: hh.p, text: HANDLE_HINTS[hh.kind] } : null;
@@ -1912,7 +2035,8 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
         if (e.shiftKey) dv = Math.abs(dv[0]) > Math.abs(dv[1]) ? [dv[0], 0] : [0, dv[1]];
         // snap the grabbed point to other points
         const target: Vec2 = [d.anchor[0] + dv[0], d.anchor[1] + dv[1]];
-        const snap = !e.ctrlKey && s.prefs.snapPoints ? snapToNode(target, 7 / s.view.scale, new Set(d.sel.map(nodeKey))) : null;
+        // NOVAstitch (module m, rev 2336): also guides, grid, other objects, hoop (the edited objects are no target)
+        const snap = !e.ctrlKey ? pointSnap(target, 7 / s.view.scale, s.prefs.snapPoints ? snapToNode(target, 7 / s.view.scale, new Set(d.sel.map(nodeKey))) : null, new Set(d.sel.map((n) => n.id))) : null;
         if (snap) dv = [snap[0] - d.anchor[0], snap[1] - d.anchor[1]];
         overlayRef.current.snap = snap;
         s.liveUpdate(() => syncAll(d.orig, moveNodes(d.orig, d.sel, dv)));
@@ -2028,7 +2152,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
             );
             s.select(copies.map((c) => c.id));
             d.orig = copies;
-            d.targets = s.smartGuides ? snapTargets(useStore.getState().doc, new Set(copies.map((c) => c.id))) : null;
+            d.targets = moveTargets(useStore.getState().doc, new Set(copies.map((c) => c.id))); // NOVAstitch (module m, rev 2336)
           }
         }
         d.moved = true;
@@ -2041,6 +2165,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
             if (!(e.shiftKey && dx === 0)) dx += snap.dx;
             if (!(e.shiftKey && dy === 0)) dy += snap.dy;
             iRef.current.guides = snap.guides;
+            boxSnapped(snap.guides.length > 0, p); // NOVAstitch (module m, rev 2336): the pink cross
           }
         }
         iRef.current.tooltip = { p, text: `${dx >= 0 ? "+" : ""}${dx.toFixed(1)}, ${dy >= 0 ? "+" : ""}${dy.toFixed(1)} mm${e.altKey ? t("filum.barre.copy") : ""}` };
@@ -2068,6 +2193,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
           );
           q = [p[0] + snap.dx, p[1] + snap.dy];
           iRef.current.guides = snap.guides;
+          boxSnapped(snap.guides.length > 0, q); // NOVAstitch (module m, rev 2336): the pink cross
         }
         // a flat box (a straight horizontal or vertical line) keeps that axis
         const flatX = Math.abs(hp[0] - ax) < 1e-6;
@@ -2374,7 +2500,8 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
       case "handle": {
         const res = dragHandle(d.orig, d.h, p, s.view.scale, e.shiftKey);
         d.moved = true;
-        s.liveUpdate((doc) => ({ ...doc, objects: doc.objects.map((o) => (o.id === res.object.id ? res.object : o)) }));
+        if (d.h.kind === "start" || d.h.kind === "end") pinDragRef.current = res.object;
+        else s.liveUpdate((doc) => ({ ...doc, objects: doc.objects.map((o) => (o.id === res.object.id ? res.object : o)) }));
         iRef.current.tooltip = { p, text: res.label };
         draw();
         return;
@@ -2392,6 +2519,17 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
 
   const onPointerUp = (e: React.PointerEvent) => {
     const s = useStore.getState();
+    if (heldPressRef.current) {
+      heldPressRef.current.up = e;
+      return;
+    }
+    // NOVAstitch (module m, rev 2336): a guide let go
+    if (guideDragging()) {
+      const r = canvasRef.current!.getBoundingClientRect();
+      guideDragEnd(toMm(e), { x: e.clientX - r.left, y: e.clientY - r.top }, e.ctrlKey || e.metaKey);
+      draw();
+      return;
+    }
     // NOVAstitch (03/12): the release ends a layer's drag
     if (layerDragging()) {
       layerDragEnd(toMm(e), { scale: s.view.scale, ox: s.view.ox, oy: s.view.oy });
@@ -2426,12 +2564,21 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
     // the drag's transform is done: the plan follows the document again
     if (s.live) s.liveTransform(null);
     if (!d) return;
+    // NOVAstitch (module m, B117 point 3, rev 2860): an S or E pin's place written once, here, inside the undo step its
+    // press opened; nothing when it is let go where it was taken (within 2 screen pixels): an automatic S stays automatic
+    if (d.kind === "handle" && pinDragRef.current) {
+      const moved = pinDragRef.current;
+      pinDragRef.current = null;
+      const q = toMm(e);
+      if (Math.hypot(q[0] - d.h.p[0], q[1] - d.h.p[1]) > 2 / s.view.scale) s.liveUpdate((doc) => ({ ...doc, objects: doc.objects.map((o) => (o.id === moved.id ? moved : o)) }));
+    }
     // NOVAstitch (03/12): a drag that added, removed or moved objects goes through the modules' passes,
     // inside the undo step its press opened (nova/core/registry)
     const cp = liveCheckpoint();
     if (cp && s.doc !== cp) {
       const next = runEditPasses(cp, s.doc);
-      if (next !== s.doc) s.set({ doc: next });
+      // NOVAstitch (B137): a pass does not change what Ottimizza holds
+      if (next !== s.doc && !changesHeld(s.doc, next)) s.set({ doc: next });
     }
     // a click or a drag that changed nothing: no undo step, the redo steps stay
     s.dropCheckpoint();
@@ -2557,10 +2704,8 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
         overlayRef.current.shape = null;
         if (sh && sh.box.w > 0.5 && sh.box.h > 0.5) {
           const b = sh.box;
-          const so = s.toolOptions.shape;
-          const path = sh.kind === "rect" ? (so.kind !== "rect" || so.radius > 0 ? shapeToolPath(so.kind, b, so) : rectPath(b.x, b.y, b.w, b.h)) : ellipsePath(b.x + b.w / 2, b.y + b.h / 2, b.w / 2, b.h / 2);
-          // NOVAstitch (03/12): the new object's name in the current language
-          const name = sh.kind === "ellipse" ? coreT("core.names.ellipse") : so.kind === "polygon" ? coreT("core.names.polygon", { n: so.sides }) : so.kind === "star" ? coreT("core.names.star", { n: so.sides }) : so.radius > 0 ? coreT("core.names.rounded_rectangle") : coreT("core.names.rectangle");
+          // NOVAstitch (05/12): path and name shared with the named commands (nova/core/filumObjects.ts)
+          const { path, name } = shapeToolObject(sh.kind, b, s.toolOptions.shape);
           const o = newObject([path], defaultStitch("fill"), name);
           s.addObjects([o]);
           s.select([o.id]);
@@ -2657,7 +2802,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
 
   const onWheel = (e: React.WheelEvent) => {
     const s = useStore.getState();
-    if (s.tool === "satin" && !e.ctrlKey && !e.metaKey) {
+    if ((s.tool === "satin" || s.tool === PEN_TOOL) && !e.ctrlKey && !e.metaKey) {
       const step = -Math.sign(e.deltaY) * (e.shiftKey ? 0.5 : 0.1);
       const pd = penRef.current;
       const hv = penHoverRef.current;
@@ -2686,21 +2831,19 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
     }
   };
 
-  const [dropping, setDropping] = useState<null | "reference" | "digitize" | "none">(null);
+  const [dropping, setDropping] = useState<null | "reference" | "none">(null);
   const isImageDrag = (e: React.DragEvent) => [...e.dataTransfer.items].some((i) => i.kind === "file" && i.type.startsWith("image/"));
   const onDrop = async (e: React.DragEvent) => {
     e.preventDefault();
     setDropping(null);
-    const f = e.dataTransfer.files?.[0];
-    if (f) await openDroppedFile(f);
+    await openDroppedFiles([...(e.dataTransfer.files ?? [])]);
   };
-  const dropAs = async (as: "reference" | "digitize", e: React.DragEvent) => {
+  const dropAs = async (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
     setDropping(null);
     const f = [...e.dataTransfer.files].find((x) => x.type.startsWith("image/")) ?? e.dataTransfer.files?.[0];
     if (!f) return;
-    if (as === "digitize") return openDroppedFile(f);
     // centred where the picture was dropped
     await addReference(f.name, new Uint8Array(await f.arrayBuffer()), toMm(e));
   };
@@ -2776,8 +2919,8 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
     {ctxMenu && <Menu items={contextMenu(ctxMenu.onObject)} x={ctxMenu.x} y={ctxMenu.y} onClose={() => setCtxMenu(null)} />}
     <div
       ref={wrapRef}
-      // NOVAstitch: module c's cross is on, the system cursor hides
-      className={`canvas-wrap${systemCursorHidden() ? " nova-no-cursor" : ""}`}
+      // NOVAstitch: module c's cross is on, the system cursor hides; not for a tool that refuses the cross (module m, rev 2338)
+      className={`canvas-wrap${systemCursorHiddenFor(tool) ? " nova-no-cursor" : ""}`}
       onDragOver={(e) => {
         e.preventDefault();
         if (!dropping) setDropping(isImageDrag(e) ? "none" : null);
@@ -2793,6 +2936,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
         ref={canvasRef}
         style={{ cursor }}
         onPointerDown={onPointerDown}
+        onMouseDown={(e) => textOpening() && e.preventDefault()} // NOVAstitch (module q, data, Architect, rev 3056): the text field just opened keeps the keys
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         // the pointer is gone (cancelled, or the window lost it): the drag ends where it is
@@ -2810,7 +2954,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
         onContextMenu={(e) => {
           e.preventDefault();
           // NOVAstitch: the right button belongs to a registered drawing tool: no menu
-          if (drawingTool(useStore.getState().tool)) return void (rightRef.current = null);
+          if (ownsCanvas(useStore.getState().tool)) return void (rightRef.current = null);
           // a right-click (not a right-drag, which pans) opens the menu of what is under it
           const r = rightRef.current;
           rightRef.current = null;
@@ -2829,7 +2973,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
           {(
             [
               ["reference", <ImagePlus key="i" size={26} />, t("filum.barre.reference_picture"), t("filum.barre.trace_over_it_with_the")],
-              ["digitize", <Digitize key="w" size={26} />, t("filum.barre.auto_digitize"), t("filum.barre.turn_the_picture_into_stitches")],
+              // NOVAstitch (module 0, contract rev 2153/2208): no «Auto-digitize» zone (the auto-digitizer is out)
             ] as const
           ).map(([id, icon, title, hint]) => (
             <div
@@ -2840,7 +2984,7 @@ const runStitch = (kind: "running" | "triple", length: number): StitchParams => 
                 e.stopPropagation();
                 if (dropping !== id) setDropping(id);
               }}
-              onDrop={(e) => dropAs(id, e)}
+              onDrop={(e) => dropAs(e)}
             >
               {icon}
               <b>{title}</b>

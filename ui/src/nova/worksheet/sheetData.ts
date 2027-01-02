@@ -5,7 +5,7 @@
 // Contract «l — Scheda di lavoro (PDF)»:
 //   rows     one per colour block, in sewing order (a thread used twice = two rows)
 //   metres   from the engine's PlanStats (crates/core/src/plan.rs, formula of
-//            Signor Poletti), the same numbers as every other view (l.7)
+//            the human decision-maker), the same numbers as every other view (l.7)
 //   needle   by thread weight (Punch pp. 60–71, Madeira table): 40 → 65/9–75/11,
 //            60 → 65/9, 30 → 75/11, 12 → 100/16; the job's needle = the one of
 //            the heaviest thread (lowest weight number); metallic: «special needle»
@@ -14,6 +14,7 @@
 // No estimated time (l.16).
 
 import type { Fabric, PlanData, PlanStats, StitchDocument, Thread, ThreadWeight } from "../../types";
+import { choiceOfThread } from "../core/yarns";
 import { stitchTypeOf } from "../core/stitchTypes";
 import type { FabricPreset, NeedlePoint } from "../presets/preset";
 import { presetOf } from "../presets/registry";
@@ -36,6 +37,8 @@ export interface SheetRow {
   thread: Thread;
   kind: ThreadKind;
   weight: ThreadWeight;
+  /** NOVAstitch (module m, B177): the thread's list entry («Amann Serafil 200/2»), written in place of the weight. */
+  yarn?: string;
   needle: Needle;
   /** Its needle is not the job's (the row says so). */
   needleDiffers: boolean;
@@ -134,11 +137,13 @@ export function sheetData(doc: StitchDocument, plan: PlanData | null, fileName: 
     const thread = byId.get(pt.id) ?? doc.threads.find((x) => x.color.toLowerCase() === pt.color.toLowerCase()) ?? pt;
     const kind = threadKind(thread);
     const weight = weightOf(doc, thread);
+    const yarn = choiceOfThread(doc, thread).label;
     return {
       n: i + 1,
       thread,
       kind,
       weight,
+      ...(yarn ? { yarn } : {}),
       needle: kind === "metallic" ? SPECIAL_NEEDLE : NEEDLES[weight],
       needleDiffers: false,
       stitches: stats?.stitchesPerColor[i] ?? 0,

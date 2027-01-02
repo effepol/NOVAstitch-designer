@@ -9,11 +9,13 @@ import { branches, stillDoc } from "./branch";
 import { connectionAt, connectionsOf, drawConnections, drawMarks, drawNeighbors, neighborPointsOf, startEndMarksOf } from "./overlay";
 import { currentMode } from "../core/mode";
 import type { Vec2 } from "../../types";
+import { currentDrafts } from "../core/writing"; // NOVAstitch (module q, data, Architect, B69)
 import { linkChoice } from "./commands";
 import { linkMenu } from "./SequencePanel";
 import { openMenu } from "./menuHost";
 import { focusRow } from "./events";
 import { isOn, onViewOptions, toggleOption, type ViewOption } from "./view";
+import { Flag, Spline } from "lucide-react"; // NOVAstitch (module m, rev 2344): the title bar's icons
 
 /** The plan of the document on screen (a stale plan of another document is not drawn); while the design is dragged, the document before the drag (stillDoc). */
 function current() {
@@ -22,6 +24,12 @@ function current() {
   return { doc, plan: planOf.get(doc) ?? (plan && fits(plan.objects, doc.objects.length) ? plan : null) };
 }
 
+/** NOVAstitch (module q, data, Architect, B69): a lettering being edited shows its shapes only: no pin, no connection. */
+const written = (doc: ReturnType<typeof stillDoc>) => {
+  const groups = new Set(currentDrafts().map((d) => d.group));
+  return (id: string) => groups.size > 0 && groups.has(doc.objects.find((o) => o.id === id)?.text?.group ?? "");
+};
+
 /** While the new plan is computed, the last one is drawn if its objects still exist. */
 function fits(objects: Uint32Array, n: number): boolean {
   for (let i = 0; i < objects.length; i++) if (objects[i] >= n && objects[i] !== 0xffffffff) return false;
@@ -29,8 +37,8 @@ function fits(objects: Uint32Array, n: number): boolean {
 }
 
 const BUTTONS: { option: ViewOption; entry: Omit<ToolbarButtonEntry, "run" | "active"> }[] = [
-  { option: "startEnd", entry: { id: "b.startEnd", module: "b", label: "b.view.startEnd", title: "b.view.startEnd.title", order: 30 } },
-  { option: "links", entry: { id: "b.links", module: "b", label: "b.view.links", title: "b.view.links.title", order: 40 } },
+  { option: "startEnd", entry: { id: "b.startEnd", module: "b", icon: Flag, label: "b.view.startEnd", title: "b.view.startEnd.title", order: 30 } },
+  { option: "links", entry: { id: "b.links", module: "b", icon: Spline, label: "b.view.links", title: "b.view.links.title", order: 40 } },
 ];
 
 /**
@@ -64,7 +72,8 @@ export function registerCanvasViews(): () => void {
     draw: (ctx, info) => {
       if (!isOn("links")) return;
       const { doc, plan } = current();
-      if (plan) drawConnections(ctx, connectionsOf(doc, plan), info.scale);
+      const off = written(doc);
+      if (plan) drawConnections(ctx, connectionsOf(doc, plan).filter((c) => !off(c.objId ?? "")), info.scale);
     },
     // a click on a connection line (Studio): the menu Trim / Jump / Sew through / Automatic
     hit: (p, info) => !!clicked(p, info.scale),
@@ -89,7 +98,8 @@ export function registerCanvasViews(): () => void {
       // a letter's pin being dragged: drawn by the lettering's pins only
       const lt = movingLettering();
       const inMoving = (id: string) => !!lt && doc.objects.find((o) => o.id === id)?.text?.group === lt;
-      drawMarks(ctx, startEndMarksOf(doc, plan).filter((m) => (!b || !b.ids.includes(m.objId)) && !inMoving(m.objId)), info.scale);
+      const off = written(doc);
+      drawMarks(ctx, startEndMarksOf(doc, plan).filter((m) => (!b || !b.ids.includes(m.objId)) && !inMoving(m.objId) && !off(m.objId)), info.scale);
     },
   });
   // the selected object's neighbours in sewing order: where the one before ends, where the next starts
@@ -99,7 +109,8 @@ export function registerCanvasViews(): () => void {
     order: 12,
     draw: (ctx, info) => {
       const { doc, plan } = current();
-      drawNeighbors(ctx, neighborPointsOf(doc, plan, useStore.getState().selection), info.scale);
+      const off = written(doc);
+      drawNeighbors(ctx, neighborPointsOf(doc, plan, useStore.getState().selection.filter((id) => !off(id))), info.scale);
     },
   });
   // the selected «Dividi e dirigi» group's S and E, to drag (branching invisible to the user)

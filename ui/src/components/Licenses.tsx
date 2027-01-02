@@ -1,11 +1,15 @@
 // Help → Licences: Filum's own licence and every third-party component it
 // ships (embroidery fonts, outline fonts, ported code, npm packages, Rust
 // crates) with full licence texts. Data: public/licenses/third-party.json
-// (scripts/gen-licenses.mjs) and public/embroidery-fonts (scripts/bundle-fonts.mjs).
+// (scripts/gen-licenses.mjs), the included font files (public/nsd-fonts,
+// scripts/include-fonts.mjs) and public/embroidery-fonts when a build has it.
 
+import { includedWords } from "../nova/font-creator/includedText"; // NOVAstitch (module q, data, Architect, rev 3082)
 import { ChevronDown, ChevronRight, ExternalLink, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { embroideryIndex, embroideryLicense, type EmbroideryIndex } from "../lib/fonts";
+import { includedFont, includedFonts, type IncludedFont } from "../nova/font-creator/included";
+import { licenceOf } from "../nova/font-creator/nsdFont";
 import { Dialog, ExtLink } from "./ui";
 import { t } from "../nova/i18n/filum";
 
@@ -53,6 +57,13 @@ const fontItems = (ix: EmbroideryIndex): (Item & { fontId: string; download?: st
     note: f.description,
     files: [],
   }));
+
+/** NOVAstitch (module q, data, Architect, B205): the font files that come with the program. */
+const ownItems = (fonts: IncludedFont[]): (Item & { ownId: string })[] =>
+  fonts.map((f) => {
+    const { description, original } = includedWords(f); // NOVAstitch (module q, data, Architect, rev 3082): in the program's language
+    return { ownId: f.key, name: f.name, version: "", license: f.license, author: original ? t("filum.pannelli.based_on", { original }) : "", url: "", note: description, files: [] };
+  });
 
 function Row({ item, texts, loadText }: { item: Item; texts: Record<string, string>; loadText?: () => Promise<string> }) {
   const [open, setOpen] = useState(false);
@@ -104,6 +115,7 @@ function Row({ item, texts, loadText }: { item: Item; texts: Record<string, stri
 export function LicensesDialog({ onClose, initialTab = "app" }: { onClose: () => void; initialTab?: Tab }) {
   const [data, setData] = useState<ThirdParty | null>(null);
   const [fonts, setFonts] = useState<EmbroideryIndex | null>(null);
+  const [own, setOwn] = useState<IncludedFont[]>([]);
   const [tab, setTab] = useState<Tab>(initialTab);
   const [query, setQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -111,11 +123,12 @@ export function LicensesDialog({ onClose, initialTab = "app" }: { onClose: () =>
     thirdParty()
       .then(setData)
       .catch((e) => setError(String(e)));
+    void includedFonts().then(setOwn);
     embroideryIndex()
       .then(setFonts)
       .catch(() => {});
   }, []);
-  const embroidery = useMemo(() => (fonts ? fontItems(fonts) : []), [fonts]);
+  const embroidery = useMemo(() => [...ownItems(own), ...(fonts ? fontItems(fonts) : [])], [fonts, own]);
   const lists: Record<Exclude<Tab, "app">, Item[]> = {
     embroidery,
     fonts: data?.fonts ?? [],
@@ -196,7 +209,9 @@ export function LicensesDialog({ onClose, initialTab = "app" }: { onClose: () =>
                 item={i}
                 texts={data?.texts ?? {}}
                 loadText={
-                  "fontId" in i
+                  "ownId" in i
+                    ? () => includedFont((i as { ownId: string }).ownId).then((f) => (f ? licenceOf(f) : ""))
+                    : "fontId" in i
                     ? () =>
                         embroideryLicense((i as { fontId: string }).fontId).then(
                           (text) => text || ((i as { download?: string }).download ? t("filum.finestre.not_included_licence", { license: i.license }) : ""),

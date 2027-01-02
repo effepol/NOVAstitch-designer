@@ -33,7 +33,11 @@
 // a pure command cannot call it, so its rule (the ends of a section split at
 // half its length) is followed here.
 
-import type { DesignObject, Fabric, SatinParams, SplitGroup, StitchDocument, StitchParams, SubPath, Vec2 } from "../../types";
+import { bareZones, type BareZone } from "./copertura";
+import { columnWidth, SATIN_MIN } from "../font-creator/columnWidth";
+import { isOver, limitOf, tooFar } from "../core/trattoScoperto";
+import { letterCellOpen } from "../core/registry";
+import type { DesignObject, Fabric, FillParams, SatinParams, SplitGroup, StitchDocument, StitchParams, SubPath, Vec2 } from "../../types";
 import type { NovaMode } from "../../types";
 import { defaultStitch, flatten, uid } from "../../lib/geometry";
 import { applyPlan } from "../../lib/convertActions";
@@ -48,6 +52,7 @@ import { DELICATE, STRETCH } from "../../lib/underlay";
 /** A point with at most 6 decimals, as the .nsd keeps it. */
 const tidyPoint = (p: Vec2): Vec2 => [tidyNumber(p[0]), tidyNumber(p[1])];
 import "./texts";
+import { derivedName } from "../../lib/objectName";
 
 export type Line = [Vec2, Vec2];
 
@@ -76,20 +81,34 @@ export interface SplitParams {
   piecesOnly?: boolean;
   /** The group's overlap (mm); none: the fabric preset's. */
   overlap?: number;
+  /** false: the runs as the sequence gives them, without B167's net (only for the brother's «today»: fratello.ts). */
+  net?: boolean;
   /**
-   * Overlap corners (Signor Poletti, 03/12): each a line from a corner's inner vertex
+   * NOVAstitch (module m, B127, 0 on #702): the jump to a part standing apart stays a jump at any distance (the cell of a
+   * letter: the lettering trims it at its real size). None: whether the Font Creator's letter cell is open (core/registry
+   * letterCellOpen). A parameter of the call: not in the group's record, not in the file.
+   */
+  keepJumps?: boolean;
+  /**
+   * NOVAstitch (module m, B189.1, B194.1): an S or an E set on the middle of a column's testata goes to a corner of it.
+   * None: yes, but in a font's letter (keepJumps, else letterCellOpen) no: there it stays, and the brother takes the
+   * corner only where from the middle thread stays in sight (fratello.ts). A parameter of the call, not in the record.
+   */
+  cornerEnds?: boolean;
+  /**
+   * Overlap corners (the human decision-maker, 03/12): each a line from a corner's inner vertex
    * to its outer one. No cut: each arm goes on to the corner's outer tip, the two
    * overlapping in the corner.
    */
   laps?: Line[];
   /**
-   * The order of the group's underlay (standard, nsd-format #21; Signor Poletti, 06/12, «RD8,
+   * The order of the group's underlay (standard, nsd-format #21; the human decision-maker, 06/12, «RD8,
    * seguito»): kept in the record as it was. Sewn "perPart" until "first" comes, after 1.0.
    */
   underlay?: GroupUnderlay;
   /**
    * The group's underlay settings changed by hand (their names in the pieces' nova.edited, e.g.
-   * "stitch.contourUnderlay"). The choice by hand wins (rev 1914, Signor Poletti 08/12): contour
+   * "stitch.contourUnderlay"). The choice by hand wins (rev 1914, the human decision-maker 08/12): contour
    * underlay on, the whole contour; off, none. Missing: automatic, with the threshold.
    */
   handUnderlay?: string[];
@@ -124,12 +143,16 @@ export interface SplitPlan {
   made: string[];
   /**
    * Cuts offered (in grey) where a link stays uncovered: a piece joined to the
-   * side of another, with this start and end (Signor Poletti, 01/12), when the
+   * side of another, with this start and end (the human decision-maker, 01/12), when the
    * program's own T's (the branches, 04/12) could not solve it: the user takes one with a click.
    */
   proposals: Line[];
   /** Stretches of link left uncovered (the warning; with or without a cut offered). */
   uncovered: number;
+  /** Counters the contour underlay could not reach inside the shape (their outlines; rev 2187). */
+  countersLeft?: Vec2[][];
+  /** B205: zones of the shape no column covers (each of BARE_MIN_MM2 or more): said and marked, never a hole in silence. */
+  bare?: BareZone[];
   /** The group record's id in `doc` (internal: the branches' rounds). */
   record?: string;
   /** The user's cuts the plan was made with (without the program's T's). */
@@ -138,11 +161,46 @@ export interface SplitPlan {
   ends?: { start: Vec2; end: Vec2 };
 }
 
+// NOVAstitch (module m, B40): in the worker of Enter the fabric's calibration comes with the message (the worker has
+// no storage to read it from); null: read it as the app does (newObjectDefaults' own).
+let calibrated: { satin?: Partial<SatinParams>; fill?: Partial<FillParams> } | null = null;
+export function setSplitCalibration(c: typeof calibrated): void {
+  calibrated = c;
+}
+const objectDefaults = (doc: StitchDocument) => (calibrated ? newObjectDefaults(doc, calibrated) : newObjectDefaults(doc));
+
 /** Overlap between neighbouring parts: the preset's (flat / cap), else 0.2 mm. */
 export function overlapFor(doc: StitchDocument): number {
   const p = presetOf(doc);
   if (!p) return 0.2;
   return doc.nova?.hoopKind === "cap" ? p.overlap.cap : p.overlap.flat;
+}
+
+/** All the group's objects: pieces, links and contour underlays (each once). */
+export function groupIds(g: SplitGroup): string[] {
+  return [...new Set([...g.pieceIds, ...g.linkIds, ...(g.contourUnderlayIds ?? [])])];
+}
+
+/**
+ * The part of the shape `o` a point is in (index in regionsOf): the one holding it, else the one
+ * whose outline is nearest (a point on an outline: a jump's landing, a piece's end). -1: no part.
+ */
+export function partAt(o: DesignObject, q: Vec2): number {
+  const regions = regionsOf(o);
+  const k = regions.findIndex((r) => insideRegion(r, q));
+  if (k >= 0 || !regions.length) return k;
+  const edge = (r: Region) => {
+    const c = corners(r.outer);
+    return Math.min(
+      ...c.map((p, i) => {
+        const d = sub(c[(i + 1) % c.length], p);
+        const L2 = dot(d, d);
+        const u = L2 > 0 ? Math.max(0, Math.min(1, dot(sub(q, p), d) / L2)) : 0;
+        return len(sub(q, add(p, mul(d, u))));
+      }),
+    );
+  };
+  return regions.reduce((m, r, i) => (edge(r) < edge(regions[m]) ? i : m), 0);
 }
 
 /** Warnings (i18n keys) the tool shows after the split, by mode. */
@@ -151,6 +209,8 @@ export function splitWarnings(plan: SplitPlan, mode: NovaMode): string[] {
   if (mode === "studio" && plan.auto.length) out.push("m.split.autoDirection");
   if (plan.blocked.length) out.push("m.split.blocked");
   if (plan.uncovered) out.push("m.split.uncovered");
+  if (plan.countersLeft?.length) out.push("m.split.counterLeft");
+  if (plan.bare?.length) out.push("m.split.bare");
   return out;
 }
 
@@ -781,7 +841,7 @@ interface Run {
 }
 
 /**
- * Whether the stretch of cut `r` runs along the piece's flank (rule 3, Signor Poletti 08/12): from
+ * Whether the stretch of cut `r` runs along the piece's flank (rule 3, the human decision-maker 08/12): from
  * a quarter, half and three quarters along the cut, straight across it, the outline across the
  * piece runs within `lim` (the cosine of SIDE_DEG) of the cut, nearer than half the cut's length.
  * An end across a column is about as long as the column is wide, and across it lies the column's
@@ -822,6 +882,33 @@ function alongFlank(o: Outline, r: Run, lim: number): boolean {
   });
 }
 
+/** B219 (a): straight across the middle of cut `r`, into the piece, the outline it meets lies on another cut (a strip
+ *  between two cuts, not a belly round a counter). */
+function acrossOnCut(o: Outline, r: Run, runs: Run[]): boolean {
+  const a = o.at(r.s);
+  const b = o.at(r.e);
+  const c = unit(sub(b, a));
+  const m = midOf(a, b);
+  const P = o.p;
+  const n = P.length;
+  let best = Infinity;
+  let hit: Vec2 | null = null;
+  for (const u of [[-c[1], c[0]], [c[1], -c[0]]] as Vec2[]) {
+    for (let i = 0; i < n; i++) {
+      const p = P[i];
+      const e = sub(P[(i + 1) % n], p);
+      const den = u[0] * e[1] - u[1] * e[0];
+      if (Math.abs(den) < 1e-12) continue;
+      const w = sub(p, m);
+      const t = (w[0] * e[1] - w[1] * e[0]) / den;
+      const along = (w[0] * u[1] - w[1] * u[0]) / den;
+      if (along < 0 || along > 1 || t < 1e-3) continue;
+      if (t < best) (best = t), (hit = add(m, mul(u, t)));
+    }
+  }
+  return !!hit && runs.some((x) => x !== r && onSegment(hit!, [o.at(x.s), o.at(x.e)]));
+}
+
 /** Stretches of the outline lying on a cut line, as arc positions [s, e], with the cut they lie on and their kind. */
 function cutRuns(o: Outline, cutLines: Line[], rungs: Line[] = []): Run[] {
   const n = o.p.length;
@@ -857,6 +944,7 @@ function cutRuns(o: Outline, cutLines: Line[], rungs: Line[] = []): Run[] {
   }
   // along the flank: the cut turns less than SIDE_DEG from the outline before it and after it
   const lim = Math.cos((SIDE_DEG * Math.PI) / 180);
+  const silent: Run[] = [];
   for (const r of runs) {
     const c = unit(sub(o.at(r.e), o.at(r.s)));
     const reach = Math.min(0.3, Math.max(0.05, (r.e - r.s) / 2));
@@ -871,11 +959,18 @@ function cutRuns(o: Outline, cutLines: Line[], rungs: Line[] = []): Run[] {
     const deg = (x: number) => (Math.acos(Math.max(-1, Math.min(1, x))) * 180) / Math.PI;
     r.turn = Math.min(cutBefore ? Infinity : deg(dot(c, before)), cutAfter ? Infinity : deg(dot(c, after)));
     if (along.length && along.every(Boolean)) r.kind = "side";
+    // B219 (a): no outline beside it (a cut at both its ends): the piece decides, below
+    if (!along.length && r.kind === "end") silent.push(r);
     // a rung ending on the cut (not at its ends) makes it part of the rail there (a mitre's cut)
     const [p, q] = [o.at(r.s), o.at(r.e)];
     const inside = (x: Vec2) => onSegment(x, [p, q]) && len(sub(x, p)) > 1e-3 && len(sub(x, q)) > 1e-3;
     if (rungs.some((l) => inside(l[0]) || inside(l[1]))) r.kind = "side";
   }
+  // B219 (a): a cut no outline beside tells about, lying along the piece (the outline across it nearer than half its
+  // length and running its way: a strip between two cuts), is a flank; but the piece keeps an end of its own (the
+  // bowl of a «b» on its stem: its only end)
+  for (const r of silent)
+    if (alongFlank(o, r, lim) && acrossOnCut(o, r, runs) && runs.some((u) => u !== r && u.kind === "end")) r.kind = "side";
   // two ends in a row (a T meeting its base at a corner) are one end
   const gap = (r: Run, next: Run) => {
     const g = (((next.s - r.e) % o.L) + o.L) % o.L;
@@ -997,17 +1092,136 @@ interface Column {
 }
 
 /**
- * The rails rule (Signor Poletti, 02/12): a cut crossing the piece is an end of
+ * A round or oval outline (B97): convex, with no corner (no turn of more than 45° between two nodes of the outline as
+ * sampled every twentieth of its length).
+ */
+function roundish(o: Outline): boolean {
+  const K = 20;
+  const ps = Array.from({ length: K }, (_, k) => o.at((o.L * k) / K));
+  let sign = 0;
+  for (let k = 0; k < K; k++) {
+    const u = sub(ps[(k + 1) % K], ps[k]);
+    const v = sub(ps[(k + 2) % K], ps[(k + 1) % K]);
+    const c = cross(u, v);
+    if (Math.abs(c) > 1e-12) {
+      if (sign && Math.sign(c) !== sign) return false;
+      sign = Math.sign(c);
+    }
+    if (Math.acos(Math.max(-1, Math.min(1, dot(unit(u), unit(v))))) > Math.PI / 4) return false;
+  }
+  return true;
+}
+
+/** From this length over width a round piece is an oval (B98, the Architect's proposal). */
+const OVAL = 1.1;
+
+/**
+ * The way of the stitches of a round piece with no direction line (the human decision-maker, B98): a round one horizontally; an
+ * oval (longer than OVAL times its width) across its length, the short way, however it leans.
+ */
+function roundAcross(o: Outline): Vec2 {
+  const K = 360;
+  const ps = Array.from({ length: K }, (_, k) => o.at((o.L * k) / K));
+  const m = mul(ps.reduce((s, q) => add(s, q), [0, 0] as Vec2), 1 / K);
+  let [xx, xy, yy] = [0, 0, 0];
+  for (const p of ps) {
+    const [x, y] = sub(p, m);
+    (xx += x * x), (xy += x * y), (yy += y * y);
+  }
+  // the long axis: the main direction of the outline's points
+  const t = 0.5 * Math.atan2(2 * xy, xx - yy);
+  const long: Vec2 = [Math.cos(t), Math.sin(t)];
+  const short: Vec2 = [-long[1], long[0]];
+  const extent = (u: Vec2) => Math.max(...ps.map((p) => dot(p, u))) - Math.min(...ps.map((p) => dot(p, u)));
+  return extent(long) > OVAL * extent(short) ? short : [1, 0];
+}
+
+/**
+ * A round or oval piece (the human decision-maker, 27/12, B97-B98): the line through its middle across the stitches parts its
+ * outline in two halves, the rails, so the stitches go side to side in rows and never fan out. Its ends are the two
+ * points of the outline furthest along that line; null where they can't be had (a cut there).
+ */
+function roundRails(o: Outline, across: Vec2, banned: (d: number) => boolean): Rails | null {
+  const v: Vec2 = [-across[1], across[0]];
+  const K = 720;
+  let lo = { d: NaN, x: Infinity };
+  let hi = { d: NaN, x: -Infinity };
+  for (let k = 0; k < K; k++) {
+    const d = (o.L * k) / K;
+    if (banned(d)) continue;
+    const x = dot(o.at(d), v);
+    if (x < lo.x) lo = { d, x };
+    if (x > hi.x) hi = { d, x };
+  }
+  if (!Number.isFinite(lo.d) || !Number.isFinite(hi.d) || lo.d === hi.d) return null;
+  return railsBetween(o, [lo.d, lo.d], [hi.d, hi.d]);
+}
+
+/**
+ * The rails rule (the human decision-maker, 02/12): a cut crossing the piece is an end of
  * its column; the two stretches of outline between the ends are rail 1 and
  * rail 2; a cut along the piece's flank is part of the rail it lies on. Two
  * ends: the rails between them. One: the other end is the far end of the
  * piece. None: the two ends that make the most slender column, never on a cut
  * along a flank. More than two: no column (null).
  */
-function columnRails(o: Outline, runs: Run[]): Column | null {
+/**
+ * NOVAstitch (module m, B205 and B213, the human decision-maker, 31/12: the parts cover the whole shape, no hole). An
+ * end made of two cuts at an angle (a Y cut from one vertex, an L) leaves the triangle between the line from one of its
+ * corners to the other (its mouth) and the cuts. Where the making as before leaves a zone bare (planSplit), that
+ * triangle is a piece of its own: the column beside it ends at the mouth, straight, and the triangle is sewn from the
+ * mouth to the point, its rows parallel to the mouth (pointedEnd, mouthsFor). An end within POINTED_MM of straight is
+ * straight.
+ */
+const POINTED_MM = 0.3;
+/** B213: the mouths of this making (planSplit): cuts of the program, unseen, like the T's. */
+let mouthsNow: Line[] = [];
+/** B213: the program's direction line in each triangle a mouth parts (rows parallel to the mouth, or to the user's line in
+ *  the column beyond it): only where the user drew none in it. */
+let mouthDirsNow: Line[] = [];
+/** B213: set only where the making as before (no triangle to a point) leaves a zone bare: then a triangle goes to a point. */
+let pointsOn = false;
+const samePoint = (a: Vec2, b: Vec2) => len(sub(a, b)) < 0.05;
+const sameChord = (x: Line, y: Line) => (samePoint(x[0], y[0]) && samePoint(x[1], y[1])) || (samePoint(x[0], y[1]) && samePoint(x[1], y[0]));
+/** The point of an end farthest from the line between its two corners (its distance from it, and where on the outline). */
+function endTip(o: Outline, s: number, e: number): { d: number; h: number } {
+  let t = e;
+  while (t < s - 1e-9) t += o.L;
+  const a = o.at(s), b = o.at(t);
+  const ab = sub(b, a);
+  const L = len(ab);
+  if (L < 1e-9) return { d: s, h: 0 };
+  let best = s, bd = 0;
+  for (let i = 0; i < o.p.length; i++)
+    for (const d of [o.c[i], o.c[i] + o.L]) {
+      if (d <= s + 1e-9 || d >= t - 1e-9) continue;
+      const q = sub(o.p[i], a);
+      const h = Math.abs(ab[0] * q[1] - ab[1] * q[0]) / L;
+      if (h > bd) (bd = h), (best = d);
+    }
+  return { d: best >= o.L ? best - o.L : best, h: bd };
+}
+/**
+ * B213 (the human decision-maker, 31/12, «è il modo corretto»): a piece that is a triangle, an end of two cuts at an
+ * angle and, across, one straight stretch from one corner of it to the other (the shape's edge, or a mouth: the cut of
+ * the program planSplit puts there), is a column of its own: that stretch one end, straight; its two cuts the rails, to
+ * the point. Any other end stays as it is.
+ */
+function pointedEnd(o: Outline, end: Run): [number, number] {
+  if (!pointsOn) return [end.s, end.e];
+  const t = endTip(o, end.s, end.e);
+  if (t.h <= POINTED_MM) return [end.s, end.e];
+  let span = end.e - end.s;
+  while (span < 0) span += o.L;
+  const rest = o.L - span;
+  const across = len(sub(o.at(end.e), o.at(end.s)));
+  return Math.abs(rest - across) < 0.05 ? [t.d, t.d] : [end.s, end.e];
+}
+
+function columnRails(o: Outline, runs: Run[], across: Vec2 | null = null): Column | null {
   const ends = runs.filter((r) => r.kind === "end");
   if (ends.length > 2) return null;
-  if (ends.length === 2) return { rails: railsBetween(o, [ends[0].s, ends[0].e], [ends[1].s, ends[1].e]), ends: [ends[0], ends[1]] };
+  if (ends.length === 2) return { rails: railsBetween(o, pointedEnd(o, ends[0]), pointedEnd(o, ends[1])), ends: [ends[0], ends[1]] };
   // an end the program chooses is never on a cut along a flank
   const banned = (d: number) =>
     runs.some((r) => {
@@ -1041,6 +1255,8 @@ function columnRails(o: Outline, runs: Run[]): Column | null {
     // the other end: the far end of the piece, halfway round the rest of the outline
     const { s, e } = ends[0];
     const far = e + (s + o.L - e) / 2;
+    const pe = pointedEnd(o, ends[0]);
+    if (pe[0] !== s || pe[1] !== e) return { rails: railsBetween(o, pe, [e, s]), ends: [ends[0], null] };
     const [e1, e2] = flatEnds([s, e], far, true);
     return { rails: railsBetween(o, e1, e2), ends: [ends[0], null] };
   }
@@ -1076,7 +1292,55 @@ function columnRails(o: Outline, runs: Run[]): Column | null {
   }
   if (!Number.isFinite(best.v)) return null;
   const [e1, e2] = flatEnds([best.s, best.s], best.t, false);
-  return { rails: railsBetween(o, e1, e2), ends: [null, null] };
+  const rails = railsBetween(o, e1, e2);
+  // a piece about as wide as long (the dot of the «i», 16/12): the slenderest pair of points may give one rail a
+  // short stretch of a side and the other the rest of the outline, and the satin leaves a corner bare. There, the two
+  // facing flat sides that make the slenderest column are the ends
+  if (!lopsided(rails)) return { rails, ends: [null, null] };
+  const sides = facingSides(o, banned);
+  if (sides) return { rails: sides, ends: [null, null] };
+  // no such sides: only a round or oval piece (B97), untouched by any cut, the two halves across the stitches' way
+  if (runs.length || !roundish(o)) return { rails, ends: [null, null] };
+  const halves = roundRails(o, across ?? roundAcross(o), banned);
+  return halves ? { rails: halves, ends: [null, null] } : { rails, ends: [null, null] };
+}
+
+/** One rail less than half the other's length. */
+function lopsided([a, b]: Rails): boolean {
+  const la = cumulative(a).at(-1) ?? 0, lb = cumulative(b).at(-1) ?? 0;
+  return Math.min(la, lb) < 0.5 * Math.max(la, lb);
+}
+
+/**
+ * The rails between two facing flat sides of the outline (each a stretch between two corners, a turn of more than
+ * 45°, not `banned`), the slenderest pair not lopsided itself; else null.
+ */
+function facingSides(o: Outline, banned: (d: number) => boolean): Rails | null {
+  const n = o.p.length;
+  const corner = (i: number) => {
+    const u = unit(sub(o.p[i], o.p[(i - 1 + n) % n]));
+    const v = unit(sub(o.p[(i + 1) % n], o.p[i]));
+    return Math.acos(Math.max(-1, Math.min(1, dot(u, v)))) > Math.PI / 4;
+  };
+  const cs = o.p.map((_, i) => i).filter(corner).map((i) => o.c[i]);
+  if (cs.length < 4) return null;
+  const sides = cs.map((c, k) => {
+    let e = cs[(k + 1) % cs.length];
+    if (e <= c) e += o.L;
+    return [c, e] as [number, number];
+  });
+  let best: { rails: Rails; v: number } | null = null;
+  for (let i = 0; i < sides.length; i++)
+    for (let j = i + 2; j < sides.length; j++) {
+      if ((j + 1) % sides.length === i) continue; // neighbours: no rail between them
+      const [a, b] = [sides[i], sides[j]];
+      if (banned((a[0] + a[1]) / 2) || banned((b[0] + b[1]) / 2)) continue;
+      const rails = railsBetween(o, a, b);
+      if (lopsided(rails)) continue;
+      const v = slenderness(rails[0], rails[1]);
+      if (!best || v < best.v) best = { rails, v };
+    }
+  return best ? best.rails : null;
 }
 
 /** Hits of the line through m along n with a polyline: arc position on it and distance along the line. */
@@ -1121,6 +1385,7 @@ function pairRails(a: Vec2[], b: Vec2[], directions: Line[], middle: Vec2[] | nu
   if (directions.length || middle) return workPairs(a, b, directions, middle);
   const key = JSON.stringify([a, b]);
   const known = plainPairs.get(key);
+  noted?.pairs.add(key);
   if (known) return { pairs: known.pairs.map((p): [number, number] => [p[0], p[1]]), forced: [] };
   const made = workPairs(a, b, directions, middle);
   plainPairs.set(key, made);
@@ -1432,7 +1697,7 @@ function workColumn(g: Region, cutLines: Line[], directions: Line[]): Core | nul
 let tips = true;
 
 /**
- * Rule 3 (Signor Poletti, 08/12; the horn of the tribal «sinistra»): a cut taken as an end that
+ * Rule 3 (the human decision-maker, 08/12; the horn of the tribal «sinistra»): a cut taken as an end that
  * runs along the flank is a flank, but only where the column leaves more than this much of the
  * piece unsewn (mm²), and only if the column it gives covers more. The other pieces stay as they
  * were. 1 mm² is far above what the rails' rounding leaves (hundredths of a mm²) and below the
@@ -1461,7 +1726,7 @@ function alongTheFlank(g: Region, o: Outline, runs: Run[], directions: Line[], m
     .filter((c): c is Core => !!c && bare(c) < now - BARE_FLANK);
   if (!made2.length) return made;
   // as much covered (within BARE_FLANK) as the best: the one whose longest stitch is the shortest
-  // (Signor Poletti 09/12, the base of the horn: no fan of long stitches into a corner)
+  // (the human decision-maker 09/12, the base of the horn: no fan of long stitches into a corner)
   const most = Math.min(...made2.map(bare));
   const even = made2.filter((c) => bare(c) <= most + BARE_FLANK);
   return even.reduce((a, c) => (longestStitch(c) < longestStitch(a) - 1e-9 ? c : a));
@@ -1588,7 +1853,8 @@ function roughlyFacing(g: Region, [a, b]: Rails): boolean {
 
 /** The column of a part with these faces of its cuts, and how many of its rungs leave it (share); null where it is none. `wider`: a column only without a fan. */
 function columnTry(g: Region, o: Outline, runs: Run[], directions: Line[], wider: boolean): { core: Core; out: number } | null {
-  const col = columnRails(o, runs);
+  // a round piece's stitches go the way of its direction line (B97)
+  const col = columnRails(o, runs, directions.length ? unit(sub(directions[0][1], directions[0][0])) : null);
   if (!col) return null;
   const [a0, b0] = col.rails;
   if (a0.length < 2 || b0.length < 2) return null;
@@ -1671,6 +1937,43 @@ export function clearSplitMemory(): void {
   memory.clear();
   plainPairs.clear();
 }
+
+/** NOVAstitch (module m, B40): the parts a plan in the worker used or worked out, to give back with its answer. */
+export interface SplitMemory {
+  parts: [string, Core | null][];
+  pairs: [string, { pairs: [number, number][]; forced: [number, number][] }][];
+}
+let noted: { parts: Set<string>; pairs: Set<string> } | null = null;
+/** Starts noting the parts used; the function returned stops and gives them (in the order of the memory). */
+export function noteSplitMemory(): () => SplitMemory {
+  const mine = { parts: new Set<string>(), pairs: new Set<string>() };
+  noted = mine;
+  return () => {
+    if (noted === mine) noted = null;
+    return {
+      parts: [...memory].filter(([k]) => mine.parts.has(k)),
+      pairs: [...plainPairs].filter(([k]) => mine.pairs.has(k)),
+    };
+  };
+}
+/**
+ * The parts a plan in the worker used, in this thread's memory: what comes after on the main thread (the edit passes,
+ * the preview of the group) finds them, as after a plan made here (the memory changes no result, only the time).
+ */
+export function addSplitMemory(m: SplitMemory): void {
+  for (const [k, c] of m.parts) {
+    // a part's outline is an Outline: a copy from another thread has its fields, not its methods
+    if (c && !(c.o instanceof Outline)) Object.setPrototypeOf(c.o, Outline.prototype);
+    memory.delete(k);
+    memory.set(k, c);
+    if (memory.size > MEMORY) memory.delete(memory.keys().next().value!);
+  }
+  for (const [k, v] of m.pairs) {
+    plainPairs.delete(k);
+    plainPairs.set(k, v);
+    if (plainPairs.size > 50) plainPairs.delete(plainPairs.keys().next().value!);
+  }
+}
 function reaching(g: Region, cutLines: Line[]): Line[] {
   let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
   for (const { p } of g.outer) (x0 = Math.min(x0, p[0])), (y0 = Math.min(y0, p[1])), (x1 = Math.max(x1, p[0])), (y1 = Math.max(y1, p[1]));
@@ -1679,7 +1982,9 @@ function reaching(g: Region, cutLines: Line[]): Line[] {
 }
 function columnCore(g: Region, cutLines: Line[], directions: Line[]): Core | null {
   const cuts = reaching(g, cutLines);
-  const key = JSON.stringify([pts(g.outer), g.holes.map(pts), cuts, directions]);
+  // B213: a triangle parted by a mouth goes to a point, the same part without it does not
+  const key = JSON.stringify([pts(g.outer), g.holes.map(pts), cuts, directions, ...(mouthsNow.length ? [mouthsNow, mouthDirsNow] : []), ...(pointsOn ? ["pointed"] : [])]);
+  noted?.parts.add(key);
   if (memory.has(key)) {
     const c = memory.get(key)!;
     // the newest at the back: the oldest are forgotten first
@@ -1741,11 +2046,30 @@ function columnOf(g: Region, cutLines: Line[], directions: Line[], reach: (x: Ve
 }
 
 /**
- * A cut that would make a blocked piece columns: from a counter the shortest
- * way to the outline; else the shortest chord inside the piece that leaves at
- * least a fifth of it on each side (with more than two ends, ends on both sides).
+ * The cuts that could make a blocked piece columns, the shortest first (at most `max`): from a counter the ways to
+ * the outline; else the chords inside the piece that leave at least a fifth of it on each side (with more than two
+ * ends, ends on both sides). B189.4: planOnce offers the first after which the piece is no longer blocked.
  */
-function proposedCut(g: Region, runs: Run[]): Line | null {
+/** B201: the line p–q crosses no edge of the region (its ends may lie on the outline) and its middle is inside. */
+function wholly(g: Region, p: Vec2, q: Vec2): boolean {
+  const cross = (a: Vec2, b: Vec2, c: Vec2) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  const EPS = 1e-7;
+  for (const ring of [g.outer, ...g.holes].map(pts))
+    for (let i = 0; i < ring.length; i++) {
+      const a = ring[i], b = ring[(i + 1) % ring.length];
+      const d1 = cross(p, q, a), d2 = cross(p, q, b), d3 = cross(a, b, p), d4 = cross(a, b, q);
+      if (((d1 > EPS && d2 < -EPS) || (d1 < -EPS && d2 > EPS)) && ((d3 > EPS && d4 < -EPS) || (d3 < -EPS && d4 > EPS))) return false;
+    }
+  // through a corner of the outline (a vertex on the line, between its ends): inside on both sides of it
+  const n = 16;
+  for (let k = 1; k < n; k++) if (!insideRegion(g, add(p, mul(sub(q, p), k / n)))) return false;
+  return true;
+}
+
+/** B201: a corner is a notch when the outline turns inward there by more than this (the sine of the turn: 20°). */
+const NOTCH_SIN = Math.sin((20 * Math.PI) / 180);
+
+function proposedCuts(g: Region, runs: Run[], max: number): Line[] {
   const outer = pts(g.outer);
   const nearestOn = (r: Vec2[], q: Vec2): Vec2 => {
     let best: Vec2 = r[0];
@@ -1762,27 +2086,38 @@ function proposedCut(g: Region, runs: Run[]): Line | null {
   };
   const inside = (p: Vec2, q: Vec2) => [0.25, 0.5, 0.75].every((t) => insideRegion(g, add(p, mul(sub(q, p), t))));
   if (g.holes.length) {
-    let best: Line | null = null;
-    let bd = Infinity;
+    const ways: [number, Line][] = [];
     for (const v of pts(g.holes[0])) {
       const p = nearestOn(outer, v);
       const d = len(sub(p, v));
-      if (d > 1e-6 && d < bd && inside(p, v)) (bd = d), (best = [p, v]);
+      if (d > 1e-6 && inside(p, v)) ways.push([d, [p, v]]);
     }
-    return best ? [tidyPoint(best[0]), tidyPoint(best[1])] : null;
+    return ways.sort((x, y) => x[0] - y[0]).slice(0, max).map(([, l]) => [tidyPoint(l[0]), tidyPoint(l[1])] as Line);
   }
   const o = new Outline(outer);
   const ends = runs.filter((r) => r.kind === "end").map((r) => (((r.s + r.e) / 2) % o.L + o.L) % o.L);
   const total = Math.abs(signedArea(outer));
   const N = 72;
-  let best: Line | null = null;
-  let bd = Infinity;
-  for (let i = 0; i < N; i++)
-    for (let j = i + 1; j < N; j++) {
-      const [di, dj] = [(o.L * i) / N, (o.L * j) / N];
+  // NOVAstitch (module m, B201, the human decision-maker): the ends tried are the outline's corners too, so a cut offered
+  // for a notch ends exactly on its vertex (at steps along the outline only, it ended 0.4 mm off, on the other side of
+  // the notch's empty tip); and the offered line lies wholly inside the shape (three points of it were looked at)
+  // (only the corners where the outline turns inward, sharply: a curve's many small corners are not notches, and every
+  // corner more makes the pairs tried grow as its square)
+  const turn = Math.sign(signedArea(outer));
+  const reflex = new Set(outer.flatMap((v, i) => {
+    const a = outer[(i + outer.length - 1) % outer.length], b = outer[(i + 1) % outer.length];
+    const u = sub(v, a), w = sub(b, v);
+    const c = (u[0] * w[1] - u[1] * w[0]) / Math.max(len(u) * len(w), 1e-12);
+    return c * turn < -NOTCH_SIN ? [o.c[i]] : [];
+  }));
+  const at = [...Array.from({ length: N }, (_, i) => (o.L * i) / N), ...reflex].sort((x, y) => x - y).filter((d, i, all) => !i || d - all[i - 1] > 1e-6);
+  const chords: [number, Line, number][] = [];
+  for (let i = 0; i < at.length; i++)
+    for (let j = i + 1; j < at.length; j++) {
+      const [di, dj] = [at[i], at[j]];
       const [p, q] = [o.at(di), o.at(dj)];
       const d = len(sub(q, p));
-      if (d >= bd || d < 1e-3 || !inside(p, q)) continue;
+      if (d < 1e-3 || !inside(p, q)) continue;
       const side = o.arc(di, dj);
       const share = Math.abs(signedArea(side)) / Math.max(total, 1e-12);
       if (share < 0.2 || share > 0.8) continue;
@@ -1790,11 +2125,23 @@ function proposedCut(g: Region, runs: Run[]): Line | null {
         const here = ends.filter((x) => x > di && x < dj).length;
         if (!here || here === ends.length) continue;
       }
-      bd = d;
-      best = [p, q];
+      chords.push([d, [p, q], +reflex.has(di) + +reflex.has(dj)]);
     }
-  return best ? [tidyPoint(best[0]), tidyPoint(best[1])] : null;
+  // B201: where two pieces meet the outline turns inward (a notch): the cuts from such corners are tried first, the
+  // shortest first; then the others, the shortest first
+  // (the whole line looked at only for those that come first: it costs as many steps as the outline has corners)
+  const out: Line[] = [];
+  for (const [, l] of chords.sort((x, y) => y[2] - x[2] || x[0] - y[0])) {
+    if (out.length >= max) break;
+    if (wholly(g, l[0], l[1])) out.push([tidyPoint(l[0]), tidyPoint(l[1])]);
+  }
+  return out;
 }
+
+/** B189.4: the cuts tried for a blocked piece, at most (each a making of the pieces alone, milliseconds). */
+const CUT_TRIES = 20;
+/** Inside the trial of a proposed cut: no proposals are tried again. */
+let tryingCut = false;
 
 const path = (p: Vec2[]): SubPath => ({ closed: false, nodes: p.map((q) => ({ p: q })) });
 
@@ -1802,7 +2149,7 @@ const path = (p: Vec2[]): SubPath => ({ closed: false, nodes: p.map((q) => ({ p:
 // The command
 
 /**
- * The group's start and end when the user set none (Signor Poletti, 02/12): the
+ * The group's start and end when the user set none (the human decision-maker, 02/12): the
  * point of the shape's outline nearest the object sewn before it, and the one
  * nearest the object sewn after it; the design's first object starts at the
  * pieces' leftmost end, its last ends at their rightmost (as before).
@@ -1831,24 +2178,32 @@ export function autoEnds(doc: StitchDocument, o: DesignObject, pieces: { rails: 
 }
 
 /**
- * The contour underlay of the whole shape (Signor Poletti, 02/12): a run 0.3 mm
+ * The contour underlay of the whole shape (the human decision-maker, 02/12): a run 0.3 mm
  * inside the outline holding `from`, from its point nearest `from` round to it
  * again, then round each counter of that part (there and back from that point,
  * where the way lies in the shape). The satins sewn after cover it.
  */
-const contours = new WeakMap<DesignObject, Map<string, Vec2[]>>();
-function contourOf(o: DesignObject, from: Vec2, W: number): Vec2[] {
+const contours = new WeakMap<DesignObject, Map<string, Contour>>();
+interface Contour {
+  path: Vec2[];
+  /** The counters it could not reach inside the shape (their outlines): the plan says so (rev 2187). */
+  left: Vec2[][];
+}
+function workedContour(o: DesignObject, from: Vec2, W: number, before = false): Contour {
   // the same shape from the same point: the same way round (made many times over by the T's and the offers)
-  const known = contours.get(o) ?? new Map<string, Vec2[]>();
+  const known = contours.get(o) ?? new Map<string, Contour>();
   contours.set(o, known);
-  const key = `${from[0]},${from[1]},${W}`;
-  if (!known.has(key)) known.set(key, workContour(o, from, W));
-  return known.get(key)!.map((q): Vec2 => [q[0], q[1]]);
+  const key = `${from[0]},${from[1]},${W},${before}`;
+  if (!known.has(key)) known.set(key, workContour(o, from, W, before));
+  return known.get(key)!;
+}
+function contourOf(o: DesignObject, from: Vec2, W: number, before = false): Vec2[] {
+  return workedContour(o, from, W, before).path.map((q): Vec2 => [q[0], q[1]]);
 }
 
 /**
  * The width under which a column gets no underlay on this fabric (the engine's satin_underlay;
- * Filum's thresholds, confirmed by the Signor Poletti): the contour underlay keeps out of the
+ * Filum's thresholds, confirmed by the human decision-maker): the contour underlay keeps out of the
  * shape where it is narrower (decision of 07/12).
  */
 /** The underlay settings whose change by hand makes the group's underlay a choice by hand. */
@@ -1858,7 +2213,7 @@ export const UNDERLAY_PARAMS = ["stitch.underlayAuto", "stitch.contourUnderlay",
  * The group's contour underlay: automatic, it keeps out of what is narrower than the fabric's
  * threshold; chosen by hand (rev 1914), whole when on (threshold 0) and none when off (null).
  */
-function contourWidth(base: SatinParams, hand: string[] | undefined, fabric?: Fabric): number | null {
+export function contourWidth(base: SatinParams, hand: string[] | undefined, fabric?: Fabric): number | null {
   const byHand = !!hand?.some((k) => UNDERLAY_PARAMS.includes(k)) && !base.underlayAuto;
   if (!byHand) return noUnderlayWidth(fabric);
   return base.contourUnderlay ? 0 : null;
@@ -1994,9 +2349,9 @@ function alongTip(ring: Vec2[], inward: (r: Vec2[]) => Vec2[], from: Vec2, to: V
   return way.slice(0, -1).filter((q) => len(sub(q, to)) > 1e-6);
 }
 
-function workContour(o: DesignObject, from: Vec2, W: number): Vec2[] {
+function workContour(o: DesignObject, from: Vec2, W: number, before: boolean): Contour {
   const regions = regionsOf(o);
-  if (!regions.length) return [];
+  if (!regions.length) return { path: [], left: [] };
   const g = regions.find((r) => insideRegion(r, from)) ?? regions.reduce((p, r) => (Math.min(...corners(r.outer).map((q) => len(sub(q, from)))) < Math.min(...corners(p.outer).map((q) => len(sub(q, from)))) ? r : p));
   const inset = 0.3;
   // each corner moved inside (to the left of the way round: outlines anticlockwise, counters clockwise)
@@ -2018,8 +2373,8 @@ function workContour(o: DesignObject, from: Vec2, W: number): Vec2[] {
   // not where the shape is narrower than a column with an underlay (07/12)
   const round = (r: Vec2[]) => (W > 0 ? keepOutOfNarrow(r, inward, g, W, inShape) : inward(r));
   const outer = round(corners(g.outer));
-  if (outer.length < 2) return [];
-  // the group starts exactly on S (Signor Poletti, 04/12): from S straight to the
+  if (outer.length < 2) return { path: [], left: [] };
+  // the group starts exactly on S (the human decision-maker, 04/12): from S straight to the
   // nearest corner it sees inside the shape, then round
   const seen = outer.map((_, i) => i).filter((i) => inShape(from, outer[i]));
   const k0 = seen.length ? seen.reduce((k, i) => (len(sub(outer[i], from)) < len(sub(outer[k], from)) ? i : k)) : nearest(outer, from);
@@ -2028,19 +2383,102 @@ function workContour(o: DesignObject, from: Vec2, W: number): Vec2[] {
   // the shorter way to P0, not straight across it (08/12)
   const lead = seen.length && len(sub(from, P0)) > 1e-6 ? alongTip(corners(g.outer), inward, from, P0, W) : [];
   const path = lead.length ? [from, ...lead, ...loop(outer, k0)] : seen.length && len(sub(from, P0)) > 1e-6 ? [from, ...loop(outer, k0)] : loop(outer, k0);
+  // each counter: where P0 sees it straight, round it from P0 at the end, as before (02/12); the
+  // others (rev 2187) hang on the point of the round nearest them that sees them straight, there and
+  // back on that point; seen from none, the shortest way inside the shape; reached by none, left (said)
+  const pending: { ring: Vec2[]; hole: Vec2[] }[] = [];
+  const left: Vec2[][] = [];
   for (const h of g.holes) {
     const ring = round(corners(h));
     if (ring.length < 2) continue;
     const k = nearest(ring, P0);
-    if (!inShape(P0, ring[k])) continue;
-    path.push(...loop(ring, k), P0);
+    if (inShape(P0, ring[k])) path.push(...loop(ring, k), P0);
+    else if (!before) pending.push({ ring, hole: corners(h) });
   }
-  return path.map(tidyPoint).filter((q, i, all) => i === 0 || len(sub(q, all[i - 1])) > 1e-6);
+  // the corners a way inside the shape may pass: the outlines' and the counters', moved inside, about 1 mm apart
+  const passes = (): Vec2[] => [corners(g.outer), ...g.holes.map(corners)].flatMap((r) => everyStep(inward(r), 1));
+  while (pending.length) {
+    // the counter nearest the round made so far that some point of it sees straight
+    let best: { h: number; i: number; k: number; d: number } | null = null;
+    pending.forEach(({ ring }, h) => {
+      const tries = path.map((p, i) => ({ i, k: nearest(ring, p), p })).map((x) => ({ ...x, d: len(sub(ring[x.k], x.p)) }));
+      tries.sort((x, y) => x.d - y.d);
+      const seen = tries.find((x) => inShape(x.p, ring[x.k]));
+      if (seen && (!best || seen.d < best.d)) best = { h, i: seen.i, k: seen.k, d: seen.d };
+    });
+    if (best) {
+      const { h, i, k } = best;
+      path.splice(i + 1, 0, ...loop(pending[h].ring, k), path[i]);
+      pending.splice(h, 1);
+      continue;
+    }
+    // none seen straight: the shortest way inside the shape, there and back
+    const { ring, hole } = pending.shift()!;
+    const way = wayInside(path, passes(), ring, inShape);
+    if (!way) left.push(hole);
+    else path.splice(way.i + 1, 0, ...way.via, ...loop(ring, way.k), ...[...way.via].reverse(), path[way.i]);
+  }
+  return { path: path.map(tidyPoint).filter((q, i, all) => i === 0 || len(sub(q, all[i - 1])) > 1e-6), left };
+}
+
+/** A ring's corners, with corners added where two are farther apart than `step` (closed). */
+function everyStep(ring: Vec2[], step: number): Vec2[] {
+  return ring.flatMap((p, i) => {
+    const d = sub(ring[(i + 1) % ring.length], p);
+    const m = Math.max(1, Math.ceil(len(d) / step));
+    return Array.from({ length: m }, (_, k): Vec2 => add(p, mul(d, k / m)));
+  });
+}
+
+/**
+ * The shortest way inside the shape from a point of `path` to a corner of `ring`, through the
+ * points `passes` (each joined to those within 3 mm it sees straight). Null: none.
+ * `i`: the point of `path`; `k`: the corner of `ring`; `via`: the points in between.
+ */
+function wayInside(path: Vec2[], passes: Vec2[], ring: Vec2[], inShape: (p: Vec2, q: Vec2) => boolean): { i: number; k: number; via: Vec2[] } | null {
+  // the round in steps of about 1 mm
+  const keep: number[] = [];
+  path.forEach((p, i) => {
+    if (!keep.length || i === path.length - 1 || len(sub(p, path[keep[keep.length - 1]])) >= 1) keep.push(i);
+  });
+  const nodes: Vec2[] = [...keep.map((i) => path[i]), ...passes, ...ring];
+  const np = keep.length;
+  const nr = nodes.length - ring.length;
+  const near = 3;
+  const edges: [number, number][][] = nodes.map(() => []);
+  for (let a = 0; a < nodes.length; a++)
+    for (let b = a + 1; b < nodes.length; b++) {
+      const d = len(sub(nodes[a], nodes[b]));
+      if (d <= near && inShape(nodes[a], nodes[b])) {
+        edges[a].push([b, d]);
+        edges[b].push([a, d]);
+      }
+    }
+  // from every point of the round at once, to the first corner of the counter reached
+  const dist = nodes.map((_, a) => (a < np ? 0 : Infinity));
+  const prev = nodes.map(() => -1);
+  const done = nodes.map(() => false);
+  for (;;) {
+    let a = -1;
+    for (let c = 0; c < nodes.length; c++) if (!done[c] && dist[c] < Infinity && (a < 0 || dist[c] < dist[a])) a = c;
+    if (a < 0) return null;
+    done[a] = true;
+    if (a >= nr) {
+      const chain: number[] = [];
+      for (let x = a; x >= 0; x = prev[x]) chain.unshift(x);
+      return { i: keep[chain[0]], k: a - nr, via: chain.slice(1, -1).map((x) => nodes[x]) };
+    }
+    for (const [b, d] of edges[a])
+      if (!done[b] && dist[a] + d < dist[b]) {
+        dist[b] = dist[a] + d;
+        prev[b] = a;
+      }
+  }
 }
 
 /** What m.split.apply does, with what the tool needs to tell the user. Null: nothing to split. */
 /**
- * The parts with their Overlap corners (Signor Poletti, 03/12): an arm parted from
+ * The parts with their Overlap corners (the human decision-maker, 03/12): an arm parted from
  * the next at a lap line [inner, outer] goes on along its inner side past the inner
  * vertex, into the next arm, to where that line meets the next arm's outer side
  * (X); its end is the next arm's outline from the outer tip to X. The two arms
@@ -2111,14 +2549,127 @@ function lapped(parts: Region[], laps: Line[]): { region: Region; lines: Line[] 
   });
 }
 
+/** NOVAstitch (module m, B40): how many plans this thread has made (the tests count the main thread's after Enter). */
+let plansMade = 0;
+export const splitPlansMade = (): number => plansMade;
+/**
+ * B213 (the human decision-maker, 31/12): the mouths that can close a zone left bare. Two of the user's cuts meeting at
+ * a point V (an end of both, or an end of one on the other) make an end at an angle; the line between their two other
+ * ends, inside the shape, is its mouth. A mouth is taken where the middle of a zone left bare lies in its triangle.
+ */
+interface Mouth {
+  /** The cut across the mouth (or the mouth along the outline: no cut, only the rows). */
+  m: Line;
+  /** The program's direction lines in the triangle. */
+  d: Line[];
+  /** The triangle's area (mm²) and the mouth's width (mm). */
+  area: number;
+  wide: number;
+  /** The zone's middle lies in the triangle. */
+  holds: boolean;
+  /** The point the two cuts meet at. */
+  v: Vec2;
+}
+function mouthsFor(shape: DesignObject, cuts: Line[], zones: readonly BareZone[] | null, users: Line[] = []): { mouths: Line[]; dirs: Line[]; tris: Mouth[] } {
+  const rings = regionsOf(shape).flatMap((g) => [pts(g.outer), ...g.holes.map(pts)]);
+  const onSeg = (q: Vec2, c: Line) => {
+    const ab = sub(c[1], c[0]);
+    const L2 = dot(ab, ab);
+    const t = L2 < 1e-12 ? 0 : Math.max(0, Math.min(1, dot(sub(q, c[0]), ab) / L2));
+    return len(sub(add(c[0], mul(ab, t)), q)) < 0.05;
+  };
+  const inTri = (q: Vec2, a: Vec2, b: Vec2, c: Vec2) => {
+    const s1 = cross(sub(b, a), sub(q, a)), s2 = cross(sub(c, b), sub(q, b)), s3 = cross(sub(a, c), sub(q, c));
+    return (s1 >= 0 && s2 >= 0 && s3 >= 0) || (s1 <= 0 && s2 <= 0 && s3 <= 0);
+  };
+  // the chord inside the shape; or, through a corner of the outline, inside or on it (the «k»'s leg, B214)
+  const inside = (a: Vec2, b: Vec2) => {
+    const qs = [0.1, 0.25, 0.4, 0.5, 0.6, 0.75, 0.9].map((t) => add(a, mul(sub(b, a), t)));
+    const on = (q: Vec2) => rings.some((r) => r.some((p, i) => onSeg(q, [p, r[(i + 1) % r.length]])));
+    if ([0.1, 0.25, 0.5, 0.75, 0.9].every((t) => insideRings(rings, add(a, mul(sub(b, a), t))))) return true;
+    // only a chord through a corner of the outline is taken with its points on it (the others are as they were)
+    const corner = rings.flat().some((p) => onSeg(p, [a, b]) && len(sub(p, a)) > 0.05 && len(sub(p, b)) > 0.05);
+    return corner && qs.every((q) => insideRings(rings, q) || on(q));
+  };
+  // where the chord runs along the outline (through a corner of it), the cut is its stretch inside, the longest
+  const innerStretch = (a: Vec2, b: Vec2): Line => {
+    const corners = rings.flat().filter((p) => onSeg(p, [a, b]) && len(sub(p, a)) > 0.05 && len(sub(p, b)) > 0.05);
+    const ts = [0, ...corners.map((p) => dot(sub(p, a), sub(b, a)) / dot(sub(b, a), sub(b, a))), 1].sort((x, y) => x - y);
+    let best: Line = [a, b];
+    let most = -1;
+    for (let i = 1; i < ts.length; i++) {
+      const p = add(a, mul(sub(b, a), ts[i - 1])), q = add(a, mul(sub(b, a), ts[i]));
+      const m = mul(add(p, q), 0.5);
+      if (rings.some((r) => r.some((x, k) => onSeg(m, [x, r[(k + 1) % r.length]])))) continue;
+      if (len(sub(q, p)) > most) (most = len(sub(q, p))), (best = [p, q]);
+    }
+    return best;
+  };
+  const out: Line[] = [];
+  const dirs: Line[] = [];
+  const tris: Mouth[] = [];
+  const points = cuts.flatMap((c) => [c[0], c[1]]);
+  for (const V of points) {
+    const rays: { to: Vec2; k: number }[] = [];
+    cuts.forEach((c, k) => {
+      if (!onSeg(V, c)) return;
+      for (const e of c) if (len(sub(e, V)) > 0.3) rays.push({ to: e, k });
+    });
+    for (let i = 0; i < rays.length; i++)
+      for (let j = i + 1; j < rays.length; j++) {
+        const [a, b] = [rays[i].to, rays[j].to];
+        if (rays[i].k === rays[j].k) continue;
+        // an end at an angle, not a straight line through V
+        if (Math.abs(cross(unit(sub(a, V)), unit(sub(b, V)))) < Math.sin((10 * Math.PI) / 180)) continue;
+        if (!inside(a, b) || out.some((m) => sameChord(m, [a, b]))) continue;
+        const cut = innerStretch(a, b);
+        if (out.some((m) => sameChord(m, cut))) continue;
+        // the zone's middle in the triangle, or the triangle's middle in the zone's box (a zone over both sides of a cut)
+        const tc = mul(add(add(a, b), V), 1 / 3);
+        const inBox = (z: BareZone) => tc[0] >= z.box[0] - 0.25 && tc[0] <= z.box[2] + 0.25 && tc[1] >= z.box[1] - 0.25 && tc[1] <= z.box[3] + 0.25;
+        if (zones && !zones.some((z) => inTri(z.at, a, V, b) || inBox(z))) continue;
+        out.push(cut);
+        // the triangle's rows: parallel to the mouth, or to the user's line nearest beyond it (the column it closes)
+        const mid = mul(add(a, b), 0.5);
+        const away = sub(mid, V);
+        const beyond = users
+          .filter((l) => dot(sub(mul(add(l[0], l[1]), 0.5), mid), away) > 0)
+          .sort((x, y) => len(sub(mul(add(x[0], x[1]), 0.5), mid)) - len(sub(mul(add(y[0], y[1]), 0.5), mid)))[0];
+        const u = unit(beyond ? sub(beyond[1], beyond[0]) : sub(b, a));
+        // two, near the mouth and two thirds of the way to the point: the rows the same way all along
+        for (const f of [0.12, 0.6]) {
+          const c = add(mid, mul(sub(V, mid), f));
+          const h = 0.3 * (1 - f) * len(sub(b, a));
+          dirs.push([sub(c, mul(u, h)), add(c, mul(u, h))]);
+        }
+        tris.push({ m: cut, d: dirs.slice(-2), area: Math.abs(cross(sub(a, V), sub(b, V))) / 2, wide: len(sub(cut[1], cut[0])), holds: !!zones && zones.some((z) => inTri(z.at, a, V, b)), v: V });
+      }
+  }
+  return { mouths: out, dirs, tris };
+}
+
 export function planSplit(doc: StitchDocument, raw: SplitParams): SplitPlan | null {
+  // B213: the mouths are this making's own (a plan inside it, to offer a cut, works out its own)
+  const was = { m: mouthsNow, d: mouthDirsNow, p: pointsOn };
+  mouthsNow = [];
+  mouthDirsNow = [];
+  pointsOn = false;
+  try {
+    return planSplitNow(doc, raw);
+  } finally {
+    (mouthsNow = was.m), (mouthDirsNow = was.d), (pointsOn = was.p);
+  }
+}
+
+function planSplitNow(doc: StitchDocument, raw: SplitParams): SplitPlan | null {
+  plansMade++;
   if (raw.asFill) {
     const { asFill: _a, ...rest } = raw;
     void _a;
     const filled = asFillDoc(doc, raw.id);
-    return filled ? planSplit(filled, rest) : null;
+    return filled ? planSplitNow(filled, rest) : null;
   }
-  // the branches (Signor Poletti, 04/12): where a piece is joined to the side of a column
+  // the branches (the human decision-maker, 04/12): where a piece is joined to the side of a column
   // and, in the sewing order, a link would have to cross a satin already sewn, the
   // column is parted there by a T (the one offered in grey before), so every branch
   // hangs at a junction: reached with running stitches along its middle, sewn coming
@@ -2127,7 +2678,7 @@ export function planSplit(doc: StitchDocument, raw: SplitParams): SplitPlan | nu
   let best = planOnce(doc, raw, tees);
   if (raw.piecesOnly) return best;
   const shape = doc.objects.find((x) => x.id === raw.id);
-  // E in the middle of a piece (Signor Poletti, 04/12): the piece is cut at E's height, unseen
+  // E in the middle of a piece (the human decision-maker, 04/12): the piece is cut at E's height, unseen
   // like the T's, so E is at a testata of the part sewn last
   const atE = shape && best && !best.blocked.length && raw.end ? cutAtE(shape, best, tidyPoint(raw.end)) : null;
   if (atE) {
@@ -2166,6 +2717,125 @@ export function planSplit(doc: StitchDocument, raw: SplitParams): SplitPlan | nu
     if (!pick || pick.left >= stretches.length) break;
     tees = pick.tees;
     best = pick.plan;
+  }
+  // B219 (b): two cuts of the user meeting at a point on top of a trunk are the sides of a triangle, even where they turn
+  // less than SIDE_DEG from the trunk's flanks: the trunk stops at the mouth, straight, and the triangle is a piece of
+  // its own, sewn from the mouth to the point (as B216 makes it). Whether or not anything is left bare: the rows of the
+  // trunk are slanted otherwise. Only where the triangle is still one piece with what lies beyond its mouth; kept only
+  // if nothing is blocked and no column gets narrower than SATIN_MIN for it.
+  if (!pointsOn && shape && best && !best.blocked.length) {
+    const narrow = (p: SplitPlan) =>
+      p.doc.objects.filter((o) => p.made.includes(o.id) && o.stitch.type === "satin" && (columnWidth(o)?.width ?? SATIN_MIN) < SATIN_MIN - 1e-6).length;
+    const pieceAt = (p: SplitPlan, q: Vec2) =>
+      p.doc.objects.find((o) => p.made.includes(o.id) && o.stitch.type === "satin" && (() => {
+        const r = satinOutline(o);
+        return !!r && insideRings([r], q);
+      })());
+    const rings = regionsOf(shape).flatMap((g) => [pts(g.outer), ...g.holes.map(pts)]);
+    // the point on the outline: the top of the letter, not where cuts cross inside it (the middle of an X)
+    const onOutline = (q: Vec2) =>
+      rings.some((r) =>
+        r.some((p, i) => {
+          const e = sub(r[(i + 1) % r.length], p);
+          const t = Math.max(0, Math.min(1, dot(sub(q, p), e) / Math.max(dot(e, e), 1e-12)));
+          return len(sub(q, add(p, mul(e, t)))) < 0.05;
+        }),
+      );
+    // the ways the outline goes on from `e` (on it), each a unit vector
+    const ways = (e: Vec2) => {
+      const out: Vec2[] = [];
+      for (const r of rings)
+        r.forEach((p, i) => {
+          const q = r[(i + 1) % r.length];
+          const ed = sub(q, p);
+          const t = Math.max(0, Math.min(1, dot(sub(e, p), ed) / Math.max(dot(ed, ed), 1e-12)));
+          if (len(sub(e, add(p, mul(ed, t)))) >= 0.05) return;
+          for (const w of [p, q]) if (len(sub(w, e)) > 1e-3 && !out.some((o) => dot(o, unit(sub(w, e))) > 1 - 1e-9)) out.push(unit(sub(w, e)));
+        });
+      return out;
+    };
+    // the trunk's flanks at the two ends of the mouth: of the ways on from each, the two that run alongside each other
+    // (the trunk), not the arms that part; how far each cut from the point turns from its flank (degrees)
+    const flankTurns = (a: Vec2, b: Vec2, v: Vec2): number[] => {
+      const [wa, wb] = [ways(a), ways(b)];
+      let pick: [Vec2, Vec2] | null = null;
+      let most = -Infinity;
+      for (const x of wa)
+        for (const y of wb)
+          if (dot(x, y) > most) (most = dot(x, y)), (pick = [x, y]);
+      if (!pick) return [Infinity, Infinity];
+      const deg = (u: Vec2, f: Vec2) => (Math.acos(Math.max(-1, Math.min(1, dot(u, f)))) * 180) / Math.PI;
+      return [deg(unit(sub(a, v)), pick[0]), deg(unit(sub(b, v)), pick[1])];
+    };
+    const fused = mouthsFor(shape, raw.cuts ?? [], null, raw.directions ?? []).tris.filter((c) => {
+      if (c.wide < SATIN_MIN || c.area < BARE_MIN_MM2 || !onOutline(c.v)) return false;
+      // B221 (the human decision-maker, the two K's): only where both cuts turn less than SIDE_DEG from the trunk's
+      // flanks they run into (the T, a bent Y); a cut at a wider angle (the K's leg) leaves the making as it was
+      const [a, b] = c.m;
+      const mid = mul(add(a, b), 0.5);
+      const away = unit(sub(mid, c.v));
+      const inner = pieceAt(best!, add(mid, mul(away, -0.3)));
+      if (!inner || inner !== pieceAt(best!, add(mid, mul(away, 0.3)))) return false;
+      return flankTurns(a, b, c.v).every((d) => d < SIDE_DEG);
+    });
+    if (fused.length) {
+      try {
+        pointsOn = true;
+        mouthsNow = fused.map((m) => m.m);
+        mouthDirsNow = fused.flatMap((m) => m.d);
+        const again = planSplitNow(doc, raw);
+        const bare = (p: SplitPlan) => (p.bare ?? []).reduce((t, z) => t + z.area, 0);
+        if (again && !again.blocked.length && narrow(again) <= narrow(best) && bare(again) <= bare(best) + 0.05) best = again;
+      } finally {
+        pointsOn = false;
+        mouthsNow = [];
+        mouthDirsNow = [];
+      }
+    }
+  }
+  // B213/B216: a zone the making as before leaves bare, in the triangle of an end of two cuts at an angle: that triangle
+  // becomes a piece of its own, parted by a cut of the program across its mouth (none where the outline closes it), sewn
+  // from the mouth to the point. One
+  // triangle for each zone, tried one at a time, the whole making again with it (the T's worked out anew): kept only if
+  // its mouth is at least SATIN_MIN wide, it covers at least BARE_MIN_MM2, the bare area shrinks and no column gets
+  // narrower than SATIN_MIN for it; otherwise that zone stays as it was, said in purple. Never a triangle out of a piece
+  // of this making (the mouths come from the user's cuts only). Where no zone is bare nothing changes.
+  if (!pointsOn && shape && best && !best.blocked.length && best.bare?.length) {
+    const area = (p: SplitPlan) => (p.bare ?? []).reduce((a, z) => a + z.area, 0);
+    const narrow = (p: SplitPlan) =>
+      p.doc.objects.filter((o) => p.made.includes(o.id) && o.stitch.type === "satin" && (columnWidth(o)?.width ?? SATIN_MIN) < SATIN_MIN - 1e-6).length;
+    let now = best;
+    const taken: Mouth[] = [];
+    const tried = new Set<string>();
+    try {
+      pointsOn = true;
+      for (let round = 0; round < 8; round++) {
+        const zone = [...(now.bare ?? [])].filter((z) => z.area >= BARE_MIN_MM2).sort((x, y) => y.area - x.area).find((z) => !tried.has(JSON.stringify(z.at)));
+        if (!zone) break;
+        tried.add(JSON.stringify(zone.at));
+        const near = mouthsFor(shape, raw.cuts ?? [], [zone], raw.directions ?? []).tris
+          .filter((c) => c.wide >= SATIN_MIN && c.area >= BARE_MIN_MM2 && !taken.some((m) => sameChord(m.m, c.m)))
+          .sort((x, y) => Number(y.holds) - Number(x.holds) || Math.abs(x.area - zone.area) - Math.abs(y.area - zone.area));
+        // no mouth for it: a triangle the outline closes (a V's notch), to a point, no cut
+        const tries: (Mouth | null)[] = near.length ? near : [null];
+        for (const c of tries) {
+          const use = c ? [...taken, c] : taken;
+          mouthsNow = use.map((m) => m.m);
+          mouthDirsNow = use.flatMap((m) => m.d);
+          const again = planSplitNow(doc, raw);
+          if (again && !again.blocked.length && area(again) < area(now) - 0.05 && narrow(again) <= narrow(now)) {
+            if (c) taken.push(c);
+            now = again;
+            break;
+          }
+        }
+      }
+    } finally {
+      pointsOn = false;
+      mouthsNow = [];
+      mouthDirsNow = [];
+    }
+    if (now !== best) return now;
   }
   if (!best || best.blocked.length || raw.offers === false) return best;
   // where a link still stays uncovered: the warning, and a T offered in grey when one solves it
@@ -2245,8 +2915,57 @@ function cutAtE(shape: DesignObject, plan: SplitPlan, E: Vec2): Line | null {
 /** The group's objects in their order (pieces and links) in a plan's document. */
 function groupObjects(p: SplitPlan): DesignObject[] {
   const g = p.doc.nova?.splitGroups?.find((x) => x.id === p.record);
-  const ids = new Set([...(g?.pieceIds ?? []), ...(g?.linkIds ?? [])]);
+  const ids = new Set(g ? groupIds(g) : []);
   return p.doc.objects.filter((x) => ids.has(x.id));
+}
+
+/**
+ * B189.1: where `q` lies on a testata of one of `pieces` (the segment between its two rails' first, or last, points,
+ * within 0.05 mm) and not on one of its corners: the testata's corners, the nearer and the other; at the same distance
+ * (within 0.01 mm) `tie`, the nearer the first rail's. Else null.
+ */
+export function testataCorners(pieces: readonly { rails: [Vec2[], Vec2[]] }[], q: Vec2): { near: Vec2; far: Vec2; tie: boolean } | null {
+  for (const { rails: [a, b] } of pieces) {
+    if (a.length < 2 || b.length < 2) continue;
+    for (const [p, r] of [[a[0], b[0]], [a[a.length - 1], b[b.length - 1]]] as [Vec2, Vec2][]) {
+      const dp = len(sub(q, p)), dr = len(sub(q, r));
+      const e = sub(r, p), l2 = dot(e, e);
+      const t = l2 < 1e-18 ? 0 : Math.max(0, Math.min(1, dot(sub(q, p), e) / l2));
+      if (len(sub(q, add(p, mul(e, t)))) > 0.05) continue;
+      if (dp <= 0.05 || dr <= 0.05) return null;
+      const tie = Math.abs(dp - dr) <= 0.01;
+      return tie || dp < dr ? { near: p, far: r, tie } : { near: r, far: p, tie };
+    }
+  }
+  return null;
+}
+
+/** B189.1: the testata `q` lies on among `objects`' satins (testataCorners), or null. */
+export function cornerChoice(objects: readonly DesignObject[], q: Vec2): { near: Vec2; far: Vec2; tie: boolean } | null {
+  const pieces = objects.filter((x) => x.stitch.type === "satin" && x.paths.length === 2).map((x) => ({ rails: [x.paths[0].nodes.map((n) => n.p as Vec2), x.paths[1].nodes.map((n) => n.p as Vec2)] as [Vec2[], Vec2[]] }));
+  return testataCorners(pieces, q);
+}
+
+/** B189.1, B190.2: the corners the needle may start or end on for a point `q` on a testata (both), or null. */
+export function cornersOf(objects: readonly DesignObject[], q: Vec2): Vec2[] | null {
+  const c = cornerChoice(objects, q);
+  return c ? [c.near, c.far] : null;
+}
+
+/** B208 (the human decision-maker, looking at the cells at true size): a zone left bare of 1.5 mm² or more is said
+ *  and marked, below that not; each zone on its own, never the sum of the crumbs. */
+export const BARE_MIN_MM2 = 1.5;
+/** The bare zones that are said and marked (B208). */
+export const bareToSay = <Z extends { area: number }>(zones: readonly Z[]): Z[] => zones.filter((z) => z.area >= BARE_MIN_MM2);
+/** B205: the zones of the shape the pieces made leave bare (the shape's own outline and counters, as split). */
+function bareOf(o: DesignObject, made: readonly DesignObject[]): BareZone[] {
+  const rings = regionsOf(o).flatMap((g) => [pts(g.outer), ...g.holes.map(pts)]);
+  const all = rings.flat();
+  const w = Math.max(...all.map((q) => q[0])) - Math.min(...all.map((q) => q[0]));
+  const h = Math.max(...all.map((q) => q[1])) - Math.min(...all.map((q) => q[1]));
+  // about 60 000 samples at most: a big shape is looked at on a coarser grid
+  const step = Math.max(0.25, Math.sqrt((w * h) / 60000));
+  return bareToSay(bareZones(rings, made, step));
 }
 
 function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPlan | null {
@@ -2270,7 +2989,7 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
   const status = lineStatus(o, { cuts: params.cuts ?? [], directions: params.directions ?? [] });
   // ordinary cuts first, T's after their bases; the pieces meet on the cut, the
   // overlap is added at the columns' ends
-  const cuts = countingCuts(regionsOf(o), [...(params.cuts ?? []), ...tees]);
+  const cuts = countingCuts(regionsOf(o), [...(params.cuts ?? []), ...mouthsNow, ...tees]);
   const directions = (params.directions ?? []).filter((_, k) => status.directions[k]);
   for (const cut of cuts) parts = cutParts(parts, cut, 0);
   // an Overlap corner parts the arms where a Mitred corner would cut them; each arm then goes on to the outer tip
@@ -2282,7 +3001,12 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
     const k = partOfLine(parts, l);
     if (k >= 0) dirs[k].push(l);
   }
-  // how far each end goes into the piece beyond its cut (Signor Poletti, 02/12): the
+  const userDirs = dirs.map((d) => d.length);
+  for (const l of mouthDirsNow) {
+    const k = partOfLine(parts, l);
+    if (k >= 0 && !userDirs[k]) dirs[k].push(l);
+  }
+  // how far each end goes into the piece beyond its cut (the human decision-maker, 02/12): the
   // whole overlap into a piece the cut runs along the flank of, half into a piece
   // the cut is an end of too
   const runsOf = parts.map((g, k) => {
@@ -2302,7 +3026,8 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
   };
   const autoDir: number[] = [];
   const blocked: { outline: Vec2[]; cut: Line | null }[] = [];
-  const base = { ...defaultStitch("satin"), ...newObjectDefaults(doc).satin, ...params.stitch, type: "satin", reverse: false, multi: false, guides: undefined, reverseRails: "none" } as StitchParams & SatinParams;
+  const candidates: Line[][] = [];
+  const base = { ...defaultStitch("satin"), ...objectDefaults(doc).satin, ...params.stitch, type: "satin", reverse: false, multi: false, guides: undefined, reverseRails: "none" } as StitchParams & SatinParams;
   const group = parts.length > 1 ? uid("g") : undefined;
   const hand = (params.handUnderlay ?? []).filter((k) => UNDERLAY_PARAMS.includes(k));
   const made: DesignObject[] = [];
@@ -2314,13 +3039,15 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
     const onLap = (m: Vec2) => ext.lines.some((l) => onSegment(m, l));
     const col = columnOf(ext.region, [...cuts, ...ext.lines], ls, (x, y, kind) => (onLap(midOf(x, y)) ? 0 : reachOf(k, x, y, kind)));
     if ("blocked" in col) {
-      blocked.push({ outline: pts(g.outer), cut: proposedCut(g, runsOf[k]) });
+      const cands = proposedCuts(g, runsOf[k], tryingCut ? 1 : CUT_TRIES);
+      blocked.push({ outline: pts(g.outer), cut: cands[0] ?? null });
+      candidates.push(cands);
       return;
     }
     const rails = col.rails;
     made.push({
       id: uid(),
-      name: parts.length > 1 ? `${o.name} ${k + 1}` : o.name,
+      name: parts.length > 1 ? derivedName(o.name, `${o.name} ${k + 1}`) : o.name,
       thread: o.thread,
       visible: o.visible,
       locked: false,
@@ -2329,22 +3056,50 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
       trimAfter: false,
       stopAfter: false,
       ...(group ? { group } : o.group ? { group: o.group } : {}),
-      // the underlay chosen by hand stays recorded on the pieces made again (Signor Poletti, 08/12)
+      // the underlay chosen by hand stays recorded on the pieces made again (the human decision-maker, 08/12)
       ...(hand.length ? { nova: { edited: [...hand] } } : {}),
     });
   });
+  // NOVAstitch (module m, B189.4, the human decision-maker): the cut offered for a blocked piece is the shortest after which
+  // that piece is no longer blocked (the pieces made with it: fewer red ones); one click. None such (a piece one cut
+  // can't solve, an A with its counter): the first tried, a step (module t's k.62: offered, written back, the next one)
+  if (!tryingCut)
+    blocked.forEach((b, k) => {
+      for (const c of candidates[k]) {
+        tryingCut = true;
+        let p: SplitPlan | null = null;
+        try {
+          p = planOnce(doc, { ...raw, cuts: [...(raw.cuts ?? []), c], piecesOnly: true }, tees);
+        } finally {
+          tryingCut = false;
+        }
+        if (p && p.blocked.length < blocked.length) {
+          b.cut = c;
+          return;
+        }
+      }
+    });
   if (blocked.length) return { doc, parts: made.length, auto: autoDir, blocked, overlap, made: [], proposals: [], uncovered: 0, cuts: params.cuts ?? [] };
   if (!made.length) return null;
-  if (params.piecesOnly) return { doc, parts: made.length, auto: autoDir, blocked, overlap, made: made.map((m) => m.id), proposals: [], uncovered: 0, cuts: params.cuts ?? [] };
+  const bare = tryingCut ? [] : bareOf(o, made);
+  if (params.piecesOnly) return { doc, parts: made.length, auto: autoDir, blocked, overlap, made: made.map((m) => m.id), proposals: [], uncovered: 0, cuts: params.cuts ?? [], ...(bare.length ? { bare } : {}) };
   // the sewing order: satins in the order and way the sequence gives, running links between
   const pieces = made.map((m) => ({ id: m.id, rails: [m.paths[0].nodes.map((x) => x.p), m.paths[1].nodes.map((x) => x.p)] as [Vec2[], Vec2[]] }));
   const auto = autoEnds(doc, o, pieces);
-  const S = params.start ?? auto.start;
-  const E = params.end ?? auto.end;
+  // NOVAstitch (module m, B189.1, the human decision-maker): a start or an end set on a column's testata, not on a corner,
+  // is that testata's nearest corner, where a column's rows end (the rule of the exact end stays); at the same distance
+  // from both the first rail's here, and the brother takes the corner whose route is better (fratello.ts; B190.2: the
+  // other corner of the same testata too, where the nearer leaves thread in sight). The group keeps the point as set
+  // B194.1 (the human decision-maker): in a font's letter it stays, unless the brother finds thread in sight from there
+  const toCorner = params.cornerEnds ?? !(params.keepJumps ?? letterCellOpen());
+  const atCorner = (q: Vec2 | null | undefined) => (q && toCorner ? (testataCorners(pieces, q)?.near ?? q) : q);
+  const S = atCorner(params.start) ?? auto.start;
+  const E = atCorner(params.end) ?? auto.end;
   // first the contour underlay of the whole shape, from the outline's point nearest the start
-  // (one object, Signor Poletti 02/12), then the columns in a row
+  // (one object, the human decision-maker 02/12), then the columns in a row
   const W = contourWidth(base, params.handUnderlay, doc.fabric);
   const contour = W === null ? [] : contourOf(o, S, W);
+  const countersLeft = W === null ? [] : [...workedContour(o, S, W).left];
   const steps = sequence(pieces, S, E, { exactEnd: !!params.end });
   // back to S the way the contour left it, along the tip when S is on one; then it ends on the
   // tip's last corner before S, so S stays the first stitch of the satin (08/12)
@@ -2353,29 +3108,75 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
   if (contour.length > 1) steps.unshift({ kind: "run", path: back > 1 ? contour.slice(1, back + 1).reverse() : [P0, S] });
   const byId = new Map(made.map((m) => [m.id, m]));
   const ordered: DesignObject[] = [];
-  if (contour.length > 1)
-    ordered.push({
-      id: uid(),
-      name: `${o.name} – ${t("m.split.contour")}`,
-      thread: o.thread,
-      visible: o.visible,
-      locked: false,
-      paths: [{ closed: false, nodes: contour.map((p) => ({ p })) }],
-      stitch: { ...defaultStitch("running"), length: 2 } as StitchParams,
-      trimAfter: false,
-      stopAfter: false,
-    });
+  // the group's contour underlays, in sewing order (contourUnderlayIds, rev 2187-2188)
+  const underlayIds: string[] = [];
+  const underlayOf = (path: Vec2[]): DesignObject => ({
+    id: underlayIds[underlayIds.push(uid()) - 1],
+    name: derivedName(o.name, `${o.name} – ${t("m.split.contour")}`),
+    thread: o.thread,
+    visible: o.visible,
+    locked: false,
+    paths: [{ closed: false, nodes: path.map((p) => ({ p })) }],
+    stitch: { ...defaultStitch("running"), length: 2 } as StitchParams,
+    trimAfter: false,
+    stopAfter: false,
+  });
+  if (contour.length > 1) ordered.push(underlayOf(contour));
+  // a part apart (the dot of the i): its own contour underlay, from where the jump lands, before its
+  // pieces (rev 2187); then back there the way it left, and on
+  const regionAt = (q: Vec2) => partAt(o, q);
+  const underlaid = new Set([regionAt(S)]);
   let run: Vec2[] = [];
   let links = 0;
+  // NOVAstitch (module m, B167; the human decision-maker's rule, rev 2893–2896): beyond «Cucitura dritta fino a» the thread is
+  // cut, always. A run left uncovered on the cloth, outside the shape, longer than that (core/trattoScoperto's isOver) is not
+  // sewn: the piece before it is trimmed and the run starts again where the stretch ends, back on the shape (inside it the
+  // pieces sewn after cover it). In a font's letter too: there a run is sewn as it is, at every size.
+  const limit = limitOf(doc);
+  const cutAfter = new Set<string>();
+  // on the shape (its edge within 0.05 mm counts as on it, as in optimizer/planMeasure): what the group's pieces cover
+  const shapeRegions = regionsOf(o);
+  const rings = shapeRegions.flatMap((r) => [r.outer, ...r.holes].map((ring) => corners(ring)));
+  const nearEdge = (q: Vec2) =>
+    rings.some((c) =>
+      c.some((p, i) => {
+        const d = sub(c[(i + 1) % c.length], p), L2 = dot(d, d);
+        const u = L2 > 0 ? Math.max(0, Math.min(1, dot(sub(q, p), d) / L2)) : 0;
+        return len(sub(q, add(p, mul(d, u)))) <= 0.05;
+      }),
+    );
+  const inShape = (q: Vec2) => shapeRegions.some((r) => insideRegion(r, q)) || nearEdge(q);
+  const afterLongStretch = (pts: Vec2[]): Vec2[] | null => {
+    let from: Vec2[] | null = null, out = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i], n = Math.max(1, Math.ceil(len(sub(b, a)) / 0.1));
+      for (let k = 1; k <= n; k++) {
+        const q = add(a, mul(sub(b, a), k / n));
+        if (!inShape(q)) out += len(sub(b, a)) / n;
+        else {
+          if (isOver(out, limit)) from = [q, ...pts.slice(k === n ? i + 1 : i)];
+          out = 0;
+        }
+      }
+    }
+    return isOver(out, limit) ? [] : from;
+  };
   // (the last run, to E, is kept however short: the group ends on E)
   const flush = (last = false) => {
-    const pts = run.filter((q, i) => i === 0 || len(sub(q, run[i - 1])) > 1e-6);
+    let pts = run.filter((q, i) => i === 0 || len(sub(q, run[i - 1])) > 1e-6);
     run = [];
+    const rest = params.net !== false && pts.length > 1 ? afterLongStretch(pts) : null;
+    // after the trim the run is sewn from where the stretch ends, its own way (not the nearer end to the trim)
+    const fixed = !!rest && rest.length > 1;
+    if (rest) {
+      if (ordered.length) cutAfter.add(ordered[ordered.length - 1].id);
+      pts = rest;
+    }
     if (pts.length < 2 || (!last && pts.slice(1).reduce((l, q, i) => l + len(sub(q, pts[i])), 0) < 0.3)) return;
     links++;
     ordered.push({
       id: uid(),
-      name: `${o.name} – ${t("m.split.link")} ${links}`,
+      name: derivedName(o.name, `${o.name} – ${t("m.split.link")} ${links}`),
       thread: o.thread,
       visible: o.visible,
       locked: false,
@@ -2384,7 +3185,7 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
       trimAfter: false,
       stopAfter: false,
       // the last run is sewn towards E, wherever the satin before it ended
-      ...(last ? { start: pts[0], end: pts[pts.length - 1] } : {}),
+      ...(last || fixed ? { start: pts[0], end: pts[pts.length - 1] } : {}),
     });
   };
   for (const st of steps) {
@@ -2393,6 +3194,16 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
       flush();
       // the object before a jump: locked, a jump, locked (a trim only if the machine cuts its jumps)
       if (ordered.length) ordered[ordered.length - 1] = { ...ordered[ordered.length - 1], link: "jump" };
+      const r = regionAt(st.to);
+      if (W === null || r < 0 || underlaid.has(r)) continue;
+      underlaid.add(r);
+      const part = contourOf(o, st.to, W);
+      countersLeft.push(...workedContour(o, st.to, W).left);
+      if (part.length < 2) continue;
+      ordered.push(underlayOf(part));
+      const end = part[part.length - 1];
+      const at = len(sub(part[0], end)) > 1e-6 ? part.findIndex((q, i) => i > 0 && len(sub(q, end)) < 1e-6) : -1;
+      run = [...(at > 1 ? part.slice(0, at + 1).reverse() : [end, st.to])];
     } else {
       flush();
       const m = byId.get(st.id)!;
@@ -2404,11 +3215,20 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
   ordered.push(...byId.values());
   // inside the group the thread is never cut: each object joins the next (sewn through,
   // no locks), but where the sequence jumps; after the last one Filum decides as usual
+  // NOVAstitch (module m, B127, rev 2905; the human decision-maker's rule, rev 2896): a jump to a part standing apart up
+  // to «Cucitura dritta fino a» stays a jump (locked, no trim); beyond it the thread is cut. The length is
+  // core/trattoScoperto's, as after «Ottimizza» (optimizer/gruppo.ts partJumps)
+  // in a font's letter the jump stays a jump: the lettering cuts it at its real size
+  const keepJumps = params.keepJumps ?? letterCellOpen();
   ordered.forEach((x, k) => {
     if (k === ordered.length - 1) {
       const { link: _drop, ...rest } = x;
       void _drop;
       ordered[k] = rest;
+    } else if (cutAfter.has(x.id) || (!keepJumps && x.link === "jump" && tooFar(endsOfObject(x)[1], endsOfObject(ordered[k + 1])[0], limit))) {
+      const { link: _drop, ...rest } = x;
+      void _drop;
+      ordered[k] = { ...rest, trimAfter: true };
     } else if (x.link !== "jump") ordered[k] = { ...x, link: "join" };
   });
   // the satins and their links are one group (in the shape's group, if it had one)
@@ -2432,12 +3252,41 @@ function planOnce(doc: StitchDocument, raw: SplitParams, tees: Line[]): SplitPla
     overlap: tidyNumber(overlap),
     ...(params.laps?.length ? { laps: params.laps } : {}),
     ...(params.underlay ? { underlay: params.underlay } : {}),
+    // which objects are its contour underlays (rev 2150-2151, 2187-2188): found by this, not by their shape, whatever
+    // the fabric; the first in the old field too (the 0.7.0-ottimizza.1 reads only that), and all of them still in
+    // linkIds during the passage (a program that does not know the list makes the group again without leaving them)
+    ...(underlayIds.length ? { contourUnderlayId: underlayIds[0], contourUnderlayIds: [...underlayIds] } : {}),
   };
   const others = out.nova?.splitGroups ?? [];
   const at = others.findIndex((x) => x.id === record.id);
   const splitGroups = at >= 0 ? others.map((x, k) => (k === at ? record : x)) : [...others, record];
   const withGroup: StitchDocument = { ...out, nova: { schemaVersion: out.nova?.schemaVersion ?? 1, ...out.nova, splitGroups } };
-  return { doc: withGroup, parts: made.length, auto: autoDir, blocked, overlap, made: made.map((m) => m.id), proposals: [], uncovered: 0, ends: { start: S, end: E }, record: record.id, cuts: params.cuts ?? [] };
+  return { doc: withGroup, parts: made.length, auto: autoDir, blocked, overlap, made: made.map((m) => m.id), proposals: [], uncovered: 0, ends: { start: S, end: E }, record: record.id, cuts: params.cuts ?? [], ...(countersLeft.length ? { countersLeft } : {}), ...(bare.length ? { bare } : {}) };
+}
+
+/** Where an object of a group starts and ends being sewn (as group.ts reads it). */
+function endsOfObject(o: DesignObject): [Vec2, Vec2] {
+  if (o.stitch.type === "satin" && o.paths.length >= 2) {
+    const a = o.paths[0].nodes.map((n) => n.p), b = o.paths[1].nodes.map((n) => n.p);
+    const k = Math.min(a.length, b.length) - 1;
+    const mid = (p: Vec2, q: Vec2): Vec2 => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+    const e: [Vec2, Vec2] = [mid(a[0], b[0]), mid(a[k], b[k])];
+    return (o.stitch as SatinParams).reverse ? [e[1], e[0]] : e;
+  }
+  const n = o.paths[0]?.nodes ?? [];
+  return [o.start ?? n[0]?.p ?? [0, 0], o.end ?? n[n.length - 1]?.p ?? [0, 0]];
+}
+
+/**
+ * Whether a run is the contour underlay m.split.apply makes for the shape `o` (its first object):
+ * the same path from the same point, within 0.001 mm (a group moved as a whole: rounded again).
+ * `W`: the width the underlay keeps out of (contourWidth); null: no contour underlay.
+ */
+export function isContourOf(o: DesignObject, path: Vec2[], W: number | null): boolean {
+  if (path.length < 2 || W === null) return false;
+  // (or as it was made before the counters seen from nowhere near got their round, rev 2187)
+  const same = (c: Vec2[]) => c.length === path.length && c.every((q, i) => len(sub(q, path[i])) <= 1e-3);
+  return same(contourOf(o, path[0], W)) || same(contourOf(o, path[0], W, true));
 }
 
 /** Ends nearer than this (mm) close an outline (asFill). */
@@ -2459,7 +3308,7 @@ export function asFillDoc(doc: StitchDocument, id: string): StitchDocument | nul
     return { ...sp, closed: true, nodes: [{ ...n[0], ...(last.i ? { i: last.i } : {}) }, ...n.slice(1, -1)] };
   });
   if (!paths.some((sp) => sp.closed && sp.nodes.length >= 3)) return null;
-  const stitch = { ...defaultStitch("fill"), ...newObjectDefaults(doc).fill, type: "fill" } as StitchParams;
+  const stitch = { ...defaultStitch("fill"), ...objectDefaults(doc).fill, type: "fill" } as StitchParams;
   const filled: DesignObject = { ...o, paths, stitch };
   return { ...doc, objects: doc.objects.map((x) => (x === o ? filled : x)) };
 }

@@ -1,6 +1,6 @@
 {
-  "n.list": "The «Variety» list in the tatami and satin properties",
-  "n.item": "An entry of the «Variety» list (with its picture)",
+  "n.list": "The «Choose…» button of the varieties, in the tatami and satin properties: it opens their window",
+  "n.item": "A variety in the varieties window (with its picture)",
   "n.random": "The «Random» switch of the varieties",
   "n.random.length": "The random length range (min–max)",
   "n.random.offset": "The random shift range (min–max)",
@@ -9,6 +9,5 @@
   "n.foam": "The note that varieties are not available on a satin over foam",
   "n.folder.open": "The «Open varieties folder» button (desktop only)",
   "n.folder.reload": "The «Reload» button of the varieties (desktop only)",
-  "n.carve": "The «Carving» heading of the tatami's «Variety» list (the carvings follow it)",
   "n.carve.size": "The carving's size (mm), when a carving is chosen"
 }

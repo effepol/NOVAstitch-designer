@@ -12,7 +12,10 @@ const NAME = "NOVAstitch Designer";
 
 // README and NOTICE
 const readme = read("README.md");
-check(readme.startsWith(`# ${NAME}`) && readme.includes("**Stato / Status.**") && readme.includes("Vedi `LICENSE`. Basato su Filum: vedi `NOTICE`."), "README is NOVAstitch Designer's");
+// 1.0: one file per language, no HTML comments (internal notes) in either
+const readmeIt = read("README.it.md");
+check(readme.startsWith(`# ${NAME}`) && readme.includes("**Version 1.0**") && readme.includes("See `LICENSE`. Based on Filum: see `NOTICE`.") && readme.includes('href="README.it.md"') && !readme.includes("<!--"), "README is NOVAstitch Designer's");
+check(readmeIt.startsWith(`# ${NAME}`) && readmeIt.includes("**Versione 1.0**") && readmeIt.includes("Vedi `LICENSE`. Basato su Filum: vedi `NOTICE`.") && readmeIt.includes('href="README.md"') && !readmeIt.includes("<!--"), "README.it is NOVAstitch Designer's, in Italian");
 check(existsSync(path.join(root, "NOTICE")), "there is a NOTICE file");
 const notice = existsSync(path.join(root, "NOTICE")) ? read("NOTICE") : "";
 check(notice.includes("Copyright (c) 2026 Poletti Centro Cucito") && notice.includes("versione modificata di Filum") && notice.includes("modified version of Filum"), "NOTICE says who modified Filum, in Italian and English");
@@ -22,10 +25,11 @@ for (const kept of [
   "Benjamin Kleinert", // Filum (Cargo.toml authors)
   "Ink/Stitch authors", // ported algorithms, thread charts
   "Copyright (c) 2018 Tatarize", // pystitch, crates/formats
-  "Chaoning Zhang", "Xavier Soria Poma", "Caroline Chan", "Tesseract", // bundled models
   "Copyright 2014 The Nunito Project Authors", "Copyright © 2010 by Dharma Type", "Copyright 2018 The Pacifico Project Authors", // interface fonts
-  "ui/public/embroidery-fonts", "infinipicto", "precious", "nick_ainley", "Seniors Studio", // embroidery fonts
-  "Madeira", "Embroidery Nerds", "CC BY-NC-SA 4.0", "Hoshyari", "VTracer", // colours, optional downloads, research
+  // the embroidery fonts: the program's own (module w, B48: the Ink/Stitch collection and its 8 downloads went), their
+  // licences and the copyright of the fonts they are made from
+  "ui/public/nsd-fonts", "SIL OFL 1.1", "Apache 2.0", "The Roboto Flex Project Authors", "The Roboto Slab Project Authors", "The JetBrains Mono Project Authors",
+  "Madeira", "Embroidery Nerds", "Jobard", "Noris", // colours, optional downloads, research
   "ui/public/licenses/third-party.json",
 ])
   check(notice.includes(kept), `NOTICE keeps: ${kept}`);

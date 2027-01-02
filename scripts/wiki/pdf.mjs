@@ -18,17 +18,22 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { lighter } from "./peso.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const WIKI = join(ROOT, "docs", "wiki");
 const UI = join(ROOT, "ui");
 const uiRequire = createRequire(join(UI, "package.json"));
+const UPNG = uiRequire("@pdf-lib/upng").default ?? uiRequire("@pdf-lib/upng");
 
 export const LANGS = ["it", "en"];
 
+/** La versione del programma, quella di package.json (la stessa dell'installatore, src-tauri/tauri.conf.json). */
+export const VERSION = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")).version;
+
 const T = {
-  it: { manual: "Manuale", intro: "Introduzione", contents: "Indice", chapter: "Capitolo", version: "Versione 0.3 — modalità Studio", file: "NOVAstitch-Designer-Manuale-it.pdf", skip: "Capitoli" },
-  en: { manual: "Manual", intro: "Introduction", contents: "Contents", chapter: "Chapter", version: "Version 0.3 — Studio mode", file: "NOVAstitch-Designer-Manual-en.pdf", skip: "Chapters" },
+  it: { manual: "Manuale", intro: "Introduzione", contents: "Indice", chapter: "Capitolo", version: `Versione ${VERSION}`, file: "NOVAstitch-Designer-Manuale-it.pdf", skip: "Capitoli" },
+  en: { manual: "Manual", intro: "Introduction", contents: "Contents", chapter: "Chapter", version: `Version ${VERSION}`, file: "NOVAstitch-Designer-Manual-en.pdf", skip: "Chapters" },
 };
 
 // ------------------------------------------------------------ il modulo l, riusato
@@ -57,18 +62,65 @@ export { A4, MARGIN, WIDTH, RED, GREY, charMm } from ${JSON.stringify(join(w, "l
   return lib;
 }
 
-/** I caratteri che il Courier del PDF (WinAnsi) non ha, scritti con quelli che ha (come pdfText del modulo l). */
-const pdfSafe = (s) =>
-  s
-    .replace(/▸/g, ">")
-    .replace(/←/g, "<-")
-    .replace(/→/g, "->")
-    .replace(/↑/g, "^")
-    .replace(/↓/g, "v")
-    .replace(/−/g, "-")
-    .replace(/⇧/g, "Shift+")
-    .replace(/≤/g, "<=")
-    .replace(/≥/g, ">=");
+/** I segni che il Courier del PDF (WinAnsi) non ha, scritti con quelli che ha (come pdfText del modulo l).
+ * Le parole cambiano con la lingua del manuale: SIGNS[lingua]. */
+const ASCII = [
+  [/▸/g, ">"],
+  [/↔/g, "<->"],
+  [/↕/g, "^/v"],
+  [/←/g, "<-"],
+  [/→/g, "->"],
+  [/↑/g, "^"],
+  [/↓/g, "v"],
+  [/−/g, "-"],
+  [/⇧/g, "Shift+"],
+  [/≤/g, "<="],
+  [/≥/g, ">="],
+  [/≠/g, "!="],
+  [/ΔE/g, "Delta E"],
+  [/Δ/g, "Delta "],
+  [/√/g, "sqrt"],
+  [/[⁄∕]/g, "/"],
+  [/✕/g, "[x]"],
+  [/⚠/g, "[!]"],
+];
+const SIGNS = {
+  it: [[/✓/g, "[spunta]"], [/★/g, "[stella]"], [/☆/g, "[stella vuota]"], [/✎/g, "[matita]"], [/⟲/g, "[ruota]"], [/⧄/g, "[inclina]"]],
+  en: [[/✓/g, "[tick]"], [/★/g, "[star]"], [/☆/g, "[empty star]"], [/✎/g, "[pencil]"], [/⟲/g, "[rotate]"], [/⧄/g, "[skew]"]],
+};
+/** La lingua del manuale che si sta costruendo (per le parole di SIGNS). */
+let LANG = "it";
+export const pdfSafe = (s, lang = LANG) => [...SIGNS[lang], ...ASCII].reduce((t, [re, to]) => t.replace(re, to), s);
+
+/** Ferma la costruzione se un testo ha un segno che il Courier del PDF non sa scrivere
+ * (pagesPdf lo scriverebbe «?»): elenca il segno, la pagina e la riga. */
+async function checkSigns(all, lang) {
+  const { PDFDocument, StandardFonts } = uiRequire("pdf-lib");
+  const doc = await PDFDocument.create();
+  const fonts = [await doc.embedFont(StandardFonts.Courier), await doc.embedFont(StandardFonts.CourierBold)];
+  const ok = new Map();
+  const bad = [];
+  all.forEach((items, i) =>
+    items.forEach((it) => {
+      if (it.k !== "text" || typeof it.text !== "string") return;
+      for (const ch of it.text) {
+        if (!ok.has(ch)) {
+          let good = true;
+          for (const f of fonts) {
+            try {
+              f.encodeText(ch);
+            } catch {
+              good = false;
+            }
+          }
+          ok.set(ch, good);
+        }
+        if (!ok.get(ch)) bad.push(`  «${ch}» U+${ch.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")}, pagina ${i + 1}: ${it.text.trim()}`);
+      }
+    }),
+  );
+  if (bad.length) throw new Error(`manuale ${lang}: ${bad.length} segni che il PDF scriverebbe «?» (aggiungili a pdfSafe in scripts/wiki/pdf.mjs):\n${bad.join("\n")}`);
+}
 
 // ------------------------------------------------------------ markdown (quello che la wiki usa)
 
@@ -171,12 +223,14 @@ const LEAD = 1.4; // interlinea, in corpi
 const pt2mm = (pt) => pt * (25.4 / 72);
 
 async function layout(lang) {
+  LANG = lang;
   const L = await moduleL();
   const { A4, MARGIN, WIDTH, RED, GREY, charMm } = L;
   const tx = T[lang];
   const pages = [];
   /** I byte di ogni PNG, letti una volta: pagesPdf incorpora una volta sola gli stessi byte. */
   const png = new Map();
+  const light = new Map();
   const toc = [];
   const TOP = MARGIN + 14;
   const BOTTOM = A4.h - MARGIN - 6;
@@ -357,7 +411,11 @@ async function layout(lang) {
     y += 2;
     const x = MARGIN + (WIDTH - iw) / 2;
     items.push({ k: "rect", x: x - 0.3, y: y - 0.3, w: iw + 0.6, h: ih + 0.6, stroke: "#BBBBBB", lw: 0.4 });
-    items.push({ k: "image", x, y, w: iw, h: ih, bytes, type: "png" });
+    // B115: stessa misura in pagina, byte più leggeri (scripts/wiki/peso.mjs)
+    const key = `${file}|${iw.toFixed(3)}`;
+    if (!light.has(key)) light.set(key, lighter(UPNG, src, bytes, iw));
+    const pic = light.get(key);
+    items.push({ k: "image", x, y, w: iw, h: ih, bytes: pic.bytes, type: pic.type });
     y += ih + 1;
     if (alt) {
       const capChars = Math.floor(WIDTH / charMm(SMALL));
@@ -468,6 +526,7 @@ function front(L, lang, toc, contentPages) {
 export async function buildManual(lang) {
   const { L, pages, toc } = await layout(lang);
   const { all } = front(L, lang, toc, pages);
+  await checkSigns(all, lang);
   const bytes = await L.pagesPdf(all, `NOVAstitch Designer — ${T[lang].manual}`);
   // la lingua del documento (pagesPdf non la scrive)
   const { PDFDocument } = uiRequire("pdf-lib");

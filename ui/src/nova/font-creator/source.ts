@@ -6,9 +6,12 @@
 // reloads it) and takes the old version out of the cache (forgetFont), so the
 // next lettering uses the new one, with no restart.
 
-import { forgetFont, packInkFolder } from "../../lib/fonts";
+import { fontGroups, forgetFont, HIGH_KEY, lowercaseNote, packInkFolder } from "../../lib/fonts";
 import { fontListChanged, registerFontSource, type PackedInkFont, type SourceFont } from "../core/fontSources";
-import { FONT_DIR, fontFolders, type FontStore } from "./folder";
+import { appEngine } from "./engine";
+import { FONT_DIR, fontFolders, sewnFiles, type FontStore } from "./folder";
+import { notOptimized } from "./noOptimize";
+import { readWork } from "./workFile";
 
 /** The prefix of the user's fonts' keys. */
 export const USER_SOURCE = "user";
@@ -36,6 +39,8 @@ export async function userFonts(store: FontStore): Promise<SourceFont[]> {
         key: dir,
         name: String(m.name || dir),
         ...(typeof m.description === "string" && m.description ? { description: m.description } : {}),
+        ...(lowercaseNote(m[HIGH_KEY]) ? { lowercase: lowercaseNote(m[HIGH_KEY]) } : {}),
+        ...(fontGroups(m[HIGH_KEY]) ? { groups: fontGroups(m[HIGH_KEY]) } : {}),
         ...(png ? { preview: dataUrl(png) } : {}),
         size: Number(m.size) || undefined,
         minScale: Number(m.min_scale) || 1,
@@ -53,6 +58,16 @@ export async function userFonts(store: FontStore): Promise<SourceFont[]> {
 /** A user's font packed as an installed Ink/Stitch font. */
 export async function loadUserFont(store: FontStore, folder: string): Promise<PackedInkFont> {
   const files: { path: string; text: () => Promise<string> }[] = [];
+  // NOVAstitch (module q, data, Architect): the letters as drawn when the font has its work file (B59), whatever the
+  // folder's glyph files hold; made into the same files, so the lettering sews what it sewed
+  const { font } = await readWork(store, `${FONT_DIR}/${folder}`);
+  if (font) {
+    for (const f of await sewnFiles(font, await appEngine())) files.push({ path: `${folder}/${f.name}`, text: async () => dec.decode(f.bytes) });
+    const { root: _r, ...pack } = await packInkFolder(files);
+    // «Don't optimize» (module q, B132): Ink/Stitch's fields have no name for it
+    if (notOptimized(font)) Object.assign(pack.font as object, { noOptimize: true });
+    return pack as PackedInkFont;
+  }
   for (const name of ["font.json", "ltr.svg", "rtl.svg"]) {
     const bytes = await store.read(`${FONT_DIR}/${folder}/${name}`);
     if (bytes) files.push({ path: `${folder}/${name}`, text: async () => dec.decode(bytes) });

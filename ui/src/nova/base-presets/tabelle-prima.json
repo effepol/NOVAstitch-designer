@@ -1,0 +1,443 @@
+{
+  "HOOPS": [
+    {"brand":"Generic","label":"100 × 100 mm","width":100,"height":100,"name":"100 × 100 mm"},
+    {"brand":"Generic","label":"130 × 180 mm","width":130,"height":180,"name":"130 × 180 mm"},
+    {"brand":"Generic","label":"160 × 260 mm","width":160,"height":260,"name":"160 × 260 mm"},
+    {"brand":"Generic","label":"200 × 200 mm","width":200,"height":200,"name":"200 × 200 mm"},
+    {"brand":"Generic","label":"200 × 300 mm","width":200,"height":300,"name":"200 × 300 mm"},
+    {"brand":"Generic","label":"360 × 200 mm","width":360,"height":200,"name":"360 × 200 mm"},
+    {"brand":"Generic","label":"Cap 130 × 60 mm","width":130,"height":60,"name":"Cap 130 × 60 mm"},
+    {"brand":"Generic","label":"Mini 70 × 70 mm","width":70,"height":70,"name":"Mini 70 × 70 mm"},
+    {"brand":"Brother / Baby Lock","label":"S 2 × 6 cm (EF61 / EF82 / SA431)","width":60,"height":20,"name":"Brother S 2 × 6 cm (EF61 / EF82 / SA431)"},
+    {"brand":"Brother / Baby Lock","label":"M 10 × 10 cm (EF74 / SA432)","width":100,"height":100,"name":"Brother M 10 × 10 cm (EF74 / SA432)"},
+    {"brand":"Brother / Baby Lock","label":"Super hoop 10 × 17 cm (SA434)","width":100,"height":170,"name":"Brother Super hoop 10 × 17 cm (SA434)"},
+    {"brand":"Brother / Baby Lock","label":"L 13 × 18 cm (EF84 / SA444)","width":130,"height":180,"name":"Brother L 13 × 18 cm (EF84 / SA444)"},
+    {"brand":"Brother / Baby Lock","label":"Square 15 × 15 cm (SA448)","width":150,"height":150,"name":"Brother Square 15 × 15 cm (SA448)"},
+    {"brand":"Brother / Baby Lock","label":"16 × 26 cm","width":160,"height":260,"name":"Brother 16 × 26 cm"},
+    {"brand":"Brother / Baby Lock","label":"Border 10 × 30 cm (BF3)","width":100,"height":300,"name":"Brother Border 10 × 30 cm (BF3)"},
+    {"brand":"Brother / Baby Lock","label":"13 × 30 cm (EF85, F series)","width":130,"height":300,"name":"Brother 13 × 30 cm (EF85, F series)"},
+    {"brand":"Brother / Baby Lock","label":"18 × 30 cm (EF76)","width":180,"height":300,"name":"Brother 18 × 30 cm (EF76)"},
+    {"brand":"Brother / Baby Lock","label":"Square 20 × 20 cm","width":200,"height":200,"name":"Brother Square 20 × 20 cm"},
+    {"brand":"Brother / Baby Lock","label":"20 × 30 cm (EF92 / SA447)","width":200,"height":300,"name":"Brother 20 × 30 cm (EF92 / SA447)"},
+    {"brand":"Brother / Baby Lock","label":"Square 24 × 24 cm","width":240,"height":240,"name":"Brother Square 24 × 24 cm"},
+    {"brand":"Brother / Baby Lock","label":"24 × 36 cm (EF95S, Stellaire)","width":240,"height":360,"name":"Brother 24 × 36 cm (EF95S, Stellaire)"},
+    {"brand":"Brother / Baby Lock","label":"Square 25.4 × 25.4 cm","width":254,"height":254,"name":"Brother Square 25.4 × 25.4 cm"},
+    {"brand":"Brother / Baby Lock","label":"27.2 × 40.8 cm (EF99, Luminaire)","width":272,"height":408,"name":"Brother 27.2 × 40.8 cm (EF99, Luminaire)"},
+    {"brand":"Brother / Baby Lock","label":"29.7 × 46.5 cm (Luminaire XP3)","width":297,"height":465,"name":"Brother 29.7 × 46.5 cm (Luminaire XP3)"},
+    {"brand":"Brother PR (multi-needle)","label":"Small 6 × 4 cm","width":60,"height":40,"name":"Brother PR Small 6 × 4 cm"},
+    {"brand":"Brother PR (multi-needle)","label":"Medium 10 × 10 cm","width":100,"height":100,"name":"Brother PR Medium 10 × 10 cm"},
+    {"brand":"Brother PR (multi-needle)","label":"Large 18 × 13 cm","width":180,"height":130,"name":"Brother PR Large 18 × 13 cm"},
+    {"brand":"Brother PR (multi-needle)","label":"Extra large 30 × 20 cm","width":300,"height":200,"name":"Brother PR Extra large 30 × 20 cm"},
+    {"brand":"Brother PR (multi-needle)","label":"Extra large 36 × 20 cm","width":360,"height":200,"name":"Brother PR Extra large 36 × 20 cm"},
+    {"brand":"Brother PR (multi-needle)","label":"Quilt frame 20 × 20 cm","width":200,"height":200,"name":"Brother PR Quilt frame 20 × 20 cm"},
+    {"brand":"Brother PR (multi-needle)","label":"Border frame 30 × 10 cm","width":300,"height":100,"name":"Brother PR Border frame 30 × 10 cm"},
+    {"brand":"Brother PR (multi-needle)","label":"Jumbo frame 36 × 36 cm (10-needle)","width":360,"height":360,"name":"Brother PR Jumbo frame 36 × 36 cm (10-needle)"},
+    {"brand":"Brother PR (multi-needle)","label":"Sleeve frame 7 × 20 cm","width":70,"height":200,"name":"Brother PR Sleeve frame 7 × 20 cm"},
+    {"brand":"Brother PR (multi-needle)","label":"Round frame Ø 10 cm","width":100,"height":100,"shape":"oval","name":"Brother PR Round frame Ø 10 cm"},
+    {"brand":"Brother PR (multi-needle)","label":"Round frame Ø 13 cm","width":130,"height":130,"shape":"oval","name":"Brother PR Round frame Ø 13 cm"},
+    {"brand":"Brother PR (multi-needle)","label":"Round frame Ø 16 cm","width":160,"height":160,"shape":"oval","name":"Brother PR Round frame Ø 16 cm"},
+    {"brand":"Brother PR (multi-needle)","label":"Clamp frame S 4.5 × 2.4 cm","width":45,"height":24,"name":"Brother PR Clamp frame S 4.5 × 2.4 cm"},
+    {"brand":"Brother PR (multi-needle)","label":"Compact frame 5 × 5 cm","width":50,"height":50,"name":"Brother PR Compact frame 5 × 5 cm"},
+    {"brand":"Brother PR (multi-needle)","label":"Compact frame 7 × 4.1 cm","width":70,"height":41,"name":"Brother PR Compact frame 7 × 4.1 cm"},
+    {"brand":"Brother PR (multi-needle)","label":"Compact frame 4.4 × 3.8 cm","width":44,"height":38,"name":"Brother PR Compact frame 4.4 × 3.8 cm"},
+    {"brand":"Brother PR (multi-needle)","label":"Cap frame 13 × 6 cm","width":130,"height":60,"name":"Brother PR Cap frame 13 × 6 cm"},
+    {"brand":"Brother PR (multi-needle)","label":"Wide cap frame 36 × 6 cm (10-needle)","width":360,"height":60,"name":"Brother PR Wide cap frame 36 × 6 cm (10-needle)"},
+    {"brand":"Brother PR (multi-needle)","label":"Cylinder frame 9 × 8 cm","width":90,"height":80,"name":"Brother PR Cylinder frame 9 × 8 cm"},
+    {"brand":"Janome / Elna","label":"C 50 × 50 mm","width":50,"height":50,"name":"Janome C 50 × 50 mm"},
+    {"brand":"Janome / Elna","label":"FA10 100 × 40 mm (free arm)","width":100,"height":40,"name":"Janome FA10 100 × 40 mm (free arm)"},
+    {"brand":"Janome / Elna","label":"SQ10 100 × 100 mm","width":100,"height":100,"name":"Janome SQ10 100 × 100 mm"},
+    {"brand":"Janome / Elna","label":"A 126 × 110 mm","width":126,"height":110,"name":"Janome A 126 × 110 mm"},
+    {"brand":"Janome / Elna","label":"SQ14 140 × 140 mm","width":140,"height":140,"name":"Janome SQ14 140 × 140 mm"},
+    {"brand":"Janome / Elna","label":"RE20 140 × 200 mm","width":140,"height":200,"name":"Janome RE20 140 × 200 mm"},
+    {"brand":"Janome / Elna","label":"RE20a 170 × 200 mm","width":170,"height":200,"name":"Janome RE20a 170 × 200 mm"},
+    {"brand":"Janome / Elna","label":"SQ20 200 × 200 mm","width":200,"height":200,"name":"Janome SQ20 200 × 200 mm"},
+    {"brand":"Janome / Elna","label":"RE28 200 × 280 mm","width":200,"height":280,"name":"Janome RE28 200 × 280 mm"},
+    {"brand":"Janome / Elna","label":"RE36 200 × 360 mm","width":200,"height":360,"name":"Janome RE36 200 × 360 mm"},
+    {"brand":"Janome / Elna","label":"SQ23 230 × 230 mm","width":230,"height":230,"name":"Janome SQ23 230 × 230 mm"},
+    {"brand":"Janome / Elna","label":"GR 230 × 300 mm","width":230,"height":300,"name":"Janome GR 230 × 300 mm"},
+    {"brand":"Janome / Elna","label":"SQ28 280 × 280 mm","width":280,"height":280,"name":"Janome SQ28 280 × 280 mm"},
+    {"brand":"Janome / Elna","label":"RE46 280 × 460 mm (Continental M17)","width":280,"height":460,"name":"Janome RE46 280 × 460 mm (Continental M17)"},
+    {"brand":"Bernina","label":"Small oval 72 × 50 mm","width":72,"height":50,"shape":"oval","name":"Bernina Small oval 72 × 50 mm"},
+    {"brand":"Bernina","label":"Medium 100 × 130 mm","width":100,"height":130,"name":"Bernina Medium 100 × 130 mm"},
+    {"brand":"Bernina","label":"Large oval 145 × 255 mm","width":145,"height":255,"shape":"oval","name":"Bernina Large oval 145 × 255 mm"},
+    {"brand":"Bernina","label":"Midi 165 × 265 mm","width":165,"height":265,"name":"Bernina Midi 165 × 265 mm"},
+    {"brand":"Bernina","label":"Mega 150 × 400 mm","width":150,"height":400,"name":"Bernina Mega 150 × 400 mm"},
+    {"brand":"Bernina","label":"Maxi 210 × 400 mm","width":210,"height":400,"name":"Bernina Maxi 210 × 400 mm"},
+    {"brand":"Bernina","label":"Jumbo 260 × 400 mm","width":260,"height":400,"name":"Bernina Jumbo 260 × 400 mm"},
+    {"brand":"Pfaff / Husqvarna Viking","label":"Petite 50 × 80 mm","width":50,"height":80,"name":"Pfaff/Viking Petite 50 × 80 mm"},
+    {"brand":"Pfaff / Husqvarna Viking","label":"Round 80 mm","width":80,"height":80,"shape":"oval","name":"Pfaff/Viking Round 80 mm"},
+    {"brand":"Pfaff / Husqvarna Viking","label":"Round 120 mm","width":120,"height":120,"shape":"oval","name":"Pfaff/Viking Round 120 mm"},
+    {"brand":"Pfaff / Husqvarna Viking","label":"Standard 100 × 100 mm","width":100,"height":100,"name":"Pfaff/Viking Standard 100 × 100 mm"},
+    {"brand":"Pfaff / Husqvarna Viking","label":"120 × 115 mm","width":120,"height":115,"name":"Pfaff/Viking 120 × 115 mm"},
+    {"brand":"Pfaff / Husqvarna Viking","label":"Square 120 × 120 mm","width":120,"height":120,"name":"Pfaff/Viking Square 120 × 120 mm"},
+    {"brand":"Pfaff / Husqvarna Viking","label":"All fabric 150 × 150 mm","width":150,"height":150,"name":"Pfaff/Viking All fabric 150 × 150 mm"},
+    {"brand":"Pfaff / Husqvarna Viking","label":"Endless 180 × 100 mm","width":100,"height":180,"name":"Pfaff/Viking Endless 180 × 100 mm"},
+    {"brand":"Pfaff / Husqvarna Viking","label":"Square / Quilters 200 × 200 mm","width":200,"height":200,"name":"Pfaff/Viking Square / Quilters 200 × 200 mm"},
+    {"brand":"Pfaff / Husqvarna Viking","label":"Large 225 × 140 mm","width":140,"height":225,"name":"Pfaff/Viking Large 225 × 140 mm"},
+    {"brand":"Pfaff / Husqvarna Viking","label":"Master / Designer 240 × 150 mm","width":150,"height":240,"name":"Pfaff/Viking Master / Designer 240 × 150 mm"},
+    {"brand":"Pfaff / Husqvarna Viking","label":"Elite / Crown 260 × 200 mm","width":200,"height":260,"name":"Pfaff/Viking Elite / Crown 260 × 200 mm"},
+    {"brand":"Pfaff / Husqvarna Viking","label":"Deluxe / Royal 360 × 200 mm","width":200,"height":360,"name":"Pfaff/Viking Deluxe / Royal 360 × 200 mm"},
+    {"brand":"Pfaff / Husqvarna Viking","label":"Grand Dream / Majestic 360 × 350 mm","width":350,"height":360,"name":"Pfaff/Viking Grand Dream / Majestic 360 × 350 mm"},
+    {"brand":"Singer","label":"Mini 40 × 40 mm","width":40,"height":40,"name":"Singer Mini 40 × 40 mm"},
+    {"brand":"Singer","label":"Futura small 79 × 121 mm","width":79,"height":121,"name":"Singer Futura small 79 × 121 mm"},
+    {"brand":"Singer","label":"4 × 4 in (100 × 100 mm)","width":100,"height":100,"name":"Singer 4 × 4 in (100 × 100 mm)"},
+    {"brand":"Singer","label":"Futura large 114 × 171 mm","width":114,"height":171,"name":"Singer Futura large 114 × 171 mm"},
+    {"brand":"Singer","label":"5 × 7 in (130 × 180 mm)","width":130,"height":180,"name":"Singer 5 × 7 in (130 × 180 mm)"},
+    {"brand":"Singer","label":"Large 150 × 260 mm (SE300 / SE9180)","width":150,"height":260,"name":"Singer Large 150 × 260 mm (SE300 / SE9180)"}
+  ],
+  "MACHINES": {
+    "it": {
+      "doc": [
+
+      ],
+      "brother-10x10": [
+        {"id":"s","name":"S frame 2 × 6 cm (EF82)","width":60,"height":20},
+        {"id":"m","name":"M frame 10 × 10 cm","width":100,"height":100}
+      ],
+      "brother-m380d": [
+        {"id":"s","name":"S frame 2 × 6 cm (EF61 / EF82, optional)","width":60,"height":20},
+        {"id":"m","name":"M frame 10 × 10 cm (included)","width":100,"height":100}
+      ],
+      "brother-13x18": [
+        {"id":"s","name":"S frame 2 × 6 cm","width":60,"height":20},
+        {"id":"m","name":"M frame 10 × 10 cm","width":100,"height":100},
+        {"id":"l","name":"L frame 13 × 18 cm","width":130,"height":180}
+      ],
+      "brother-16x26": [
+        {"id":"m","name":"M frame 10 × 10 cm","width":100,"height":100},
+        {"id":"l","name":"L frame 13 × 18 cm","width":130,"height":180},
+        {"id":"16x26","name":"16 × 26 cm","width":160,"height":260}
+      ],
+      "brother-20x30": [
+        {"id":"m","name":"10 × 10 cm","width":100,"height":100},
+        {"id":"l","name":"13 × 18 cm","width":130,"height":180},
+        {"id":"xl","name":"20 × 30 cm","width":200,"height":300}
+      ],
+      "brother-stellaire": [
+        {"id":"m","name":"10 × 10 cm (EF74S)","width":100,"height":100},
+        {"id":"l","name":"13 × 18 cm (EF75S)","width":130,"height":180},
+        {"id":"xl","name":"20 × 30 cm (EF92)","width":200,"height":300},
+        {"id":"xxl","name":"24 × 36 cm (EF95S)","width":240,"height":360}
+      ],
+      "brother-xp": [
+        {"id":"l","name":"13 × 18 cm","width":130,"height":180},
+        {"id":"xl","name":"20 × 30 cm","width":200,"height":300},
+        {"id":"xxl","name":"27.2 × 40.8 cm (EF99)","width":272,"height":408}
+      ],
+      "brother-pr6": [
+        {"id":"pr-clamp-s","name":"Clamp frame S 4.5 × 2.4 cm","width":45,"height":24,"note":"telaio a pinza per capi spessi"},
+        {"id":"pr-s","name":"Small 6 × 4 cm","width":60,"height":40},
+        {"id":"pr-compact","name":"Compact frame 5 × 5 cm","width":50,"height":50,"note":"telaio compatto per tasche e piccoli capi"},
+        {"id":"pr-cylinder","name":"Cylinder frame 9 × 8 cm","width":90,"height":80,"note":"telaio cilindrico per borse e scarpe"},
+        {"id":"pr-m","name":"Medium 10 × 10 cm","width":100,"height":100},
+        {"id":"pr-r100","name":"Round frame Ø 10 cm","width":100,"height":100,"shape":"oval"},
+        {"id":"pr-r130","name":"Round frame Ø 13 cm","width":130,"height":130,"shape":"oval"},
+        {"id":"pr-cap","name":"Cap frame 13 × 6 cm","width":130,"height":60,"note":"telaio per cappellini"},
+        {"id":"pr-r160","name":"Round frame Ø 16 cm","width":160,"height":160,"shape":"oval"},
+        {"id":"pr-l","name":"Large 18 × 13 cm","width":180,"height":130},
+        {"id":"pr-sleeve","name":"Sleeve frame 7 × 20 cm","width":70,"height":200,"note":"maniche e capi tubolari"},
+        {"id":"pr-quilt","name":"Quilt frame 20 × 20 cm","width":200,"height":200},
+        {"id":"pr-border","name":"Border frame 30 × 10 cm","width":300,"height":100},
+        {"id":"pr-xl","name":"Extra large 30 × 20 cm","width":300,"height":200}
+      ],
+      "brother-pr10": [
+        {"id":"pr-clamp-s","name":"Clamp frame S 4.5 × 2.4 cm","width":45,"height":24,"note":"telaio a pinza per capi spessi"},
+        {"id":"pr-s","name":"Small 6 × 4 cm","width":60,"height":40},
+        {"id":"pr-compact","name":"Compact frame 5 × 5 cm","width":50,"height":50,"note":"telaio compatto per tasche e piccoli capi"},
+        {"id":"pr-cylinder","name":"Cylinder frame 9 × 8 cm","width":90,"height":80,"note":"telaio cilindrico per borse e scarpe"},
+        {"id":"pr-m","name":"Medium 10 × 10 cm","width":100,"height":100},
+        {"id":"pr-r100","name":"Round frame Ø 10 cm","width":100,"height":100,"shape":"oval"},
+        {"id":"pr-r130","name":"Round frame Ø 13 cm","width":130,"height":130,"shape":"oval"},
+        {"id":"pr-cap","name":"Cap frame 13 × 6 cm","width":130,"height":60,"note":"telaio per cappellini"},
+        {"id":"pr-r160","name":"Round frame Ø 16 cm","width":160,"height":160,"shape":"oval"},
+        {"id":"pr-l","name":"Large 18 × 13 cm","width":180,"height":130},
+        {"id":"pr-sleeve","name":"Sleeve frame 7 × 20 cm","width":70,"height":200,"note":"maniche e capi tubolari"},
+        {"id":"pr-quilt","name":"Quilt frame 20 × 20 cm","width":200,"height":200},
+        {"id":"pr-border","name":"Border frame 30 × 10 cm","width":300,"height":100},
+        {"id":"pr-xl","name":"Extra large 30 × 20 cm","width":300,"height":200},
+        {"id":"pr-xl360","name":"Extra large 36 × 20 cm","width":360,"height":200},
+        {"id":"pr-widecap","name":"Wide cap frame 36 × 6 cm","width":360,"height":60,"note":"telaio largo per cappellini"},
+        {"id":"pr-jumbo","name":"Jumbo frame 36 × 36 cm","width":360,"height":360,"note":"richiede il tavolo largo"}
+      ],
+      "babylock-100x100": [
+        {"id":"4x4","name":"4 × 4″","width":100,"height":100}
+      ],
+      "babylock-160x260": [
+        {"id":"4x4","name":"4 × 4″","width":100,"height":100},
+        {"id":"5x7","name":"5 × 7″","width":130,"height":180},
+        {"id":"6x10","name":"6.25 × 10.25″","width":160,"height":260}
+      ],
+      "babylock-200x200": [
+        {"id":"4x4","name":"4 × 4″","width":100,"height":100},
+        {"id":"5x7","name":"5 × 7″","width":130,"height":180},
+        {"id":"8x8","name":"8 × 8″","width":200,"height":200}
+      ],
+      "babylock-180x300": [
+        {"id":"4x4","name":"4 × 4″","width":100,"height":100},
+        {"id":"5x7","name":"5 × 7″","width":130,"height":180},
+        {"id":"7x12","name":"7 × 12″","width":180,"height":300}
+      ],
+      "babylock-200x300": [
+        {"id":"4x4","name":"4 × 4″","width":100,"height":100},
+        {"id":"5x7","name":"5 × 7″","width":130,"height":180},
+        {"id":"8x12","name":"8 × 12″","width":200,"height":300}
+      ],
+      "babylock-240x360": [
+        {"id":"4x4","name":"4 × 4″","width":100,"height":100},
+        {"id":"5x7","name":"5 × 7″","width":130,"height":180},
+        {"id":"8x12","name":"8 × 12″","width":200,"height":300},
+        {"id":"9.5x14","name":"9.5 × 14″","width":240,"height":360}
+      ],
+      "babylock-solaris": [
+        {"id":"5x7","name":"5 × 7″","width":130,"height":180},
+        {"id":"8x12","name":"8 × 12″","width":200,"height":300},
+        {"id":"10.6x16","name":"10.6 × 16″","width":272,"height":408}
+      ],
+      "babylock-array": [
+
+      ],
+      "babylock-valiant": [
+
+      ],
+      "janome-14x20": [
+        {"id":"sq14","name":"SQ14 14 × 14 cm","width":140,"height":140},
+        {"id":"rc","name":"RE20 14 × 20 cm","width":140,"height":200}
+      ],
+      "janome-20x28": [
+        {"id":"sq14","name":"SQ14 14 × 14 cm","width":140,"height":140},
+        {"id":"sq20","name":"SQ20 20 × 20 cm","width":200,"height":200},
+        {"id":"re28","name":"RE28 20 × 28 cm","width":200,"height":280}
+      ],
+      "janome-20x36": [
+        {"id":"sq14","name":"SQ14 14 × 14 cm","width":140,"height":140},
+        {"id":"sq20","name":"SQ20 20 × 20 cm","width":200,"height":200},
+        {"id":"re28","name":"RE28 20 × 28 cm","width":200,"height":280},
+        {"id":"re36","name":"RE36 20 × 36 cm","width":200,"height":360}
+      ],
+      "janome-m17": [
+        {"id":"sq14","name":"SQ14 14 × 14 cm","width":140,"height":140},
+        {"id":"sq20","name":"SQ20 20 × 20 cm","width":200,"height":200},
+        {"id":"re28","name":"RE28 20 × 28 cm","width":200,"height":280},
+        {"id":"re46","name":"RE46 28 × 46 cm","width":280,"height":460}
+      ],
+      "janome-mb7": [
+
+      ],
+      "bernina-7": [
+        {"id":"small","name":"Small oval 72 × 50 mm","width":72,"height":50,"shape":"oval"},
+        {"id":"medium","name":"Medium 100 × 130 mm","width":100,"height":130},
+        {"id":"large","name":"Large oval 145 × 255 mm","width":145,"height":255,"shape":"oval"},
+        {"id":"midi","name":"Midi 165 × 265 mm","width":165,"height":265},
+        {"id":"maxi","name":"Maxi 210 × 400 mm","width":210,"height":400}
+      ],
+      "bernina-8": [
+        {"id":"small","name":"Small oval 72 × 50 mm","width":72,"height":50,"shape":"oval"},
+        {"id":"medium","name":"Medium 100 × 130 mm","width":100,"height":130},
+        {"id":"large","name":"Large oval 145 × 255 mm","width":145,"height":255,"shape":"oval"},
+        {"id":"midi","name":"Midi 165 × 265 mm","width":165,"height":265},
+        {"id":"maxi","name":"Maxi 210 × 400 mm","width":210,"height":400},
+        {"id":"jumbo","name":"Jumbo 260 × 400 mm","width":260,"height":400}
+      ],
+      "bernina-e16": [
+
+      ],
+      "vp3-generic": [
+        {"id":"120","name":"120 × 115 mm","width":120,"height":115},
+        {"id":"240","name":"240 × 150 mm","width":150,"height":240},
+        {"id":"360","name":"360 × 200 mm","width":200,"height":360}
+      ],
+      "pfaff-icon": [
+        {"id":"120","name":"120 × 120 mm","width":120,"height":120},
+        {"id":"260","name":"260 × 200 mm","width":200,"height":260},
+        {"id":"360","name":"360 × 200 mm","width":200,"height":360},
+        {"id":"360x350","name":"360 × 350 mm","width":350,"height":360}
+      ],
+      "singer-15x26": [
+        {"id":"100","name":"100 × 100 mm","width":100,"height":100},
+        {"id":"260","name":"150 × 260 mm","width":150,"height":260}
+      ],
+      "commercial-15": [
+
+      ]
+    },
+    "en": {
+      "doc": [
+
+      ],
+      "brother-10x10": [
+        {"id":"s","name":"S frame 2 × 6 cm (EF82)","width":60,"height":20},
+        {"id":"m","name":"M frame 10 × 10 cm","width":100,"height":100}
+      ],
+      "brother-m380d": [
+        {"id":"s","name":"S frame 2 × 6 cm (EF61 / EF82, optional)","width":60,"height":20},
+        {"id":"m","name":"M frame 10 × 10 cm (included)","width":100,"height":100}
+      ],
+      "brother-13x18": [
+        {"id":"s","name":"S frame 2 × 6 cm","width":60,"height":20},
+        {"id":"m","name":"M frame 10 × 10 cm","width":100,"height":100},
+        {"id":"l","name":"L frame 13 × 18 cm","width":130,"height":180}
+      ],
+      "brother-16x26": [
+        {"id":"m","name":"M frame 10 × 10 cm","width":100,"height":100},
+        {"id":"l","name":"L frame 13 × 18 cm","width":130,"height":180},
+        {"id":"16x26","name":"16 × 26 cm","width":160,"height":260}
+      ],
+      "brother-20x30": [
+        {"id":"m","name":"10 × 10 cm","width":100,"height":100},
+        {"id":"l","name":"13 × 18 cm","width":130,"height":180},
+        {"id":"xl","name":"20 × 30 cm","width":200,"height":300}
+      ],
+      "brother-stellaire": [
+        {"id":"m","name":"10 × 10 cm (EF74S)","width":100,"height":100},
+        {"id":"l","name":"13 × 18 cm (EF75S)","width":130,"height":180},
+        {"id":"xl","name":"20 × 30 cm (EF92)","width":200,"height":300},
+        {"id":"xxl","name":"24 × 36 cm (EF95S)","width":240,"height":360}
+      ],
+      "brother-xp": [
+        {"id":"l","name":"13 × 18 cm","width":130,"height":180},
+        {"id":"xl","name":"20 × 30 cm","width":200,"height":300},
+        {"id":"xxl","name":"27.2 × 40.8 cm (EF99)","width":272,"height":408}
+      ],
+      "brother-pr6": [
+        {"id":"pr-clamp-s","name":"Clamp frame S 4.5 × 2.4 cm","width":45,"height":24,"note":"clamp frame for thick items"},
+        {"id":"pr-s","name":"Small 6 × 4 cm","width":60,"height":40},
+        {"id":"pr-compact","name":"Compact frame 5 × 5 cm","width":50,"height":50,"note":"compact frame for pockets and small items"},
+        {"id":"pr-cylinder","name":"Cylinder frame 9 × 8 cm","width":90,"height":80,"note":"cylinder frame for bags and shoes"},
+        {"id":"pr-m","name":"Medium 10 × 10 cm","width":100,"height":100},
+        {"id":"pr-r100","name":"Round frame Ø 10 cm","width":100,"height":100,"shape":"oval"},
+        {"id":"pr-r130","name":"Round frame Ø 13 cm","width":130,"height":130,"shape":"oval"},
+        {"id":"pr-cap","name":"Cap frame 13 × 6 cm","width":130,"height":60,"note":"cap driver"},
+        {"id":"pr-r160","name":"Round frame Ø 16 cm","width":160,"height":160,"shape":"oval"},
+        {"id":"pr-l","name":"Large 18 × 13 cm","width":180,"height":130},
+        {"id":"pr-sleeve","name":"Sleeve frame 7 × 20 cm","width":70,"height":200,"note":"sleeves and tubular items"},
+        {"id":"pr-quilt","name":"Quilt frame 20 × 20 cm","width":200,"height":200},
+        {"id":"pr-border","name":"Border frame 30 × 10 cm","width":300,"height":100},
+        {"id":"pr-xl","name":"Extra large 30 × 20 cm","width":300,"height":200}
+      ],
+      "brother-pr10": [
+        {"id":"pr-clamp-s","name":"Clamp frame S 4.5 × 2.4 cm","width":45,"height":24,"note":"clamp frame for thick items"},
+        {"id":"pr-s","name":"Small 6 × 4 cm","width":60,"height":40},
+        {"id":"pr-compact","name":"Compact frame 5 × 5 cm","width":50,"height":50,"note":"compact frame for pockets and small items"},
+        {"id":"pr-cylinder","name":"Cylinder frame 9 × 8 cm","width":90,"height":80,"note":"cylinder frame for bags and shoes"},
+        {"id":"pr-m","name":"Medium 10 × 10 cm","width":100,"height":100},
+        {"id":"pr-r100","name":"Round frame Ø 10 cm","width":100,"height":100,"shape":"oval"},
+        {"id":"pr-r130","name":"Round frame Ø 13 cm","width":130,"height":130,"shape":"oval"},
+        {"id":"pr-cap","name":"Cap frame 13 × 6 cm","width":130,"height":60,"note":"cap driver"},
+        {"id":"pr-r160","name":"Round frame Ø 16 cm","width":160,"height":160,"shape":"oval"},
+        {"id":"pr-l","name":"Large 18 × 13 cm","width":180,"height":130},
+        {"id":"pr-sleeve","name":"Sleeve frame 7 × 20 cm","width":70,"height":200,"note":"sleeves and tubular items"},
+        {"id":"pr-quilt","name":"Quilt frame 20 × 20 cm","width":200,"height":200},
+        {"id":"pr-border","name":"Border frame 30 × 10 cm","width":300,"height":100},
+        {"id":"pr-xl","name":"Extra large 30 × 20 cm","width":300,"height":200},
+        {"id":"pr-xl360","name":"Extra large 36 × 20 cm","width":360,"height":200},
+        {"id":"pr-widecap","name":"Wide cap frame 36 × 6 cm","width":360,"height":60,"note":"wide cap driver"},
+        {"id":"pr-jumbo","name":"Jumbo frame 36 × 36 cm","width":360,"height":360,"note":"needs the wide table"}
+      ],
+      "babylock-100x100": [
+        {"id":"4x4","name":"4 × 4″","width":100,"height":100}
+      ],
+      "babylock-160x260": [
+        {"id":"4x4","name":"4 × 4″","width":100,"height":100},
+        {"id":"5x7","name":"5 × 7″","width":130,"height":180},
+        {"id":"6x10","name":"6.25 × 10.25″","width":160,"height":260}
+      ],
+      "babylock-200x200": [
+        {"id":"4x4","name":"4 × 4″","width":100,"height":100},
+        {"id":"5x7","name":"5 × 7″","width":130,"height":180},
+        {"id":"8x8","name":"8 × 8″","width":200,"height":200}
+      ],
+      "babylock-180x300": [
+        {"id":"4x4","name":"4 × 4″","width":100,"height":100},
+        {"id":"5x7","name":"5 × 7″","width":130,"height":180},
+        {"id":"7x12","name":"7 × 12″","width":180,"height":300}
+      ],
+      "babylock-200x300": [
+        {"id":"4x4","name":"4 × 4″","width":100,"height":100},
+        {"id":"5x7","name":"5 × 7″","width":130,"height":180},
+        {"id":"8x12","name":"8 × 12″","width":200,"height":300}
+      ],
+      "babylock-240x360": [
+        {"id":"4x4","name":"4 × 4″","width":100,"height":100},
+        {"id":"5x7","name":"5 × 7″","width":130,"height":180},
+        {"id":"8x12","name":"8 × 12″","width":200,"height":300},
+        {"id":"9.5x14","name":"9.5 × 14″","width":240,"height":360}
+      ],
+      "babylock-solaris": [
+        {"id":"5x7","name":"5 × 7″","width":130,"height":180},
+        {"id":"8x12","name":"8 × 12″","width":200,"height":300},
+        {"id":"10.6x16","name":"10.6 × 16″","width":272,"height":408}
+      ],
+      "babylock-array": [
+
+      ],
+      "babylock-valiant": [
+
+      ],
+      "janome-14x20": [
+        {"id":"sq14","name":"SQ14 14 × 14 cm","width":140,"height":140},
+        {"id":"rc","name":"RE20 14 × 20 cm","width":140,"height":200}
+      ],
+      "janome-20x28": [
+        {"id":"sq14","name":"SQ14 14 × 14 cm","width":140,"height":140},
+        {"id":"sq20","name":"SQ20 20 × 20 cm","width":200,"height":200},
+        {"id":"re28","name":"RE28 20 × 28 cm","width":200,"height":280}
+      ],
+      "janome-20x36": [
+        {"id":"sq14","name":"SQ14 14 × 14 cm","width":140,"height":140},
+        {"id":"sq20","name":"SQ20 20 × 20 cm","width":200,"height":200},
+        {"id":"re28","name":"RE28 20 × 28 cm","width":200,"height":280},
+        {"id":"re36","name":"RE36 20 × 36 cm","width":200,"height":360}
+      ],
+      "janome-m17": [
+        {"id":"sq14","name":"SQ14 14 × 14 cm","width":140,"height":140},
+        {"id":"sq20","name":"SQ20 20 × 20 cm","width":200,"height":200},
+        {"id":"re28","name":"RE28 20 × 28 cm","width":200,"height":280},
+        {"id":"re46","name":"RE46 28 × 46 cm","width":280,"height":460}
+      ],
+      "janome-mb7": [
+
+      ],
+      "bernina-7": [
+        {"id":"small","name":"Small oval 72 × 50 mm","width":72,"height":50,"shape":"oval"},
+        {"id":"medium","name":"Medium 100 × 130 mm","width":100,"height":130},
+        {"id":"large","name":"Large oval 145 × 255 mm","width":145,"height":255,"shape":"oval"},
+        {"id":"midi","name":"Midi 165 × 265 mm","width":165,"height":265},
+        {"id":"maxi","name":"Maxi 210 × 400 mm","width":210,"height":400}
+      ],
+      "bernina-8": [
+        {"id":"small","name":"Small oval 72 × 50 mm","width":72,"height":50,"shape":"oval"},
+        {"id":"medium","name":"Medium 100 × 130 mm","width":100,"height":130},
+        {"id":"large","name":"Large oval 145 × 255 mm","width":145,"height":255,"shape":"oval"},
+        {"id":"midi","name":"Midi 165 × 265 mm","width":165,"height":265},
+        {"id":"maxi","name":"Maxi 210 × 400 mm","width":210,"height":400},
+        {"id":"jumbo","name":"Jumbo 260 × 400 mm","width":260,"height":400}
+      ],
+      "bernina-e16": [
+
+      ],
+      "vp3-generic": [
+        {"id":"120","name":"120 × 115 mm","width":120,"height":115},
+        {"id":"240","name":"240 × 150 mm","width":150,"height":240},
+        {"id":"360","name":"360 × 200 mm","width":200,"height":360}
+      ],
+      "pfaff-icon": [
+        {"id":"120","name":"120 × 120 mm","width":120,"height":120},
+        {"id":"260","name":"260 × 200 mm","width":200,"height":260},
+        {"id":"360","name":"360 × 200 mm","width":200,"height":360},
+        {"id":"360x350","name":"360 × 350 mm","width":350,"height":360}
+      ],
+      "singer-15x26": [
+        {"id":"100","name":"100 × 100 mm","width":100,"height":100},
+        {"id":"260","name":"150 × 260 mm","width":150,"height":260}
+      ],
+      "commercial-15": [
+
+      ]
+    }
+  },
+  "CAP_HOOPS": [
+    "Cap 130 × 60 mm",
+    "Brother PR Cap frame 13 × 6 cm",
+    "Brother PR Wide cap frame 36 × 6 cm (10-needle)"
+  ]
+}

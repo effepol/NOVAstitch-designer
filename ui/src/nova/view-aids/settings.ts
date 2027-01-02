@@ -26,6 +26,8 @@ export interface ViewCursor {
   last: Vec2 | null;
   /** The same point on the window (CSS px), when the canvas is on screen. */
   client: Vec2 | null;
+  /** NOVAstitch (module m, rev 2336): the pointer snapped (module 0's CanvasPointer.snapped): the cross turns pink. */
+  snapped?: Vec2 | null;
 }
 
 export const DEFAULTS = { "grid.step": 10, "target.spacing": 10, "cursor.mode": "normal" as CursorMode };

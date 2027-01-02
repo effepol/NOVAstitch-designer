@@ -79,6 +79,7 @@ pub fn pattern_to_plan(p: &fmts::Pattern) -> StitchPlan {
                 brand: t.brand.clone(),
                 code: t.code.clone(),
                 weight: None,
+                yarn: None,
             })
             .collect(),
         basting: None,
@@ -109,6 +110,7 @@ pub fn plan_to_document(plan: &StitchPlan, name: &str) -> Document {
             brand: String::new(),
             code: String::new(),
             weight: None,
+            yarn: None,
         });
         let tid = if doc.threads.iter().any(|x| x.id == t.id) {
             format!("t{}", doc.threads.len() + 1)
@@ -133,13 +135,14 @@ pub fn plan_to_document(plan: &StitchPlan, name: &str) -> Document {
             min_stitch: None,
             min_jump: None,
             clone: None,
-            hidden: None,
             patterns: vec![],
             start: None,
             end: None,
             lock: None,
-            color_sort_index: None,
+            color_sort_index: None, lettering: None, sewn_for: None,
             link: None,
+            span: None, along: None,
+            visit_of: None,
         });
     };
     for s in &plan.stitches {
@@ -167,7 +170,7 @@ pub fn plan_to_document(plan: &StitchPlan, name: &str) -> Document {
 #[derive(Debug, Clone, serde::Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct ExportOptions {
-    /// PES version: 1 (default, as Ink/Stitch) or 6 (with the exact thread list).
+    /// PES version: 6 (default, with the exact thread list) or 1 (Brother table only, for very old machines).
     pub pes_version: u32,
     /// Repeats of the design side by side and below each other, and their
     /// distance (mm) — Ink/Stitch ZIP export "panelization" (`x-repeats`,
@@ -180,7 +183,7 @@ pub struct ExportOptions {
 
 impl Default for ExportOptions {
     fn default() -> Self {
-        ExportOptions { pes_version: 1, x_repeats: 1, y_repeats: 1, x_spacing: 100.0, y_spacing: 100.0 }
+        ExportOptions { pes_version: 6, x_repeats: 1, y_repeats: 1, x_spacing: 100.0, y_spacing: 100.0 }
     }
 }
 
@@ -205,7 +208,7 @@ pub fn export_plan(doc: &Document, engine: &mut Engine, opts: &ExportOptions) ->
 
 impl ExportOptions {
     fn write_options(&self) -> fmts::WriteOptions {
-        fmts::WriteOptions { pes_version: if self.pes_version == 6 { fmts::PesVersion::V6 } else { fmts::PesVersion::V1 }, ..Default::default() }
+        fmts::WriteOptions { pes_version: if self.pes_version == 1 { fmts::PesVersion::V1 } else { fmts::PesVersion::V6 }, ..Default::default() }
     }
 }
 
@@ -338,7 +341,7 @@ mod origin_tests {
     fn exports_repeats_and_thread_lists() {
         use crate::model::{Object, StitchParams, SubPath};
         let mut doc = Document::default();
-        doc.threads = vec![Thread { id: "a".into(), name: "Red".into(), color: "#ff0000".into(), brand: "Madeira".into(), code: "1147".into(), weight: None }];
+        doc.threads = vec![Thread { id: "a".into(), name: "Red".into(), color: "#ff0000".into(), brand: "Madeira".into(), code: "1147".into(), weight: None, yarn: None }];
         doc.objects = vec![Object {
             id: "o".into(),
             name: "o".into(),
@@ -355,12 +358,13 @@ mod origin_tests {
             min_jump: None,
             patterns: vec![],
             clone: None,
-            hidden: None,
             start: None,
             end: None,
             lock: None,
-            color_sort_index: None,
+            color_sort_index: None, lettering: None, sewn_for: None,
             link: None,
+            span: None, along: None,
+            visit_of: None,
         }];
         let mut e = Engine::new();
         let one = export_plan(&doc, &mut e, &ExportOptions::default());

@@ -2,13 +2,13 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "NOVAstitch Designer",
   "mainBinaryName": "novastitch-designer",
-  "version": "0.6.0",
+  "version": "1.0.0",
   "identifier": "app.novastitch.designer",
   "build": {
     "frontendDist": "../ui/dist",
     "devUrl": "http://localhost:1420",
     "beforeDevCommand": "npm --prefix ui run dev",
-    "beforeBuildCommand": "npm --prefix ui run build && node scripts/wiki/pdf.mjs --out src-tauri/manuals"
+    "beforeBuildCommand": "npm --prefix ui run build && node scripts/wiki/pdf.mjs --out src-tauri/manuals && node scripts/variety-catalogue.mjs --out src-tauri/manuals"
   },
   "app": {
     "windows": [
@@ -18,6 +18,8 @@
         "height": 900,
         "minWidth": 900,
         "minHeight": 600,
+        "maximized": true,
+        "visible": false,
         "decorations": false,
         "shadow": true,
         "dragDropEnabled": false
@@ -47,7 +49,8 @@
       "icons/icon.ico"
     ],
     "resources": {
-      "manuals/*": "manuals/"
+      "manuals/*": "manuals/",
+      "examples/*": "examples/"
     },
     "fileAssociations": [
       {

@@ -45,7 +45,8 @@ const offBroken = registerObjectDoubleClick({ id: "test.broken", module: "test",
 check(objectDoubleClick(o, [0, 0]), "a module that fails is skipped, the next one answers");
 offBroken();
 offDbl();
-check(/if \(e\.detail === 2\) \{\s*\n\s*\/\/[^\n]*\n\s*if \(objectDoubleClick\(hit, p\)\) return;\s*\n\s*if \(hit\.text\) s\.set\(\{ editingText: hit\.text\.group \}\);\s*\n\s*else s\.setTool\("node"\);/.test(canvas), "the canvas asks the modules before opening Nodes (or the lettering)");
+// B148: the clicks counted by the canvas (clicksRef), not the browser's pointerdown detail
+check(/if \(clicksRef\.current === 2\) \{\s*\n\s*\/\/[^\n]*\n\s*if \(objectDoubleClick\(hit, p\)\) return;\s*\n\s*if \(hit\.text\) s\.set\(\{ editingText: hit\.text\.group \}\);\s*\n\s*else s\.setTool\("node"\);/.test(canvas), "the canvas asks the modules before opening Nodes (or the lettering)");
 
 // --- 2. after an import
 const doc: StitchDocument = { ...emptyDoc(), objects: [obj("p1"), obj("p2")] };
@@ -135,7 +136,7 @@ check(st().doc.objects.find((x) => x.id === "c")!.paths[0].nodes[0].p[0] === 40 
 offPass();
 check(runEditPasses(start(), { ...start(), objects: [] }).objects.length === 0, "pass removed: as today");
 check(editChange(start(), { ...start(), objects: [...start().objects, line("d", 60)] })?.added.join() === "d", "editChange: what was added");
-check(/const doc = runEditPasses\(s\.doc, recordEdits\(/.test(src("store.ts")), "store.commit runs the passes inside the command's undo step");
+check(/const edited = recordEdits\(s\.doc, [^\n]*\n[^\n]*\n\s*const passed = runEditPasses\(s\.doc, edited\)/.test(src("store.ts")), "store.commit runs the passes inside the command's undo step");
 check(/const cp = liveCheckpoint\(\);\s*\n\s*if \(cp && s\.doc !== cp\) \{\s*\n\s*const next = runEditPasses\(cp, s\.doc\);/.test(canvas), "the canvas runs them at the end of a drag, before the undo step closes");
 
 done("agganci: doppio clic, dopo l'import, trascinamento sui livelli");

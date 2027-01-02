@@ -12,11 +12,12 @@
 //   Tools    the drawing and editing tools
 //   Help
 
-import { AlignCenterHorizontal, ArrowDownUp, Clipboard, SquareSplitHorizontal, ArrowRightLeft, Blend, ClipboardPaste, Combine, Copy, CopyPlus, Eye, EyeOff, FileCode, FileDown, FilePlus, FlipHorizontal2, FlipVertical2, Flower2, FolderOpen, Grid2x2Check, Group, ImagePlus, Import, Link2, Lock, LockOpen, Mountain, Printer, Redo2, RotateCw, Route, Ruler, Scissors, Settings, Spline, Trash2, Undo2, Ungroup, Unlink, Wand2, ZoomIn, ZoomOut, type LucideIcon } from "lucide-react";
-import { Applique, Basting, Rebuild, StitchAngle, Cutwork, DensityMap, Digitize, GradientTool, Hoop, Jump, Knockdown, PatchBorder, SewOrder, Spool, StitchCross, StitchRunning, StitchSatin } from "../icons/stitch";
+import { guideMenu, snapMenu } from "../nova/satin-tools/guideUi"; // NOVAstitch (module m, rev 2336)
+import { AlignCenterHorizontal, ArrowDownUp, Clipboard, SquareSplitHorizontal, ArrowRightLeft, Blend, ClipboardPaste, Combine, Copy, CopyPlus, Eye, EyeOff, FileCode, FileDown, FilePlus, FlipHorizontal2, FlipVertical2, Flower2, FolderOpen, Grid2x2Check, Group, ImagePlus, Import, Link2, Lock, LockOpen, Printer, Redo2, RotateCw, Ruler, Scissors, Settings, Spline, Trash2, Undo2, Ungroup, Unlink, Wand2, ZoomIn, ZoomOut, type LucideIcon } from "lucide-react";
+import { Applique, Basting, Rebuild, StitchAngle, DensityMap, GradientTool, Hoop, Knockdown, PatchBorder, SewOrder, Spool, StitchCross } from "../icons/stitch";
 import { TOOL_ICONS } from "../icons/toolIcons";
 import { unlinkClone } from "../lib/clones";
-import { centerInHoop, cloneSelection, exportDesign, fit, importFile, newDocument, openDigitizer, openDocument, optimizeOrder, selectAll } from "../lib/actions";
+import { centerInHoop, cloneSelection, exportDesign, fit, importFile, newDocument, openDocument, optimizeOrder, selectAll } from "../lib/actions";
 import {
   align,
   copyProperties,
@@ -50,19 +51,16 @@ import { DEFAULT_LAYOUT } from "../lib/layout";
 import { showDesign, showIssues, togglePanels } from "../lib/panelActions";
 import { reversePath, sharpen } from "../lib/shapeOps";
 import { chartLabel, exportPalette, fitThreads, importPalette, matchAll, mergeSimilarColours, mergeTolerance, removeUnused, revertFit, sortBySewOrder, STITCH_COLORS } from "../lib/threads";
-import { loadSample } from "../sample";
 import { useStore } from "../store";
 import type { Tool, ViewMode } from "../types";
 import { CONVERSIONS, openConvert } from "./ConvertTools";
 import { openKnockdown } from "./KnockdownDialog";
-import { openRoute } from "./RouteDialog";
-import { runCutwork } from "./CutworkPanel";
 import { EFFECTS, lineAsFillGuide, openEffect, pathCommand } from "./ShapeEffects";
 import { chooseThreadList } from "./ThreadListDialog";
 import { lastChart } from "./ThreadPicker";
 import { compoundSelection, joinSelection, releaseSelection } from "../lib/pathActions";
 import { averageSelectedNodes } from "../lib/nodeActions";
-import { drawingTools, isReplaced, menuItems, type DrawingToolEntry } from "../nova/core/registry";
+import { drawingTools, isReplaced, menuItems, shapeBooleanLook, type DrawingToolEntry } from "../nova/core/registry";
 import { printSheet } from "../nova/core/print";
 import { showLetteringSection } from "../nova/core/letteringMenu";
 import { selectedTextGroup, textOnPath } from "../lib/textOps";
@@ -70,7 +68,10 @@ import { getCommand, runCommand } from "../nova/core/commands";
 import { SHORTCUTS_PDF_COMMAND } from "../nova/core/shortcuts";
 import { t as coreT } from "../nova/core/i18n";
 import { openManual, openWiki } from "../nova/core/manual";
+import { exampleName, examples, noExamples, openExample } from "../nova/core/examples";
+import { openCatalogue } from "../nova/variety-window/catalogue";
 import { saveKey } from "../nova/core/saveKey";
+import { deoptimizeFor } from "../nova/core/optimizeButton";
 import { inEnglish, t, tn } from "../nova/i18n/filum";
 
 /** The name of a menu on screen: Filum's own menus are translated, a module's new menu shows its own name. */
@@ -140,6 +141,13 @@ export function zoomBy(f: number) {
   s.setView({ scale, ox: mx - (mx - s.view.ox) * k, oy: my - (my - s.view.oy) * k });
 }
 
+/** «Add reference picture…»: choose a picture, then it is a reference picture. NOVAstitch (module 0, contract rev
+ *  2153/2208): also the bar's picture button and the welcome page's card (the auto-digitizer is out). */
+export async function addReferencePicture() {
+  const f = await openFile([{ name: t("filum.menu.pictures"), extensions: ["png", "jpg", "jpeg", "webp", "bmp", "gif"] }]);
+  if (f) await addReference(f.name, f.bytes);
+}
+
 export const mod = navigator.platform.toLowerCase().includes("mac") ? "⌘" : "Ctrl+";
 
 /** Put text on the system clipboard (best effort: menus can't use the copy event). */
@@ -147,12 +155,16 @@ const clipboardWrite = (text: string | null) => {
   if (text) navigator.clipboard?.writeText(text).catch(() => {});
 };
 
-async function addReferencePicture() {
-  const f = await openFile([{ name: t("filum.menu.pictures"), extensions: ["png", "jpg", "jpeg", "webp", "bmp", "gif"] }]);
-  if (f) await addReference(f.name, f.bytes);
-}
 
 /** The application's menus, for the current state. */
+/** NOVAstitch (module 0, rev 2315): the menu's Optimise, named as the bar's button, and like it «De-optimise» (with module r's
+ *  run) on an optimised design (optimizeButton.ts). */
+export function optimiseItem(doc: Parameters<typeof deoptimizeFor>[0]): MenuEntry {
+  const de = deoptimizeFor(doc);
+  if (de) return { label: coreT("core.deoptimize.button"), icon: SewOrder, run: () => void de.run().catch((e) => console.error("nova: De-optimise failed", e)), nova: "core" };
+  return { label: t("filum.barre.optimise").trim(), icon: SewOrder, run: optimizeOrder };
+}
+
 export function buildMenus(): Record<string, MenuItem[]> {
   const s = useStore.getState();
   const hasSel = s.selection.length > 0;
@@ -170,14 +182,19 @@ export function buildMenus(): Record<string, MenuItem[]> {
   };
   /** The modules' drawing tools (registerDrawingTool) in the Tools menu: after the Filum tool they follow, the others at the end. */
   const withModuleTools = (items: MenuItem[]): MenuItem[] => {
-    const own = (d: DrawingToolEntry): MenuItem => ({ label: t(d.label), kbd: d.key?.toUpperCase(), icon: d.icon as MenuEntry["icon"], run: () => s.setTool(d.id as Tool), checked: s.tool === d.id, nova: d.module });
+    // NOVAstitch (module m, rev 2332): a short name in the menu when the tool has one, its description as the tooltip
+    const own = (d: DrawingToolEntry): MenuItem => ({ label: t(d.name ?? d.label), hint: d.name ? t(d.label) : undefined, kbd: d.key?.toUpperCase(), icon: d.icon as MenuEntry["icon"], run: () => s.setTool(d.id as Tool), checked: s.tool === d.id, nova: d.module });
     const tools = drawingTools();
     const out: MenuItem[] = [];
+    const inMenu = new Set(items.map((it) => (typeof it === "string" ? undefined : toolOf.get(it))).filter(Boolean));
     for (const it of items) {
       const id = typeof it === "string" ? undefined : toolOf.get(it);
       // NOVAstitch (05/12): a module's tool that replaced this Filum tool takes its item
       const instead = id ? tools.find((d) => d.replaces === id) : undefined;
-      out.push(instead ? own(instead) : it);
+      // NOVAstitch (module m, rev 2332): with `after` too it goes where `after` says (registry), not also in this place;
+      // in this place when the menu has no `after` tool (0's note on #478)
+      if (!instead) out.push(it);
+      else if (!instead.after || !inMenu.has(instead.after)) out.push(own(instead));
       if (id) out.push(...tools.filter((d) => d.after === id).map(own));
     }
     const end = tools.filter((d) => !d.after && !d.replaces);
@@ -196,11 +213,17 @@ export function buildMenus(): Record<string, MenuItem[]> {
     File: [
       { label: t("filum.menu.new_design"), icon: FilePlus, kbd: `${mod}N`, run: newDocument },
       { label: t("filum.menu.open"), icon: FolderOpen, kbd: `${mod}O`, run: openDocument },
-      { label: t("filum.menu.load_sample_design"), icon: Mountain, run: loadSample },
+      // NOVAstitch (module 0, B302, rev 3067): the installer's examples (nova/core/examples.ts)
+      {
+        label: coreT("core.examples.menu"),
+        nova: "core",
+        ...(examples().length ? { sub: examples().map((e): MenuItem => ({ label: exampleName(e), run: () => void openExample(e), nova: "core" })) } : { run: () => void noExamples() }),
+      },
+      // NOVAstitch (module 0, contract rev 2051): no «Load sample design» (the Mountain badge demo is gone)
       "-",
       { label: t("filum.menu.import_artwork_or_embroidery"), icon: Import, kbd: `${mod}I`, run: importFile, hint: t("filum.menu.svg_artwork_machine_files_dst") },
-      { label: t("filum.menu.digitize_a_picture"), icon: Digitize, run: () => openDigitizer("shapes"), hint: t("filum.menu.turn_a_picture_into_fills") },
-      { label: t("filum.menu.cross_stitch_from_a_picture"), icon: StitchCross, run: () => openDigitizer("cross"), hint: t("filum.menu.turn_a_picture_into_cross") },
+      // NOVAstitch (module 0, contract rev 2153/2208): no auto-digitizer («Digitize a picture», «Cross stitch from a
+      // picture»): a picture is a reference picture to trace over
       { label: t("filum.menu.add_reference_picture"), icon: ImagePlus, run: () => void addReferencePicture(), hint: t("filum.menu.a_picture_to_trace_over") },
       "-",
       { label: t("filum.menu.save"), kbd: `${mod}S`, run: () => void saveKey() },
@@ -307,14 +330,16 @@ export function buildMenus(): Record<string, MenuItem[]> {
         label: t("filum.menu.combine_shapes"),
         icon: Combine,
         sub: [
-          { label: t("filum.menu.unite"), run: () => combineShapes("unite"), disabled: !many },
-          { label: t("filum.menu.minus_front"), run: () => combineShapes("minusFront"), disabled: !many },
-          { label: t("filum.menu.intersect"), run: () => combineShapes("intersect"), disabled: !many },
-          { label: t("filum.menu.exclude"), run: () => combineShapes("exclude"), disabled: !many },
+          // NOVAstitch (module m, rev 2332): module m's operations, with the selection bar's names and rule (off: why)
+          ...(["unite", "minusFront", "intersect", "exclude"] as const).map((op) => {
+            const look = shapeBooleanLook(op);
+            const filum = { unite: () => t("filum.menu.unite"), minusFront: () => t("filum.menu.minus_front"), intersect: () => t("filum.menu.intersect"), exclude: () => t("filum.menu.exclude") }[op];
+            return { label: look?.label ?? filum(), run: () => void combineShapes(op), disabled: !look || look.off !== null, hint: look?.off ?? undefined };
+          }),
           "-",
+          // NOVAstitch (rev 3071): no Shape Builder, a double of the combine buttons (no button, key or menu; its code stays, off)
           // NOVAstitch (03/12): the same rule as the Shape Builder bar (two or more selected closed fills)
           { label: t("filum.menu.divide_into_regions"), icon: SquareSplitHorizontal, run: () => void divideSelection(), disabled: builderTargets().length < 2 },
-          tool("builder", t("filum.menu.shape_builder"), "B", t("filum.menu.merge_or_delete_the_overlap")),
         ],
       },
     ],
@@ -350,16 +375,7 @@ export function buildMenus(): Record<string, MenuItem[]> {
           { label: t("filum.menu.rebuild_shapes_from_stitches"), icon: Rebuild, run: () => s.setDialog("rebuild"), disabled: !hasSel },
         ],
       },
-      {
-        label: t("filum.menu.route"),
-        icon: Route,
-        sub: [
-          { label: t("filum.menu.auto_route_running_stitch"), icon: StitchRunning, run: () => openRoute("running"), disabled: !selected.some((o) => o.stitch.type === "running"), hint: t("filum.menu.also_out_and_back_redwork") },
-          { label: t("filum.menu.auto_route_satin_columns"), icon: StitchSatin, run: () => openRoute("satin"), disabled: !selected.some((o) => o.stitch.type === "satin") },
-          { label: t("filum.menu.jumps_to_running_stitch"), icon: Jump, run: () => openRoute("jumps") },
-        ],
-      },
-      { label: t("filum.menu.cutwork_segmentation"), icon: Cutwork, run: () => runCutwork(s.selection), disabled: !selected.some((o) => o.stitch.type === "running") },
+      // NOVAstitch (module m, rev 2332): no «Cutwork segmentation» (the cutworkNeedle field and the engine stay)
       { label: t("filum.menu.use_line_as_fill_guide"), icon: StitchAngle, run: lineAsFillGuide, disabled: s.selection.length !== 2, hint: t("filum.menu.select_a_fill_and_a") },
     ],
     Stitch: [
@@ -389,10 +405,10 @@ export function buildMenus(): Record<string, MenuItem[]> {
           { label: t("filum.menu.following_the_design"), run: () => setOpts({ basting: "contour" }), checked: opts.basting === "contour" },
         ],
       },
-      { label: t("filum.menu.optimise_stitch_order"), icon: SewOrder, run: optimizeOrder, hint: t("filum.menu.fewer_colour_changes_jumps_and") },
+      // NOVAstitch (module 0, rev 2315): one way into Optimise: the bar's name, no hint; «De-optimise» on an optimised design, as the bar
+      optimiseItem(s.doc),
       "-",
-      toggle(t("filum.menu.remove_hidden_stitching"), !!opts.removeOverlaps, () => setOpts({ removeOverlaps: !opts.removeOverlaps }), undefined, t("filum.menu.leave_out_what_lies_under")),
-      toggle(t("filum.menu.show_hidden_stitching"), s.showHidden, () => s.set({ showHidden: !s.showHidden }), undefined, t("filum.menu.mark_what_is_left_out")),
+      // NOVAstitch (module 0, contract rev 2050): «Remove hidden stitching» and «Show hidden stitching» are gone, every design is sewn whole
       {
         label: t("filum.menu.clean_up_tiny_objects"),
         run: () => {
@@ -479,13 +495,9 @@ export function buildMenus(): Record<string, MenuItem[]> {
           { label: t("filum.menu.only_the_active_colour"), run: () => s.set({ colorFocus: !s.colorFocus }), checked: s.colorFocus, disabled: !s.activeThread },
         ],
       },
-      {
-        label: t("filum.menu.snapping"),
-        sub: [
-          toggle(t("filum.menu.smart_guides"), s.smartGuides, () => s.set({ smartGuides: !s.smartGuides }), undefined, t("filum.menu.snap_to_other_objects_and")),
-          toggle(t("filum.menu.snap_to_points"), s.prefs.snapPoints, () => s.setPrefs({ snapPoints: !s.prefs.snapPoints }), undefined, t("filum.menu.pen_and_node_tool_points")),
-        ],
-      },
+      // NOVAstitch (module m, rev 2336): «Snap to» with its five switches, then the rulers' guides
+      snapMenu(),
+      ...guideMenu(),
       "-",
       { label: t("filum.menu.zoom_in"), icon: ZoomIn, kbd: "+", run: () => zoomBy(1.25) },
       { label: t("filum.menu.zoom_out"), icon: ZoomOut, kbd: "−", run: () => zoomBy(0.8) },
@@ -545,7 +557,6 @@ export function buildMenus(): Record<string, MenuItem[]> {
       "-",
       tool("gradient", t("filum.menu.gradient"), "G"),
       tool("guides", t("filum.menu.stitch_direction"), "D"),
-      tool("builder", t("filum.menu.shape_builder"), "B"),
     ]),
     Help: [
       { label: t("filum.menu.command_palette"), kbd: `${mod}K`, run: () => s.setDialog("palette"), hint: t("filum.menu.find_any_command_by_name") },
@@ -554,6 +565,8 @@ export function buildMenus(): Record<string, MenuItem[]> {
       ...(getCommand(SHORTCUTS_PDF_COMMAND) ? [{ label: coreT("core.help.shortcuts_pdf"), run: () => runCommand(SHORTCUTS_PDF_COMMAND, {}), nova: "core" }] : []),
       { label: coreT("core.help.manual"), run: () => void openManual(), nova: "core" },
       { label: coreT("core.help.wiki"), run: () => void openWiki(), nova: "core" },
+      // NOVAstitch (module q, data, Architect): the varieties' catalogue (rev 2490)
+      { label: coreT("core.help.varieties"), run: () => void openCatalogue(), nova: "core" },
       "-",
       { label: t("filum.menu.optional_downloads"), run: () => s.openSettings("downloads"), hint: t("filum.menu.fonts_and_thread_charts_filum") },
       { label: t("filum.menu.licences"), run: () => s.setDialog("licenses") },
@@ -597,7 +610,7 @@ export function contextMenu(onObject: boolean): MenuItem[] {
       "-",
       ...find("View", "Fit hoop", "Fit design"),
       "-",
-      ...find("File", "Add reference picture…", "Digitize a picture…"),
+      ...find("File", "Add reference picture…"),
     ];
   return [
     ...find("Edit", "Cut", "Copy", "Paste", "Duplicate", "Delete"),

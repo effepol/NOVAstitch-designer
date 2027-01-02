@@ -1,4 +1,4 @@
-// Module k (Font Creator): the icon in the corner at the foot of the tool rail (k.40; Signor Poletti,
+// Module k (Font Creator): the icon in the corner at the foot of the tool rail (k.40; the human decision-maker,
 // 06/12, «Correzioni dopo la 0.6.0-2»).
 // - the Font Creator's icon is in module 0's corner (registerRailCorner), on the bottom bar, marked "k"
 //   and named with the panel's title

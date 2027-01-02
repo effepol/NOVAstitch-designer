@@ -10,6 +10,8 @@
 
 import type { DesignObject, Vec2 } from "../types";
 import type { TextSpec } from "./text";
+import { PROTECTIONS } from "../nova/font-creator/protect";
+import { isLetteringTrim, LETTERING_TRIM, personsTrim } from "../nova/core/letteringTrims"; // NOVAstitch (module q, 31/12, Architect, rev 3102)
 
 // ---------------------------------------------------------------------------
 // settleTexts
@@ -289,7 +291,7 @@ const put = (o: DesignObject, k: Key, v: unknown) => ((o as unknown as Record<st
  * differs from the one its own spec generates (`base`), or — without a
  * generated letter to compare — from the default.
  */
-function userSet(o: DesignObject, base: DesignObject | undefined, k: Key): boolean {
+function setOnLetter(o: DesignObject, base: DesignObject | undefined, k: Key): boolean {
   if (base && (k === "start" || k === "end")) {
     // points relative to the letter: a letter the font's metrics moved still has the font's point
     const rel = (x: DesignObject) => {
@@ -300,6 +302,20 @@ function userSet(o: DesignObject, base: DesignObject | undefined, k: Key): boole
     return !same(k, rel(o), rel(base));
   }
   return !same(k, get(o, k), base ? get(base, k) : undefined);
+}
+
+/**
+ * NOVAstitch (Architect rev 2136): the font's protections on a lettering saved before rev 1988 point 6,
+ * as protect.ts writes them on every glyph: a forced lock on the last object of every letter (all of
+ * them: one lock on one letter is the user's) and the font's minimum jump on every object.
+ */
+function fontProtections(old: DesignObject[]): (o: DesignObject, k: Key) => boolean {
+  const last = new Map<number, DesignObject>();
+  for (const o of old) if (typeof o.text?.letter === "number") last.set(o.text.letter, o);
+  const lockOnEveryLast = last.size > 0 && [...last.values()].every((o) => o.forceLock === true);
+  const fontJump = old.every((o) => o.minJump === PROTECTIONS.minJump);
+  const lastOnes = new Set(last.values());
+  return (o, k) => (k === "forceLock" && lockOnEveryLast && lastOnes.has(o)) || (k === "minJump" && fontJump);
 }
 
 const firstPoint = (o: DesignObject): Vec2 | null => o.paths[0]?.nodes[0]?.p ?? null;
@@ -336,6 +352,14 @@ export function matchMembers(old: DesignObject[], base: DesignObject[]): number[
   });
 }
 
+/** NOVAstitch (module 0, B152): how many settings of the letters (`old`) the layout (`base`) does not give; a letter it does
+ *  not have counts as one, and so does one it has more. */
+export function apartFrom(old: DesignObject[], base: DesignObject[]): number {
+  const match = matchMembers(old, base);
+  const fontsOwn = fontProtections(old);
+  return Math.max(0, base.length - old.length) + old.reduce((n, o, i) => n + (match[i] < 0 ? 1 : ALL.filter((k) => !fontsOwn(o, k) && setOnLetter(o, base[match[i]], k)).length), 0);
+}
+
 /**
  * The regenerated letters (`fresh`, from the new spec) with what was set on
  * the old letters (`old`, in stitch order). `base` is the old spec laid out
@@ -357,10 +381,16 @@ export function carryOver(old: DesignObject[], base: DesignObject[] | null, fres
   if (!old.length || !n) return out;
   const match = base ? matchMembers(old, base) : old.map(() => -1);
   const baseOf = (i: number) => (base && match[i] >= 0 ? base[match[i]] : undefined);
+  // NOVAstitch (rev 2136, with rev 1988 point 6): a lettering saved before still has the font's protections
+  // (protect.ts): not the user's, so they are not carried
+  const fontsOwn = fontProtections(old);
+  const userSet = (o: DesignObject, b: DesignObject | undefined, k: Key) => !fontsOwn(o, k) && setOnLetter(o, b, k);
   const sameLetters = !!base && base.length === n && old.length === n && match.every((j) => j >= 0);
   if (sameLetters) {
     old.forEach((o, i) => {
       for (const k of ALL) if (userSet(o, baseOf(i), k)) put(out[match[i]], k, get(o, k));
+      // NOVAstitch (module q, 31/12, Architect, rev 3102): a trim of the person's stays theirs where the lettering puts one too
+      if (o.trimAfter && !isLetteringTrim(o)) out[match[i]] = personsTrim(out[match[i]]);
     });
   } else {
     const first = old[0];
@@ -387,6 +417,8 @@ export function carryOver(old: DesignObject[], base: DesignObject[] | null, fres
     out[j].id = old[i].id;
     return true;
   };
+  // NOVAstitch (module q, 31/12, Architect, rev 3102): no trim, no mark
+  for (const o of out) if (!o.trimAfter) delete o[LETTERING_TRIM];
   const left: number[] = [];
   old.forEach((_, i) => {
     if (!give(i, match[i])) left.push(i);

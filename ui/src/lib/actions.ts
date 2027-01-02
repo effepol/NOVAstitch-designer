@@ -1,21 +1,27 @@
 import { runImportSteps } from "../nova/core/registry";
+import { askImportMinJump } from "../nova/core/importMinJump";
+import { replaceAction } from "../nova/core/actionReplacement";
 import { withNewDesignLocks } from "../nova/core/newDesign";
 import { withMachineBase } from "../nova/core/machineBase";
 import { t, tn } from "../nova/i18n/filum";
 import { engine, type SvgText } from "../engine/client";
 import { machineById, presetById } from "./machines";
 import { conjugate, makeClone } from "./clones";
-import { emptyDoc, useStore } from "../store";
+import { emptyDoc, useStore, withObjectsAdded } from "../store"; // NOVAstitch (module m, rev 2357): withObjectsAdded (module 0)
 import type { DesignObject, ExportOptions, StitchDocument } from "../types";
 import { objectBounds, transformObject, translateMat, unionBoxes, uid } from "./geometry";
-import { dec, enc, isTauri, openFile, saveFile } from "./platform";
+import { dec, enc, isTauri, openFile, openFiles, saveFile, type OpenedFile } from "./platform";
 import { pendingThreadList, THREAD_LIST_EXT } from "./threadList";
 import { freshCopies } from "./copies";
 import { checkDoc } from "./docCheck";
 import { emit } from "../nova/core/events";
-import { projectFormat, type ProjectRead } from "../nova/core/project";
+import { finishFirst, unfinished, warnPendingWork } from "../nova/core/pendingWork"; // NOVAstitch (module m, B40, rev 2462): Save and Export say what is not in the file yet
+import { dropWriting } from "./textOps"; // NOVAstitch (module q, data, Architect, B69)
+import { projectFormat, takeOtherFiles, type ProjectRead } from "../nova/core/project";
 import { modulesReady } from "../nova/core/modules";
 import { withHoop } from "../nova/core/hoopChoice";
+import { addReference } from "./references";
+import { tracciatiOf } from "../nova/satin-tools/svgTracciati"; // NOVAstitch (module m, rev 2342, 2347)
 
 // every embroidery format the engine reads (crates/formats), extension aliases included
 export const MACHINE_EXT = [
@@ -55,7 +61,17 @@ export function confirmDiscard(): boolean {
   return s.saved || !s.doc.objects.length || confirm(t("filum.messaggi.discard_unsaved_changes"));
 }
 
+/** NOVAstitch (module q, B69): a lettering being edited is finished; if it can't be, it is dropped, and the design counts
+ *  as not saved: the question comes. */
+export async function beforeDiscard(): Promise<void> {
+  if (!unfinished() || (await finishFirst())) return;
+  dropWriting();
+  useStore.getState().set({ saved: false });
+}
+
 export function newDocument() {
+  // NOVAstitch (module q, data, Architect, B69): finished first, so the question on unsaved changes counts it
+  if (unfinished()) return void beforeDiscard().then(newDocument);
   if (!confirmDiscard()) return;
   loadDoc(newDesign(), null);
 }
@@ -83,9 +99,9 @@ async function handleBytes(name: string, path: string | null, bytes: Uint8Array,
   const s = useStore.getState();
   const ext = name.split(".").pop()?.toLowerCase() ?? "";
   try {
+    // NOVAstitch (module 0, contract rev 2153/2208): a picture is a reference picture, no more the auto-digitizer
     if (IMAGE_EXT.includes(ext)) {
-      pending.image = { name, bytes };
-      s.setDialog("digitize");
+      await addReference(name, bytes);
       return;
     }
     // thread lists: apply their colours to the design (Ink/Stitch apply thread list)
@@ -110,12 +126,14 @@ async function handleBytes(name: string, path: string | null, bytes: Uint8Array,
       doc = read.doc;
       warnings = read.warnings;
     } else if (ext === "svg") {
-      const r = await engine.importSvg(dec.decode(bytes));
-      doc = await withSvgTexts(r.document, r.texts ?? []);
-      // NOVAstitch (03/12): the import steps the modules register (nova/core/registry); none: as before
-      doc = { ...doc, objects: runImportSteps(doc.objects, { format: "svg", doc }) };
+      // NOVAstitch (module m, rev 2357): read in readSvgImport, shared with the import command (m.file.importSvg)
+      const r = await readSvgImport(name, bytes);
+      doc = r.doc;
+      // NOVAstitch (rev 1988 point 7): a minimum jump from the file: «Align with the design's values?» first,
+      // so that «Align» is one step with the import; the design is this one, or the file's when it opens as new
+      const own = mode === "launch" || (mode === "open" && !s.doc.objects.length);
+      doc = { ...doc, objects: await askImportMinJump(doc.objects, (own ? doc : s.doc).machine?.trimDistance ?? 10) };
       warnings = r.warnings;
-      doc.name = name.replace(/\.[^.]+$/, "");
     } else if (ext === "filum" || ext === "json") {
       doc = JSON.parse(dec.decode(bytes));
     } else {
@@ -127,21 +145,15 @@ async function handleBytes(name: string, path: string | null, bytes: Uint8Array,
       if (read) loadDoc(doc, path, warnings, read);
       else loadDoc(doc, ext === "filum" ? path : null, warnings);
     } else {
-      // merge into the current design, centred in the hoop
-      const box = unionBoxes(doc.objects.map(objectBounds));
-      const dx = box ? s.doc.hoop.width / 2 - (box.x + box.w / 2) : 0;
-      const dy = box ? s.doc.hoop.height / 2 - (box.y + box.h / 2) : 0;
-      const m = translateMat(dx, dy);
-      // its groups, letterings, gradients and blends get new ids (it may be the same file again);
-      // threads of a colour the design has are shared (addObjects)
-      const fresh = freshCopies(doc, doc.objects);
-      const objs = fresh.objects.map((o) => {
-        const t = transformObject(o, m);
-        // a clone moved with its original keeps its place relative to it
-        return o.clone ? { ...t, clone: { ...conjugate(o.clone, m), of: fresh.ids.get(o.clone.of) ?? o.clone.of } } : t;
+      // merge into the current design, centred in the hoop (NOVAstitch, module m, rev 2357: in mergeImported,
+      // shared with the import command; on the design as it is at the commit, not as it was before the awaits)
+      let ids: string[] = [];
+      s.commit((d) => {
+        const merged = mergeImported(d, doc);
+        ids = merged.ids;
+        return merged.doc;
       });
-      s.addObjects(objs, doc.threads, fresh.parents, fresh.names);
-      s.select(objs.map((o) => o.id));
+      s.select(ids);
     }
     for (const w of warnings) s.toast(w);
     s.toast(t("filum.messaggi.loaded_name", { name }), "success");
@@ -150,27 +162,83 @@ async function handleBytes(name: string, path: string | null, bytes: Uint8Array,
   }
 }
 
+/**
+ * NOVAstitch (module m, rev 2357): an SVG read as File ▸ Import reads it, without windows: the engine's import, its
+ * texts, the import steps the modules register, then tracciatiOf (the elements not already digitized, no
+ * inkstitch:/filum:/embroider_ attributes, come in as tracciati to digitize, without stitches, so no minimum jump is
+ * left to ask about). Shared by handleBytes and the import command (m.file.importSvg).
+ */
+export async function readSvgImport(name: string, bytes: Uint8Array): Promise<{ doc: StitchDocument; warnings: string[] }> {
+  const text = dec.decode(bytes);
+  const r = await engine.importSvg(text);
+  let doc = await withSvgTexts(r.document, r.texts ?? []);
+  // NOVAstitch (03/12): the import steps the modules register (nova/core/registry); none: as before
+  doc = { ...doc, objects: runImportSteps(doc.objects, { format: "svg", doc }) };
+  // NOVAstitch (module m, rev 2342, 2347): the elements not already digitized come in as tracciati to digitize
+  doc = tracciatiOf(doc, text);
+  return { doc: { ...doc, name: name.replace(/\.[^.]+$/, "") }, warnings: r.warnings };
+}
+
+/**
+ * NOVAstitch (module m, rev 2357): an imported design merged into this one, centred in the hoop, as File ▸ Import
+ * does (Filum's code, made pure): its groups, letterings, gradients and blends get new ids (it may be the same file
+ * again); threads of a colour the design has are shared. Gives the design and the new objects' ids.
+ */
+export function mergeImported(current: StitchDocument, doc: StitchDocument): { doc: StitchDocument; ids: string[] } {
+  const box = unionBoxes(doc.objects.map(objectBounds));
+  const dx = box ? current.hoop.width / 2 - (box.x + box.w / 2) : 0;
+  const dy = box ? current.hoop.height / 2 - (box.y + box.h / 2) : 0;
+  const m = translateMat(dx, dy);
+  const fresh = freshCopies(doc, doc.objects);
+  const objs = fresh.objects.map((o) => {
+    const t = transformObject(o, m);
+    // a clone moved with its original keeps its place relative to it
+    return o.clone ? { ...t, clone: { ...conjugate(o.clone, m), of: fresh.ids.get(o.clone.of) ?? o.clone.of } } : t;
+  });
+  return { doc: withObjectsAdded(current, objs, doc.threads, fresh.parents, fresh.names), ids: objs.map((o) => o.id) };
+}
+
+/** NOVAstitch (module m, rev 2357): the file window, as File ▸ Open and Import use it (a file that can't be read says so). */
+export const pickFileForImport = (filters: Parameters<typeof openFile>[0]) => pickFile(filters);
+
 /** NOVAstitch: open a file's bytes as File ▸ Open does (the project format's hook test uses it). */
-export const openBytes = (name: string, path: string | null, bytes: Uint8Array) => handleBytes(name, path, bytes, "open");
+export const openBytes = (name: string, path: string | null, bytes: Uint8Array) => openAll([{ name, path, bytes }], "open");
+
+/**
+ * NOVAstitch (module q, data, Architect): files of presets are installed, all in one window, and the open design stays;
+ * of the others the first is opened, as Filum does at launch.
+ */
+async function openAll(files: OpenedFile[], mode: "open" | "import" | "launch") {
+  await modulesReady();
+  await beforeDiscard();
+  const [f, ...rest] = await takeOtherFiles(files);
+  if (!f) return;
+  // a restored design with unsaved changes is asked about at launch too
+  if (mode === "launch" && !confirmDiscard()) return;
+  await handleBytes(f.name, f.path, f.bytes, mode);
+  if (rest.length) useStore.getState().toast(tn("filum.messaggi.opened_open_the_others", rest.length, { name: f.name }));
+}
 
 export async function openDocument() {
   // NOVAstitch: the project format's extensions (module a: .nsd) first
   const fmt = projectFormat();
   const projectExt = fmt ? fmt.extensions.filter((e) => e !== "json") : [];
-  const f = await pickFile([
+  // NOVAstitch (module q): several at once, for files of presets
+  const files = await picked(() => openFiles([
     { name: t("filum.messaggi.all_supported"), extensions: [...new Set([...projectExt, "filum", "svg", ...MACHINE_EXT, ...IMAGE_EXT])] },
     ...(fmt ? [{ name: fmt.filterName(), extensions: projectExt }] : []),
     { name: t("filum.messaggi.filum_project"), extensions: ["filum"] },
     { name: t("filum.messaggi.ink_stitch_svg"), extensions: ["svg"] },
     { name: t("filum.messaggi.embroidery_files"), extensions: MACHINE_EXT },
-  ]);
-  if (f) await handleBytes(f.name, f.path, f.bytes, "open");
+  ]));
+  if (files?.length) await openAll(files, "open");
 }
 
 /** The file picker; a file that can't be read says so. */
-async function pickFile(filters: Parameters<typeof openFile>[0]) {
+const pickFile = (filters: Parameters<typeof openFile>[0]) => picked(() => openFile(filters));
+async function picked<T>(pick: () => Promise<T>): Promise<T | null> {
   try {
-    return await openFile(filters);
+    return await pick();
   } catch (e) {
     useStore.getState().toast(t("filum.messaggi.could_not_open_the_file", { v1: (e as Error)?.message ?? e }), "error");
     return null;
@@ -198,32 +266,31 @@ export async function openLaunchFiles() {
     import("@tauri-apps/plugin-fs"),
   ]);
   const openQueued = async () => {
-    const [path, ...rest] = await invoke<string[]>("startup_files");
-    if (!path) return;
-    const s = useStore.getState();
-    // a restored design with unsaved changes is asked about at launch too
-    if (!confirmDiscard()) return;
-    const name = path.split(/[\\/]/).pop() ?? path;
-    let bytes: Uint8Array;
-    try {
-      bytes = await readFile(path);
-    } catch (e) {
-      s.toast(t("filum.messaggi.could_not_open_name_v2", { name, v2: (e as Error).message ?? e }), "error");
-      return;
+    const files: OpenedFile[] = [];
+    for (const path of await invoke<string[]>("startup_files")) {
+      const name = path.split(/[\\/]/).pop() ?? path;
+      try {
+        files.push({ name, path, bytes: await readFile(path) });
+      } catch (e) {
+        useStore.getState().toast(t("filum.messaggi.could_not_open_name_v2", { name, v2: (e as Error).message ?? e }), "error");
+      }
     }
     // replaced only once the file has loaded (a broken file leaves the design as it was)
-    await handleBytes(name, path, bytes, "launch");
-    if (rest.length) s.toast(tn("filum.messaggi.opened_open_the_others", rest.length, { name }));
+    await openAll(files, "launch");
   };
   await listen("open-files", () => void openQueued());
   await openQueued();
 }
 
-export async function openDroppedFile(file: File) {
-  await handleBytes(file.name, null, new Uint8Array(await file.arrayBuffer()), "import");
+export const openDroppedFile = (file: File) => openDroppedFiles([file]);
+/** NOVAstitch (module q): all the files dropped, for those of presets. */
+export async function openDroppedFiles(files: Iterable<File>) {
+  await openAll(await Promise.all([...files].map(async (f) => ({ name: f.name, path: null, bytes: new Uint8Array(await f.arrayBuffer()) }))), "import");
 }
 
 export async function saveDocument(saveAs = false): Promise<boolean> {
+  if (unfinished() && !(await finishFirst())) return false; // NOVAstitch (module q, data, Architect, B69): the lettering being edited first
+  warnPendingWork(); // NOVAstitch (module m, B40, rev 2462): before the file window, both branches
   const s = useStore.getState();
   const doc = s.doc;
   let path: string | null;
@@ -259,6 +326,8 @@ export async function saveDocument(saveAs = false): Promise<boolean> {
 
 /** Export; `fileName` (without extension) defaults to the document name. */
 export async function exportDesign(format: string, opts: ExportOptions = {}, fileName?: string) {
+  if (unfinished() && !(await finishFirst())) return; // NOVAstitch (module q, data, Architect, B69): the lettering being edited first
+  warnPendingWork(); // NOVAstitch (module m, B40, rev 2462)
   const s = useStore.getState();
   try {
     const bytes = await engine.export(s.doc, format, opts);
@@ -271,8 +340,11 @@ export async function exportDesign(format: string, opts: ExportOptions = {}, fil
 }
 
 export async function optimizeOrder() {
+  if (unfinished() && !(await finishFirst())) return; // NOVAstitch (module q, data, Architect, B69): the lettering being edited first
   const s = useStore.getState();
   if (!s.doc.objects.length) return;
+  // NOVAstitch (contract rev 1888): a module's replacement (module r's optimizer) runs instead (nova/core/actionReplacement)
+  if (await replaceAction("optimizeOrder")) return;
   const r = await engine.optimize(s.doc);
   // the order applied to the design as it is now: edits made meanwhile stay, new objects go last
   s.commit((d) => {
@@ -308,25 +380,13 @@ export function centerInHoop() {
   s.commit((d) => ({ ...d, objects: d.objects.map((o) => (ids.includes(o.id) ? transformObject(o, m) : o)) }));
 }
 
-/** Hand-off slots for dialogs opened by other parts of the UI. */
-/** What the digitizer opens with: a picture, and the output (shapes or cross stitch). */
-export const pending: { image: { name: string; bytes: Uint8Array } | null; output: "shapes" | "cross" | null } = {
-  image: null,
-  output: null,
-};
-
-/** Open the digitizer, optionally set to an output (cross stitch from a picture). */
-export function openDigitizer(output?: "shapes" | "cross") {
-  pending.output = output ?? null;
-  useStore.getState().setDialog("digitize");
-}
-
 /** Linked clones of the selection (Alt+D): they follow their originals. */
 export function cloneSelection() {
   const s = useStore.getState();
   const sel = s.doc.objects.filter((o) => s.selection.includes(o.id));
   if (!sel.length) return;
-  const clones = sel.map((o) => makeClone(o));
+  const columns = new Map<string, string>(); // NOVAstitch (module q, data, Architect, B112): the visits of one column stay one column
+  const clones = sel.map((o) => makeClone(o, 5, columns));
   s.addObjects(clones);
   s.select(clones.map((c) => c.id));
   s.toast(tn("filum.messaggi.n_clones_follow", clones.length));
