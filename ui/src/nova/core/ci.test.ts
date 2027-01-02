@@ -41,4 +41,7 @@ check(/if: needs\.scope\.outputs\.wiki_only == 'true'/.test(wiki) && order.every
 check(/if \[ -f scripts\/wiki\/check\.mjs \]; then node scripts\/wiki\/check\.mjs; else echo/.test(wiki), "the wiki check runs module w's script; until it is there, the job ends green");
 check(/node-version: 22/.test(wiki) && /node-version: 22/.test(engine), "Node 22 everywhere");
 
+// #777: «echo "$files" | grep -q» breaks on a long list and says «wiki only»; the list goes to grep without a pipe
+check(/! grep -qvE '[^']+' <<<"\$files"; then wiki=true/.test(workflow) && !/echo "\$files" \| *grep/.test(workflow), "the list of changed files is read by grep without a pipe");
+
 done("CI");

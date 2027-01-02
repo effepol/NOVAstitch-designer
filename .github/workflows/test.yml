@@ -47,7 +47,9 @@ jobs:
           if [ "${{ github.event_name }}" = "pull_request" ] && [ -n "$BASE" ] && [ -n "$HEAD" ]; then
             files=$(git diff --name-only "$BASE...$HEAD")
             echo "$files"
-            if [ -n "$files" ] && ! echo "$files" | grep -qvE '^(docs/wiki/|scripts/wiki/)'; then wiki=true; fi
+            # no pipe into grep -q: on a long list grep ends first, echo fails (broken pipe) and, with pipefail,
+            # a pull request of 2454 files was taken for «wiki only» (#777)
+            if [ -n "$files" ] && ! grep -qvE '^(docs/wiki/|scripts/wiki/)' <<<"$files"; then wiki=true; fi
           fi
           echo "wiki_only=$wiki" >> "$GITHUB_OUTPUT"
           echo "wiki only: $wiki"
